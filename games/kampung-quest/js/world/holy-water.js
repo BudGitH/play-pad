@@ -16,10 +16,13 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const TAU = Math.PI * 2;
-  /** The plaza fountains (centres) in front of the Haram, and their stone. */
+  /**
+   * The plaza fountains (centres) in front of the Haram, and their stone. Their rims (collider ±3.7 m)
+   * clear the souq kiosks' backs on the plaza's south edge (z -66.7), so the keepers stand free.
+   */
   const FOUNTAINS = [
-    { x: -18, z: -64.5 },
-    { x: 18, z: -64.5 },
+    { x: -18, z: -62.5 },
+    { x: 18, z: -62.5 },
   ];
   const RIM_R = 3.6;
   const WATER_R = 3.3;

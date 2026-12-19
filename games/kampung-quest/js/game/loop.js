@@ -87,7 +87,9 @@
       heading: P.heading,
       move,
       groundY: P.pos.y,
-      colliders: out ? s.world.colliders : [], // the dollhouse view looks over the walls
+      // the dollhouse view looks over the walls; a scripted shot (prayer, wudu, a rite) indoors still pulls the
+      // camera in against the flat's walls, so a corridor or corner never leaves the camera behind one
+      colliders: out || G.Camera.state.frame ? s.world.colliders : [],
     });
     if (out) streetLife(s, dt, P);
     G.Voice.update(dt);

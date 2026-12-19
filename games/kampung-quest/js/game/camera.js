@@ -13,6 +13,8 @@
   const U = G.U;
   const PIVOT_H = 0.7;
   const MIN_DIST = 1.6;
+  /** A scripted shot never comes closer than this: at 1.35 m the wudu close-up sat inside the hero's head. */
+  const SHOT_MIN_DIST = 2.2;
   const MAX_DIST = 6.5;
   /** The camera's body for wall tests, the shortest arm, and how much it rises as the arm shortens. */
   const ARM_R = 0.28;
@@ -35,6 +37,15 @@
     idle: 0,
     size: { w: 1, h: 1 },
   };
+
+  /**
+   * A fixed frame never sits closer than SHOT_MIN_DIST to the hero (a copy, so the caller's object is
+   * not changed). The near plane is 0.1 m, so a camera this far back never clips into the head.
+   */
+  function clampFrame(frame) {
+    if (!frame) return null;
+    return Object.assign({}, frame, { dist: Math.max(SHOT_MIN_DIST, frame.dist || 0) });
+  }
 
   /** Attach the camera and its pivot and position vectors; returns the shared camera state. */
   function init(camera) {
@@ -150,7 +161,7 @@
     state: C,
     /** Fixed framing: {target:{x,y,z}, yaw, pitch, dist} or null to return to the free orbit. */
     setFrame(frame) {
-      C.frame = frame || null;
+      C.frame = clampFrame(frame);
       if (!frame) C.idle = 0;
     },
     /**
@@ -161,7 +172,7 @@
      * view back to it.
      */
     shot(frame) {
-      C.frame = frame || null;
+      C.frame = clampFrame(frame);
       if (!frame) C.idle = 0;
     },
     /** End the scripted shot: the free follow camera takes over again. */

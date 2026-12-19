@@ -48,8 +48,9 @@
     const lift = LOW[kind] || (isWudu(kind) ? 0.62 : 0.68);
     const base = { target: { x: spot.x, y: spot.y, z: spot.z }, lift, rate: 2.8 };
     const h = spot.heading;
+    // the close-up keeps the head to the waist in shot: at 1.35 m it filled the phone with the face (Camera.shot clamps to 2.2 m too)
     if (view === "close")
-      return Object.assign(base, { yaw: h + Math.PI - 0.4, pitch: 0.1, dist: 1.35 });
+      return Object.assign(base, { yaw: h + Math.PI - 0.4, pitch: 0.1, dist: 2.2 });
     if (view === "side")
       return Object.assign(base, { yaw: h + Math.PI / 2, pitch: 0.07, dist: 2.5 });
     if (view === "behind") return Object.assign(base, { yaw: h + 0.5, pitch: 0.2, dist: 2.6 });

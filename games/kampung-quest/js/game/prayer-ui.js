@@ -160,7 +160,8 @@
   }
 
   const ACT_WORD = { niat: "Say niat", head: "Wipe", ears: "Wipe", doa: "Say doa" };
-  const VIEW_BUTTON = { id: "view", label: "Change view", icon: "refresh" };
+  // cls: on a phone the label folds away and the button is the icon (hud-ui.css)
+  const VIEW_BUTTON = { id: "view", label: "Change view", icon: "refresh", cls: "kq-view-btn" };
 
   /** Wudu stepper. h: { onAct(), onView(), onClose() }. One card per wudu step; Next is one wash. */
   function wudu(h) {

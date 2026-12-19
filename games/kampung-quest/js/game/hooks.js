@@ -184,6 +184,33 @@
     return true;
   }
 
+  /**
+   * Where the hero's head, chest, hips and feet are on screen (CSS px), projected from the hero's
+   * bounding box through the live camera (view offsets included). `ok` is false when a point is
+   * behind the camera. Phone layout checks use it: no HUD card may cover the head or hips.
+   */
+  function heroScreen() {
+    if (!started() || !S().player || !S().player.group) return null;
+    const cam = G.Camera.state.cam;
+    const box = new THREE.Box3().setFromObject(S().player.group);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const at = (fy) => {
+      const v = new THREE.Vector3(
+        (box.min.x + box.max.x) / 2,
+        box.min.y + (box.max.y - box.min.y) * fy,
+        (box.min.z + box.max.z) / 2,
+      );
+      v.project(cam);
+      return {
+        x: Math.round(((v.x + 1) / 2) * w),
+        y: Math.round(((1 - v.y) / 2) * h),
+        ok: v.z < 1,
+      };
+    };
+    return { head: at(0.93), chest: at(0.72), hips: at(0.5), feet: at(0.03) };
+  }
+
   /** Walk the hero to the lift lobby and take the lift home; `instant` plays the whole trip at once. */
   function goHome(opts) {
     if (!G.Home.available()) return false;
@@ -262,5 +289,6 @@
       if (fresh && !started()) b.newGame.click(); // the first press only put up "Who are you?"
     },
     hero: () => G.Hero.debug(),
+    heroScreen,
   };
 })((window.KQ = window.KQ || {}));

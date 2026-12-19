@@ -428,7 +428,11 @@
       title,
       prog,
       G.RitualMin.minimiseButton(onMinimise),
-      G.UI.btn("Not now", { icon: "close", onClick: () => G.UI.closeSheet("button") }),
+      G.UI.btn("Not now", {
+        icon: "close",
+        cls: "kq-notnow",
+        onClick: () => G.UI.closeSheet("button"),
+      }),
     );
     const body = el("div", { cls: "kq-stepper-body" });
     const foot = el("div", { cls: "kq-stepper-foot-host" });

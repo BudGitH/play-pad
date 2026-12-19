@@ -35,15 +35,23 @@ async function wudu(page) {
   }
 }
 
-/** Stand at a place, make a prayer due, start it right here and get to the prayer card. */
+/**
+ * Make a prayer due and get to its prayer card at `poi`. Wudu only runs at water, so the wudu is taken
+ * first at the mosque's men's taps (the flow starts there); the wudu stays clean, so the prayer then
+ * opens where the hero stands at `poi`.
+ */
 async function startPrayer(page, poi, name) {
-  await kq(page, (p) => window.__kq.teleport(p), poi);
+  await kq(page, () => window.__kq.teleport("mosque_wudu"));
   await step(page, 300);
   await kq(page, (n) => window.__kq.forcePrayer(n), name);
   await step(page, 200);
   await kq(page, () => window.KQ.Game.PrayerFlow.startHere());
   await step(page, 300);
   await wudu(page);
+  await step(page, 300);
+  await kq(page, (p) => window.__kq.teleport(p), poi);
+  await step(page, 300);
+  await kq(page, () => window.KQ.Game.PrayerFlow.startHere());
   await step(page, 900);
   await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeVisible();
 }

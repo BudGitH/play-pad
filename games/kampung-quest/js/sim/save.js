@@ -251,7 +251,13 @@
   /** Remember the look for the other regions (best effort: a full or blocked store is ignored). */
   function writeLook(storage, state) {
     try {
-      const look = { v: VERSION, outfit: state.outfit, wardrobe: state.wardrobe, hero: state.hero, looks: state.looks };
+      const look = {
+        v: VERSION,
+        outfit: state.outfit,
+        wardrobe: state.wardrobe,
+        hero: state.hero,
+        looks: state.looks,
+      };
       storage.setItem(LOOK_KEY, JSON.stringify(look));
     } catch (err) {
       /* the slot itself still holds the look; only the other regions miss out */

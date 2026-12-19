@@ -118,11 +118,14 @@
     return [cap(0.006, hex, 0.004), tuft];
   }
 
-
   /** Side part: a swept fringe over one brow and a parting ridge. */
   function side(hd) {
     const hex = hd.colour || "#1c1511";
-    const fringe = H.at(H.blob(0.09, 0.024, 0.045, 10, 5, hex), [0.03, 0.152, 0.082], [0.35, 0, -0.3]);
+    const fringe = H.at(
+      H.blob(0.09, 0.024, 0.045, 10, 5, hex),
+      [0.03, 0.152, 0.082],
+      [0.35, 0, -0.3],
+    );
     const ridge = H.at(H.blob(0.07, 0.012, 0.04, 10, 5, hex), [-0.045, 0.2, 0.05], [0.1, 0, 0.5]);
     return [cap(0.006, hex, 0.004), fringe, ridge];
   }
@@ -133,13 +136,21 @@
     const list = [cap(0.006, hex, 0.004)];
     for (let i = 0; i < 7; i += 1) {
       const a = (i / 7) * TAU;
-      list.push(H.at(H.blob(0.03, 0.026, 0.03, 8, 5, hex), [Math.sin(a) * 0.066, 0.196, Math.cos(a) * 0.064]));
+      list.push(
+        H.at(H.blob(0.03, 0.026, 0.03, 8, 5, hex), [
+          Math.sin(a) * 0.066,
+          0.196,
+          Math.cos(a) * 0.064,
+        ]),
+      );
     }
     for (let i = 0; i < 8; i += 1) {
       const a = 0.8 + (i / 7) * (TAU - 1.6);
       const y = 0.15;
       const r = F.humanHeadRadius(y) + 0.012;
-      list.push(H.at(H.blob(0.029, 0.029, 0.029, 8, 5, hex), [Math.sin(a) * r, y, Math.cos(a) * r]));
+      list.push(
+        H.at(H.blob(0.029, 0.029, 0.029, 8, 5, hex), [Math.sin(a) * r, y, Math.cos(a) * r]),
+      );
     }
     for (let i = -1; i <= 1; i += 1)
       list.push(H.at(H.blob(0.026, 0.023, 0.026, 8, 5, hex), [i * 0.048, 0.168, 0.088]));
@@ -154,7 +165,13 @@
       const a = (i / 8) * TAU;
       const rx = Math.sin(a);
       const rz = Math.cos(a);
-      list.push(H.at(H.blob(0.02, 0.05, 0.02, 8, 5, hex), [rx * 0.06, 0.208, rz * 0.058], [rz * 0.55, 0, -rx * 0.55]));
+      list.push(
+        H.at(
+          H.blob(0.02, 0.05, 0.02, 8, 5, hex),
+          [rx * 0.06, 0.208, rz * 0.058],
+          [rz * 0.55, 0, -rx * 0.55],
+        ),
+      );
     }
     list.push(H.at(H.blob(0.022, 0.048, 0.022, 8, 5, hex), [0, 0.226, 0]));
     return list;
@@ -166,7 +183,13 @@
     const list = [cap(0.006, hex, 0.004)];
     for (let i = -2; i <= 2; i += 1) {
       const z = 0.086 - Math.abs(i) * 0.012;
-      list.push(H.at(H.blob(0.03, 0.034, 0.016, 8, 5, hex), [i * 0.036, 0.15 - Math.abs(i) * 0.004, z], [0.35, i * -0.25, 0]));
+      list.push(
+        H.at(
+          H.blob(0.03, 0.034, 0.016, 8, 5, hex),
+          [i * 0.036, 0.15 - Math.abs(i) * 0.004, z],
+          [0.35, i * -0.25, 0],
+        ),
+      );
     }
     return list;
   }

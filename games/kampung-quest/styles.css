@@ -2683,13 +2683,10 @@ kbd {
 }
 .kq-wd-tabs {
   display: flex;
+  flex: 0 0 auto;
   gap: 6px;
   overflow-x: auto;
   padding: 2px 0 6px;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--kq-hud-strong);
   scrollbar-width: none;
 }
 .kq-wd-tabs::-webkit-scrollbar {
@@ -2713,11 +2710,28 @@ kbd {
   border-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary, #fff);
 }
-.kq-wd-panel {
+/* the panel is the scroll area (header, tabs and footer stay put), so no row hides behind the footer */
+.kq-sheet-box:has(.kq-wd) {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+.kq-sheet-box > .kq-wd {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kq-wd-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   gap: 10px;
-  min-height: 150px;
+  min-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 14px;
+  scrollbar-width: thin;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 .kq-wd-outfits {
   display: grid;
@@ -2787,9 +2801,7 @@ kbd {
 }
 /* the footer stays in view while the panel scrolls: saved looks on one row, Turn / Save / Cancel on the next */
 .kq-wd-foot {
-  position: sticky;
-  bottom: -16px;
-  z-index: 2;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 6px;

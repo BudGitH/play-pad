@@ -46,7 +46,6 @@
     return list;
   }
 
-
   /** The carved hair cap shared by the boys' haircuts. */
   function hairCap(hd) {
     const prof = [0.097, 0.044, 0.113, 0.066, 0.116, 0.12, 0.115, 0.16, 0.106, 0.2, 0.082, 0.226];
@@ -72,11 +71,25 @@
     const list = [hairCap(hd)];
     for (let i = 0; i < 7; i += 1) {
       const a = (i / 7) * TAU;
-      list.push(blob([0.031, 0.027, 0.031], [Math.sin(a) * 0.068, 0.222, Math.cos(a) * 0.066], null, hd.colour));
+      list.push(
+        blob(
+          [0.031, 0.027, 0.031],
+          [Math.sin(a) * 0.068, 0.222, Math.cos(a) * 0.066],
+          null,
+          hd.colour,
+        ),
+      );
     }
     for (let i = 0; i < 9; i += 1) {
       const a = 0.75 + (i / 8) * (TAU - 1.5);
-      list.push(blob([0.03, 0.03, 0.03], [Math.sin(a) * 0.112, 0.165, Math.cos(a) * 0.108], null, hd.colour));
+      list.push(
+        blob(
+          [0.03, 0.03, 0.03],
+          [Math.sin(a) * 0.112, 0.165, Math.cos(a) * 0.108],
+          null,
+          hd.colour,
+        ),
+      );
     }
     for (let i = -1; i <= 1; i += 1)
       list.push(blob([0.027, 0.024, 0.027], [i * 0.05, 0.19, 0.098], null, hd.colour));
@@ -90,7 +103,14 @@
       const a = (i / 8) * TAU;
       const rx = Math.sin(a);
       const rz = Math.cos(a);
-      list.push(blob([0.02, 0.05, 0.02], [rx * 0.062, 0.238, rz * 0.06], [rz * 0.55, 0, -rx * 0.55], hd.colour));
+      list.push(
+        blob(
+          [0.02, 0.05, 0.02],
+          [rx * 0.062, 0.238, rz * 0.06],
+          [rz * 0.55, 0, -rx * 0.55],
+          hd.colour,
+        ),
+      );
     }
     list.push(blob([0.022, 0.048, 0.022], [0, 0.254, 0], null, hd.colour));
     list.push(blob([0.02, 0.042, 0.02], [0.03, 0.18, 0.1], [0.9, 0, -0.3], hd.colour));
@@ -103,7 +123,14 @@
     const list = [hairCap(hd)];
     for (let i = -2; i <= 2; i += 1) {
       const z = 0.088 - Math.abs(i) * 0.012;
-      list.push(blob([0.03, 0.034, 0.016], [i * 0.037, 0.158 - Math.abs(i) * 0.004, z], [0.35, i * -0.25, 0], hd.colour));
+      list.push(
+        blob(
+          [0.03, 0.034, 0.016],
+          [i * 0.037, 0.158 - Math.abs(i) * 0.004, z],
+          [0.35, i * -0.25, 0],
+          hd.colour,
+        ),
+      );
     }
     return list;
   }

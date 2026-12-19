@@ -24,7 +24,11 @@
 
   /** The renderer state a job must put back: target, clear colour and alpha. */
   function keepRenderer(r) {
-    const keep = { t: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha() };
+    const keep = {
+      t: r.getRenderTarget(),
+      c: r.getClearColor(new THREE.Color()),
+      a: r.getClearAlpha(),
+    };
     return () => {
       r.setRenderTarget(keep.t);
       r.setClearColor(keep.c, keep.a);
@@ -83,7 +87,11 @@
   function dress(st, spec, skin, human) {
     while (st.holder.children.length) st.holder.remove(st.holder.children[0]);
     st.holder.add(headMesh(skin, human));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.62,
+      metalness: 0,
+    });
     st.holder.add(new THREE.Mesh(F().headPieceGeometry(spec), mat));
     const drape = F().headDrapeGeometry(spec);
     if (drape) st.holder.add(new THREE.Mesh(drape, mat));
@@ -95,7 +103,9 @@
     renderer.readRenderTargetPixels(st.rt, 0, 0, RT_SIZE, RT_SIZE, buf);
     const tmp = document.createElement("canvas");
     tmp.width = tmp.height = RT_SIZE;
-    tmp.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(buf), RT_SIZE, RT_SIZE), 0, 0);
+    tmp
+      .getContext("2d")
+      .putImageData(new ImageData(new Uint8ClampedArray(buf), RT_SIZE, RT_SIZE), 0, 0);
     const out = document.createElement("canvas");
     out.width = out.height = PIC;
     const ctx = out.getContext("2d");
@@ -134,7 +144,15 @@
     ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.fillStyle = "#c9d3e3";
     ctx.beginPath();
-    ctx.ellipse(cv.width / 2, cv.height * 0.55, cv.width * 0.26, cv.height * 0.32, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      cv.width / 2,
+      cv.height * 0.55,
+      cv.width * 0.26,
+      cv.height * 0.32,
+      0,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
   }
 

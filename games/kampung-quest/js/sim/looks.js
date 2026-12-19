@@ -30,7 +30,9 @@
     w.hairTone = pickFrom(C().ids(C().HAIR_TONES), rng);
     w.hat = pickFrom(rules.hatsOf(), rng);
     if (!rules.girl) w.hair = pickFrom(C().ids(C().HAIRS), rng);
-    w.extras = C().ids(C().EXTRAS).filter(() => rng() < 0.22);
+    w.extras = C()
+      .ids(C().EXTRAS)
+      .filter(() => rng() < 0.22);
     const hero = Object.assign({}, base.hero);
     if (rules.girl) {
       hero.style = pickFrom(H.STYLES, rng).id;
@@ -43,7 +45,9 @@
   function clean(raw) {
     const ok = raw !== null && typeof raw === "object" && !Array.isArray(raw);
     const hero = Hero().sanitize(ok ? raw.hero : null);
-    const wardrobe = Hero().wardrobeFor(hero.gender).sanitize(ok ? raw.wardrobe : null);
+    const wardrobe = Hero()
+      .wardrobeFor(hero.gender)
+      .sanitize(ok ? raw.wardrobe : null);
     const girl = hero.gender === "girl";
     if (girl && Hero().isCovered(hero) && wardrobe.hat) delete wardrobe.hat; // a hijab is her headwear
     return { hero, wardrobe };

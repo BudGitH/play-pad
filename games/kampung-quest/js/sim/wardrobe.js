@@ -155,7 +155,6 @@
   const HAIR_ONLY = { type: "hair_short", colour: "#2a1c14" };
   const SONGKOK = { type: "songkok", colour: "#1c1c22", hair: HAIR };
 
-
   /** Polo shirt and long shorts to below the knee, over white socks. */
   function polo(c) {
     return {
@@ -583,13 +582,17 @@
     const o = find(set, wearId) || outfitOf(set, w);
     const f = fill(set, w);
     const keep = o.palette.find((c) => c.id === f.tone);
-    return patch(set, { wear: o.id, tone: (keep || o.palette[0]).id }, {
-      pattern: patternsOf(o).indexOf(f.pattern) !== -1 ? f.pattern : patternsOf(o)[0],
-      hair: f.hair,
-      hairTone: f.hairTone,
-      hat: f.hat,
-      extras: f.extras,
-    });
+    return patch(
+      set,
+      { wear: o.id, tone: (keep || o.palette[0]).id },
+      {
+        pattern: patternsOf(o).indexOf(f.pattern) !== -1 ? f.pattern : patternsOf(o)[0],
+        hair: f.hair,
+        hairTone: f.hairTone,
+        hat: f.hat,
+        extras: f.extras,
+      },
+    );
   }
 
   /** Same outfit, another colour (unknown ids keep the current one). */
@@ -602,7 +605,10 @@
   /** Pick a haircut: choosing one shows it, so an "outfit's own hat" steps aside. */
   function pickHair(set, w, hairId) {
     const f = fill(set, w);
-    return patch(set, f, { hair: hairId, hat: hairId !== "auto" && f.hat === "auto" ? "none" : f.hat });
+    return patch(set, f, {
+      hair: hairId,
+      hat: hairId !== "auto" && f.hat === "auto" ? "none" : f.hat,
+    });
   }
 
   /** Turn one extra on or off. */
@@ -656,7 +662,10 @@
     const hairHex = C.byId(C.HAIR_TONES, f.hairTone).hex;
     let head;
     if (f.hat === "auto" || f.hat === "none") {
-      head = f.hat === "auto" && f.hair === "auto" ? o.head(sw0) : { type: hairType(f.hair), colour: hairHex };
+      head =
+        f.hat === "auto" && f.hair === "auto"
+          ? o.head(sw0)
+          : { type: hairType(f.hair), colour: hairHex };
     } else head = hatSpec(f.hat, sw0, hairHex);
     return head;
   }

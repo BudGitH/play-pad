@@ -169,7 +169,8 @@
   /** The humanoid head for an outfit: their own hair in their own look, else the barber's / tailor's. */
   function humanHeadFor(base, outfit, w, own) {
     const barber = outfit.hat !== "none" || outfit.hair !== "classic";
-    if (!KQ.Sim.Wardrobe.headIsOwn(w)) return KQ.Figures.humanHead(KQ.Sim.Wardrobe.headFor(w), base);
+    if (!KQ.Sim.Wardrobe.headIsOwn(w))
+      return KQ.Figures.humanHead(KQ.Sim.Wardrobe.headFor(w), base);
     if (!barber && own) return base.head;
     return KQ.Figures.humanHead(headSpecFor(outfit, w), base);
   }

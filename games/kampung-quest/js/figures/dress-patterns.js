@@ -37,14 +37,17 @@
   function songket(c, ink) {
     [236, 150, 40].forEach((y) => {
       h.rect(c, 0, y, SIZE, 10, ink, 0);
-      for (let x = 12; x < SIZE; x += 24) h.poly(c, [x, y + 12, x + 7, y + 19, x, y + 26, x - 7, y + 19], ink);
+      for (let x = 12; x < SIZE; x += 24)
+        h.poly(c, [x, y + 12, x + 7, y + 19, x, y + 26, x - 7, y + 19], ink);
     });
     h.rect(c, 0, 224, SIZE, 4, ink, 0);
   }
 
   /** Little flowers scattered over the cloth. */
   function floral(c, ink) {
-    const spots = [30, 36, 120, 30, 210, 40, 70, 96, 170, 100, 24, 160, 120, 150, 220, 168, 60, 220, 160, 226];
+    const spots = [
+      30, 36, 120, 30, 210, 40, 70, 96, 170, 100, 24, 160, 120, 150, 220, 168, 60, 220, 160, 226,
+    ];
     for (let i = 0; i < spots.length; i += 2) {
       for (let k = 0; k < 5; k += 1) {
         const a = (k / 5) * Math.PI * 2;

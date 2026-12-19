@@ -100,7 +100,12 @@
 
   /** A titled group: a small heading and the content. */
   function group(title, content, cls) {
-    return U.el("div", { cls: "kq-wd-group" + (cls ? " " + cls : "") }, U.el("h3", { cls: "kq-h3", text: title }), content);
+    return U.el(
+      "div",
+      { cls: "kq-wd-group" + (cls ? " " + cls : "") },
+      U.el("h3", { cls: "kq-h3", text: title }),
+      content,
+    );
   }
 
   /** The four hero cards (Boy, Girl, Dani, Iqbal). */
@@ -163,7 +168,9 @@
     R.patternsOf(api.draft()).forEach((id) => {
       const ink = spec.patternInk || C.patternInk(spec.torso, R.swatchOf(api.draft()).alt);
       const pic = G.WardrobePics.patternPic(id, spec.torso, ink);
-      grid.appendChild(tile(id, "pattern", pic, C.byId(C.PATTERNS, id).name, f.pattern === id, api.pickPattern));
+      grid.appendChild(
+        tile(id, "pattern", pic, C.byId(C.PATTERNS, id).name, f.pattern === id, api.pickPattern),
+      );
     });
     return [grid];
   }
@@ -177,7 +184,9 @@
     C.HAIRS.forEach((h) => {
       const spec = R.headFor(R.pickHair(R.patch(api.draft(), { hat: "auto" }), h.id));
       const on = f.hair === h.id;
-      grid.appendChild(tile(h.id, "hair", G.WardrobePics.headPic(spec, api.who()), h.name, on, api.pickHair));
+      grid.appendChild(
+        tile(h.id, "hair", G.WardrobePics.headPic(spec, api.who()), h.name, on, api.pickHair),
+      );
     });
     return [grid, hairColours(api, f)];
   }
@@ -196,15 +205,27 @@
     const H = KQ.Sim.Hero;
     const R = api.rules();
     const w = R.patch(api.draft(), { hat: "none" });
-    const grid = U.el("div", { cls: "kq-wd-outfits", role: "group", "aria-label": "Hair or hijab" });
+    const grid = U.el("div", {
+      cls: "kq-wd-outfits",
+      role: "group",
+      "aria-label": "Hair or hijab",
+    });
     H.STYLES.forEach((s) => {
       const spec = H.headFor(Object.assign({}, api.hero(), { style: s.id }), w);
       const on = api.hero().style === s.id;
-      grid.appendChild(tile(s.id, "style", G.WardrobePics.headPic(spec, api.who()), s.name, on, api.pickStyle));
+      grid.appendChild(
+        tile(s.id, "style", G.WardrobePics.headPic(spec, api.who()), s.name, on, api.pickStyle),
+      );
     });
-    const scarves = U.el("div", { cls: "kq-wd-swatches", role: "group", "aria-label": "Scarf and ribbon colour" });
+    const scarves = U.el("div", {
+      cls: "kq-wd-swatches",
+      role: "group",
+      "aria-label": "Scarf and ribbon colour",
+    });
     H.SCARVES.forEach((c) =>
-      scarves.appendChild(disc(c, "kq-wd-scarf", "scarf", api.hero().scarf === c.id, api.pickScarf)),
+      scarves.appendChild(
+        disc(c, "kq-wd-scarf", "scarf", api.hero().scarf === c.id, api.pickScarf),
+      ),
     );
     const out = [grid, group("Scarf and ribbon colour", scarves)];
     if (!H.isCovered(api.hero())) out.push(hairColours(api, R.fill(api.draft())));
@@ -222,12 +243,25 @@
     R.hatsOf().forEach((id) => {
       const w = R.patch(api.draft(), { hat: id });
       const spec = girl ? KQ.Sim.Hero.headFor(api.hero(), w) : R.headFor(w);
-      const t = tile(id, "hat", G.WardrobePics.headPic(spec, api.who()), C.byId(C.HATS, id).name, f.hat === id, api.pickHat);
+      const t = tile(
+        id,
+        "hat",
+        G.WardrobePics.headPic(spec, api.who()),
+        C.byId(C.HATS, id).name,
+        f.hat === id,
+        api.pickHat,
+      );
       if (blocked && id !== "auto" && id !== "none") t.disabled = true;
       grid.appendChild(t);
     });
     const out = [grid];
-    if (blocked) out.push(U.el("p", { cls: "kq-note", text: "A hijab is already a head covering. Choose a hair style to wear a hat." }));
+    if (blocked)
+      out.push(
+        U.el("p", {
+          cls: "kq-note",
+          text: "A hijab is already a head covering. Choose a hair style to wear a hat.",
+        }),
+      );
     return out;
   }
 
@@ -237,7 +271,16 @@
     const f = R.fill(api.draft());
     const grid = U.el("div", { cls: "kq-wd-outfits", role: "group", "aria-label": "Extras" });
     KQ.Sim.Catalog.EXTRAS.forEach((x) => {
-      grid.appendChild(tile(x.id, "extra", G.WardrobePics.extraIcon(x.id), x.name, f.extras.indexOf(x.id) !== -1, api.toggleExtra));
+      grid.appendChild(
+        tile(
+          x.id,
+          "extra",
+          G.WardrobePics.extraIcon(x.id),
+          x.name,
+          f.extras.indexOf(x.id) !== -1,
+          api.toggleExtra,
+        ),
+      );
     });
     return [grid];
   }
@@ -248,7 +291,11 @@
     { id: "outfit", name: "Outfit", build: outfitTab },
     { id: "colour", name: "Colour", build: colourTab },
     { id: "pattern", name: "Pattern", build: patternTab },
-    { id: "hair", name: "Hair", build: (api) => (api.rules().girl ? girlHairTab(api) : boyHairTab(api)) },
+    {
+      id: "hair",
+      name: "Hair",
+      build: (api) => (api.rules().girl ? girlHairTab(api) : boyHairTab(api)),
+    },
     { id: "head", name: "Head", build: headTab },
     { id: "extras", name: "Extras", build: extrasTab },
   ];

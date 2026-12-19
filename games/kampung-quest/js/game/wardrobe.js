@@ -20,7 +20,16 @@
   const S = () => G.S;
   const Hero = () => KQ.Sim.Hero;
   /** The open sheet: handle, the choice being tried on (clothes and hero), the tab, the live elements. */
-  const W = { handle: null, draft: null, hero: null, committed: false, ui: null, tab: "outfit", heading: 0, store: false };
+  const W = {
+    handle: null,
+    draft: null,
+    hero: null,
+    committed: false,
+    ui: null,
+    tab: "outfit",
+    heading: 0,
+    store: false,
+  };
   /** The wardrobe rules of the hero being tried on (the boy's or the girl's). */
   const Rules = () => Hero().wardrobeFor(W.hero ? W.hero.gender : G.Hero.current().gender);
 
@@ -40,7 +49,8 @@
   function who() {
     const F = KQ.Figures;
     const g = W.hero.gender;
-    if (Hero().isHumanoid(g)) return { skin: F.HUMAN_HEROES[g].skin, human: true, base: F.HUMAN_HEROES[g] };
+    if (Hero().isHumanoid(g))
+      return { skin: F.HUMAN_HEROES[g].skin, human: true, base: F.HUMAN_HEROES[g] };
     return { skin: (g === "girl" ? F.HERO_GIRL : F.CAST.hero).skin, human: false };
   }
 
@@ -118,7 +128,11 @@
 
   /** The tab bar. */
   function tabBar() {
-    const bar = U.el("div", { cls: "kq-wd-tabs", role: "tablist", "aria-label": "Wardrobe sections" });
+    const bar = U.el("div", {
+      cls: "kq-wd-tabs",
+      role: "tablist",
+      "aria-label": "Wardrobe sections",
+    });
     return {
       bar,
       tabs: G.WardrobeTabs.TABS.map((def) => {
@@ -194,7 +208,12 @@
   function looksRow() {
     const row = U.el("div", { cls: "kq-wd-looks", role: "group", "aria-label": "My looks" });
     const slots = [0, 1, 2].map((i) => {
-      const el = U.el("button", { type: "button", cls: "kq-btn kq-wd-slot", "data-slot": String(i), on: { click: () => tapSlot(i) } });
+      const el = U.el("button", {
+        type: "button",
+        cls: "kq-btn kq-wd-slot",
+        "data-slot": String(i),
+        on: { click: () => tapSlot(i) },
+      });
       return { el, i };
     });
     const store = U.el("button", {
@@ -204,7 +223,12 @@
       text: "Store",
       on: { click: () => ((W.store = !W.store), renderLooks()) },
     });
-    const surp = U.el("button", { type: "button", cls: "kq-btn kq-wd-surprise", text: "Surprise me", on: { click: surprise } });
+    const surp = U.el("button", {
+      type: "button",
+      cls: "kq-btn kq-wd-surprise",
+      text: "Surprise me",
+      on: { click: surprise },
+    });
     row.appendChild(surp);
     slots.forEach((s) => row.appendChild(s.el));
     row.appendChild(store);
@@ -219,7 +243,10 @@
     ui.slots.forEach((s) => {
       const look = slotLook(s.i);
       U.clear(s.el);
-      if (look) s.el.appendChild(U.el("span", { cls: "kq-wd-dot", style: "--sw:" + dotColour(look) + ";" }));
+      if (look)
+        s.el.appendChild(
+          U.el("span", { cls: "kq-wd-dot", style: "--sw:" + dotColour(look) + ";" }),
+        );
       s.el.appendChild(document.createTextNode(String(s.i + 1)));
       const verb = !look || W.store ? "Save the look here" : "Wear look " + (s.i + 1);
       s.el.setAttribute("aria-label", "Look " + (s.i + 1) + (look ? "" : " (empty)") + ". " + verb);
@@ -266,7 +293,17 @@
   /** The footer: Surprise me and the saved looks, then Turn, Save and Cancel. */
   function footer() {
     const turnBtn = (label, by, icon) =>
-      U.el("button", { type: "button", cls: "kq-btn kq-wd-turn", "aria-label": label, title: label, on: { click: () => turn(by) } }, U.el("span", { "aria-hidden": "true", text: icon }));
+      U.el(
+        "button",
+        {
+          type: "button",
+          cls: "kq-btn kq-wd-turn",
+          "aria-label": label,
+          title: label,
+          on: { click: () => turn(by) },
+        },
+        U.el("span", { "aria-hidden": "true", text: icon }),
+      );
     const acts = U.el(
       "div",
       { cls: "kq-bubble-actions kq-wd-actions" },
@@ -280,13 +317,22 @@
 
   /** The sheet's content: the "Wearing" line, tabs, the open panel, then the sticky footer. */
   function build() {
-    const ui = { status: U.el("p", { cls: "kq-note", role: "status" }), panel: U.el("div", { cls: "kq-wd-panel", role: "tabpanel" }) };
+    const ui = {
+      status: U.el("p", { cls: "kq-note", role: "status" }),
+      panel: U.el("div", { cls: "kq-wd-panel", role: "tabpanel" }),
+    };
     W.ui = ui;
     const bar = tabBar();
     ui.bar = bar.bar;
     ui.tabs = bar.tabs;
     const foot = footer();
-    return U.el("div", { cls: "kq-menu kq-wd" }, [G.UI.header("Wardrobe"), ui.status, bar.bar, ui.panel, foot]);
+    return U.el("div", { cls: "kq-menu kq-wd" }, [
+      G.UI.header("Wardrobe"),
+      ui.status,
+      bar.bar,
+      ui.panel,
+      foot,
+    ]);
   }
 
   /** Save: keep the draft as the hero (boy / girl, style) and clothes, write the game, close. */
@@ -301,7 +347,12 @@
     S().hudDirty = true;
     G.UI.closeSheet("save");
     if (saved) G.UI.toast("Looking good in your " + Rules().nameOf(sim.wardrobe) + "!", "good");
-    else G.UI.toast("Your new clothes are on, but this game could not keep them for next time.", "hint", 5000);
+    else
+      G.UI.toast(
+        "Your new clothes are on, but this game could not keep them for next time.",
+        "hint",
+        5000,
+      );
   }
 
   /** The sheet closed (any way): undo an unsaved preview, give the hero and the camera back. */
@@ -312,6 +363,7 @@
     G.Player.release(S().player);
     G.Camera.clearShot();
     G.Camera.setShift(0, 0);
+    document.getElementById("kq").classList.remove("kq-wd-open");
     if (W.unbind) W.unbind();
     W.handle = W.ui = W.hero = W.unbind = null;
   }
@@ -320,13 +372,18 @@
   function frameHero() {
     const P = S().player;
     const spot = { x: P.pos.x, y: P.pos.y, z: P.pos.z, heading: P.heading };
-    G.Camera.shot(G.Shots.frame("front", spot, "qiyam"));
+    const shot = G.Shots.frame("front", spot, "qiyam");
+    if (G.RitualUI.variant() === "bottom")
+      shot.dist = window.innerHeight > window.innerWidth ? 2.9 : 2.6; // the whole hero fits above the sheet
+    G.Camera.shot(shot);
     G.RitualUI.fitShift();
   }
 
   /** In ihram the tailor waits: a gentle card instead of the wardrobe. */
   function ihramCard() {
-    const clothes = G.Hero.isGirl() ? "your plain white clothes and white hijab" : "the two plain white cloths";
+    const clothes = G.Hero.isGirl()
+      ? "your plain white clothes and white hijab"
+      : "the two plain white cloths";
     G.Menus.card({
       title: "Tailor",
       paragraphs: [
@@ -363,6 +420,7 @@
       focus: ".kq-wd-tab.is-on",
     });
     W.unbind = dragTurn();
+    document.getElementById("kq").classList.add("kq-wd-open");
     frameHero();
     return W.handle;
   }
@@ -388,7 +446,8 @@
       torso: P ? torsoColour(P.rig) : null,
       head: P && P.rig.headSpec ? P.rig.headSpec.type : null,
       heading: P ? P.heading : null,
-      looks: S() && S().sim ? (S().sim.looks || []).map((l) => (l ? Object.assign({}, l) : null)) : [],
+      looks:
+        S() && S().sim ? (S().sim.looks || []).map((l) => (l ? Object.assign({}, l) : null)) : [],
     };
   }
 

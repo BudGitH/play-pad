@@ -274,7 +274,14 @@
     list.push(ring(0.1092, 0.1125, 0.146, 0.17, hd.accent || hd.colour));
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * TAU;
-      list.push(blob([0.007, 0.007, 0.005], [Math.sin(a) * 0.104, 0.19, Math.cos(a) * 0.104], [0, a, 0], hd.accent || hd.colour));
+      list.push(
+        blob(
+          [0.007, 0.007, 0.005],
+          [Math.sin(a) * 0.104, 0.19, Math.cos(a) * 0.104],
+          [0, a, 0],
+          hd.accent || hd.colour,
+        ),
+      );
     }
     if (hd.hair) list.push(F.napeHair(hd.hair, 0.15));
     return list;
@@ -284,7 +291,9 @@
   function sunhat(hd) {
     const crown = [0.1075, 0.142, 0.111, 0.19, 0.103, 0.218, 0.07, 0.234, 0, 0.238];
     const list = [G.paint(smoothLathe(crown, 48), hd.colour)];
-    const brim = [0.105, 0.152, 0.15, 0.148, 0.19, 0.134, 0.192, 0.13, 0.15, 0.141, 0.105, 0.144, 0.105, 0.152];
+    const brim = [
+      0.105, 0.152, 0.15, 0.148, 0.19, 0.134, 0.192, 0.13, 0.15, 0.141, 0.105, 0.144, 0.105, 0.152,
+    ];
     list.push(G.paint(smoothLathe(brim, 48), hd.colour));
     list.push(ring(0.1095, 0.1135, 0.15, 0.172, hd.accent || "#d8403a"));
     if (hd.hair) list.push(F.napeHair(hd.hair, 0.146));

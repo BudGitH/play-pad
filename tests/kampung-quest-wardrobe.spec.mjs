@@ -240,8 +240,15 @@ test("phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save
   const box = await sheet(page).boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390 + 1);
-  const save = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
-  expect(save.y + save.height).toBeLessThanOrEqual(844);
+  const saveBtn = page.getByRole("button", { name: "Save", exact: true });
+  // the bottom sheet slides up; a slow runner can measure it mid-slide, so wait for it to settle in view
+  await expect
+    .poll(async () => {
+      const b = await saveBtn.boundingBox();
+      return b.y + b.height;
+    })
+    .toBeLessThanOrEqual(844);
+  const save = await saveBtn.boundingBox();
   expect(save.height).toBeGreaterThanOrEqual(48);
   const small = await kq(
     page,

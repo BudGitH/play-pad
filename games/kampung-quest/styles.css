@@ -3547,3 +3547,23 @@ kbd {
   cursor: pointer;
   min-height: 48px;
 }
+
+/* at home the radar has nothing to show: a plain "Home" disc (still opens the map) */
+.kq-home .kq-radar canvas {
+  visibility: hidden;
+}
+.kq-home .kq-radar::before {
+  content: "Home";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff6e0;
+  font:
+    800 1.05rem/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.kq-home .kq-greet {
+  display: none !important;
+}

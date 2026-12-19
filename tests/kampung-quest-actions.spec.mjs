@@ -222,9 +222,9 @@ test("AC-P24.4 one word table: known words, and an unknown action degrades to th
   await goTo(page, "stall_prata");
   await expect(talk(page)).toContainText("Eat");
   const known = await kq(page, () =>
-    window.KQ.Game.ActionWords.info({ kind: "obj", id: "home_door", label: "Rest" }),
+    window.KQ.Game.ActionWords.info({ kind: "obj", id: "home_door", label: "Lift" }),
   );
-  expect(known).toMatchObject({ word: "Rest", icon: "moon", known: true });
+  expect(known).toMatchObject({ word: "Lift", icon: "lift", known: true });
   const unknown = await kq(page, () => {
     const G = window.KQ.Game;
     const fake = {
@@ -262,23 +262,26 @@ test("AC-P24.5 a spoken hint once per kind, never twice, and not while muted", a
   await step(page, 4000);
   expect(await heard(page, "to talk"), "once only").toBe(1);
   await kq(page, () => window.__kq.action("mute"));
-  await goTo(page, "home");
+  await kq(page, () => {
+    const st = window.KQ.Game.S.world.home.street.stand; // the lift prompt shows at the lobby doors only
+    window.__kq.place(st.x, st.z, st.heading);
+  });
   await step(page, 4000);
-  expect(await heard(page, "Rest"), "muted: nothing is said").toBe(0);
+  expect(await heard(page, "Lift"), "muted: nothing is said").toBe(0);
   expect(await kq(page, () => window.__kq.say()), "and it is not counted as heard").not.toContain(
-    "rest",
+    "lift",
   );
   await kq(page, () => window.__kq.action("mute"));
   await step(page, 4000);
-  expect(await heard(page, "Rest"), "unmuted: it is said now").toBe(1);
+  expect(await heard(page, "Lift"), "unmuted: it is said now").toBe(1);
 });
 
-test("AC-P25.1 Rest: one tap at the home door, no question, energy full and the clock 30 minutes on", async () => {
-  await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 80, energy: 40 }));
+test("AC-P25.1 Rest: one tap on the Tired bar, no question, energy full and the clock 30 minutes on", async () => {
+  await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 80, energy: 10 }));
   await goTo(page, "home");
-  await expect(talk(page)).toContainText("Rest");
+  await expect(talk(page)).toContainText("Lift"); // the home door is the lift now (PLAY-016); Rest lives on the bar
   const before = await state(page);
-  await talk(page).click();
+  await page.locator("#kqNeeds").click();
   await expect(page.getByRole("dialog")).toHaveCount(0); // no "Rest at home?" card
   await expect
     .poll(async () => (await state(page)).energy, { timeout: 15_000 })
@@ -292,9 +295,8 @@ test("AC-P25.1 Rest: one tap at the home door, no question, energy full and the 
 
 test("AC-P25.1 Rest is not offered at full energy, and the Tired bar is a one-tap Rest anywhere", async () => {
   await goTo(page, "home");
-  expect((await state(page)).target?.id ?? null, "full energy: nothing to rest for").not.toBe(
-    "home_door",
-  );
+  const t = (await state(page)).targets.find((x) => x.label === "Rest");
+  expect(t ?? null, "full energy: nothing to rest for").toBeNull();
   await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 80, energy: 10 }));
   await kq(page, () => window.__kq.place(10, 10, 0));
   await step(page, 400);
@@ -456,7 +458,7 @@ function showTray() {
   const fake = (id, label) => ({ kind: "obj", id, label, aria: label, x: 0, z: 0, dist: 1, h: 1 });
   G.Hud.refs.talk.hidden = false;
   G.ActionBar.render(
-    [fake("counter_a", "Eat"), fake("home_door", "Rest"), fake("minimart_till", "Buy")].map((t) =>
+    [fake("counter_a", "Eat"), fake("home_door", "Lift"), fake("minimart_till", "Buy")].map((t) =>
       Object.assign(t, { enabled: true }),
     ),
   );

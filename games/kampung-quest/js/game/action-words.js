@@ -21,6 +21,9 @@
     "M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.4 2.3 2.8 2.3 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.4 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12zM5.5 7.4a2 2.6 0 1 1 0 5.2 2 2.6 0 0 1 0-5.2zM9.2 2.8a2 2.7 0 1 1 0 5.4 2 2.7 0 0 1 0-5.4zM14.8 2.8a2 2.7 0 1 1 0 5.4 2 2.7 0 0 1 0-5.4zM18.5 7.4a2 2.6 0 1 1 0 5.2 2 2.6 0 0 1 0-5.2z";
   ICONS.animal =
     "M3 19v-3.5l3-1.3.8-5.2 3 2.8h4.2l2.2-4.8 2.3 1.1-1.2 4.6 3.7 2.3V19h-2.3v-2.4h-2.2V19h-2.2v-3.4H9.6V19H7.4v-2.4H5.3V19z";
+  ICONS.lift = "M12 3 6 10h12zM12 21 6 14h12z";
+  ICONS.bed =
+    "M3 18V7h2v7h14v-3a3 3 0 0 0-3-3h-6v6H5v4zm4-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 14v4h2v-4z";
   ICONS.bench = "M3 10h18v3H3zM4 13h2v6H4zm14 0h2v6h-2zM5 5h14v3.4H5z";
 
   /**
@@ -39,6 +42,10 @@
       say: "Tap Pray here to pray right where you are.",
     },
     rest: { icon: "moon", word: "Rest", say: "Tap Rest to feel full of energy again." },
+    lift: { icon: "lift", word: "Lift", say: "Tap Lift to ride up to your home." },
+    sleep: { icon: "bed", word: "Sleep", say: "Tap Sleep to go to bed." },
+    wardrobe: { icon: "shirt", word: "Wardrobe", say: "Tap Wardrobe to pick your clothes." },
+    leave: { icon: "exit", word: "Leave", say: "Tap Leave to go out." },
     sit: { icon: "bench", word: "Sit", say: "Tap Sit to take a seat." },
     "ride-animal": { icon: "animal", word: "Ride", say: "Tap Ride to climb on." },
     "ride-bike": { icon: "bike", word: "Ride", say: "Tap Ride to hop on." },
@@ -72,7 +79,11 @@
     wardrobe_stall: "clothes",
     clinic_desk: "checkup",
     library_desk: "story",
-    home_door: "rest",
+    home_door: "lift",
+    home_lift_down: "lift",
+    home_bed: "sleep",
+    home_wardrobe: "wardrobe",
+    home_leave: "leave",
     recycling_bins: "recycle",
     playground: "play",
     bus_stop_bench: "sit",

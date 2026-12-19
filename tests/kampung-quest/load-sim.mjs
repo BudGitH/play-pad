@@ -23,6 +23,7 @@ export const SIM_FILES = [
   "wardrobe",
   "hero",
   "looks",
+  "prayer-mat",
   "missions-data",
   "missions-more",
   "missions",

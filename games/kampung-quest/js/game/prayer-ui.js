@@ -161,6 +161,11 @@
 
   const ACT_WORD = { niat: "Say niat", head: "Wipe", ears: "Wipe", doa: "Say doa" };
   const VIEW_BUTTON = { id: "view", label: "Change view", icon: "refresh" };
+  /** The mat's two small buttons on the prayer card: lay / skip it, and dress it. */
+  const matButtons = (laid) => [
+    { id: "mat", label: laid ? "Skip mat" : "Lay mat", icon: "mat", on: laid },
+    { id: "matedit", label: "My mat", icon: "mat", cls: "kq-mat-edit" },
+  ];
 
   /** Wudu stepper. h: { onAct(), onView(), onClose() }. One card per wudu step; Next is one wash. */
   function wudu(h) {
@@ -200,13 +205,21 @@
     ui.ctl.show(card);
   }
 
-  /** Prayer stepper. h: { onPick(type), onClose() }. One card per posture; Next takes the posture. */
+  /** An extra button on the prayer card: Change view, the mat's two buttons, or Skip this. */
+  function extraTap(h, ui, id) {
+    if (id === "view") return h.onView();
+    if (id === "mat") return h.onMat();
+    if (id === "matedit") return h.onMatEdit();
+    return ui.pick(ui.want[1]);
+  }
+
+  /** Prayer stepper. h: { onPick(type), onMat(), onMatEdit(), onView(), onClose() }. One card per posture; Next takes the posture. */
   function pray(h) {
     const ui = { pick: h.onPick, want: null };
     ui.ctl = G.RitualUI.open({
       label: "Prayer steps",
       onNext: () => ui.pick(ui.want[0]),
-      onExtra: (id) => (id === "view" ? h.onView() : ui.pick(ui.want[1])),
+      onExtra: (id) => extraTap(h, ui, id),
       onClose: h.onClose,
     });
     ui.handle = ui.ctl.handle;
@@ -233,7 +246,9 @@
       texts: T().cardTexts(type, v.rakaat),
       next: { label: "Next", cls: "kq-pray-next" },
       chip: { name: "Rakaat", count: v.rakaat + "/" + v.total, cue: "Now: " + tile[0] },
-      extras: (v.want.length > 1 ? [{ id: "skip", label: "Skip this" }] : []).concat(VIEW_BUTTON),
+      extras: (v.want.length > 1 ? [{ id: "skip", label: "Skip this" }] : [])
+        .concat(VIEW_BUTTON)
+        .concat(matButtons(v.mat)),
     };
     ui.ctl.show(card);
   }

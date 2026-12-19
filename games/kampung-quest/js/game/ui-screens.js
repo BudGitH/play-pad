@@ -113,6 +113,11 @@
         text: "Stickers " + have.length + " of " + KQ.Sim.STICKERS.length,
       }),
       grid,
+      G.UI.btn("My prayer mat", {
+        cls: "kq-bag-mat",
+        icon: "mat",
+        onClick: () => (G.UI.closeSheet("button"), G.PrayerMatSheet.open("bag")),
+      }),
     );
     return G.UI.openSheet({ el: box, label: "My bag", onClose: ctx.onClose });
   }

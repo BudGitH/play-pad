@@ -530,7 +530,26 @@
       tried: F.pray.tried,
       hint: F.pray.hint,
       cue: F.pray.cue,
+      mat: G.PrayerMat.isLaid(),
     };
+  }
+
+  /** The mat was laid or rolled up: redraw the card's mat buttons (the hero keeps their pose). */
+  function matChanged() {
+    if (F.pui) G.PrayerUI.prayUpdate(F.pui, prayView());
+  }
+
+  /** The card's "Lay mat" / "Skip mat" button: lay or roll up the mat and remember the choice. */
+  function toggleMat() {
+    const at = F.praySpot;
+    if (!at) return;
+    G.PrayerMat.toggle(at, at.y);
+    matChanged();
+  }
+
+  /** The card's small mat button: the "My prayer mat" sheet (the card tucks away meanwhile). */
+  function editMat() {
+    G.PrayerMatSheet.open("prayer");
   }
 
   /** Redraw the prayer screen if it is open. */
@@ -580,14 +599,22 @@
     const P = S().player;
     const spot = here || { x: HALL_SPOT.x, z: HALL_SPOT.z, heading: HALL_SPOT.heading };
     const y = S().world.heightAt(spot.x, spot.z);
-    F.praySpot = { x: spot.x, z: spot.z, heading: spot.heading };
+    F.praySpot = { x: spot.x, z: spot.z, heading: spot.heading, y };
     F.lastHere = here || null;
     G.Player.lock(P, { x: spot.x, y, z: spot.z, heading: spot.heading }, "idle");
     F.pray = { tried: null, cue: null, hint: "", seed: 0 };
     F.viewShift = 0;
     F.shotSpot = { x: spot.x, y, z: spot.z, heading: spot.heading };
-    F.pui = G.PrayerUI.pray({ onPick: prayPick, onView: changeView, onClose: closePray });
+    F.pui = G.PrayerUI.pray({
+      onPick: prayPick,
+      onView: changeView,
+      onMat: toggleMat,
+      onMatEdit: editMat,
+      onClose: closePray,
+    });
     refreshPray();
+    G.PrayerMat.begin(F.praySpot, y); // the mat the child chose to lay by itself (the card's button otherwise)
+    matChanged();
   }
 
   /**
@@ -597,7 +624,10 @@
     F.pui = null;
     letSunatGo(reason);
     G.UI.announce("", "caption");
-    if (!F.completing) G.Player.release(S().player);
+    if (!F.completing) {
+      G.Player.release(S().player);
+      G.PrayerMat.end();
+    }
     leaveScreen();
   }
 
@@ -623,6 +653,7 @@
       buttons: [{ label: "Alhamdulillah", primary: true, icon: "check" }],
       onClose() {
         G.Player.release(S().player);
+        G.PrayerMat.end();
         leaveScreen();
         S().hudDirty = true;
         if (!voluntary) G.UI.toast("Missions can carry on now.", "good");
@@ -670,7 +701,8 @@
    */
   function qiblaHeading(x, z) {
     const holy = KQ.Holy;
-    const q = holy && typeof holy.qiblaAt === "function" ? holy.qiblaAt(x, z) : null;
+    const inHoly = KQ.region === "haramain"; // the kampung's qibla is the mosque's: west (Holy.qiblaAt aims at Makkah's own origin)
+    const q = inHoly && holy && typeof holy.qiblaAt === "function" ? holy.qiblaAt(x, z) : null;
     if (typeof q === "number" && Number.isFinite(q)) return q;
     if (q && Number.isFinite(q.yaw)) return q.yaw;
     if (q && Number.isFinite(q.x) && Number.isFinite(q.z)) return Math.atan2(q.x, q.z);
@@ -847,6 +879,7 @@
    * the guidance trail.
    */
   function update(dt) {
+    G.PrayerMat.update(dt);
     syncBarClass();
     if (F.azanLive) advanceCaptions(dt);
     else if (

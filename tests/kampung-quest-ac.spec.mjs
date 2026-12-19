@@ -128,7 +128,7 @@ async function checkCast(page) {
       npcs: s.npcs.agents.length,
       distinct: new Set(s.npcs.agents.map((a) => a.id)).size,
       heroClear: s.player.rig.material.clearcoat,
-      npcClear: s.npcs.agents.every((a) => a.rig.material.clearcoat > 0),
+      npcClear: s.npcs.agents.every((a) => !!a.rig.material && !!a.rig.material.map), // humanoid atlas material
       parts: s.player.group.children.length > 0,
       heroText: text,
     };
@@ -334,7 +334,7 @@ test.describe.serial("world and play (one shared page, forward in game time)", (
     checkMovement(shared.page, shared.problems));
   test("AC-3 the world has every required place, 8 crossings and trees", () =>
     checkWorld(shared.page, shared.problems));
-  test("AC-4 at least 12 distinct NPC figures plus a hero built from the toy build", () =>
+  test("AC-4 at least 12 distinct NPC figures plus a hero built from the toy build (the neighbours are humanoid)", () =>
     checkCast(shared.page, shared.problems));
   test("AC-12 a Talk prompt within 2 m, none far away; dialogue greets politely", () =>
     checkPrompt(shared.page, shared.problems));

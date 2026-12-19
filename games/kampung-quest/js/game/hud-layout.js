@@ -13,8 +13,8 @@
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
-  /** Same query the stylesheet uses for the phone ("lite") HUD. */
-  const COMPACT_QUERY = "(max-height: 520px), (orientation: portrait) and (max-width: 700px)";
+  /** The phone layouts: coins move into the dock / the status card, the needs bars move under the mission. */
+  const PHONE_QUERY = "(max-height: 520px), (orientation: portrait) and (max-width: 700px)";
   const OPEN_MS = 7000;
   const L = {
     root: null,
@@ -26,7 +26,9 @@
 
   const px = (n) => Math.round(n) + "px";
   const isPortraitPhone = () => Boolean(L.portraitMq && L.portraitMq.matches);
-  const isCompact = () => Boolean(L.compactMq && L.compactMq.matches);
+  const isPhone = () => Boolean(L.compactMq && L.compactMq.matches);
+  /** The quest tracker (a one-line chip that opens for a few seconds) is the same on every screen size. */
+  const isCompact = () => true;
 
   /** Set a CSS custom property on the HUD root only when its value changed. */
   function setVar(name, value) {
@@ -79,9 +81,9 @@
   function placeCoins() {
     const R = G.Hud.refs;
     if (isPortraitPhone()) R.clockrow.appendChild(R.coins);
-    else if (isCompact()) R.dock.appendChild(R.coins);
+    else if (isPhone()) R.dock.appendChild(R.coins);
     else R.trRow.insertBefore(R.coins, R.trRow.firstChild);
-    if (isPortraitPhone()) R.tl.appendChild(R.needs);
+    if (isPortraitPhone()) R.status.appendChild(R.needs);
     else R.topright.appendChild(R.needs);
     measure();
   }
@@ -148,9 +150,8 @@
     const R = G.Hud.refs;
     R.lane = root.querySelector("#kqToasts");
     L.portraitMq = window.matchMedia("(orientation: portrait) and (max-width: 700px)");
-    L.compactMq = window.matchMedia(COMPACT_QUERY);
+    L.compactMq = window.matchMedia(PHONE_QUERY);
     if (L.portraitMq.addEventListener) L.portraitMq.addEventListener("change", placeCoins);
-    if (L.compactMq.addEventListener) L.compactMq.addEventListener("change", syncCompact);
     if (L.compactMq.addEventListener) L.compactMq.addEventListener("change", placeCoins);
     window.addEventListener("resize", measure);
     if (window.ResizeObserver) {
@@ -168,7 +169,21 @@
   function armTurnHint() {
     if (L.turnArmed) return;
     L.turnArmed = true;
-    setTimeout(dismissTurn, 12000);
+    if (isPortraitPhone()) G.UI.toast("Turn sideways for a wider view", "hint", 4000, "turn");
+    dismissTurn();
+    showKeys(11000);
+    window.addEventListener("keydown", (e) => {
+      if ((e.key === "?" || e.key === "/") && !e.ctrlKey && !e.metaKey) showKeys(9000);
+    });
+  }
+
+  /** Show the keyboard hints for a while, then fade them out (touch screens never show them). */
+  function showKeys(ms) {
+    const keys = G.Hud.refs.keys;
+    if (!keys) return;
+    keys.classList.add("is-shown");
+    clearTimeout(L.timers.keys);
+    L.timers.keys = setTimeout(() => keys.classList.remove("is-shown"), ms);
   }
 
   G.HudLayout = { init, measure, dismissTurn, armTurnHint, toggle, peek };

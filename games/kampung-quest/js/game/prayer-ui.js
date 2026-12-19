@@ -32,7 +32,7 @@
   }
 
   const SAY_GAP_MS = 4000;
-  const COLLAPSE_MS = 9000;
+  const COLLAPSE_MS = 10000;
 
   /** Tell screen readers (polite, own region so toasts never cut it off). */
   function say(text) {
@@ -68,15 +68,14 @@
     sayCue(host, cue.en);
   }
 
-  /** On a phone the expanded card shrinks to the caption pill by itself, so it never hides the controls. */
+  /** The expanded card folds into the status card's glowing Pray icon by itself, so it never lingers over the game. */
   function autoCollapse(host) {
     clearTimeout(host.collapseTimer);
-    const compact = window.matchMedia(
-      "(max-height: 520px), (orientation: portrait) and (max-width: 700px)",
-    );
-    if (!compact.matches) return;
     host.collapseTimer = setTimeout(function () {
-      if (!host.el.hidden) G.PrayerFlow.collapse();
+      if (host.el.hidden) return;
+      if (G.PrayerFlow.azanLive())
+        autoCollapse(host); // the captions stay while the azan plays
+      else G.PrayerFlow.collapse();
     }, COLLAPSE_MS);
   }
 
@@ -87,7 +86,7 @@
       const shown = !host.el.hidden;
       const expanded = shown && !host.el.classList.contains("is-bar");
       if (shown && !wasShown) {
-        const title = host.title.textContent.replace(/[.!?\s]+$/, ""); // it already ends in "pray."
+        const title = (host.full || host.title.textContent).replace(/[.!?\s]+$/, ""); // it already ends in "pray."
         say(title + ". Call to prayer. Your mission waits until you have prayed.");
         host.saidAt = Date.now();
       }
@@ -98,20 +97,35 @@
     }).observe(host.el, { attributes: true, attributeFilter: ["hidden", "class"] });
   }
 
-  /** The azan card (a HUD overlay, not a modal: the player can keep walking). */
-  function azanCard(on) {
-    const host = {};
-    host.title = U.el("h3", { cls: "kq-azan-title", text: "" });
-    host.sub = U.el("p", {
-      cls: "kq-small kq-azan-sub",
-      text: "Your mission waits (paused) until you have prayed.",
-    });
+  /** The card's Pray button and its (invisible, whole-title) Hide button. */
+  function azanButtons(host, on) {
     host.go = G.UI.btn("Pray", {
-      cls: "primary kq-big",
+      cls: "primary kq-azan-go",
       icon: "mosque",
       label: "Pray",
       onClick: on,
     });
+    host.hide = G.UI.btn("", {
+      cls: "kq-icon-btn kq-azan-hide",
+      icon: "chevron",
+      label: "Hide the call to prayer",
+      onClick: () => G.PrayerFlow.collapse(),
+    });
+  }
+
+  /**
+   * The azan card: a compact corner card in the top-left column under the status card (a HUD overlay,
+   * not a modal: the player keeps walking). Mosque icon, "Zohor time!", a small Pray button and a Hide
+   * button, then one caption line (Arabic + meaning). Hiding it leaves the status card's glowing Pray icon.
+   */
+  function azanCard(on) {
+    const host = {};
+    host.title = U.el("h3", { cls: "kq-azan-title", text: "" });
+    host.sub = U.el("p", {
+      cls: "kq-small kq-azan-sub kq-sr",
+      text: "Your mission waits (paused) until you have prayed.",
+    });
+    azanButtons(host, on);
     host.body = U.el("div", { cls: "kq-azan-cues" }, captionLines(host));
     host.el = U.el(
       "section",
@@ -122,10 +136,16 @@
         "aria-label": "Call to prayer",
         hidden: true,
       },
-      host.title,
+      U.el(
+        "div",
+        { cls: "kq-azan-row" },
+        U.el("span", { cls: "kq-azan-ic", "aria-hidden": "true" }, G.Pictures.icon("mosque")),
+        host.title,
+        host.go,
+        host.hide,
+      ),
       host.sub,
       host.body,
-      host.go,
     );
     watchCard(host);
     return host;

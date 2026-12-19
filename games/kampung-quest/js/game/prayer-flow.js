@@ -109,7 +109,8 @@
   function ensureCard() {
     if (F.card) return F.card;
     F.card = G.PrayerUI.azanCard(() => next());
-    S().hudHost.insertBefore(F.card.el, S().hudHost.firstChild);
+    const tl = G.Hud.refs.tl;
+    tl.insertBefore(F.card.el, G.Hud.refs.mission);
     return F.card;
   }
 
@@ -161,13 +162,14 @@
    */
   function showCardNow() {
     const card = ensureCard();
-    card.title.textContent = G.PrayerText.title(F.name);
+    card.full = G.PrayerText.title(F.name);
+    card.title.textContent = KQ.Sim.Prayer.DISPLAY[F.name] + " time!";
     card.el.hidden = false;
     card.el.classList.toggle("is-bar", !F.expanded);
     card.el.classList.toggle("is-large", G.Settings.prefs.captionSize === "large");
     G.PrayerUI.setCue(card, pickCue(G.PrayerText.azanCues(), F.t, F.name));
     F.pending = false;
-    liftHero(F.expanded ? card.el.offsetHeight : 0);
+    liftHero(0);
   }
 
   /** Nudge the picture up so a bottom card does not cover the hero. */
@@ -875,6 +877,7 @@
 
   G.PrayerFlow = {
     onEvents,
+    azanLive: () => F.azanLive,
     update,
     next,
     pressPray,

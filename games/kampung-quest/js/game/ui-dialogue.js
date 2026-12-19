@@ -16,6 +16,19 @@
     return KQ.Sim.Missions.replyLabel(line, muslim);
   }
 
+  /** A small round portrait for the speaker: their initial on a colour that is always the same for that name. */
+  function portrait(name) {
+    let h = 0;
+    for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) % 360;
+    const el = U.el("span", {
+      cls: "kq-bubble-face",
+      "aria-hidden": "true",
+      text: (name.trim()[0] || "?").toUpperCase(),
+    });
+    el.style.background = "hsl(" + h + " 55% 42%)";
+    return el;
+  }
+
   /** Render the current page: a Next button, or the reply choices on the last page. */
   function showPage(d) {
     const o = d.o;
@@ -58,7 +71,7 @@
     const read = G.UI.readButton(() => d.lines[d.page]);
     const head = U.el("div", { cls: "kq-bubble-head" }, U.el("b", { text: o.name }), read);
     d.handle = G.UI.openSheet({
-      el: U.el("div", { cls: "kq-bubble" }, head, d.text, d.actions),
+      el: U.el("div", { cls: "kq-bubble kq-strip" }, portrait(o.name), head, d.text, d.actions),
       label: "Talking to " + o.name,
       variant: "bubble",
       scrim: false,

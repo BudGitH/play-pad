@@ -38,7 +38,7 @@
   const FADE = 0.4;
   const LAYER_CSS = "position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;";
   const BUBBLE_CSS =
-    "position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;color:#15151c;" +
+    "position:absolute;left:0;top:0;padding:5px 11px;border-radius:16px;color:#15151c;" +
     "font:700 14px/1.2 system-ui,sans-serif;white-space:nowrap;opacity:0;will-change:transform;" +
     "box-shadow:0 2px 8px rgba(0,0,0,0.28);";
   const TAIL_CSS =
@@ -269,6 +269,38 @@
     if (hits) p.px = Math.max(half + 4, box.left - 8 - half);
   }
 
+  const HUD_SELECTORS = ".kq-tl > *:not([hidden]), .kq-topright > *, .kq-pill, .kq-min-chip";
+
+  /** The HUD cards a bubble must not sit on, in stage pixels. */
+  function hudBoxes(s) {
+    const o = s.root.getBoundingClientRect();
+    const out = [];
+    s.root.querySelectorAll(HUD_SELECTORS).forEach(function (n) {
+      const r = n.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      out.push({
+        left: r.left - o.left,
+        right: r.right - o.left,
+        top: r.top - o.top,
+        bottom: r.bottom - o.top,
+      });
+    });
+    return out;
+  }
+
+  /** Nudge a bubble below any HUD card it would cover (a bubble is anchored by its bottom centre). */
+  function clearOfHud(p, boxes, s) {
+    const half = p.b.w / 2;
+    const room = s.root.clientHeight * 0.7;
+    boxes.forEach(function (b) {
+      const hits =
+        p.px + half > b.left && p.px - half < b.right && p.py > b.top && p.py - p.b.h < b.bottom;
+      if (!hits) return;
+      if (b.bottom + p.b.h + 4 < room) p.py = b.bottom + p.b.h + 4;
+      else p.px = Math.max(half + 4, b.left - 8 - half);
+    });
+  }
+
   /** Put one laid-out bubble on screen (and speak it the first time). */
   function put(s, st, p) {
     const el = p.b.node.el;
@@ -298,7 +330,8 @@
     const lay = layout(list);
     lay.hidden.forEach((p) => (p.b.node.el.hidden = true));
     const box = actionBox(s);
-    lay.shown.forEach((p) => (clearOfAction(p, box), put(s, st, p)));
+    const hud = hudBoxes(s);
+    lay.shown.forEach((p) => (clearOfAction(p, box), clearOfHud(p, hud, s), put(s, st, p)));
   }
 
   /** Look at who is passing whom and start any new greeting. */

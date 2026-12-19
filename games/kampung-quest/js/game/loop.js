@@ -79,7 +79,7 @@
     G.Home.update(dt); // the lift trips and the sleep scene (their steps move the hero)
     const out = !G.Home.state.inside;
     if (out) G.Npcs.update(s.npcs, dt, P.pos);
-    G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS);
+    if (!G.Sit.holding()) G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS); // a seat is inside the table's push-out circle
     G.Player.sync(P);
     if (out) G.Collectibles.updateCat(s.collect, dt, P, s.t);
     G.Camera.update(dt, {

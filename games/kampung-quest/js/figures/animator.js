@@ -11,6 +11,8 @@
     "walk",
     "run",
     "sit",
+    "sit_doa",
+    "sit_cross",
     "eat",
     "wave",
     "talk",
@@ -207,10 +209,12 @@
         if (from && fade < fadeDur) {
           applySnapshot(rig, from);
           F.pose(rig, cur.name, cur.phase, smooth(fade / fadeDur));
-          return;
+        } else {
+          from = null;
+          F.pose(rig, cur.name, cur.phase, 1);
         }
-        from = null;
-        F.pose(rig, cur.name, cur.phase, 1);
+        // a game-side hand / foot fitter (eating, steering, pedalling) runs on top of the pose, every frame
+        if (rig.post) rig.post(dt);
       },
       /** Name of the pose or cycle being played. */
       current: function () {

@@ -277,6 +277,8 @@
     if (P.locked) {
       P.speed = 0;
       KQ.Sim.Jump.reset(P.jump);
+      if (G.Sit) G.Sit.step(P, dt); // an eased walk-to-seat / sit / stand-up moves the held hero
+      sync(P); // the pose fitters (hands to a plate or a wheel) read the figure's world matrix
       animate(P, dt, move);
       sync(P);
       return;

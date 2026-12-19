@@ -123,6 +123,7 @@
     group.name = "figure-" + spec.id;
     const rig = { spec: spec, dims: d, material: mat, faceSpec: F.isHuman(spec) ? spec : null };
     rig.expression = rig.faceSpec ? spec.expression || "happy" : null;
+    rig.group = group;
     rig.root = node("root", group);
     rig.root.scale.setScalar(d.scale);
     rig.hips = node("hips", rig.root, 0, d.hipH, 0, p.hips, mat);

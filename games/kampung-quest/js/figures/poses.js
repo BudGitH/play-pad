@@ -280,7 +280,48 @@
       P.foreL = [-1.05, -0.35, 0];
       P.foreR = [-1.05, 0.35, 0];
     }
+    dangle(P, p, d);
     return P;
+  }
+  /**
+   * A little kick of the legs for a body whose feet do not reach the floor (the toy hero, chibi and kid
+   * bodies on a 0.5 m seat): the shins swing a little, out of step, every couple of seconds.
+   */
+  function dangle(P, p, d) {
+    if (d && d.proportion === "adult") return;
+    const k = 0.14 * Math.sin(p * TAU * 2);
+    P.kneeL = [PI / 2 + k, 0, 0];
+    P.kneeR = [PI / 2 - k, 0, 0];
+  }
+  /** Sitting with the hands cupped up at the chest for a short dua (Bismillah, Alhamdulillah) before and after a meal. */
+  function sitDoa(p, d) {
+    const P = sit(p, d);
+    P.armL = [-0.95, 0, 0.22];
+    P.armR = [-0.95, 0, -0.22];
+    P.foreL = [-1.2, -0.45, 0];
+    P.foreR = [-1.2, 0.45, 0];
+    P.head = [-0.08, 0, 0];
+    return P;
+  }
+  /**
+   * Cross-legged on a floor cushion or a rug (the majlis): the hips sit on the floor, the thighs open out and
+   * forward, the shins fold back and cross in front, the back upright, hands resting on the knees.
+   */
+  function sitCross(p, d) {
+    const b = Math.sin(p * TAU);
+    return {
+      rootY: -(d.hipH - 0.07),
+      legL: [-0.95, -0.25, 0.75],
+      legR: [-0.95, 0.25, -0.75],
+      kneeL: [2.15, 0, 0],
+      kneeR: [2.15, 0, 0],
+      armL: [-0.32, 0, 0.3],
+      armR: [-0.32, 0, -0.3],
+      foreL: [-0.55, -0.1, 0],
+      foreR: [-0.55, 0.1, 0],
+      torso: [0.03 + 0.012 * b, 0, 0],
+      head: [-0.02, 0.18 * Math.sin(p * TAU + 1) * Math.max(0, Math.sin(p * PI)), 0],
+    };
   }
   /** Eating while seated: the right hand lifts to the mouth and back in a loop. */
   function eat(p) {
@@ -366,6 +407,8 @@
     run: run,
     jump: jump,
     sit: sit,
+    sit_doa: sitDoa,
+    sit_cross: sitCross,
     eat: eat,
     wave: wave,
     talk: talk,

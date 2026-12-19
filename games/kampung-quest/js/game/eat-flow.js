@@ -12,7 +12,9 @@
   const G = (KQ.Game = KQ.Game || {});
   const S = () => G.S;
   const BITES = 3;
-  const E = { ctl: null, step: 0, bites: 0, item: null };
+  const E = { ctl: null, step: 0, bites: 0, item: null, seat: null, dine: null };
+  /** The pose of each step while sitting at a table (the standing poses would leave the legs straight). */
+  const SEATED_POSE = { wash: "sit", bismillah: "sit_doa", eat: "sit", alhamdulillah: "sit_doa" };
 
   /** Ritual text items by id (a missing one is left out, never an error). */
   function texts(ids) {
@@ -82,9 +84,14 @@
     return c;
   }
 
-  /** Put the hero in the current step's pose. */
+  /** Put the hero in the current step's pose (left alone while walking to the seat or sitting down). */
   function pose() {
-    if (S().player.locked) S().player.forcedPose = STEPS[E.step].pose;
+    if (!S().player.locked) return;
+    if (E.seat) {
+      if (G.Sit.seated()) S().player.forcedPose = SEATED_POSE[STEPS[E.step].id];
+      return;
+    }
+    S().player.forcedPose = STEPS[E.step].pose;
   }
 
   /** Redraw the card and the hero's pose. */
@@ -100,6 +107,7 @@
     if (st.bites && E.bites < st.bites) {
       E.bites += 1;
       G.Audio.play("tap");
+      if (E.dine) G.Dine.takeBite(E.dine);
       return refresh();
     }
     if (E.step >= STEPS.length - 1) return finish();
@@ -115,24 +123,54 @@
     G.UI.toast("Alhamdulillah! That was yummy.", "good", 3600);
   }
 
-  /** The stepper closed (finished or "Not now"): give the hero back. */
+  /** The stepper closed (finished or "Not now"): the dish goes, the hero stands up and gets control back. */
   function onClose() {
     E.ctl = null;
     G.UI.announce("", "caption");
-    G.Player.release(S().player);
+    if (E.dine) G.Dine.end(E.dine);
+    E.dine = null;
+    if (E.seat) G.Sit.up();
+    else G.Player.release(S().player);
+    E.seat = null;
   }
 
+  /** The hero is at the table (or standing with the dish): the plate and the spoon appear. */
+  function served() {
+    if (!E.ctl || E.dine) return;
+    E.dine = G.Dine.begin(S().player.rig, {
+      item: E.item && E.item.id,
+      seat: E.seat,
+      onBite: () => G.Audio.play(E.how === "drink" ? "sip" : "bite"),
+    });
+    E.how = E.item ? KQ.Figures.Props.kindFor(E.item.id).how : "hand";
+    refresh();
+  }
+
+  /** How far the hero will walk to a seat for a meal (a hawker table is always within this of a stall). */
+  const SEAT_RANGE = 9;
+
   /**
-   * Open the eating stepper for a food item ({ id, name }). The hero stays where they stand (no
-   * walking to a seat) and takes the eating poses.
+   * Open the eating stepper for a food item ({ id, name }). The hero walks to the nearest free seat and sits
+   * (a stool, a bench), the dish and a spoon appear; with no seat near they eat standing, dish in hand.
    */
   function start(item) {
-    Object.assign(E, { step: 0, bites: 0, item: item || null });
-    G.Player.lock(S().player, null, STEPS[0].pose);
+    Object.assign(E, { step: 0, bites: 0, item: item || null, dine: null, seat: null });
+    const seat = G.Sit.findSeat(SEAT_RANGE);
+    const P = S().player;
+    if (seat && G.Sit.go(seat, served)) E.seat = seat;
+    else {
+      G.Player.lock(P, null, STEPS[0].pose);
+      setTimeout(served, 0);
+    }
     E.ctl = G.RitualUI.open({ label: "Eating steps", onNext, onClose });
     refresh();
     return E.ctl;
   }
 
-  G.EatFlow = { start, steps: () => STEPS.length, open: () => Boolean(E.ctl) };
+  G.EatFlow = {
+    start,
+    steps: () => STEPS.length,
+    open: () => Boolean(E.ctl),
+    debug: () => ({ seat: E.seat, dine: Boolean(E.dine) }),
+  };
 })((window.KQ = window.KQ || {}));

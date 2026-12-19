@@ -142,11 +142,14 @@
   function blobTrees(group, mats, lists) {
     const trunk = P.instanced(trunkGeo(), mats.bark, lists.trunks);
     trunk.name = "treeTrunks";
+    trunk.userData.occluder = true; // static scenery the camera can hide behind (camera-occlude.js)
     const canopy = P.instanced(blobGeo(), mats.leaf, lists.blobs);
     canopy.name = "treeCanopy";
+    canopy.userData.occluder = true;
     const card = P.cached("card", () => new THREE.PlaneGeometry(1, 1));
     const leafCards = P.instanced(card, mats.leafCard, lists.cards);
     leafCards.name = "treeLeafCards";
+    leafCards.userData.occluder = true;
     leafCards.userData.density = true;
     group.add(trunk, canopy, leafCards);
     return { trunk, canopy, leafCards };
@@ -158,6 +161,7 @@
     const trunks = [true, false].map((rain) => {
       const im = P.instanced(F.trunkGeo(rain ? "rain" : "street"), mats.bark, byKind(rain));
       im.name = rain ? "treeTrunks" : "treeTrunksStreet";
+      im.userData.occluder = true;
       return im;
     });
     const cards = F.canopies(group, mats, trees);

@@ -92,11 +92,26 @@
       heading: P.heading,
       move,
       groundY: P.pos.y,
-      colliders: out && !(G.Mrt && G.Mrt.aboard()) ? s.world.colliders : [], // the dollhouse view and the train's inside view look over walls
+      // the dollhouse view looks over the walls; a scripted shot (prayer, wudu, a rite) indoors still pulls the
+      // camera in against the flat's walls, so a corridor or corner never leaves the camera behind one.
+      // The train's inside view ignores colliders (it is scripted inside the carriage).
+      colliders:
+        (out || G.Camera.state.frame) && !(G.Mrt && G.Mrt.aboard()) ? s.world.colliders : [],
+      occluders: occluderRoot(s, out),
     });
     if (out) streetLife(s, dt, P);
     G.Voice.update(dt);
     return move;
+  }
+
+  /**
+   * The static scenery the camera can be hidden behind (camera-occlude.js): the street outside, the flat
+   * during a scripted indoor shot. The dollhouse view has none (its cut-away hides the walls).
+   */
+  function occluderRoot(s, out) {
+    if (out) return s.world.group;
+    const home = s.world.home;
+    return G.Camera.state.frame && home && home.group ? home.group : null;
   }
 
   /** The street's own life (crowd, greetings, Say hi, events, mission steps); paused while the hero is at home. */

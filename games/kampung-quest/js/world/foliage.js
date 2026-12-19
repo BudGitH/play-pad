@@ -137,6 +137,7 @@
     im.castShadow = true;
     im.receiveShadow = true;
     im.name = name;
+    im.userData.occluder = true; // a static tree canopy (camera-occlude.js)
     return im;
   }
 

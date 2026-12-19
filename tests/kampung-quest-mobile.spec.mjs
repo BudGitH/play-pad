@@ -415,7 +415,10 @@ async function expectDockLabelsAndPrayerStates(page) {
   );
 }
 
-/** A11Y-06: the five prayers (icons and labels) sit inside the status card. */
+/**
+ * A11Y-06: the five prayers (icons and labels) sit inside the status card. On a portrait phone the strip is
+ * shut until the chevron opens it (PLAY-018), so a hidden prayer (no box) is not measured.
+ */
 async function expectPrayerStripInCard(page) {
   const out = await kq(page, () => {
     const card = document.querySelector(".kq-status").getBoundingClientRect();
@@ -423,6 +426,7 @@ async function expectPrayerStripInCard(page) {
     document.querySelectorAll(".kq-prayer").forEach((p) => {
       [p, p.lastElementChild].forEach((e) => {
         const r = e.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) return;
         if (r.left < card.left - 0.5 || r.right > card.right + 0.5) bad.push(e.textContent);
       });
     });
@@ -548,6 +552,15 @@ async function expectSheetOnScreen(page, label) {
     box.querySelectorAll("button").forEach((b) => {
       const r = b.getBoundingClientRect();
       if (r.width === 0) return;
+      // The wudu words row scrolls sideways on purpose (PLAY-018): its buttons
+      // are checked against that row, not the viewport.
+      const row = b.closest(".kq-words");
+      if (row) {
+        const rr = row.getBoundingClientRect();
+        if (r.top < rr.top - 0.5 || r.bottom > rr.bottom + 0.5)
+          out.push((b.getAttribute("aria-label") || b.textContent).slice(0, 20));
+        return;
+      }
       const off = r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5;
       const clipped = r.left < bx.left - 0.5 || r.right > bx.right + 0.5;
       if (off || clipped) out.push((b.getAttribute("aria-label") || b.textContent).slice(0, 20));

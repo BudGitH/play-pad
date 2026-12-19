@@ -688,3 +688,319 @@
     font-size: 13px;
   }
 }
+
+/* ---------- HOTFIX (PLAY-018): a phone held upright keeps the hero in view ----------
+   The owner's 412 x 915 phone: the wudu stepper covered ~77 % of the screen and the status card was 2.5 rows, so the
+   hero's head and hips sat under the cards. Here: a slim status row, a small mission chip and radar, a Home chip
+   inside the flat, and a compact stepper strip (<= 28 % of the screen). Desktop and tablet keep their layout.
+   the icon-only buttons keep their text for screen readers (visually hidden). */
+.kq-prayers-toggle {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq {
+    --kq-map: 80px;
+  }
+  /* 1. the status card: one slim row, clock + next prayer + food / energy bars + coins; the prayers open from the chevron */
+  #kq .kq-status {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-height: 48px;
+    padding: 4px 6px;
+  }
+  #kq .kq-status.is-expanded {
+    flex-wrap: wrap;
+  }
+  #kq .kq-clockrow {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 38px;
+    gap: 6px;
+  }
+  #kq .kq-clock {
+    min-height: 38px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #kq .kq-nextp {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  #kq .kq-clockrow .kq-coins {
+    order: 1;
+    margin-left: auto;
+    min-height: 34px;
+    padding: 0 8px;
+  }
+  #kq .kq-coins-word {
+    display: none;
+  }
+  #kq .kq-prayers-toggle {
+    display: grid;
+    order: 2;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--md-sys-color-surface-container-high);
+    color: inherit;
+    cursor: pointer;
+  }
+  #kq .kq-prayers-toggle .kq-ic {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s ease;
+  }
+  #kq .kq-status.is-expanded .kq-prayers-toggle .kq-ic {
+    transform: rotate(180deg);
+  }
+  #kq .kq-status > .kq-needs {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  #kq .kq-status > .kq-needs .kq-need {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+  #kq .kq-status > .kq-needs .kq-need .kq-ic {
+    width: 16px;
+    height: 16px;
+  }
+  #kq .kq-status > .kq-needs .kq-need-bar {
+    width: 30px;
+    height: 6px;
+  }
+  /* the prayer times stay shut until the chevron opens them (a tap on the rest of the card is Pray) */
+  #kq .kq-status > .kq-prayers {
+    display: none;
+    order: 9;
+    flex: 0 0 100%;
+    margin: 0;
+  }
+  #kq .kq-status.is-expanded > .kq-prayers {
+    display: flex;
+  }
+  #kq .kq-status > .kq-pray-go {
+    display: none;
+  }
+  /* 2. the mission card is a small chip, one line */
+  #kq .kq-mission:not(.is-open) {
+    max-width: 236px;
+  }
+  #kq .kq-mission:not(.is-open) .kq-mtoggle {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  #kq .kq-mission:not(.is-open) .kq-mchip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 3. at home the radar is a "Home" chip, not a black disc */
+  #kq.kq-home .kq-radar {
+    width: auto;
+    min-width: 84px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+  }
+  #kq.kq-home .kq-radar::before {
+    font-size: 15px;
+  }
+  /* 4. the stepper is a bottom strip of at most 28 % of the screen: title + dots, one line of words, the big button */
+  #kq .kq-sheet-bottom .kq-sheet-box:has(> .kq-stepper) {
+    max-height: calc(var(--pp-app-h, 100vh) * 0.28);
+    padding-top: 16px;
+  }
+  #kq .kq-stepper {
+    gap: 4px;
+  }
+  #kq .kq-stepper > .kq-sheet-head {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+  }
+  #kq .kq-stepper > .kq-sheet-head .kq-sheet-title {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #kq .kq-stepper > .kq-sheet-head .kq-stepbar-host {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  #kq .kq-stepper > .kq-sheet-head .kq-btn {
+    min-height: 48px;
+    height: 48px;
+    width: 48px;
+    min-width: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+  #kq .kq-stepper > .kq-sheet-head .kq-btn > span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+  }
+  /* the big picture or emoji goes on a phone: the hero is what the child needs to see */
+  #kq .kq-stepper .kq-step-art {
+    display: none;
+  }
+  #kq .kq-stepper .kq-step-title {
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #kq .kq-stepper .kq-step-how {
+    font-size: 13px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+  }
+  #kq .kq-stepper .kq-step-ref {
+    display: none;
+  }
+  #kq .kq-stepper .kq-stepper-body {
+    gap: 4px;
+  }
+  #kq .kq-stepper .kq-recite {
+    gap: 4px;
+  }
+  #kq .kq-stepper .kq-words {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  #kq .kq-stepper .kq-words > * {
+    flex: none;
+  }
+  #kq .kq-stepper .kq-w-ar {
+    font-size: 20px;
+  }
+  #kq .kq-stepper .kq-meaning {
+    font-size: 13px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* the big button and the secondary icons share one row (the body keeps the words in view) */
+  #kq .kq-stepper .kq-step-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 6px;
+  }
+  #kq .kq-stepper .kq-step-foot > .kq-step-counter,
+  #kq .kq-stepper .kq-step-foot > .kq-note {
+    grid-column: 1 / -1;
+  }
+  #kq .kq-stepper .kq-step-foot .kq-step-next {
+    grid-column: 1;
+    min-height: 52px;
+    font-size: 17px;
+  }
+  #kq .kq-stepper .kq-step-sub {
+    grid-column: 2;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #kq .kq-stepper .kq-step-sub .kq-view-btn {
+    width: 48px;
+    min-width: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+  #kq .kq-stepper .kq-view-btn > span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* ---------- HOTFIX (PLAY-018) part 2: the tailor's sheet on a phone leaves the hero in view ----------
+   The wardrobe is a bottom sheet of at most 40 % of the screen; the hero is framed in the top 60 % (wardrobe.js
+   frameHero + Camera.setShift). Tabs stay one scrolling row; the tiles and swatches are smaller. */
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd) {
+    max-height: calc(var(--pp-app-h, 100vh) * 0.4);
+  }
+  #kq .kq-wd {
+    gap: 6px;
+  }
+  #kq .kq-wd-tabs {
+    flex-wrap: nowrap;
+    padding: 0 0 4px;
+  }
+  #kq .kq-wd-tab {
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  /* the panel scrolls inside the 40 % sheet; the footer (Save, Cancel) must stay in the box, so no 120 px floor */
+  #kq .kq-wd-panel {
+    gap: 6px;
+    min-height: 0;
+  }
+  #kq .kq-wd-tile {
+    min-height: 64px;
+    padding: 4px 3px;
+  }
+  #kq .kq-wd-tile b {
+    font-size: 11px;
+  }
+  #kq .kq-wd-pic {
+    width: 34px;
+    height: 34px;
+  }
+  #kq .kq-wd-headpic,
+  #kq .kq-wd-patpic {
+    width: 40px;
+    height: 40px;
+  }
+  #kq .kq-wd-outfits {
+    gap: 6px;
+  }
+  /* the colour dots stay 48 px targets (the touch rule); the grid just fits six to a row */
+  #kq .kq-wd-swatches {
+    grid-template-columns: repeat(6, 48px);
+  }
+  #kq .kq-wd-style {
+    min-height: 48px;
+    font-size: 12px;
+  }
+  #kq .kq-wd-who .kq-hero-card {
+    min-height: 48px;
+  }
+}

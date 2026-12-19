@@ -252,15 +252,8 @@
   function atrium(B, ctx, M) {
     const cx = (ATRIUM.x0 + ATRIUM.x1) / 2;
     const cz = (ATRIUM.z0 + ATRIUM.z1) / 2;
-    B.cyl("marble", cx, 0.3, cz, 2.7, 0.6, 28, 0xf1ece0);
-    B.plane("glass", cx, 0.62, cz, 4.9, 4.9, [-Math.PI / 2, 0, 0], null, 0x2a8fd0);
+    B.cyl("marble", cx, 0.25, cz, 2.7, 0.5, 28, 0xf1ece0);
     B.cyl("marble", cx, 1.0, cz, 0.4, 2.0, 12, 0xf1ece0);
-    B.geo(
-      "plastic",
-      P.cached("fountainTop", () => new THREE.SphereGeometry(0.5, 14, 10)),
-      P.compose(cx, 2.2, cz, 0, 1, 0.6, 1),
-      0x9fd8f0,
-    );
     K().col(ctx, cx - 2.8, cx + 2.8, cz - 2.8, cz + 2.8, "fountain");
     [
       [cx - 5.2, cz, Math.PI / 2],

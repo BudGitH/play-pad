@@ -162,7 +162,7 @@
     finishDetail(group, ctx, W.parts.makeHeightAt(B.floors));
     if (P.AOField && P.Surface) P.Surface.apply(group, P.AOField.build(L, ctx.colliders));
     freezeStatics(group);
-    group.add(areas.centre.train.group);
+    group.add(areas.centre.train.group, areas.centre.fountain.group);
     scene.add(group);
     P.Sky.fromPrayerTimes();
     const rig = P.Lighting.create(scene, opts.renderer, tier);

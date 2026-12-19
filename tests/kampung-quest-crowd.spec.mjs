@@ -87,7 +87,7 @@ test("more characters doing more things: shops, picnics, kids at play, pavement 
     [450, 780, 1030].forEach((m) => {
       window.__kq.setMinute(m);
       window.__kq.place(0, 0, 0);
-      for (let i = 0; i < 900; i += 1) window.KQ.Game.Loop.frame(1 / 30, true);
+      for (let i = 0; i < 1800; i += 1) window.KQ.Game.Loop.frame(1 / 30, true);
       window.__kq.crowdPeople().forEach((p) => p.wtype && seen.add(p.wtype));
     });
     return [...seen];

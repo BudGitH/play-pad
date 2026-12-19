@@ -91,12 +91,16 @@
   /**
    * The stops of one run in driving order ([{ id, x }], x = the bus's middle when its front door is at the shelter):
    * westbound the town centre stop (south side) then the kampung stop; eastbound the town centre stop on the north
-   * side (the bus's left doors face the pavement either way). PLAY-018.
+   * side (the bus's left doors face the pavement either way); eastbound it first serves the kampung's north-side stop. PLAY-018.
    */
   function routeOf(dir) {
     const c = KQ.WorldParts.LAYOUT.centre;
     const mid = (s) => (s.x0 + s.x1) / 2;
-    if (dir > 0) return [{ id: "bus_town_n", x: mid(c.busStops[1]) - FRONT_DOOR }];
+    if (dir > 0)
+      return [
+        { id: "bus_stop_n", x: mid(c.busStops[2]) - FRONT_DOOR },
+        { id: "bus_town_n", x: mid(c.busStops[1]) - FRONT_DOOR },
+      ];
     return [
       { id: "bus_town", x: mid(c.busStops[0]) + FRONT_DOOR },
       { id: "bus_stop", x: stopX() },
@@ -168,7 +172,7 @@
     s.npcs.agents.forEach((A) => !A.hidden && A.group.visible && near(A) && out.push(A));
     if (s.crowd) s.crowd.members.forEach((m) => m.show > 0.3 && near(m) && out.push(m));
     G.Actors.positions().forEach((p) => near(p) && out.push(p));
-    if (near(s.player.pos)) out.push(s.player.pos);
+    if (!B.rider && near(s.player.pos)) out.push(s.player.pos); // a rider is not in the way of his own bus
     G.Vehicles.sims().forEach((v) => near(v) && out.push(...ends(v)));
     if (G.Traffic) G.Traffic.obstacles().forEach((v) => near(v) && out.push(...ends(v)));
     return out.concat(crossingHolds(out));
@@ -271,7 +275,7 @@
     B.t -= dt;
     B.elapsed += dt;
     G.BusPeople.step(B);
-    const wait = B.pending > 0 && B.t > -WAIT_MORE;
+    const wait = (B.pending > 0 && B.t > -WAIT_MORE) || B.rider === "boarding";
     const open = B.t > 0 || wait ? 1 : 0;
     const was = B.doors;
     B.doors += Math.sign(open - B.doors) * Math.min(Math.abs(open - B.doors), dt * 1.6);
@@ -295,11 +299,11 @@
   }
 
   /** Come back into town at the far end, the other way round, once nobody is near the entry. */
-  function enter() {
+  function enter(force) {
     const P = S().player.pos;
     const dir = -B.dir;
     const x = exitX(-dir);
-    if (Math.hypot(P.x - x, P.z) < ENTRY_CLEAR) return;
+    if (!force && Math.hypot(P.x - x, P.z) < ENTRY_CLEAR) return;
     B.dir = dir;
     B.route = routeOf(dir);
     B.next = 0;
@@ -364,9 +368,60 @@
     if (B.state === "stop") dwell(dt);
     else drive(dt);
     if (B.state === "away") return;
-    syncCollider();
+    if (!B.rider) syncCollider();
     syncMesh(dt);
     dress(dt);
+  }
+
+  /**
+   * The hero rides: "boarding" holds the bus at the stop with its doors open, "riding" lets it go (its collider is out
+   * of the world while the hero is aboard, so the inside camera is never pushed in), null gives it back. PLAY-018.
+   */
+  function setRider(mode) {
+    B.rider = mode || null;
+    if (B.rider) park();
+    else if (B.ready) syncCollider();
+    if (B.rider === "riding" && B.state === "stop") B.t = Math.min(B.t, 0);
+  }
+
+  /**
+   * Test hook: call the bus now, heading `dir` (-1 west, +1 east), 30 m before its first stop (it stops there as usual).
+   * Returns the id of that stop, or null when the bus is not built yet or a rider is aboard.
+   */
+  function summon(dir) {
+    ensure();
+    if (!B.ready || B.rider) return null;
+    if (B.state !== "away") leave();
+    B.dir = -dir;
+    enter(true);
+    const t = target();
+    B.sim.x = t.x - B.dir * 30;
+    B.sim.z = laneZ(B.sim.x);
+    return t.id;
+  }
+
+  /** Skip the ride: the bus is put at the stop it is heading for (it then arrives as usual). */
+  function skipToStop() {
+    const t = target();
+    if (!t || B.state !== "drive") return false;
+    B.sim.x = t.x - B.dir * 0.02;
+    B.sim.z = laneZ(B.sim.x);
+    B.sim.speed = 0;
+    return true;
+  }
+
+  /** What the ride needs to know: the stop it stands at (or null), the next one, its doors and who is where. */
+  function stopInfo() {
+    const here = B.state === "stop" && B.route[B.next] ? B.route[B.next] : null;
+    return {
+      ready: B.ready,
+      state: B.state,
+      here: here ? here.id : null,
+      next: here && B.route[B.next + 1] ? B.route[B.next + 1].id : null,
+      nextIndex: B.next + 1,
+      doors: B.doors,
+      dir: B.dir,
+    };
   }
 
   /** Test hook: where the bus is and what it is doing. */
@@ -395,6 +450,7 @@
       alighted: B.alighted,
       boarded: B.boarded,
       pending: B.pending,
+      rider: B.rider || null,
       lights: G.VehicleLights.state(B.car),
     };
   }
@@ -438,5 +494,18 @@
   /** State the passenger code (bus-people.js) works on. */
   const model = () => ({ B, DOOR_MID, DOOR_FRONT, OUTSIDE, WALK, BOARD_REACH });
 
-  G.Bus = { update, debug, obstacle, emitter, sourceFor, model, LANE, KERB_LANE };
+  G.Bus = {
+    update,
+    debug,
+    summon,
+    setRider,
+    skipToStop,
+    stopInfo,
+    obstacle,
+    emitter,
+    sourceFor,
+    model,
+    LANE,
+    KERB_LANE,
+  };
 })((window.KQ = window.KQ || {}));

@@ -18,6 +18,11 @@
       key: "mrt",
       run: (id) => G.Mrt.ride(id),
     },
+    bus_board_: {
+      label: ["Bus", "Take bus 21"],
+      key: "bus",
+      run: (id) => G.BusRide.board(id.replace("bus_board_", "")),
+    },
     mall_kiosk_till: {
       label: ["Buy", "Pay at the kiosk"],
       key: "buy",

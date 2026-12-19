@@ -22,6 +22,7 @@
     fans.mesh.instanceMatrix.needsUpdate = true;
     s.time = (s.time || 0) + dt;
     s.areas.centre.train.update(dt);
+    s.areas.centre.fountain.update(dt);
     P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
     if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
     const pole = s.areas.barber.pole.material.map;

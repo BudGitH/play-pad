@@ -20,6 +20,7 @@
     connector: "Park connector",
     bus_town: "Town bus stop",
     bus_town_n: "Town bus stop",
+    bus_stop_n: "Bus stop (to town)",
     block_a: "Block A",
     block_b: "Block B",
     block_c: "Block C",

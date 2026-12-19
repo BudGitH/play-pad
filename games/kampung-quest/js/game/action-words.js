@@ -26,6 +26,8 @@
     "M3 18V7h2v7h14v-3a3 3 0 0 0-3-3h-6v6H5v4zm4-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 14v4h2v-4z";
   ICONS.train =
     "M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3l2 3h-2l-1.5-2h-5L8 21H6l2-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 3v4h10V6zm2.2 8.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm5.6 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z";
+  ICONS.bus =
+    "M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H7v2H4v-2.3A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zM5 6v5h14V6zm2 8.5v2h2v-2zm8 0v2h2v-2z";
   ICONS.bench = "M3 10h18v3H3zM4 13h2v6H4zm14 0h2v6h-2zM5 5h14v3.4H5z";
 
   /**
@@ -67,6 +69,7 @@
     icecream: { icon: "icecream", word: "Ice cream", say: "Tap Ice cream to buy a treat." },
     dates: { icon: "bowl", word: "Dates", say: "Tap Dates to get some." },
     zamzam: { icon: "drop", word: "Zamzam", say: "Tap Zamzam to get a drink." },
+    bus: { icon: "bus", word: "Bus", say: "Tap Bus to ride bus 21." },
     mrt: { icon: "train", word: "MRT", say: "Tap MRT to ride the train." },
   };
   const FALLBACK_ICON = "hand";

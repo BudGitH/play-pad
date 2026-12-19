@@ -24,7 +24,6 @@
   const IN = { x: 1.2, z: 0 };
   const STAND_Z = -47.6;
   let riding = false;
-  let skipBtn = null;
   let info = { phase: "idle", aboard: false, from: null, to: null, skipped: false };
 
   const M = () => KQ.WorldParts.LAYOUT.centre.mrt;
@@ -123,28 +122,19 @@
     G.Camera.shot({
       target: S().player.pos,
       yaw: -PI / 2,
-      pitch: 0.1,
-      dist: 1.9,
-      lift: 1.3,
+      pitch: 0.12,
+      dist: 3.1,
+      lift: 1.0,
       rate: 8,
     });
   }
 
-  /** The ride card (text only): next stop and the skip button. */
+  /** The ride card (text only): the skip button. */
   function ui(on, line) {
-    if (!skipBtn) {
-      skipBtn = U.el("button", { cls: "kq-skip-ride", type: "button", text: "Skip ride" });
-      skipBtn.style.cssText =
-        "position:absolute;right:14px;bottom:96px;min-width:120px;min-height:48px;padding:8px 18px;border-radius:24px;border:0;" +
-        "background:#fff;color:#1f3a6a;font:700 16px system-ui,sans-serif;z-index:70;display:none;box-shadow:0 2px 8px #0005;";
-      skipBtn.addEventListener("click", () => {
-        info.skipped = true;
-        Q().skip();
-      });
-      S().root.appendChild(skipBtn);
-    }
-    skipBtn.style.display = on ? "block" : "none";
-    if (on) skipBtn.setAttribute("aria-label", line);
+    G.RideUI.skip(on, line, () => {
+      info.skipped = true;
+      Q().skip();
+    });
   }
 
   /** The steps from the gate stand to standing in the carriage with the doors closed. */
@@ -295,5 +285,11 @@
     );
   }
 
-  G.Mrt = { ride, train: () => (train() ? train().state() : null), busy: () => riding, debug };
+  G.Mrt = {
+    aboard: () => riding && info.aboard,
+    ride,
+    train: () => (train() ? train().state() : null),
+    busy: () => riding,
+    debug,
+  };
 })((window.KQ = window.KQ || {}));

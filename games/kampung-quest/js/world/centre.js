@@ -5,6 +5,14 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
 
+  /** Where to stand on the pavement to board bus 21 (at the front door's spot) at each of the four stops. */
+  const BOARD_SPOTS = [
+    { id: "bus_stop", x: 20, z: 5 },
+    { id: "bus_stop_n", x: -24, z: -5 },
+    { id: "bus_town", x: 114, z: 5 },
+    { id: "bus_town_n", x: 114, z: -5 },
+  ];
+
   /** The things to act on in the district (ids are stable, `word` is the Action word key). */
   function interactables(ctx) {
     const list = [];
@@ -36,10 +44,13 @@
         "Borrow a story",
       );
     add("bus_town_bench", "bus_town", 114, 7.4, "Sit and wait");
+    BOARD_SPOTS.forEach((b) =>
+      add("bus_board_" + b.id, b.id, b.x, b.z, "Take the bus", { range: 2.8 }),
+    );
     return list;
   }
 
-  /** Build the district into the shared batch; returns { train, interactables }. */
+  /** Build the district into the shared batch; returns { train, fountain, interactables }. */
   function build(B, ctx, kit) {
     const L = ctx.L;
     P.CentreKit.TREES.length = 0;
@@ -61,7 +72,9 @@
       h2: ctx.atlas2.h,
       overflow: Boolean(ctx.atlas.overflow || ctx.atlas2.overflow),
     }; // the sign atlas must stay under its size
-    return { train, list: interactables(ctx) };
+    const A = P.CentreMall.ATRIUM;
+    const fountain = P.CentreFountain.create((A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2);
+    return { train, fountain, list: interactables(ctx) };
   }
 
   P.Centre = { build, interactables, ctx: null };

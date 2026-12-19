@@ -61,6 +61,8 @@
     busStops: [
       { id: "bus_town", side: "S", dir: -1, x0: 110, x1: 118, z0: 6.2, z1: 8.6 },
       { id: "bus_town_n", side: "N", dir: 1, x0: 110, x1: 118, z0: -8.6, z1: -6.2 },
+      // the kampung's north-side stop (eastbound to the town centre): the first one the eastbound bus serves
+      { id: "bus_stop_n", side: "N", dir: 1, x0: -28, x1: -20, z0: -8.6, z1: -6.2 },
     ],
     // The tropical edge of the world: noise barrier + tree belt, with a road barrier where a road leaves.
     edgeBelt: 6,

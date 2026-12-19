@@ -60,6 +60,9 @@
     }
   }
 
+  /** The stalls whose pot or grill steams (a rising puff above the counter). */
+  const FOOD_STEAM = ["murtabak", "percik", "pisang"];
+
   /** The goods of one stall on its counter / back wall, by type. */
   function goods(B, type, cx, front, s, k) {
     const z = front - s * 0.45;
@@ -171,6 +174,8 @@
           col: COLS[(i + (r.s > 0 ? 0 : 3)) % 6],
           ...look,
         });
+        if (food && FOOD_STEAM.indexOf(food.id) >= 0)
+          (ctx.steam = ctx.steam || []).push({ x: cx, y: 1.45, z: r.front + r.s * 0.55 });
         if (food)
           ctx.bazaarStalls.push({
             id: "bazaar_" + food.id,

@@ -23,6 +23,7 @@
     "connector",
     "bus_town",
     "bus_town_n",
+    "bus_stop_n",
     "stall_bazaar_murtabak",
     "stall_bazaar_kuih",
     "stall_bazaar_tebu",

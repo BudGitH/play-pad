@@ -200,7 +200,7 @@
   /** The hood itself (moves with the head); its drape is F.headDrapeGeometry. */
   function hood(hd) {
     const g = G.lathe(
-      densify(hd.human ? HOOD_PROFILE_HUMAN : HOOD_PROFILE, hd.human ? 0.028 : 0.012),
+      densify(hd.human ? HOOD_PROFILE_HUMAN : HOOD_PROFILE, hd.human ? 0.03 : 0.012),
       56,
     );
     // a rounded face opening that frames the printed face (the humanoid face reaches lower: chin and mouth)
@@ -289,13 +289,48 @@
     const key = hd.type + "|" + hd.colour + (hd.human ? "|h" : "");
     if (drapeCache[key]) return drapeCache[key];
     const hem = d[0];
+    if (hd.human) {
+      drapeCache[key] = G.merge([
+        G.paint(softCape(hd.type === "tudung_kid" ? 0.78 : 1), hd.colour),
+      ]);
+      return drapeCache[key];
+    }
     const prof = [0.15, hem, 0.163, hem + 0.012, 0.153, hem * 0.5, 0.13, -0.02, 0.117, 0.004];
-    G.segScale = hd.human ? 0.5 : 1;
-    const g = squashLow(G.lathe(densify(prof, hd.human ? 0.028 : 0.012), 56), d[1], hem);
     G.segScale = 1;
+    const g = squashLow(G.lathe(densify(prof, 0.012), 56), d[1], hem);
     drapeCache[key] = G.merge([G.paint(g, hd.colour)]);
     return drapeCache[key];
   };
+
+  /**
+   * A humanoid's hood cape: a soft oval loft that rests on the shoulders (wider than it is deep, like
+   * the body under it), covers the shoulders and falls to the middle of the chest in front, shorter
+   * behind. Head units, origin = the top of the neck; `k` scales it for a child.
+   */
+  function softCape(k) {
+    const rows = [
+      [-0.155, 0.112, 0.1, 0.045],
+      [-0.115, 0.145, 0.108, 0.03],
+      [-0.07, 0.165, 0.112, 0.012],
+      [-0.035, 0.152, 0.104, 0.004],
+      [-0.008, 0.108, 0.092, 0],
+      [0.012, 0.085, 0.085, 0],
+    ];
+    const rings = rows.map((r) => ({ y: r[0] * k, rx: r[1] * k, rz: r[2] * k, z: r[3] * k }));
+    const g = F.HShape.tube(rings, 16, "#ffffff", null, true);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const y = pos.getY(i);
+      const z = pos.getZ(i) / k;
+      const side = Math.abs(pos.getX(i)) / k;
+      if (y >= -0.02 * k) continue;
+      // the hem rises over the shoulders at the sides and is shorter behind than in front
+      const lift = 0.5 * side * side * 6 + (z < 0 ? -z * 0.6 : 0);
+      pos.setY(i, Math.min(-0.02 * k, y + lift * k * (-y / (0.155 * k))));
+    }
+    g.computeVertexNormals();
+    return g;
+  }
 
   /** The humanoid head is a little narrower than the toy head the hats were drawn for. */
   const HUMAN_FIT = 0.915;

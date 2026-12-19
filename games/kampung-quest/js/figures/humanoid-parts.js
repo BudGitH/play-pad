@@ -356,7 +356,7 @@
     const pos = g.attributes.position;
     const uv = g.attributes.uv;
     for (let i = 0; i < pos.count; i += 1) {
-      const t = (pos.getY(i) / d.torsoH + 0.12) / 1.17;
+      const t = Math.max(0.012, (pos.getY(i) / d.torsoH + 0.12) / 1.17);
       uv.setY(i, b.v0 + t * (b.v1 - b.v0));
     }
   }
@@ -497,6 +497,17 @@
     return G.merge([palm, thumb]);
   }
 
+  /** Helpers the natural body (humanoid-natural.js) shares with the chibi build. */
+  const kit = {
+    legMode: legMode,
+    skinOf: skinOf,
+    neckParts: neckParts,
+    satchel: satchel,
+    partHead: partHead,
+    printFromWaist: printFromWaist,
+    waveHem: waveHem,
+  };
+
   /**
    * All the merged part geometries for one humanoid spec (shared by every instance of that spec).
    * @returns the keys build.js expects: hips, thighL, thighR, shinL, shinR, torso, head, upper, fore, hand
@@ -512,18 +523,21 @@
     ].forEach((p) => {
       if (p[0]) H.palette[p[0].toLowerCase()] = p[1];
     });
-    const parts = {
-      hips: partHips(spec, d),
-      thighL: partThigh(spec, d),
-      thighR: partThigh(spec, d),
-      shinL: partShin(spec, d),
-      shinR: partShin(spec, d),
-      torso: partTorso(spec, d),
-      head: partHead(spec),
-      upper: partUpperArm(spec, d),
-      fore: partForearm(spec, d),
-      hand: partHand(spec, d),
-    };
+    const natural = d.proportion !== "chibi" && F.humanNaturalParts;
+    const parts = natural
+      ? natural(spec, d, kit)
+      : {
+          hips: partHips(spec, d),
+          thighL: partThigh(spec, d),
+          thighR: partThigh(spec, d),
+          shinL: partShin(spec, d),
+          shinR: partShin(spec, d),
+          torso: partTorso(spec, d),
+          head: partHead(spec),
+          upper: partUpperArm(spec, d),
+          fore: partForearm(spec, d),
+          hand: partHand(spec, d),
+        };
     H.palette = {};
     H.detail = 1;
     return parts;

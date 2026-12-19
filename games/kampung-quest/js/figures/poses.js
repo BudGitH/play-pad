@@ -181,7 +181,10 @@
    * the body, the arms swing opposite the legs with a soft elbow, the shoulders turn against the hips,
    * the hips rock and the whole body rises over the standing leg and sinks at heel strike.
    */
-  function strideNatural(p, amp, knee, arm, fore, lean, bob, d) {
+  function strideNatural(p, amp0, knee0, arm, fore, lean, bob, d) {
+    const hem = d.longSkirt ? 0.62 : 1; // a long skirt takes shorter steps, so its hem sways instead of splitting
+    const amp = amp0 * hem;
+    const knee = knee0 * hem;
     const s = Math.sin(p * TAU);
     const c = Math.cos(p * TAU);
     const kL = knee * Math.max(0, -c) * 1.1 + 0.06 * Math.max(0, c);

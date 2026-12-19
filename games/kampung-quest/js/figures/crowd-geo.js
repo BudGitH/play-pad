@@ -37,40 +37,18 @@
   const HAT_FIT = 0.96;
 
   /** An elliptical tube through rings, painted white. */
-  const tube = (rings, segs) => H.tube(rings, segs, WHITE);
+  const tube = (rings, segs) => H.tube(rings, segs, WHITE, null, true);
+
+  const L = F.HBodyLOD.crowd;
 
   /** Pelvis: origin = hip pivot. */
   function hips() {
-    const wb = D.torsoWB / 2;
-    const dz = D.torsoD / 2;
-    const y0 = -D.thigh * 0.28;
-    return G.merge([
-      tube(
-        [
-          { y: y0 - 0.004, rx: 0, rz: 0 },
-          { y: y0, rx: wb * 0.56, rz: dz * 0.6 },
-          { y: 0, rx: wb * 0.92, rz: dz * 0.95 },
-          { y: D.hipBlockH, rx: wb * 0.95, rz: dz * 0.96 },
-        ],
-        TRUNK_SEGS,
-      ),
-    ]);
+    return G.merge([tube(H.pelvisRings(D, false, L), L.pelvis)]);
   }
 
-  /** The thigh (hip -> knee): a tapered tube ending in a round knee. */
+  /** The thigh (hip -> knee): a tapered capsule ending in a round knee. */
   function thigh() {
-    const t = D.thigh;
-    return G.merge([
-      tube(
-        [
-          { y: 0.012, rx: 0.047 * K, rz: 0.047 * K },
-          { y: -t * 0.6, rx: 0.046 * K, rz: 0.046 * K },
-          { y: -t, rx: 0.041 * K, rz: 0.041 * K },
-          { y: -t - 0.012, rx: 0, rz: 0 },
-        ],
-        LIMB_SEGS,
-      ),
-    ]);
+    return G.merge([H.thighTube(D, L, false, WHITE)]);
   }
 
   /** A closed shoe: a dark rounded blob under the ankle. */
@@ -82,19 +60,7 @@
 
   /** The shin (knee -> sole) with a dark shoe. */
   function shin() {
-    const yA = -D.shin + D.footH + 0.013;
-    return G.merge([
-      tube(
-        [
-          { y: 0.012, rx: 0, rz: 0 },
-          { y: 0.004, rx: 0.036 * K, rz: 0.034 * K },
-          { y: yA, rx: 0.026 * K, rz: 0.025 * K },
-          { y: yA - 0.006, rx: 0, rz: 0 },
-        ],
-        LIMB_SEGS,
-      ),
-      shoe(),
-    ]);
+    return G.merge([H.shinTube(D, L, false, WHITE), shoe()]);
   }
 
   /** The upper half of a skirt / robe (hip -> knee): one flared tube round the leg. */
@@ -130,13 +96,7 @@
 
   /** Rounded torso with shoulders: origin = waist. */
   function torso() {
-    const rings = F.humanTorsoRings(D);
-    return G.merge([
-      tube(
-        [1, 4, 6, 8, 9].map((i) => rings[i]),
-        TRUNK_SEGS,
-      ),
-    ]);
+    return G.merge([tube(H.torsoRings(D, false, L), L.torso)]);
   }
 
   /** The crowd head's lathe profile [r, y, ...] and segment count (shared with the head-fit checks). */
@@ -318,37 +278,17 @@
 
   /** Upper arm: a rounded shoulder cap down to the elbow; origin = shoulder pivot. */
   function upper() {
-    return G.merge([
-      tube(
-        [
-          { y: -D.upperArm, rx: 0.026 * K, rz: 0.026 * K },
-          { y: -0.005, rx: 0.032 * K, rz: 0.032 * K },
-          { y: 0.03, rx: 0, rz: 0 },
-        ],
-        LIMB_SEGS,
-      ),
-    ]);
+    return G.merge(H.upperArm(D, L, false, WHITE));
   }
 
   /** Forearm: a round elbow tapering to the wrist; origin = elbow. */
   function fore() {
-    const f = D.forearm;
-    return G.merge([
-      tube(
-        [
-          { y: 0.014, rx: 0, rz: 0 },
-          { y: 0.004, rx: 0.026 * K, rz: 0.026 * K },
-          { y: -f, rx: 0.02 * K, rz: 0.02 * K },
-          { y: -f - 0.004, rx: 0, rz: 0 },
-        ],
-        LIMB_SEGS,
-      ),
-    ]);
+    return G.merge([H.foreArm(D, L, false, WHITE)]);
   }
 
   /** A mitten hand: origin = wrist. */
   function hand() {
-    return G.merge([H.at(H.blob(0.029 * K, 0.037 * K, 0.019 * K, 5, 2, WHITE), [0, -0.028, 0])]);
+    return G.merge([H.at(H.blob(0.026 * K, 0.034 * K, 0.017 * K, 5, 2, WHITE), [0, -0.027, 0])]);
   }
 
   /** A carrier bag held at the grip: origin = the hand's grip point, the bag hangs below. */

@@ -107,6 +107,7 @@
     const d = Object.assign({}, base, {
       headContour: geo ? F.headContour(geo, hat === "cap") : null,
       kneelHalf: /\|skirt$/.test(fit) ? F.SKIRT_KNEEL_HALF : 0,
+      longSkirt: /\|skirt$/.test(fit),
     });
     hatDims.set(key, d);
     return d;
@@ -463,12 +464,12 @@
       const mat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         vertexColors: true,
-        roughness: 0.42,
+        roughness: 0.75, // the same satin as the cast (humanoid-atlas.js): skin is one tone near and far
         metalness: 0,
       });
       if (envMap) {
         mat.envMap = envMap;
-        mat.envMapIntensity = 0.7;
+        mat.envMapIntensity = 0.2;
       }
       const group = new THREE.Group();
       group.name = "crowd";

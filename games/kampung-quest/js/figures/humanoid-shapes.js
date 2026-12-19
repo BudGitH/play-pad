@@ -108,9 +108,9 @@
    * @param {number} segs segments round
    * @param {string} hex colour @param {string} [region] atlas region for the UVs
    */
-  H.tube = function (rings, segs0, hex, region) {
+  H.tube = function (rings, segs0, hex, region, exact) {
     const n = rings.length;
-    const segs = H.n(segs0);
+    const segs = exact ? segs0 : H.n(segs0);
     const cols = segs + 1;
     const pos = new Float32Array(n * cols * 3);
     const uv = new Float32Array(n * cols * 2);

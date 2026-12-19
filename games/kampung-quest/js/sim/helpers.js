@@ -1,0 +1,134 @@
+/* ============================================================================
+ * FILE: helpers.js
+ * PURPOSE: The "helpers": named people who stand at a place in the town centre, on the Hajj road,
+ *          in Makkah and in Madinah and offer or finish missions (a kiosk keeper, a station
+ *          officer, a volunteer, a lost child and its parent ...). Like the Haramain guides they
+ *          are talkable neighbours with a profile, but not in NPC_IDS: no routine, they stand
+ *          where they are put, and only the world of their region builds them.
+ * BUSINESS CONTEXT: PLAY-019 "missions offered contextually by nearby people and places".
+ *   Muslim helpers open with the salaam; the others use a plain greeting (the missions-data rule).
+ * DEPENDENCIES: ids.js (NPC_PROFILE, CHAT) loads first; missions-data.js for CHAT.
+ * HOW TO TEST: npm run test:kq (tests/kampung-quest/missions-flex.test.mjs)
+ * ========================================================================== */
+(function (KQ) {
+  "use strict";
+  KQ.Sim = KQ.Sim || {};
+  const PI = Math.PI;
+
+  /** A helper record: where it stands (a POI plus an offset, in metres) and what it is like. */
+  function helper(name, muslim, adult, region, poi, dx, dz, face, role) {
+    return { name, muslim, adult, region, poi, dx, dz, heading: face, role };
+  }
+
+  const HELPERS = {
+    cik_dewi: helper("Cik Dewi", true, true, "kampung", "mall_kiosk", 2.2, 1.6, PI, "kiosk keeper"),
+    aunty_rose: helper("Aunty Rose", false, true, "kampung", "mall_floor", -3, 1.5, PI, "cat lady"),
+    mr_tan: helper("Mr Tan", false, true, "kampung", "mrt_town", 3, 3.5, PI, "station officer"),
+    pakcik_ghani: helper(
+      "Pakcik Ghani",
+      true,
+      true,
+      "kampung",
+      "bazaar",
+      3,
+      -2,
+      PI,
+      "bazaar friend",
+    ),
+    kid_hana: helper("Hana", true, false, "kampung", "town_plaza", 3, 2.5, PI, "lost child"),
+    puan_zainab: helper(
+      "Puan Zainab",
+      true,
+      true,
+      "kampung",
+      "bus_town",
+      2.5,
+      2,
+      PI,
+      "Hana's mother",
+    ),
+    pakcik_hamzah: helper(
+      "Pakcik Hamzah",
+      true,
+      true,
+      "haramain",
+      "mina",
+      3,
+      3,
+      PI,
+      "water volunteer",
+    ),
+    brother_yusuf: helper(
+      "Brother Yusuf",
+      true,
+      true,
+      "haramain",
+      "gate",
+      8,
+      6,
+      PI,
+      "shuttle helper",
+    ),
+    hajjah_ruqayyah: helper(
+      "Hajjah Ruqayyah",
+      true,
+      true,
+      "haramain",
+      "forecourt",
+      -3,
+      2,
+      PI,
+      "mother",
+    ),
+    kid_ilyas: helper("Ilyas", true, false, "haramain", "gate", -5, 4, PI, "lost child"),
+    pakcik_anwar: helper("Pakcik Anwar", true, true, "haramain", "nabGate", 4, 3, PI, "volunteer"),
+    kid_zayd: helper("Zayd", true, false, "haramain", "busStop", -3, 3, PI, "little boy"),
+  };
+
+  const HELPER_CHAT = {
+    cik_dewi: ["Selamat datang! Everything at my kiosk is halal.", "Busy day at the mall today!"],
+    aunty_rose: ["Hello, dear! Have you seen my Coco?", "Cats make a house a home."],
+    mr_tan: ["Good day! Mind the gap at the platform.", "Tap in, tap out, and smile."],
+    pakcik_ghani: ["Assalamualaikum! The bazaar smells so good.", "Atuk and I are old friends."],
+    kid_hana: ["Assalamualaikum! I cannot find my mummy.", "Please stay with me, ya?"],
+    puan_zainab: [
+      "Assalamualaikum! Hana wanders off so fast.",
+      "Thank you for looking out for us.",
+    ],
+    pakcik_hamzah: [
+      "Assalamualaikum! Cold water for the guests of Allah.",
+      "A cup of water is a small kindness.",
+    ],
+    brother_yusuf: [
+      "Assalamualaikum! The shuttle runs along the Hajj road.",
+      "Mina, Muzdalifah and Arafat: each place has its day.",
+    ],
+    hajjah_ruqayyah: [
+      "Assalamualaikum! My little Ilyas ran ahead.",
+      "In a crowd, we hold hands and stay together.",
+    ],
+    kid_ilyas: ["Assalamualaikum! Where is my mama?", "It is so big here!"],
+    pakcik_anwar: [
+      "Assalamualaikum! Welcome to Madinah.",
+      "Visitors come here from all over the world.",
+    ],
+    kid_zayd: ["Assalamualaikum! I need to make wudu.", "Do you know where the taps are?"],
+  };
+
+  /** Ids of the helpers a region builds ("kampung" or "haramain"). */
+  function helpersOf(region) {
+    return Object.keys(HELPERS).filter((id) => HELPERS[id].region === region);
+  }
+
+  Object.keys(HELPERS).forEach(function (id) {
+    const h = HELPERS[id];
+    KQ.Sim.NPC_PROFILE[id] = { name: h.name, muslim: h.muslim, adult: h.adult, helper: true };
+    KQ.Sim.CHAT[id] = HELPER_CHAT[id];
+  });
+
+  KQ.Sim.HELPERS = HELPERS;
+  KQ.Sim.helpersOf = helpersOf;
+})(
+  ((typeof window !== "undefined" ? window : globalThis).KQ =
+    (typeof window !== "undefined" ? window : globalThis).KQ || {}),
+);

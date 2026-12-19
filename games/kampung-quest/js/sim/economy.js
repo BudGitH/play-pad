@@ -65,6 +65,9 @@
     goods("cat_treats", "Cat treats", "Makanan kucing", 2),
   ];
 
+  /** The Makkah and Madinah souq: a box of dates (PLAY-019), carried for a mission or enjoyed. */
+  const SOUQ = [goods("dates", "Box of dates", "Kurma", 3)];
+
   /** Service prices (0 = free). The barber changes the hair piece only. */
   const SERVICES = { barber: { price: 2 }, clinic: { price: 0 }, library: { price: 0 } };
 
@@ -84,7 +87,7 @@
   /** Look an item up in the menu and the shop by id (non-string ids find nothing). */
   function findItem(id) {
     const wanted = typeof id === "string" ? id : "";
-    return MENU.concat(SHOP).find((item) => item.id === wanted) || null;
+    return MENU.concat(SHOP, SOUQ).find((item) => item.id === wanted) || null;
   }
 
   /** The gentle "you need N more coins" hint: points at an errand to earn them, never scolds. */
@@ -157,6 +160,7 @@
   };
   KQ.Sim.MENU = MENU;
   KQ.Sim.SHOP = SHOP;
+  KQ.Sim.SOUQ = SOUQ;
   KQ.Sim.SERVICES = SERVICES;
   KQ.Sim.OUTFIT_OPTIONS = OUTFIT_OPTIONS;
 })(

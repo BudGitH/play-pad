@@ -44,26 +44,27 @@
   }
 
   /** Round glasses with a bridge and arms, in the frame colour. */
-  function glasses(c, hex) {
+  function glasses(c, hex, g) {
+    const e = g || { x: EYE_X, y: EYE_Y, rx: 33, ry: 35, br: 6 };
     c.strokeStyle = hex || "#3a3a44";
     c.lineWidth = 4.2;
     [-1, 1].forEach((s) => {
       c.beginPath();
-      c.ellipse(s * EYE_X, Y(EYE_Y), 33, 35, 0, 0, Math.PI * 2);
+      c.ellipse(s * e.x, Y(e.y), e.rx, e.ry, 0, 0, Math.PI * 2);
       c.fillStyle = "rgba(255,255,255,0.14)";
       c.fill();
       c.stroke();
     });
     c.beginPath();
-    c.moveTo(-17, Y(EYE_Y + 6));
-    c.quadraticCurveTo(0, Y(EYE_Y + 14), 17, Y(EYE_Y + 6));
+    c.moveTo(-(e.x - e.rx), Y(e.y + 6));
+    c.quadraticCurveTo(0, Y(e.y + 14), e.x - e.rx, Y(e.y + 6));
     c.stroke();
     [-1, 1].forEach((s) =>
       line(
         c,
         [
-          [s * 83, EYE_Y + 4],
-          [s * 104, EYE_Y + 8],
+          [s * (e.x + e.rx), e.y + 4],
+          [s * (e.x + e.rx + 21), e.y + 8],
         ],
         hex || "#3a3a44",
         3.4,
@@ -72,15 +73,17 @@
   }
 
   /** Crow's feet at the eyes and two smile lines either side of the nose. */
-  function wrinkles(c) {
+  function wrinkles(c, adult) {
+    const ex = adult ? 63 : 80;
+    const ey = adult ? 90 : EYE_Y;
     const ink = "rgba(96,58,36,0.5)";
     [-1, 1].forEach((s) => {
       [-7, 0, 7].forEach((o) =>
         line(
           c,
           [
-            [s * 80, EYE_Y + o],
-            [s * 93, EYE_Y + o * 1.7],
+            [s * ex, ey + o],
+            [s * (ex + 13), ey + o * 1.7],
           ],
           ink,
           2.2,
@@ -102,11 +105,11 @@
   /** A moustache over the lip in the hair colour. */
   function moustache(c, hex) {
     c.beginPath();
-    c.moveTo(0, Y(66));
-    c.quadraticCurveTo(20, Y(72), 40, Y(58));
-    c.quadraticCurveTo(24, Y(56), 0, Y(60));
-    c.quadraticCurveTo(-24, Y(56), -40, Y(58));
-    c.quadraticCurveTo(-20, Y(72), 0, Y(66));
+    c.moveTo(0, Y(58));
+    c.quadraticCurveTo(20, Y(64), 38, Y(51));
+    c.quadraticCurveTo(24, Y(49), 0, Y(52.5));
+    c.quadraticCurveTo(-24, Y(49), -38, Y(51));
+    c.quadraticCurveTo(-20, Y(64), 0, Y(58));
     c.fillStyle = hex;
     c.fill();
   }
@@ -170,11 +173,16 @@
   };
 
   /** Drawn after the expression: lashes, wrinkles, freckles, moustache and glasses. */
-  F.drawHumanFaceExtras = function (c, f) {
-    if (f.lashes) lashes(c);
-    if (f.wrinkles) wrinkles(c);
+  F.drawHumanFaceExtras = function (c, f, grown) {
+    if (f.lashes && !grown) lashes(c);
+    if (f.wrinkles) wrinkles(c, Boolean(grown));
     if (f.freckles) freckles(c);
     if (f.moustache) moustache(c, f.hairColour || "#2a1c14");
-    if (f.glasses) glasses(c, f.glassesColour);
+    if (f.glasses) glasses(c, f.glassesColour, grown ? F.adultGlassesGeo(grown === "kid") : null);
+  };
+  /** Round glasses sized for the smaller grown-up eyes. */
+  F.adultGlassesGeo = function (kid) {
+    const e = F.adultEyeGeo(kid);
+    return { x: e.x, y: e.y + 1, rx: e.w + 9, ry: e.h + 11, br: 6 };
   };
 })((window.KQ = window.KQ || {}));

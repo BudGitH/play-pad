@@ -200,12 +200,21 @@
     ctx.translate(REGION[0] + REGION[2] / 2, REGION[1]);
     ctx.scale(REGION[2] / 210, REGION[3] / HEAD_H);
     const f = spec.face || {};
+    const grown = spec.proportion === "adult" || spec.proportion === "kid";
     style = { brow: f.browColour || INK, width: f.thickBrows ? 9 : 4, mouth: f.mouth };
-    cheeks(ctx, f.blush ? 1.9 : 1);
-    nose(ctx);
-    F.drawHumanFaceBeard(ctx, f);
-    (FACES[name] || FACES.happy)(ctx);
-    F.drawHumanFaceExtras(ctx, f);
+    if (grown) {
+      const kid = spec.proportion === "kid";
+      F.adultFaceBase(ctx, f, kid);
+      F.drawHumanFaceBeard(ctx, f);
+      F.adultFaceExpression(ctx, name, f, kid);
+      F.drawHumanFaceExtras(ctx, f, kid ? "kid" : "adult");
+    } else {
+      cheeks(ctx, f.blush ? 1.9 : 1);
+      nose(ctx);
+      F.drawHumanFaceBeard(ctx, f);
+      (FACES[name] || FACES.happy)(ctx);
+      F.drawHumanFaceExtras(ctx, f);
+    }
     ctx.restore();
   };
 })((window.KQ = window.KQ || {}));

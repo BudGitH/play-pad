@@ -42,9 +42,9 @@
   }
 
   /** Joint triple for a pose, falling back to the neutral stance and then zero. */
-  function joint(P, name) {
+  function joint(P, name, d) {
     const parts = F.POSE_PARTS;
-    return P[name] || parts.NEUTRAL[name] || parts.ZERO;
+    return P[name] || (d ? parts.neutralFor(d) : parts.NEUTRAL)[name] || parts.ZERO;
   }
 
   /** World matrix of one child joint: parent x local(translation, rotation). */
@@ -55,9 +55,9 @@
   /** The joint chain of one arm (shoulder, elbow, wrist) hanging off the torso. */
   function armChain(torso, d, P, side) {
     const s = side === "L" ? 1 : -1;
-    const up = child(torso, [s * d.shoulderX, d.shoulderY, 0], joint(P, "arm" + side));
-    const fo = child(up, [0, -d.upperArm, 0], joint(P, "fore" + side), "YXZ");
-    const ha = child(fo, [0, -d.forearm - 0.004, 0], joint(P, "hand" + side));
+    const up = child(torso, [s * d.shoulderX, d.shoulderY, 0], joint(P, "arm" + side, d));
+    const fo = child(up, [0, -d.upperArm, 0], joint(P, "fore" + side, d), "YXZ");
+    const ha = child(fo, [0, -d.forearm - 0.004, 0], joint(P, "hand" + side, d));
     return [up, fo, ha];
   }
 

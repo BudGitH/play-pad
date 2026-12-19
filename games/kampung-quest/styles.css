@@ -3405,6 +3405,11 @@ kbd {
     height: 44px;
   }
 }
+@media (min-width: 520px) {
+  .kq-hero-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 /* the tailor's Boy / Girl switch and the girl's hair / hijab styles */
 .kq-wd-who {
   display: grid;

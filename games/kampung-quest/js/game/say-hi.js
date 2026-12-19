@@ -174,6 +174,7 @@
     G.Greetings.say(id, words.reply, 1, 3);
     wave();
     heroWave(at);
+    G.Expr.flash("laugh", 1.8);
     H.seen[id] = H.now + PERSON_COOLDOWN;
     H.lastAt = H.now;
     H.last = { id, hero: words.hero, reply: words.reply, band: words.band };

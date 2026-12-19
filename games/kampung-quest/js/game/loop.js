@@ -75,6 +75,7 @@
         audio: G.Audio,
       });
     }
+    G.Expr.update(P, dt, s.sim.needs.hunger < 25); // Dani / Iqbal's face (a no-op for the toy hero)
     G.Npcs.update(s.npcs, dt, P.pos);
     G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS);
     G.Player.sync(P);
@@ -168,12 +169,15 @@
       m.envMap = env;
       m.needsUpdate = true;
     });
+    KQ.Figures.humanEnv = env; // Dani / Iqbal's satin material takes the same reflection
+    KQ.Figures.eachHumanMaterial((m) => (m.envMap = env));
   }
 
   /** Scale the figures' studio reflection down at night (to 40 %) so the toy plastic does not glow in the dark. */
   function shineFor(s) {
     const k = 0.9 * (1 - 0.6 * s.world.night());
     s.figureMats.forEach((m) => (m.envMapIntensity = k));
+    KQ.Figures.eachHumanMaterial((m) => (m.envMapIntensity = k * 0.9));
   }
 
   /** Every mesh under a figure, remembered with its current castShadow state. */

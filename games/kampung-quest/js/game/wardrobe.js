@@ -67,6 +67,7 @@
   /** Try the draft choice on the hero (the barber's hair / hat and the ritual look stay as they are). */
   function preview() {
     G.Player.applyOutfit(S().player, S().sim.outfit, null, W.draft, W.hero);
+    if (Hero().isHumanoid(W.hero.gender)) G.Expr.flash("wink", 1.6);
   }
 
   /** The colour an outfit tile shows: the colour it would have with the current choice. */
@@ -209,7 +210,7 @@
 
   /** The Boy / Girl switch at the top of the sheet. */
   function whoRow(ui) {
-    ui.who = ["boy", "girl"].map((gender) => {
+    ui.who = G.Hero.CHOICES.map((gender) => {
       const el = U.el(
         "button",
         {
@@ -220,7 +221,7 @@
           on: { click: () => pickGender(gender) },
         },
         U.svgFrom(G.Hero.PICTURES[gender], "kq-hero-pic"),
-        U.el("b", { text: gender === "girl" ? "Girl" : "Boy" }),
+        U.el("b", { text: gender.charAt(0).toUpperCase() + gender.slice(1) }),
       );
       return { el, gender };
     });
@@ -372,7 +373,7 @@
 
   /** The colour of the hero's torso as painted now (a pixel of the atlas), for tests. */
   function torsoColour(rig) {
-    const mat = rig.dressId ? rig.dressMat : rig.material;
+    const mat = rig.humanId ? rig.bodyMat : rig.dressId ? rig.dressMat : rig.material;
     const ctx = mat.map.image.getContext("2d");
     const d = ctx.getImageData(4, 128, 1, 1).data;
     return "#" + ((1 << 24) | (d[0] << 16) | (d[1] << 8) | d[2]).toString(16).slice(1);

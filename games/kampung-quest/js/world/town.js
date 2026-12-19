@@ -117,7 +117,8 @@
   };
   /** Every tree to plant (park trees and the street verge) as {x, z, s, kind}. */
   function treeList() {
-    return TREES.concat(streetVerge()).map(([x, z, s, kind]) => ({ x, z, s, kind }));
+    const own = TREES.concat(streetVerge()).map(([x, z, s, kind]) => ({ x, z, s, kind }));
+    return own.concat(P.CentreKit ? P.CentreKit.TREES : []);
   }
 
   /** Shrub spots along building aprons and plazas. */

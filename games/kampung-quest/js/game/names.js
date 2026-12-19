@@ -10,6 +10,17 @@
   const G = (KQ.Game = KQ.Game || {});
   const POI = {
     home: "Home",
+    mrt_kampung: "Kampung MRT station",
+    mrt_town: "Town Centre MRT station",
+    mall: "Plaza Kampung mall",
+    mall_kiosk: "Mall kiosk",
+    town_library: "Town library",
+    bazaar: "Pasar Ramadan bazaar",
+    town_plaza: "Town plaza",
+    connector: "Park connector",
+    bus_town: "Town bus stop",
+    bus_town_n: "Town bus stop",
+    bus_stop_n: "Bus stop (to town)",
     block_a: "Block A",
     block_b: "Block B",
     block_c: "Block C",
@@ -54,6 +65,14 @@
     stall_mee_soto: ["Mee Soto & Mee Rebus", null],
     stall_drinks: ["Minuman & Kuih", null],
     stall_satay: ["Satay Corner", null],
+    stall_bazaar_murtabak: ["Murtabak Pak Din", null],
+    stall_bazaar_kuih: ["Kuih Raya Cik Nah", null],
+    stall_bazaar_tebu: ["Air Tebu Segar", null],
+    stall_bazaar_percik: ["Ayam Percik", null],
+    stall_bazaar_pisang: ["Goreng Pisang", null],
+    stall_bazaar_kacang: ["Ais Kacang", null],
+    stall_mall_cafe: ["Kopitiam", null],
+    stall_mall_kuih: ["Kuih & Manis", null],
   };
   const ITEM_SHORT = {
     roti_prata: "prata",

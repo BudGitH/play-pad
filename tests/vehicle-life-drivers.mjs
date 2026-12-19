@@ -211,6 +211,7 @@ export function lightsDrive() {
   T.frames(6);
   out.coast = at();
   T.frames(60);
+  T.frames(120, () => Math.abs(T.car("car1").speed) >= 0.3); // coasts to a halt (how soon depends on who stands on the road)
   out.halt = at();
   window.__kq.input("down", true);
   T.frames(45);
@@ -318,6 +319,7 @@ export function crossingCase() {
   const T = window.__vl;
   window.__kq.setMinute(210);
   G.Traffic.clear();
+  G.Bus.summon(-1); // the bus, left in the junction by an earlier test, would block the car: send it to the far stop
   G.Traffic.setHold(true);
   T.stand(-2.4, 10.2, Math.PI / 2);
   G.Traffic.force({ dir: 1, u: -8, speed: 6, passengers: 1 });
@@ -492,14 +494,14 @@ export function busStop() {
   window.__kq.step(1500, true);
   const s0 = T.veh().bus;
   const out = { seated: 0, door: 0 };
+  let visited = false;
   T.frames(30 * 120, function () {
     const b = T.veh().bus;
     if (b.state !== "away") out.seated = Math.max(out.seated, b.riders);
     if (b.state === "stop") out.door = Math.max(out.door, b.doors);
+    if (b.at === "bus_stop") visited = true; // the kampung stop by the hero, not the town centre's or the north one
     const done =
-      b.stops > s0.stops &&
-      b.state === "drive" &&
-      b.boarded + b.alighted > s0.boarded + s0.alighted;
+      visited && b.state === "drive" && b.boarded + b.alighted > s0.boarded + s0.alighted;
     return !done;
   });
   const b = T.veh().bus;

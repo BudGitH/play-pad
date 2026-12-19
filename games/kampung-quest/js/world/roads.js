@@ -3,15 +3,31 @@
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
-  const FAR = 220; // roads run on past the town edge into the fog
+  const FAR = 300; // roads run on past the town edge into the fog (the town ends at L.bounds, see edge.js)
 
-  /** Grass ground + asphalt carriageways (both roads, extended to the horizon). */
+  /** Where the roads end: 12 m past the playable rectangle (the road barrier stands at the edge). */
+  function reach(L) {
+    const b = L.bounds;
+    return { x0: b.x0 - 12, x1: b.x1 + 12, z0: b.z0 - 12, z1: b.z1 + 12 };
+  }
+
+  /** The E-W road's east pavements as spans of x: broken where Jalan Pasar crosses. */
+  function eastSpans(L, from, e) {
+    const cx = L.centre.ns.x;
+    return [
+      [from, cx - L.road.half],
+      [cx + L.road.half, e.x1],
+    ];
+  }
+
+  /** Grass ground + asphalt carriageways (the E-W road and the main N-S road, to just past the town edge). */
   function carriageways(B, L) {
     const r = L.road.half;
-    B.aabb("grass", -FAR * 1.4, -0.2, -FAR * 1.4, FAR * 1.4, 0, FAR * 1.4);
-    B.aabb("asphalt", -FAR, -0.2, -r, FAR, 0.01, r, 0x707070);
-    B.aabb("asphalt", -r, -0.2, -FAR, r, 0.012, -r, 0x707070);
-    B.aabb("asphalt", -r, -0.2, r, r, 0.012, FAR, 0x707070);
+    const e = reach(L);
+    B.aabb("grass", -FAR * 1.6, -0.2, -FAR * 1.6, FAR * 2.4, 0, FAR * 1.6);
+    B.aabb("asphalt", e.x0, -0.2, -r, e.x1, 0.01, r, 0x707070);
+    B.aabb("asphalt", -r, -0.2, e.z0, r, 0.012, -r, 0x707070);
+    B.aabb("asphalt", -r, -0.2, r, r, 0.012, e.z1, 0x707070);
   }
 
   /** Sidewalk slabs and kerbs along both sides of both roads (corners shared). */
@@ -19,49 +35,59 @@
     const r = L.road.half;
     const w = L.road.walk;
     const k = L.road.kerb;
+    const e = reach(L);
     [-1, 1].forEach((s) => {
       const a = s < 0 ? -w : r;
       const b = s < 0 ? -r : w;
-      B.aabb("paving", -FAR, 0, a, -r, k, b);
-      B.aabb("paving", r, 0, a, FAR, k, b);
-      B.aabb("paving", a, 0, -FAR, b, k, -w);
-      B.aabb("paving", a, 0, w, b, k, FAR);
-      kerbLine(B, s, r, k);
+      B.aabb("paving", e.x0, 0, a, -r, k, b);
+      eastSpans(L, r, e).forEach(([x0, x1]) => B.aabb("paving", x0, 0, a, x1, k, b));
+      B.aabb("paving", a, 0, e.z0, b, k, -w);
+      B.aabb("paving", a, 0, w, b, k, e.z1);
+      kerbLine(B, s, r, k, e, L);
     });
   }
   /**
    * Lay the 0.2 m kerb strips beside the road on side s (-1 / 1), on all four arms of the
    * crossroads.
    */
-  function kerbLine(B, s, r, k) {
+  function kerbLine(B, s, r, k, e, L) {
     const e0 = s < 0 ? -r - 0.2 : r;
     const e1 = e0 + 0.2;
-    B.aabb("concrete", -FAR, 0, e0, -r, k + 0.015, e1);
-    B.aabb("concrete", r, 0, e0, FAR, k + 0.015, e1);
-    B.aabb("concrete", e0, 0, -FAR, e1, k + 0.015, -r);
-    B.aabb("concrete", e0, 0, r, e1, k + 0.015, FAR);
+    B.aabb("concrete", e.x0, 0, e0, -r, k + 0.015, e1);
+    eastSpans(L, r, e).forEach(([x0, x1]) => B.aabb("concrete", x0, 0, e0, x1, k + 0.015, e1));
+    B.aabb("concrete", e0, 0, e.z0, e1, k + 0.015, -r);
+    B.aabb("concrete", e0, 0, r, e1, k + 0.015, e.z1);
   }
 
   /** Dashed white centre lines and solid yellow kerb lines. */
   function laneLines(B, L) {
     const r = L.road.half;
     const y = 0.02;
-    for (let t = -FAR; t < FAR; t += 6) {
-      if (Math.abs(t) < r + 4 || nearCrossing(L, t)) continue;
+    const e = reach(L);
+    for (let t = e.x0; t < e.x1; t += 6) {
+      if (Math.abs(t) < r + 4 || nearCrossing(L, t) || Math.abs(t + 1.5 - L.centre.ns.x) < r + 2)
+        continue;
       B.box("marking", t + 1.5, y, 0, 3, 0.01, 0.12, 0xf2f2ee);
+    }
+    for (let t = e.z0; t < e.z1; t += 6) {
+      if (Math.abs(t) < r + 4 || nearCrossing(L, t)) continue;
       B.box("marking", 0, y, t + 1.5, 0.12, 0.01, 3, 0xf2f2ee);
     }
     [-1, 1].forEach((s) => {
-      const e = s * (r - 0.25);
-      B.aabb("marking", -FAR, y - 0.005, e - 0.05, -r, y + 0.005, e + 0.05, 0xe8b818);
-      B.aabb("marking", r, y - 0.005, e - 0.05, FAR, y + 0.005, e + 0.05, 0xe8b818);
-      B.aabb("marking", e - 0.05, y - 0.005, -FAR, e + 0.05, y + 0.005, -r, 0xe8b818);
-      B.aabb("marking", e - 0.05, y - 0.005, r, e + 0.05, y + 0.005, FAR, 0xe8b818);
+      const c = s * (r - 0.25);
+      B.aabb("marking", e.x0, y - 0.005, c - 0.05, -r, y + 0.005, c + 0.05, 0xe8b818);
+      eastSpans(L, r, e).forEach(([x0, x1]) =>
+        B.aabb("marking", x0, y - 0.005, c - 0.05, x1, y + 0.005, c + 0.05, 0xe8b818),
+      );
+      B.aabb("marking", c - 0.05, y - 0.005, e.z0, c + 0.05, y + 0.005, -r, 0xe8b818);
+      B.aabb("marking", c - 0.05, y - 0.005, r, c + 0.05, y + 0.005, e.z1, 0xe8b818);
     });
   }
   /** Is position t along the road within 9 m of a zebra crossing? (no street furniture there) */
   function nearCrossing(L, t) {
-    return L.crossings.some((c) => Math.abs(c.at - t) < 9);
+    return L.crossings
+      .concat(L.centre.crossings.filter((c) => c.axis === "x"))
+      .some((c) => Math.abs(c.at - t) < 9);
   }
 
   /** Zebra stripes, zig-zag approach lines and a Belisha beacon each side. */
@@ -117,19 +143,21 @@
     return new THREE.Vector3(x + dx * 1.05, 5.0, z + dz * 1.05);
   }
 
-  /** Lamps every ~16 m along the outer edge of every sidewalk inside the town. */
+  /** Lamps every ~16 m along the outer edge of the two kampung roads' sidewalks inside the town (Jalan Pasar's are in centre-roads.js). */
   function lamps(B, L, out, colliders) {
     const e = L.road.walk - 0.35;
     const add = (x, z, ry) => {
       out.push(lamp(B, x, z, ry));
       P.collide(colliders, x - 0.2, x + 0.2, z - 0.2, z + 0.2, "lamp");
     };
-    for (let t = -L.half + 6; t <= L.half - 4; t += 16) {
+    const b = L.bounds;
+    for (let t = b.x0 + 6; t <= b.x1 - 4; t += 16) {
+      if (Math.abs(t) < 9 || Math.abs(t - L.centre.ns.x) < 9) continue;
+      [-1, 1].forEach((s) => add(t, s * e, s < 0 ? 0 : Math.PI));
+    }
+    for (let t = b.z0 + 6; t <= b.z1 - 4; t += 16) {
       if (Math.abs(t) < 9) continue;
-      [-1, 1].forEach((s) => {
-        add(t, s * e, s < 0 ? 0 : Math.PI);
-        add(s * e, t + 8, s < 0 ? Math.PI / 2 : -Math.PI / 2);
-      });
+      [-1, 1].forEach((s) => add(s * e, t + 8, s < 0 ? Math.PI / 2 : -Math.PI / 2));
     }
   }
 
@@ -143,5 +171,5 @@
     lamps(B, L, ctx.lamps, ctx.colliders);
   }
 
-  P.Roads = { build, lamp, beacon };
+  P.Roads = { build, lamp, beacon, reach, crossing };
 })((window.KQ = window.KQ || {}));

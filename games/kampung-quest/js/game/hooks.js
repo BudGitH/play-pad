@@ -229,6 +229,10 @@
     step: (ms, quiet) => (started() ? G.Loop.step(ms, quiet) : 0),
     setMinute: (m) => (started() ? setMinute(m) : undefined),
     teleport,
+    /** The MRT: train, scene phase, whether the hero is in the carriage. */
+    mrt: () => G.Mrt.debug(),
+    busRide: () => G.BusRide.debug(),
+    summonBus: (dir) => G.Bus.summon(dir),
     /** Put the hero down facing `heading` and settle for 3 steps; `quiet` skips the frame draw (see Loop.step). */
     place(x, z, heading, quiet) {
       G.Player.place(S().player, x, z, heading || 0, S().world.heightAt);

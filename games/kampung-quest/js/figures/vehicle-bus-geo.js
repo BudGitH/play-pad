@@ -457,6 +457,17 @@
     return out;
   }
 
+  /** The card reader by the front door (dark box, green light) and a red bell button on every other pole. */
+  function cardAndBells(p) {
+    const out = [
+      p.box(0.14, 0.26, 0.1, [0.46, 1.1, 3.55], "#2a2c31"),
+      p.box(0.1, 0.05, 0.02, [0.46, 1.2, 3.6], "#3ddc84"),
+    ];
+    for (let z = 2.5, i = 0; z > -4.3; z -= 1.64, i += 1)
+      out.push(p.box(0.06, 0.06, 0.06, [i % 2 ? -0.32 : 0.32, 1.35, z + 0.04], "#d9392b"));
+    return out;
+  }
+
   /** Floor, walls under the windows, ceiling, seats, yellow poles and rails, the driver's cab. */
   function inside() {
     const p = P();
@@ -474,6 +485,7 @@
     const pole = (x, z) =>
       T(p.rod([x, BUS.floor, z], [x, BUS.roof - 0.16, z], 0.022, "#f2c230", 6), C().gloss);
     for (let z = 2.5; z > -4.3; z -= 1.64) parts.push(pole(-0.32, z), pole(0.32, z));
+    parts.push(...cardAndBells(p));
     [-0.6, 0.6].forEach((x) =>
       parts.push(
         T(

@@ -57,6 +57,9 @@
     return { minute: s.sim.clock.minute, tier: s.quality, night: s.world.night() };
   }
 
+  /** A scripted ride (the MRT or the bus) places the hero itself: no push-out against the vehicle's own parts. */
+  const scripted = () => (G.Mrt && G.Mrt.busy()) || (G.BusRide && G.BusRide.busy());
+
   /** Move the hero from input (blocked while a menu is open), then the NPCs, Mimi the cat and the camera by dt. */
   function stepActors(dt) {
     const s = S();
@@ -77,9 +80,11 @@
     }
     G.Expr.update(P, dt, s.sim.needs.hunger < 25); // Dani / Iqbal's face (a no-op for the toy hero)
     G.Home.update(dt); // the lift trips and the sleep scene (their steps move the hero)
+    G.BusRide.update(dt); // the bus ride (hero walks in, sits, rides, gets off)
     const out = !G.Home.state.inside;
     if (out) G.Npcs.update(s.npcs, dt, P.pos);
-    if (!G.Sit.holding()) G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS); // a seat is inside the table's push-out circle
+    if (!G.Sit.holding() && !scripted())
+      G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS); // a seat is inside the table's push-out circle
     G.Player.sync(P);
     if (out) G.Collectibles.updateCat(s.collect, dt, P, s.t);
     G.Camera.update(dt, {
@@ -87,7 +92,7 @@
       heading: P.heading,
       move,
       groundY: P.pos.y,
-      colliders: out ? s.world.colliders : [], // the dollhouse view looks over the walls
+      colliders: out && !(G.Mrt && G.Mrt.aboard()) ? s.world.colliders : [], // the dollhouse view and the train's inside view look over walls
     });
     if (out) streetLife(s, dt, P);
     G.Voice.update(dt);

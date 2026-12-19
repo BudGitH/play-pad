@@ -47,6 +47,8 @@
    * default).
    */
   function labelFor(id) {
+    const own = G.CentreActions && G.CentreActions.label(id);
+    if (own) return own;
     const key = Object.keys(LABELS).find((k) => id.indexOf(k) === 0);
     return key ? LABELS[key] : ["Use", "Use"];
   }
@@ -343,6 +345,7 @@
    */
   function dispatchObject(id) {
     const V = G.Services;
+    if (G.CentreActions && G.CentreActions.run(id)) return undefined;
     if (id.indexOf("vehicle:") === 0) return G.Vehicles.press(id);
     if (id.indexOf("mount:") === 0) return G.Mounts.press(id);
     if (id.indexOf("shuttle_") === 0) return G.Shuttle.press(id);

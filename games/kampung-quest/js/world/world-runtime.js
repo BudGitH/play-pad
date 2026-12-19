@@ -21,6 +21,8 @@
     });
     fans.mesh.instanceMatrix.needsUpdate = true;
     s.time = (s.time || 0) + dt;
+    s.areas.centre.train.update(dt);
+    s.areas.centre.fountain.update(dt);
     P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
     if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
     const pole = s.areas.barber.pole.material.map;
@@ -148,6 +150,19 @@
     };
   }
 
+  /** The light handles the game reads: sun, hemisphere, street lamps, the halls and the roaming lights. */
+  function lightsOf(s) {
+    return {
+      sun: s.rig.sun,
+      hemi: s.rig.hemi,
+      street: s.ctx.lamps.map((p) => ({ pos: p })),
+      hall: s.pl.hall,
+      hawker: s.pl.hawker,
+      wudu: s.pl.wudu,
+      roaming: s.roam.lights,
+    };
+  }
+
   /** Build the public object from the internal state. */
   function runtime(st) {
     const s = Object.assign(st, { fanAngle: 0, minute: 420 });
@@ -160,15 +175,7 @@
       vehicleColliders: s.ctx.vehicleColliders,
       walkGraph: s.nav.graph,
       interactables: W.parts.interactables(s.areas),
-      lights: {
-        sun: s.rig.sun,
-        hemi: s.rig.hemi,
-        street: s.ctx.lamps.map((p) => ({ pos: p })),
-        hall: s.pl.hall,
-        hawker: s.pl.hawker,
-        wudu: s.pl.wudu,
-        roaming: s.roam.lights,
-      },
+      lights: lightsOf(s),
       heightAt: W.parts.makeHeightAt(s.B.floors),
       qualityHints: (tier) => HINTS[tier || s.tier],
       update(dt, clock) {
@@ -184,7 +191,10 @@
       },
       night: () => s.rig.night,
     };
-    Object.assign(api, sunApi(s), homeApi(s));
+    Object.assign(api, sunApi(s), homeApi(s), {
+      train: s.areas.centre.train,
+      seatSpots: s.ctx.seatSpots || [],
+    });
     applyTime(s, s.minute);
     setQuality(s, s.tier);
     return api;

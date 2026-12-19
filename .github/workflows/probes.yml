@@ -133,6 +133,11 @@ jobs:
             run: npm run smoke:kq:play5
             slug: kq-play5
             timeout: 30
+          - name: Kampung Quest (playability 6)
+            # the bigger world: Singapore town centre (MRT and bus rides, the new edge)
+            run: npm run smoke:kq:play6
+            slug: kq-play6
+            timeout: 30
           - name: Kampung Quest (core 1)
             # ambience, collision, greetings, the HUD move controls
             run: npm run smoke:kq:core1

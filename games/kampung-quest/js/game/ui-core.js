@@ -191,12 +191,15 @@
   /** Throw one pill away (a tap, a swipe, or its time) and show the next waiting message. */
   function retirePill(node) {
     const Q = UI.pill;
-    if (!Q || Q.node !== node) return;
+    if (!Q || Q.node !== node || Q.leaving) return;
+    Q.leaving = true;
     clearTimeout(Q.timer);
-    UI.pill = null;
     node.classList.add("is-out");
-    setTimeout(() => node.remove(), 160);
-    pump();
+    setTimeout(() => {
+      node.remove();
+      if (UI.pill === Q) UI.pill = null;
+      pump();
+    }, 170);
   }
 
   /** Tap or swipe on a pill dismisses it. */

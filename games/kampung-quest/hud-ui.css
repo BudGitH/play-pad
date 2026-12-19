@@ -450,7 +450,7 @@
 .kq-grab {
   display: none;
 }
-@media (min-width: 701px) and (min-height: 521px) {
+@media (min-width: 701px) and (min-height: 521px) and (orientation: landscape) {
   .kq-sheet-center {
     align-items: stretch;
     justify-content: flex-end;
@@ -462,7 +462,7 @@
     max-height: 100%;
   }
 }
-@media (max-height: 520px) and (min-width: 560px) {
+@media (max-height: 520px) and (min-height: 361px) and (min-width: 560px) {
   .kq-sheet-center {
     align-items: stretch;
     justify-content: flex-end;
@@ -474,7 +474,7 @@
     max-height: 100%;
   }
 }
-@media (orientation: portrait) and (max-width: 700px) {
+@media (orientation: portrait) {
   .kq-sheet-center,
   .kq-sheet-bottom {
     align-items: flex-end;
@@ -482,7 +482,7 @@
   }
   .kq-sheet-center .kq-sheet-box,
   .kq-sheet-bottom .kq-sheet-box {
-    width: 100%;
+    width: min(100%, 760px);
     max-width: 100%;
     max-height: calc(var(--pp-app-h, 100vh) * 0.62);
     border-radius: 22px 22px 0 0;
@@ -607,28 +607,12 @@
 }
 /* beside a side panel the message lane ends at the panel, so a pill never lands on its title */
 @media (min-width: 701px) and (min-height: 521px) {
-  #kq.kq-modal-side .kq-toasts,
-  #kq.kq-modal-panel .kq-toasts {
-    right: calc(var(--kq-padr) + min(500px, 44vw) + 12px);
+  #kq.kq-modal-side .kq-toasts {
+    right: calc(var(--kq-padr) + min(440px, 42vw) + 12px);
   }
 }
-
-@media (orientation: portrait) and (max-width: 700px) {
-  /* the card stays above the middle band: the Arabic line only (the meaning is read out to screen readers) */
-  #kq .kq-azan .kq-en {
-    display: none;
-  }
-  #kq .kq-azan .kq-ar {
-    font-size: 18px;
-    line-height: 1.4;
-  }
-  #kq .kq-azan {
-    padding-block: 3px 4px;
-  }
-  #kq .kq-azan-cues {
-    padding-top: 0;
-  }
-  #kq .kq-azan .kq-ar {
-    line-height: 1.15;
+@media (min-width: 701px) and (min-height: 521px) and (orientation: landscape) {
+  #kq.kq-modal-panel .kq-toasts {
+    right: calc(var(--kq-padr) + min(500px, 44vw) + 12px);
   }
 }

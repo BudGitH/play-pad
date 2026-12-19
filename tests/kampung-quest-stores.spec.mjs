@@ -35,6 +35,43 @@ function visit({ id, minute }) {
   return { calls: k.stats().calls, people, door: rec.door, rect: r };
 }
 
+/** Browser-side: can a point 4 m in front of the store (straight ahead of the keeper) see each keeper's chest and head (no counter or glass in the way)? */
+function keeperSight(id) {
+  const THREE = window.THREE;
+  const rec = window.KQ.Stores.get(id);
+  const r = rec.rect;
+  const out = Math.sign(rec.door.z - (r.z0 + r.z1) / 2) || 1;
+  const meshes = [];
+  const walk = (o) => {
+    if (!o.visible) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) meshes.push(o);
+    o.children.forEach(walk);
+  };
+  walk(window.KQ.Game.S.world.group);
+  const staff = window.__kq.crowdPeople().filter((p) => p.id.startsWith("store:" + id + ":staff:"));
+  const ray = new THREE.Raycaster();
+  return staff.map((p) => {
+    // straight ahead of the keeper, or (for a walled front such as the clinic) in line with the door
+    const eyes = [p.x, p.x - 1.2, p.x + 1.2, rec.door.x].map(
+      (x) => new THREE.Vector3(x, 1.6, rec.door.z + out * 4),
+    );
+    const seen = [1.0, 1.25].map((h) => {
+      const to = new THREE.Vector3(p.x, p.y + h, p.z);
+      const clear = eyes.some((eye) => {
+        const dir = to.clone().sub(eye);
+        ray.set(eye, dir.clone().normalize());
+        ray.far = dir.length() - 0.1;
+        // a shop's own plate-glass window is see-through; a sneeze guard or counter is not
+        const front = (h) =>
+          h.object.name.includes("glass") && Math.abs(h.point.z - rec.door.z) < 0.4;
+        return ray.intersectObjects(meshes, false).filter((h) => !front(h)).length === 0;
+      });
+      return clear;
+    });
+    return { id: p.id, chest: seen[0], head: seen[1] };
+  });
+}
+
 function checkStore(v) {
   const staff = v.people.filter((p) => p.id.includes(":staff:"));
   const within = (p, m) =>
@@ -75,6 +112,11 @@ async function audit(page, region, budget, minute) {
     expect(v.calls, id + " draw calls").toBeLessThan(budget);
     const c = checkStore(v);
     expect(c.staff.length, id + " has staff while open").toBeGreaterThanOrEqual(1);
+    const sight = await kq(page, keeperSight, id);
+    expect(
+      sight.filter((k) => k.head && k.chest).length,
+      id + " keeper is visible from 4 m in front: " + JSON.stringify(sight),
+    ).toBeGreaterThanOrEqual(1);
     expect(c.nearDoor, id + " doorway is clear").toEqual([]);
     expect(c.inside, id + " people stand in the store").toBe(true);
   }

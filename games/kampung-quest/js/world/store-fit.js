@@ -211,6 +211,7 @@
     K().platform(B, u.x0 + 0.3, u.x0 + 3.2, zf - 3.2, zf - 1.95);
     st.worker({
       x: u.x0 + 1.6,
+      lift: 0.3,
       z: zf - 2.5,
       heading: 0,
       role: "clerk",
@@ -481,6 +482,7 @@
     st.worker({
       x: u.x0 + 3.0,
       z: dz - 1.1,
+      lift: 0.3,
       heading: 0,
       role: "clinic",
       poses: ["cashier", "serve"],

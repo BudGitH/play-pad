@@ -329,6 +329,7 @@
       kind: m.kind,
       x: m.x,
       z: m.z,
+      y: m.y,
       pose: m.pose,
       seated: Boolean(m.slot.sit),
       wtype: m.wtype || null,

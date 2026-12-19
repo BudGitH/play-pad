@@ -119,7 +119,7 @@
     B.aabb("paint", x0, 2.9, z0, x1, 3.0, z1, 0xf4f1e8);
     B.aabb("metal", x0 + 0.15, 0.14, z1 - 0.7, x1 - 0.15, 0.95, z1 - 0.05, 0xc8ccd0);
     B.aabb("metal", x0 + 0.1, 0.95, z1 - 0.75, x1 - 0.1, 1.0, z1, 0xe0e3e6);
-    B.box("glass", xc - 0.6, 1.25, z1 - 0.35, 1.8, 0.5, 0.55);
+    B.box("glass", xc - 0.6, 1.075, z1 - 0.35, 1.8, 0.15, 0.55);
     B.box("lamp", xc, 2.85, z0 + 1.6, 2.4, 0.05, 0.12, 0xffffff);
     B.aabb("paint", x0, 3.0, z1 - 0.1, x1, 3.9, z1, 0xf1ead8);
     if (P.HawkerDress) P.HawkerDress.stallFront(B, x0, x1, z0, z1, st, idx, ctx);

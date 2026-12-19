@@ -385,11 +385,11 @@
     K().kiosk(c.B, c, s);
     const parts = t.fit(c.B, s);
     solids(c, s);
-    register(o, s, t, parts);
+    register(c, o, s, t, parts);
   }
 
   /** Add the kiosk to the store register: pieces, the shopkeeper and the customers. */
-  function register(o, s, t, parts) {
+  function register(c, o, s, t, parts) {
     const T = K();
     const st = KQ.Stores.add({
       id: o.id,
@@ -413,7 +413,17 @@
       .piece(parts[1], ...bx(-HW + 0.3, HW - 0.3, DEPTH - 0.6, DEPTH - 0.2));
     const heading = s.face > 0 ? 0 : PI;
     const k = T.localAt(s, 0.3, 1.6);
-    st.worker({ x: k.x, z: k.z, heading, role: "vendor", poses: t.pose, every: 11 });
+    st.worker({ x: k.x, z: k.z, heading, lift: 0.7, role: "vendor", poses: t.pose, every: 11 });
+    const pz = (v) => s.z - s.face * v;
+    T.platform(
+      c.B,
+      s.x - 1.6,
+      s.x + 1.8,
+      Math.min(pz(1.0), pz(2.3)),
+      Math.max(pz(1.0), pz(2.3)),
+      0.05,
+      0.7,
+    );
     const g1 = T.localAt(s, -1.4, -1.2);
     const g2 = T.localAt(s, 1.3, -1.3);
     st.guest({ x: g1.x, z: g1.z, heading: heading + PI, poses: ["browse", "wait"], p: 0.8 });
@@ -443,7 +453,7 @@
     T.kiosk(c.B, c, s);
     L(c.B, s, "chrome", -2.6, 2.6, 2.7, 2.74, 1.0, 2.4, 0xffffff);
     L(c.B, s, "wood", -2.7, 2.7, 2.4, 2.7, 0.1, 1.0, 0xf1f1ee);
-    L(c.B, s, "paint", -2.7, 2.7, 0.2, 0.55, 0.1, 1.0, 0xf3e6c8);
+    L(c.B, s, "paint", -2.7, 2.7, 0.2, 0.55, 0.1, 0.65, 0xf3e6c8);
     T.bottleRow(c.B, "x", s.x - 2.4, s.x - 0.6, 1.0, s.z - 2.55, { seed: 301, h: 0.22, r: 0.04 });
     salonStaff(c, at);
   }

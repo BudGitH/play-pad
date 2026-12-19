@@ -230,7 +230,7 @@
     m.phase = (m.phase + dt * m.rate) % 1;
     if (m.kind === "exercise") m.phase = (C.clock * m.rate + 0.015 * (m.slot.index || 0)) % 1;
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
-    m.y = m.slot.sit ? m.slot.y - seatDrop(m) : C.world.heightAt(m.x, m.z);
+    m.y = m.slot.sit ? m.slot.y - seatDrop(m) : C.world.heightAt(m.x, m.z) + (m.slot.lift || 0);
   }
 
   G.CrowdMembers = { create, update, restPose, stepToward, seatDrop, rateOf };

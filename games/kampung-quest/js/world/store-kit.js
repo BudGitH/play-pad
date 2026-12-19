@@ -192,8 +192,8 @@
    * A raised rubber-mat floor behind a counter (top at y 0.3, registered as walkable floor): the crowd's toy
    * people are about 1.1 m tall, so a shopkeeper stands on it to show above the counter.
    */
-  function platform(B, x0, x1, z0, z1, y0) {
-    B.aabb("dark", x0, y0 || 0.1, z0, x1, 0.3, z1, 0x3a3f44);
+  function platform(B, x0, x1, z0, z1, y0, top) {
+    B.aabb("dark", x0, y0 || 0.1, z0, x1, top || 0.3, z1, 0x3a3f44);
   }
 
   /** A hanging garment: a flat body in `color` on a hanger (axis-aligned, facing +z). */

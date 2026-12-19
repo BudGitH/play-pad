@@ -8,6 +8,7 @@ Feature tier: Standard. Panels: technical tests only (owner skips the product pa
 ## Acceptance criteria
 
 ### W — world size
+
 - **W1** Each city's walkable area is at least 2x today's (kampung 144 x 144 m; Makkah x -310..125, z -225..135).
 - **W2** The old edge has no wall: the hero walks, rides and drives straight into the new ground. Only the new outer
   edge stops the hero, and it is dressed (skyline, hills, sea or desert) so it never reads as an invisible box.
@@ -15,6 +16,7 @@ Feature tier: Standard. Panels: technical tests only (owner skips the product pa
 - **W4** Cars, the bus, the crowd, NPCs and world events work in the new districts (no hard-coded 70 m ends).
 
 ### S — Singapore town centre
+
 - **S1** A connected town centre district: MRT station (enterable concourse or platform with a train arriving),
   a mall (enterable ground floor with shops), a public library (enterable), a bazaar street (Ramadan-bazaar style
   stalls, food), plus a park connector linking it to the kampung.
@@ -22,6 +24,7 @@ Feature tier: Standard. Panels: technical tests only (owner skips the product pa
   the town centre (a short ride scene), as a fast way across.
 
 ### M — Makkah east road
+
 - **M1** Mina (tent city), the Jamarat, Muzdalifah and Arafat (Jabal al-Rahmah) sit **east** of the Haram along one
   road, in the true order Haram -> Mina -> Muzdalifah -> Arafat, scaled to be walkable / rideable.
 - **M2** The old western zones become desert outskirts (camel yard and oasis stay); missions and the tawaf guide
@@ -30,6 +33,7 @@ Feature tier: Standard. Panels: technical tests only (owner skips the product pa
   respectful behaviour at the sites).
 
 ### P — playability
+
 - **P1** At least 12 new missions per city (24+ total), many spanning districts, using new step kinds where useful
   (e.g. ride the MRT / bus, timed deliveries, find-the-item, help-carry, photograph a set, cook / serve, guide a
   pilgrim). Missions unlock across the day so there is always something new.
@@ -39,6 +43,7 @@ Feature tier: Standard. Panels: technical tests only (owner skips the product pa
 - **P3** NPCs in the new districts do varied things (shoppers, commuters, stall keepers, pilgrims) — not only stand.
 
 ### Q — quality
+
 - **Q1** < 400 draw calls on the low tier at phone frustum anywhere (AC-14 sweep covers new POIs); boot time on the
   first frame does not grow (new districts build after the first frame via `G.Defer` or on approach).
 - **Q2** All existing specs and `npm run test:kq` stay green; new specs cover W, S, M and P.

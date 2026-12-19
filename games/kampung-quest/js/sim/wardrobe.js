@@ -626,7 +626,10 @@
       out.pattern = f.pattern;
       out.patternInk = C.patternInk(outfitOf(set, w).dress(sw0).torso, sw0.alt);
     }
-    if (f.extras.length) out.extras = f.extras.slice();
+    if (f.extras.length) {
+      out.extras = f.extras.slice();
+      out.extraInk = C.patternInk(outfitOf(set, w).dress(sw0).torso, sw0.alt);
+    }
     return out;
   }
 
@@ -645,7 +648,7 @@
   /** The toy head type of a haircut id ("auto" is the barber's short hair). */
   const hairType = (id) => (id === "auto" ? "hair_short" : "hair_" + id);
 
-  /** The head piece of a choice (the outfit's own, a hat, or the chosen haircut) plus glasses. */
+  /** The head piece of a choice (the outfit's own, a hat, or the chosen haircut). */
   function headFor(set, w) {
     const f = fill(set, w);
     const o = outfitOf(set, w);
@@ -655,7 +658,7 @@
     if (f.hat === "auto" || f.hat === "none") {
       head = f.hat === "auto" && f.hair === "auto" ? o.head(sw0) : { type: hairType(f.hair), colour: hairHex };
     } else head = hatSpec(f.hat, sw0, hairHex);
-    return f.extras.indexOf("glasses") !== -1 && head ? Object.assign({}, head, { glasses: true }) : head;
+    return head;
   }
 
   /** The boy's own (unchanged) head test: no hat and no haircut chosen. */

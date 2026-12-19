@@ -9,8 +9,12 @@
   /** All merged part geometries for one spec (shared by every instance of that spec). */
   function partsFor(spec, d) {
     if (partCache[spec.id]) return partCache[spec.id];
-    if (F.isHuman(spec)) return (partCache[spec.id] = F.humanParts(spec, d)); // humanoid-parts.js
-    partCache[spec.id] = {
+    if (F.isHuman(spec)) {
+      partCache[spec.id] = F.humanParts(spec, d); // humanoid-parts.js
+      if (spec.extras && F.addExtras) F.addExtras(partCache[spec.id], spec, d);
+      return partCache[spec.id];
+    }
+    const parts = {
       hips: F.partHips(spec, d),
       thighL: F.partThigh(spec, d, 1),
       thighR: F.partThigh(spec, d, -1),
@@ -22,7 +26,9 @@
       fore: F.partForearm(spec, d),
       hand: F.partHand(spec, d),
     };
-    return partCache[spec.id];
+    if (spec.extras && F.addExtras) F.addExtras(parts, spec, d);
+    partCache[spec.id] = parts;
+    return parts;
   }
 
   /** The plastic (toy) or satin (humanoid) material of a spec, with its printed atlas. */

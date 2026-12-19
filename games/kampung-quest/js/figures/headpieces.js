@@ -164,6 +164,9 @@
     hijab: [-0.085, 0.42],
     hijab_sport: [-0.06, 0.25],
     hijab_flower: [-0.085, 0.42],
+    hijab_bawal: [-0.115, 0.5],
+    hijab_instant: [-0.062, 0.22],
+    hijab_shawl: [-0.13, 0.55],
   };
 
   /** Tudung: one sculpted hood (crown, face frame, under-chin) over a shoulder drape. */
@@ -264,6 +267,53 @@
     );
   }
 
+  /** The kufi: a soft knitted cap hugging the head, with a patterned band and a ring of little knit dots. */
+  function kufi(hd) {
+    const prof = [0, 0.146, 0.1095, 0.146, 0.1105, 0.18, 0.106, 0.203, 0.09, 0.217, 0, 0.222];
+    const list = [G.paint(smoothLathe(prof, 48), hd.colour)];
+    list.push(ring(0.1092, 0.1125, 0.146, 0.17, hd.accent || hd.colour));
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i / 12) * TAU;
+      list.push(blob([0.007, 0.007, 0.005], [Math.sin(a) * 0.104, 0.19, Math.cos(a) * 0.104], [0, a, 0], hd.accent || hd.colour));
+    }
+    if (hd.hair) list.push(F.napeHair(hd.hair, 0.15));
+    return list;
+  }
+
+  /** A straw sun hat: a round crown, a band in the outfit colour and a soft wide brim tipped down a touch. */
+  function sunhat(hd) {
+    const crown = [0.1075, 0.142, 0.111, 0.19, 0.103, 0.218, 0.07, 0.234, 0, 0.238];
+    const list = [G.paint(smoothLathe(crown, 48), hd.colour)];
+    const brim = [0.105, 0.152, 0.15, 0.148, 0.19, 0.134, 0.192, 0.13, 0.15, 0.141, 0.105, 0.144, 0.105, 0.152];
+    list.push(G.paint(smoothLathe(brim, 48), hd.colour));
+    list.push(ring(0.1095, 0.1135, 0.15, 0.172, hd.accent || "#d8403a"));
+    if (hd.hair) list.push(F.napeHair(hd.hair, 0.146));
+    return list;
+  }
+
+  /** Bawal: a square scarf folded over, a longer drape and a brooch pin at the chin. */
+  function hijabBawal(hd) {
+    const list = hood({ type: "hijab", colour: hd.colour, human: hd.human });
+    list.push(blob([0.013, 0.013, 0.008], [0.05, -0.004, 0.112], null, hd.accent || "#e2b13c"));
+    return list;
+  }
+
+  /** Instant hijab: a smooth slip-on with an inner band across the brow and a short drape. */
+  function hijabInstant(hd) {
+    const list = hood({ type: "hijab", colour: hd.colour, human: hd.human });
+    list.push(underScarf(hd.accent || "#ffffff", hd.human));
+    return list;
+  }
+
+  /** Shawl drape: the plain hood with one long end draped over the shoulder. */
+  function hijabShawl(hd) {
+    const list = hood({ type: "hijab", colour: hd.colour, human: hd.human });
+    list.push(blob([0.04, 0.055, 0.03], [-0.1, -0.03, 0.03], [0, 0, -0.3], hd.colour));
+    list.push(blob([0.036, 0.06, 0.028], [-0.112, -0.1, 0.03], [0, 0, -0.1], hd.colour));
+    if (hd.accent) list.push(blob([0.012, 0.012, 0.008], [0.05, -0.004, 0.112], null, hd.accent));
+    return list;
+  }
+
   const PIECES = {
     cap: cap,
     songkok: songkok,
@@ -273,6 +323,11 @@
     hijab: hijab,
     hijab_sport: hijabSport,
     hijab_flower: hijabFlower,
+    hijab_bawal: hijabBawal,
+    hijab_instant: hijabInstant,
+    hijab_shawl: hijabShawl,
+    kufi: kufi,
+    sunhat: sunhat,
   };
   F.HEAD_PIECE_FN = PIECES; // headpieces-hair.js adds the hair pieces
   F.HeadKit = { blob, densify, carve, smoothLathe };

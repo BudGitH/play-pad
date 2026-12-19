@@ -290,24 +290,23 @@
   /**
    * The girl's head piece for her style: a hijab in the scarf colour, or hair (in the chosen natural
    * colour) with a scarf-coloured tie; over her own hair she may wear a cap or a sun hat. `w` is her
-   * wardrobe choice (hat, hair colour, glasses); without it she has the default look.
+   * wardrobe choice (hat, hair colour); without it she has the default look.
    */
   function headFor(hero, w) {
     const h = sanitize(hero);
     const c = byId(SCARVES, h.scarf);
     const style = byId(STYLES, h.style);
     const f = GIRL.fill(w || GIRL_WARDROBE);
-    const glasses = f.extras.indexOf("glasses") !== -1 ? { glasses: true } : {};
-    if (style.covered) return Object.assign({ type: h.style, colour: c.hex, accent: c.alt }, glasses);
+    if (style.covered) return { type: h.style, colour: c.hex, accent: c.alt };
     const hair = KQ.Sim.Catalog.byId(KQ.Sim.Catalog.HAIR_TONES, f.hairTone).hex;
     if (f.hat === "cap" || f.hat === "sunhat") {
       const hat =
         f.hat === "cap"
           ? { type: "cap", colour: c.hex, peak: c.alt, hair }
           : { type: "sunhat", colour: "#e7cf94", accent: c.hex, hair };
-      return Object.assign(hat, glasses);
+      return hat;
     }
-    return Object.assign({ type: "girl_" + h.style, colour: hair, accent: c.hex }, glasses);
+    return { type: "girl_" + h.style, colour: hair, accent: c.hex };
   }
 
   /** The girl's ihram: ordinary modest clothes, here plain white, face and hands uncovered. */

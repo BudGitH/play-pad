@@ -221,9 +221,13 @@ test("Hide key while Pause is open does nothing: Pause stays, the game stays pau
 test("prayer: Hide gives a 'Rakaat n/m' chip that follows the postures; tap restores", async () => {
   await reset(page);
   await startWuduHere();
-  for (let i = 0; i < 60 && (await card(page)).kicker.indexOf("Wudu") === 0; i += 1) {
+  for (let i = 0; i < 60 && ((await card(page))?.kicker ?? "").indexOf("Wudu") === 0; i += 1) {
     await page.locator(".kq-wudu-act").click();
   }
+  // wudu now ends by walking the hero into the hall; start the prayer there
+  await step(page, 300);
+  await ev(page, () => window.KQ.Game.PrayerFlow.startHere());
+  await step(page, 900);
   await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeVisible();
   await hideButton(page).click();
   const chip = page.locator(".kq-min-chip");

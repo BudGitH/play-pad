@@ -106,3 +106,7 @@ _Last updated: 2026-11-28 (Kampung Quest playability round, PLAY-014: map, mount
 - Add a module row the moment you create a module; delete the row when you delete it.
 - If a flow changes, update its bullets in the same change — a stale map is worse than no map.
 - If this file passes ~150 lines, you're inlining detail that belongs in code. Consolidate.
+
+## Stores (shop fit-outs and shopkeepers)
+
+`js/world/store-reg.js` (`KQ.Stores`: id, type, rect, door, hours, shutter, pieces, staff, guests) is filled by `store-fit.js` (minimart, barber, klinik), `store-stalls.js` (the 5 hawker stalls, tailor dress-up), `souq.js` (Makkah / Madinah kiosks, Makkah salon); stock helpers in `store-kit.js`. People: `game/crowd-stores.js` makes `kind: "store"` crowd slots (staff while open, customers by the shop occupancy curve), shutters are drawn while closed; worker poses / props in `figures/crowd-worker-{poses,props}.js`. Spec `tests/kampung-quest-stores.spec.mjs` (play3).

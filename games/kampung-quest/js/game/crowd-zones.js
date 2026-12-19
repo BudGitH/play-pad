@@ -332,6 +332,7 @@
       playSlots(world),
       sweepSlots(world),
       G.CrowdZonesMore.build(world, pathP),
+      G.CrowdStores.build(world),
     );
     all.forEach(function (s) {
       if (s.y === undefined) s.y = world.heightAt(s.x, s.z);

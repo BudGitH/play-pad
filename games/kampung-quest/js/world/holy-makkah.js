@@ -138,21 +138,38 @@
     K().solid(c.colliders, m.x + 2.5, m.z + 0.8, m.x + 3.1, m.z + 1.2, "post");
   }
 
-  /** The hair salon kiosk on the plaza (tahallul: shave or trim after Umrah). */
+  /** The hair salon kiosk on the plaza (tahallul: shave or trim after Umrah), now hollow with two chairs (souq.js). */
   function salon(c) {
-    const s = KQ.HOLY.makkah.hairSalon;
-    c.B.aabb("whitePlaster", s.x - 3, 0.1, s.z - 4.5, s.x + 3, 3.2, s.z - 1.5, 0xf6f1e4);
-    c.B.aabb("paint", s.x - 3.4, 3.2, s.z - 4.9, s.x + 3.4, 3.6, s.z - 1.0, 0x1f7a4d);
-    c.B.box("glass", s.x, 1.6, s.z - 1.45, 4.2, 1.8, 0.1, 0xffffff);
-    c.B.box("wood", s.x, 0.6, s.z - 1.1, 4.4, 0.5, 0.5, 0x8a6a44);
-    K().solid(c.colliders, s.x - 3.2, s.z - 4.7, s.x + 3.2, s.z - 1.0, "shop-wall");
+    P.Souq.salon(c, KQ.HOLY.makkah.hairSalon);
+  }
+
+  /** The souq kiosks on the plaza's south edge, either side of the gate spine (each sells one thing). */
+  function souq(c) {
+    [
+      ["attar", -32],
+      ["dates", -24],
+      ["mats", -16],
+      ["books", -8],
+      ["zamzam", 8],
+      ["clothes", 16],
+      ["gold", 24],
+    ].forEach((k) =>
+      P.Souq.kiosk(c, {
+        id: "souq_makkah_" + k[0],
+        type: k[0],
+        city: "makkah",
+        x: k[1],
+        z: -69.5,
+        face: -1,
+      }),
+    );
   }
 
   /** The tailor's stall (KQ.HOLY.makkah.tailor): clothes to choose from, outside the no-drive plaza. */
   function tailor(c) {
     const t = KQ.HOLY.makkah.tailor;
     const s = { x: t.x, z: t.z, face: 1 };
-    P.Tailor.build(c.B, c, s, { title: "TAILOR", sub: "Thobes · Kufis · Clothes" });
+    P.Tailor.build(c.B, c, s, { title: "TAILOR", sub: "Thobes · Kufis · Clothes" }, "makkah");
   }
 
   /** The lift of the hero's home (centre x, door plane z, doors face north, opening, cavity depth). */
@@ -336,6 +353,7 @@
     homeBlock(c, free);
     salon(c);
     tailor(c);
+    souq(c);
     mina(c);
     arafah(c, hills);
     muzdalifah(c);

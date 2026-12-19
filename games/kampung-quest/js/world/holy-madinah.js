@@ -179,6 +179,25 @@
     return out.filter((h) => h.z > -230 || Math.abs(h.x - u.x) < 140);
   }
 
+  /** The souq kiosks on the Nabawi plaza's north edge, east of the bus-stop street (js/world/souq.js). */
+  function souq(c) {
+    if (!P.Souq) return;
+    [
+      ["dates", 619],
+      ["attar", 627],
+      ["caps", 635],
+    ].forEach((k) =>
+      P.Souq.kiosk(c, {
+        id: "souq_madinah_" + k[0],
+        type: k[0],
+        city: "madinah",
+        x: k[1],
+        z: -90.2,
+        face: -1,
+      }),
+    );
+  }
+
   /** Build Madinah outside the mosque. Returns what the world needs (palms, hills). */
   function build(c) {
     P.HolyGround.sand(c, { x0: 360, z0: -440, x1: 950, z1: 340 });
@@ -191,7 +210,8 @@
     baqi(c);
     const tl = KQ.HOLY.madinah.tailor;
     const sign = { title: "TAILOR", sub: "Thobes · Kufis · Clothes" };
-    P.Tailor.build(c.B, c, { x: tl.x, z: tl.z, face: 1 }, sign);
+    P.Tailor.build(c.B, c, { x: tl.x, z: tl.z, face: 1 }, sign, "madinah");
+    souq(c);
     const bs = KQ.HOLY.madinah.busStop;
     c.B.aabb("paint", bs.x - 3, 2.8, bs.z - 1.2, bs.x + 3, 3, bs.z + 1.6, 0x1f7a4d);
     [-2.6, 2.6].forEach((dx) => c.B.cyl("metal", bs.x + dx, 1.4, bs.z + 1, 0.07, 2.8, 6, 0x8e959b));

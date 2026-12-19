@@ -37,6 +37,7 @@
    */
   function create(scene, world, npcs, renderer, camera) {
     const kit = KQ.Figures.CrowdKit.create(scene, MAX_PEOPLE, KQ.Figures.makeEnv(renderer));
+    G.CrowdStores.init(world);
     return {
       world,
       npcs,
@@ -154,7 +155,9 @@
     const list = [];
     C.slots.forEach(function (s) {
       const d = U.dist(s.x, s.z, hero.x, hero.z);
-      if (d > SPAWN_R || !SC().slotActive(s.id, occ[s.kind], minute)) return;
+      if (d > SPAWN_R) return;
+      if (!(s.store ? G.CrowdStores.active(s, minute) : SC().slotActive(s.id, occ[s.kind], minute)))
+        return;
       const seat = seatOf(C, s);
       if (seat && seat.taken && seat.taken !== CROWD_SEAT) return;
       if (C.cool && C.cool[s.id] > C.clock) return; // someone just left this spot for a bus or a car
@@ -290,6 +293,7 @@
     C.canSee = (x, z) => canSee(C, x, z);
     C.visibleNear = (x, z) => visibleNear(C, x, z);
     readView(C);
+    G.CrowdStores.tick(ctx.minute);
     gatherOthers(C, hero);
     if (detectJump(C, hero, ctx.minute)) C.instant = true;
     if (KQ.region === "haramain") G.CrowdHoly.tick(C.slots, C.clock);
@@ -325,6 +329,7 @@
       kind: m.kind,
       x: m.x,
       z: m.z,
+      y: m.y,
       pose: m.pose,
       seated: Boolean(m.slot.sit),
       wtype: m.wtype || null,

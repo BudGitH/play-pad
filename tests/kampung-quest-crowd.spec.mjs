@@ -161,7 +161,10 @@ test("extras never take a seat the cast neighbours hold, and free it when they l
     const S = window.KQ.Game.S;
     const crowdSeats = S.npcs.seats.filter((s) => s.taken === "crowd").length;
     const cast = S.npcs.agents.filter((a) => a.seat).length;
-    const members = window.__kq.crowdPeople().filter((p) => p.seated).length;
+    // store staff / customers sit on their own furniture, not on the shared seats
+    const members = window.__kq
+      .crowdPeople()
+      .filter((p) => p.seated && !p.id.startsWith("store:")).length;
     return { crowdSeats, cast, members };
   });
   expect(audit.crowdSeats, "every seated extra holds exactly one seat").toBe(audit.members);

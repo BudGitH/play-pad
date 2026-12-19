@@ -37,8 +37,8 @@
   };
   // A grown-up humanoid stands more naturally: arms hang closer to the body, elbows only slightly bent.
   const NEUTRAL_HUMAN = {
-    armL: [-0.1, 0, 0.16],
-    armR: [-0.1, 0, -0.16],
+    armL: [-0.1, 0, 0.17],
+    armR: [-0.1, 0, -0.17],
     foreL: [-0.36, -0.1, 0],
     foreR: [-0.36, 0.1, 0],
     handL: [0, 0, 0.15],
@@ -182,7 +182,7 @@
    * the hips rock and the whole body rises over the standing leg and sinks at heel strike.
    */
   function strideNatural(p, amp0, knee0, arm, fore, lean, bob, d) {
-    const hem = d.longSkirt ? 0.62 : 1; // a long skirt takes shorter steps, so its hem sways instead of splitting
+    const hem = d.longSkirt ? (amp0 > 0.6 ? 0.42 : 0.62) : 1; // a long skirt takes shorter steps, so its hem sways instead of splitting
     const amp = amp0 * hem;
     const knee = knee0 * hem;
     const s = Math.sin(p * TAU);

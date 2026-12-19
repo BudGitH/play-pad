@@ -159,6 +159,43 @@
     return H.tube(rings, segs, hex, region);
   };
 
+  /**
+   * Smooth the seams between separately built shells of one mesh (the head's front and back halves):
+   * vertices at the same place with similar normals (cos > 0.6) get one averaged normal, so no
+   * crease or lighting step shows where two pieces meet. Only the first `limit` fraction of the
+   * vertices (the skull; ears and nose come after) is welded when `skull` < 1... all when 1.
+   */
+  H.weldNormals = function (g, tol) {
+    const pos = g.attributes.position;
+    const nrm = g.attributes.normal;
+    const q = (v) => Math.round(v / (tol * 0.01));
+    const cells = new Map();
+    for (let i = 0; i < pos.count; i += 1) {
+      const key = q(pos.getX(i)) + "," + q(pos.getY(i)) + "," + q(pos.getZ(i));
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(i);
+    }
+    cells.forEach((ids) => {
+      if (ids.length < 2) return;
+      ids.forEach((a) => {
+        let x = 0,
+          y = 0,
+          z = 0;
+        ids.forEach((b) => {
+          const d =
+            nrm.getX(a) * nrm.getX(b) + nrm.getY(a) * nrm.getY(b) + nrm.getZ(a) * nrm.getZ(b);
+          if (d < 0.6) return;
+          x += nrm.getX(b);
+          y += nrm.getY(b);
+          z += nrm.getZ(b);
+        });
+        const l = Math.hypot(x, y, z) || 1;
+        nrm.setXYZ(a, x / l, y / l, z / l);
+      });
+    });
+    return g;
+  };
+
   /** Move / turn / scale a geometry (Euler xyz); returns it. */
   H.at = function (g, p, r, s) {
     return F.Geo.place(g, p, r, s);

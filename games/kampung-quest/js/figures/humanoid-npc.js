@@ -30,10 +30,25 @@
     return out;
   };
 
+  /** A man's beard and moustache (face flags) become real hair on his head piece (humanoid-beard.js). */
+  function attachFacialHair(spec) {
+    const f = spec.face;
+    const head = spec.head;
+    if (!f || !head || !head.human || (!f.beard && !f.moustache)) return;
+    const style = f.beard === true ? "full" : f.beard || false;
+    head.facial = {
+      beard: style,
+      moustache: Boolean(f.moustache),
+      colour: f.hairColour || "#2a1c14",
+      skin: spec.skin,
+    };
+  }
+
   /** Make a cast spec humanoid, in place. */
   F.humanizeSpec = function (spec) {
     if (!spec) return spec;
     spec.head = F.humanizeHead(spec.head); // a derived spec may have brought its own toy hair
+    attachFacialHair(spec);
     if (spec.body === "human") return spec;
     spec.body = "human";
     spec.proportion = spec.kid ? "kid" : "adult";

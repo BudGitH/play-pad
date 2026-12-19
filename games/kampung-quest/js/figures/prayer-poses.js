@@ -21,8 +21,8 @@
     return {
       torso: [breathe(p), 0, 0],
       head: [0.16, 0, 0], // gaze at the place of sujud
-      armL: [-0.22, 0, 0.03],
-      armR: [-0.32, 0, -0.03],
+      armL: [-0.3, 0, 0.05],
+      armR: [-0.38, 0, -0.05],
       foreL: [-1.42, -1.12, 0],
       foreR: [-1.52, 1.08, 0],
       handL: [0, 0, 0.5],
@@ -63,7 +63,8 @@
     const t = PI / 2;
     const hz = -0.035;
     const sh = S.shoulderAt(d, d.hipH, hz, t);
-    const knee = [d.hipH - d.thigh + 0.012, hz + d.legD / 2 + 0.03];
+    const front = d.longSkirt ? 0.055 : 0; // the hands rest on the skirt, not inside it
+    const knee = [d.hipH - d.thigh + 0.012, hz + d.legD / 2 + 0.03 + front];
     const a = S.reach(d, sh, knee, t);
     return {
       rootZ: hz,

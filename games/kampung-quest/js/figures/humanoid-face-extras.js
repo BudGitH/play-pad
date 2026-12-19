@@ -1,5 +1,5 @@
 // Kampung Quest — humanoid faces, part 2: what makes a neighbour themselves. The hero faces are plain;
-// the cast adds lashes, round glasses, wrinkles, a moustache, a beard and freckles from `spec.face`
+// the cast adds lashes, round glasses, wrinkles, freckles from `spec.face`
 // (the same flags the toy faces use). Same drawing units as humanoid-face.js: mm on the head surface,
 // x across (0 = centre, + = the figure's left), y up from the chin (the head is 190 tall).
 (function (KQ) {
@@ -102,50 +102,6 @@
     });
   }
 
-  /** A moustache over the lip in the hair colour. */
-  function moustache(c, hex) {
-    c.beginPath();
-    c.moveTo(0, Y(58));
-    c.quadraticCurveTo(20, Y(64), 38, Y(51));
-    c.quadraticCurveTo(24, Y(49), 0, Y(52.5));
-    c.quadraticCurveTo(-24, Y(49), -38, Y(51));
-    c.quadraticCurveTo(-20, Y(64), 0, Y(58));
-    c.fillStyle = hex;
-    c.fill();
-  }
-
-  /** A neat beard along the jaw and chin that leaves the mouth clear (the window is the skin showing). */
-  function beard(c, hex) {
-    const out = [
-      [-98, 106],
-      [-102, 58],
-      [-84, 16],
-      [-48, 0],
-      [0, -4],
-      [48, 0],
-      [84, 16],
-      [102, 58],
-      [98, 106],
-    ];
-    const win = [
-      [72, 98],
-      [62, 62],
-      [52, 40],
-      [28, 30],
-      [0, 28],
-      [-28, 30],
-      [-52, 40],
-      [-62, 62],
-      [-72, 98],
-    ];
-    c.beginPath();
-    out.forEach((p, i) => (i ? c.lineTo(p[0], Y(p[1])) : c.moveTo(p[0], Y(p[1]))));
-    win.forEach((p, i) => (i ? c.lineTo(p[0], Y(p[1])) : c.moveTo(p[0], Y(p[1]))));
-    c.closePath();
-    c.fillStyle = hex;
-    c.fill("evenodd");
-  }
-
   /** A few freckles over the nose and cheeks. */
   function freckles(c) {
     c.fillStyle = "rgba(150,84,52,0.65)";
@@ -167,17 +123,14 @@
     });
   }
 
-  /** Drawn before the expression: the beard (the mouth is painted over its clear window). */
-  F.drawHumanFaceBeard = function (c, f) {
-    if (f.beard) beard(c, f.hairColour || "#2a1c14");
-  };
+  /** Beards and moustaches are real hair on the head piece now (humanoid-beard.js); nothing is painted. */
+  F.drawHumanFaceBeard = function () {};
 
   /** Drawn after the expression: lashes, wrinkles, freckles, moustache and glasses. */
   F.drawHumanFaceExtras = function (c, f, grown) {
     if (f.lashes && !grown) lashes(c);
     if (f.wrinkles) wrinkles(c, Boolean(grown));
     if (f.freckles) freckles(c);
-    if (f.moustache) moustache(c, f.hairColour || "#2a1c14");
     if (f.glasses) glasses(c, f.glassesColour, grown ? F.adultGlassesGeo(grown === "kid") : null);
   };
   /** Round glasses sized for the smaller grown-up eyes. */

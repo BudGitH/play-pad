@@ -277,11 +277,11 @@
     const mat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
-      roughness: 0.72,
+      roughness: 0.6,
       metalness: 0,
-      clearcoat: 0.1,
-      clearcoatRoughness: 0.6,
-      envMapIntensity: 0.3,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.45,
+      envMapIntensity: 0.55,
     });
     mat.name = "kq-human-hair";
     if (F.humanEnv) mat.envMap = F.humanEnv;

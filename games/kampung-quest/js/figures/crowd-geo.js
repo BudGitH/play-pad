@@ -159,6 +159,13 @@
     return 0;
   }
 
+  /** The crowd head's faceted surface at a height and an angle from the front (the hair rides on it, never inside it). */
+  function crowdHeadRadius(y, a) {
+    const step = TAU / HEAD_SEGS;
+    const d = (((a % step) + step) % step) - step / 2;
+    return (headRAt(y) * Math.cos(step / 2)) / Math.cos(d);
+  }
+
   /** A white lathe over part of a turn (phi from the face, +z), with smooth normals. */
   function partial(prof, segs, phiStart, phiLength) {
     const g = G.lathe(prof, segs, phiStart, phiLength);
@@ -196,6 +203,7 @@
    * (edges tucked in front of the ears), and a fringe.
    */
   function hairPieces() {
+    if (F.crowdHairShell) return [F.crowdHairShell("short", crowdHeadRadius)];
     const crown = [
       0.1025, 0.12, 0.1015, 0.13, 0.1, 0.15, 0.085, 0.166, 0.06, 0.18, 0.03, 0.192, 0, 0.198,
     ];
@@ -358,6 +366,7 @@
       bikeFrame: bikeFrame(),
       bikeWheel: bikeWheel(),
     };
+    if (F.crowdBeardGeometry) geo.beard = F.crowdBeardGeometry("short", crowdHeadRadius);
     G.segScale = HAT_SEG_SCALE; // low-poly hats: the same fewer segments as the head
     Object.keys(HATS).forEach((k) => (geo["hat_" + k] = G.merge(HATS[k]())));
     G.segScale = 1;

@@ -103,7 +103,12 @@
     const prof = [0, 0.146, 0.1095, 0.146, 0.1105, 0.198, 0.104, 0.214, 0.09, 0.222, 0, 0.222];
     const list = [G.paint(smoothLathe(prof, 48), hd.colour)];
     [0.163, 0.183, 0.201].forEach(function (y) {
-      const ring = new THREE.TorusGeometry(y > 0.2 ? 0.1085 : 0.1105, 0.0022, 4, 48);
+      const ring = new THREE.TorusGeometry(
+        y > 0.2 ? 0.1085 : 0.1105,
+        0.0022,
+        3,
+        Math.round(48 * G.segScale),
+      );
       list.push(G.place(G.paint(ring, hd.accent || hd.colour), [0, y, 0], [Math.PI / 2, 0, 0]));
     });
     return list;
@@ -187,8 +192,10 @@
 
   /** The hood itself (moves with the head); its drape is F.headDrapeGeometry. */
   function hood(hd) {
-    const g = G.lathe(densify(HOOD_PROFILE, 0.012), 56);
-    carve(g, 0.9, 0.026, 0.17, 0.088); // a rounded face opening that frames the printed face
+    const g = G.lathe(densify(HOOD_PROFILE, hd.human ? 0.028 : 0.012), 56);
+    // a rounded face opening that frames the printed face (the humanoid face reaches lower: chin and mouth)
+    if (hd.human) carve(g, 0.95, -0.02, 0.172, 0.09);
+    else carve(g, 0.9, 0.026, 0.17, 0.088);
     const list = [G.paint(squashLow(g, 0, -1), hd.colour)];
     if (hd.accent) list.push(blob([0.011, 0.011, 0.006], [0, -0.002, 0.113], null, hd.accent));
     if (hd.under) list.push(underScarf(hd.under));
@@ -266,11 +273,13 @@
   F.headDrapeGeometry = function (hd) {
     const d = hd && DRAPES[hd.type];
     if (!d) return null;
-    const key = hd.type + "|" + hd.colour;
+    const key = hd.type + "|" + hd.colour + (hd.human ? "|h" : "");
     if (drapeCache[key]) return drapeCache[key];
     const hem = d[0];
     const prof = [0.15, hem, 0.163, hem + 0.012, 0.153, hem * 0.5, 0.13, -0.02, 0.117, 0.004];
-    const g = squashLow(G.lathe(densify(prof, 0.012), 56), d[1], hem);
+    G.segScale = hd.human ? 0.5 : 1;
+    const g = squashLow(G.lathe(densify(prof, hd.human ? 0.028 : 0.012), 56), d[1], hem);
+    G.segScale = 1;
     drapeCache[key] = G.merge([G.paint(g, hd.colour)]);
     return drapeCache[key];
   };
@@ -280,7 +289,9 @@
     const key = JSON.stringify(hd);
     if (pieceCache[key]) return pieceCache[key];
     const make = PIECES[hd.type] || PIECES.hair_short;
+    G.segScale = hd.human ? 0.5 : 1; // a humanoid neighbour's hat is built with fewer segments
     pieceCache[key] = G.merge(make(hd));
+    G.segScale = 1;
     return pieceCache[key];
   };
 })((window.KQ = window.KQ || {}));

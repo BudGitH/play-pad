@@ -57,10 +57,20 @@
       { y: 0, rx: wb, rz: dz },
       { y: d.hipBlockH, rx: wb * 0.97, rz: dz * 0.97 },
     ];
-    if (spec.bare) return G.merge([H.tube(rings, 18, skinOf(spec))]);
-    if (mode === "shorts") return G.merge([H.tube(rings, 18, "#ffffff", "hthigh")]);
+    if (spec.bare) return G.merge([H.tube(rings, 12, skinOf(spec))]);
+    if (mode === "shorts") return G.merge([H.tube(rings, 12, "#ffffff", "hthigh")]);
     const top = spec.skirt ? spec.skirt.top || spec.skirt.upper : spec.legs;
-    return G.merge([H.tube(rings, 18, top || spec.legs)]);
+    return G.merge([H.tube(rings, 12, top || spec.legs)].concat(satchel(spec, d)));
+  }
+
+  /** A satchel on the figure's left hip (the postman's bag): a soft block with a flap. */
+  function satchel(spec, d) {
+    if (!spec.bag) return [];
+    const x = d.torsoWB / 2 + 0.03;
+    return [
+      H.at(H.blob(0.03, 0.055, 0.065, 8, 5, spec.bag), [x, -0.03, 0.01]),
+      H.at(H.blob(0.032, 0.022, 0.067, 8, 4, spec.bagFlap || spec.bag), [x + 0.002, 0.02, 0.01]),
+    ];
   }
 
   /** The bare thigh: a tapered tube from the hip down to a rounded knee. */
@@ -74,7 +84,7 @@
       { y: -t, rx: 0.041 * k, rz: 0.041 * k },
       { y: -t - 0.012, rx: 0, rz: 0 },
     ];
-    return H.tube(rings, 14, hex);
+    return H.tube(rings, 10, hex);
   }
 
   /** A flared, open-ended garment tube (shorts leg, tunic, robe) from y top to y bottom. */
@@ -84,7 +94,7 @@
       { y: (top + bottom) / 2, rx: (rTop + rBottom) / 2, rz: (rTop + rBottom) / 2 },
       { y: bottom, rx: rBottom, rz: rBottom },
     ];
-    return H.tube(rings, 14, hex, region);
+    return H.tube(rings, 10, hex, region);
   }
 
   /** Thigh (hip pivot to knee): skin plus the leg garment. */
@@ -128,7 +138,7 @@
       { y: yA, rx: 0.026 * k, rz: 0.025 * k },
       { y: yA - 0.006, rx: 0, rz: 0 },
     ];
-    return H.tube(rings, 14, shinHex(spec, mode));
+    return H.tube(rings, 10, shinHex(spec, mode));
   }
 
   /** Foot geometry numbers shared by the shoe builders. */
@@ -141,17 +151,17 @@
   function flipFlop(spec, d, list) {
     const b = footBox(d);
     const sole = spec.sole || "#1d3f8f";
-    const foot = H.blob(b.rx, 0.018, b.rz, 10, 5, skinOf(spec));
+    const foot = H.blob(b.rx, 0.018, b.rz, 8, 4, skinOf(spec));
     list.push(H.at(foot, [0, b.floor + 0.012 + 0.015, b.z]));
     list.push(
-      H.at(H.blob(b.rx + 0.007, 0.0065, b.rz + 0.008, 10, 4, sole), [0, b.floor + 0.0065, b.z]),
+      H.at(H.blob(b.rx + 0.007, 0.0065, b.rz + 0.008, 8, 3, sole), [0, b.floor + 0.0065, b.z]),
     );
     const top = b.floor + 0.012 + 0.026;
     const post = [0, top - 0.004, b.z + b.rz * 0.62];
-    list.push(H.rod([0, b.floor + 0.012, post[2]], post, 0.0045, 0.0045, 6, sole));
+    list.push(H.rod([0, b.floor + 0.012, post[2]], post, 0.0045, 0.0045, 5, sole));
     [-1, 1].forEach((s) =>
       list.push(
-        H.rod(post, [s * b.rx * 0.95, b.floor + 0.02, b.z - b.rz * 0.05], 0.004, 0.004, 6, sole),
+        H.rod(post, [s * b.rx * 0.95, b.floor + 0.02, b.z - b.rz * 0.05], 0.004, 0.004, 5, sole),
       ),
     );
   }
@@ -160,14 +170,14 @@
   function closedShoe(spec, d, list) {
     const b = footBox(d);
     list.push(
-      H.at(H.blob(b.rx + 0.003, 0.024, b.rz + 0.004, 12, 6, spec.shoes || "#3a2c26"), [
+      H.at(H.blob(b.rx + 0.003, 0.024, b.rz + 0.004, 10, 5, spec.shoes || "#3a2c26"), [
         0,
         b.floor + 0.032,
         b.z,
       ]),
     );
     list.push(
-      H.at(H.blob(b.rx + 0.006, 0.0075, b.rz + 0.008, 12, 4, "#f4f1e8"), [
+      H.at(H.blob(b.rx + 0.006, 0.0075, b.rz + 0.008, 10, 3, "#f4f1e8"), [
         0,
         b.floor + 0.0075,
         b.z,
@@ -198,7 +208,7 @@
         { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
         { y: th + d.neckH + 0.03, rx: 0.048 * k, rz: 0.048 * k },
       ],
-      12,
+      10,
       skinOf(spec),
     );
     return [neck].concat(spec.scarf ? scarf(spec.scarf, d) : []);
@@ -214,10 +224,10 @@
         { y: th - 0.005, rx: 0.07, rz: 0.062 },
         { y: th + 0.02, rx: 0.058, rz: 0.054 },
       ],
-      16,
+      12,
       hex,
     );
-    const list = [band, H.at(H.blob(0.03, 0.024, 0.02, 8, 5, hex), [0, th - 0.034, dz * 0.98])];
+    const list = [band, H.at(H.blob(0.03, 0.024, 0.02, 6, 4, hex), [0, th - 0.034, dz * 0.98])];
     [-1, 1].forEach((s) =>
       list.push(
         H.rod(
@@ -225,7 +235,7 @@
           [s * 0.034, th - 0.1, dz * 0.92],
           0.015,
           0.008,
-          6,
+          5,
           hex,
         ),
       ),
@@ -237,7 +247,7 @@
         { y: th - 0.05, rx: 0.065, rz: 0.005, z: -dz * 0.95 },
         { y: th + 0.005, rx: 0.075, rz: 0.005, z: -dz * 0.85 },
       ],
-      8,
+      6,
       hex,
     );
     list.push(back);
@@ -246,7 +256,7 @@
 
   /** Torso: the vest (a print on a rounded body), neck, and the neckerchief. Origin = waist. */
   function partTorso(spec, d) {
-    const body = H.tube(F.humanTorsoRings(d), 24, "#ffffff", "htorso");
+    const body = H.tube(F.humanTorsoRings(d), 18, "#ffffff", "htorso");
     return G.merge([body].concat(neckParts(spec, d)));
   }
 
@@ -282,13 +292,19 @@
   /** The head: a front half-lathe with the face print, a back half in plain skin, ears and a nose. */
   function partHead(spec) {
     const skin = skinOf(spec);
-    const prof = headProfile(14);
-    const front = H.paint(planarFace(G.lathe(prof, 14, -Math.PI / 2, Math.PI)), "#ffffff", "hface");
-    const back = H.paint(G.lathe(prof, 14, Math.PI / 2, Math.PI), skin);
-    const list = [front, back];
-    const nose = H.blob(0.011, 0.009, 0.011, 8, 5, skin);
+    const prof = headProfile(10);
+    const front = H.paint(
+      planarFace(G.lathe(prof, H.n(11), -Math.PI / 2, Math.PI)),
+      "#ffffff",
+      "hface",
+    );
+    const back = H.paint(G.lathe(prof, H.n(11), Math.PI / 2, Math.PI), skin);
+    const hooded = spec.head && /^(tudung|tudung_kid|hijab)/.test(spec.head.type);
+    const list = hooded ? [front] : [front, back]; // the hood covers the back of the head and the ears
+    const nose = H.blob(0.011, 0.009, 0.011, 6, 4, skin);
     list.push(H.at(nose, [0, 0.06, F.humanHeadRadius(0.06) + 0.001]));
-    [-1, 1].forEach((s) => list.push.apply(list, ear(s, skin, spec.earInner || EAR_INNER)));
+    if (!hooded)
+      [-1, 1].forEach((s) => list.push.apply(list, ear(s, skin, spec.earInner || EAR_INNER)));
     return G.merge(list);
   }
 
@@ -297,12 +313,12 @@
     const y = 0.085;
     const x = F.humanHeadRadius(y) + 0.003;
     const outer = H.at(
-      H.blob(0.012, 0.034, 0.025, 10, 6, skin),
+      H.blob(0.012, 0.034, 0.025, 8, 5, skin),
       [s * x, y, -0.006],
       [0, s * 0.45, s * 0.12],
     );
     const hollow = H.at(
-      H.blob(0.006, 0.023, 0.016, 8, 5, inner),
+      H.blob(0.006, 0.023, 0.016, 6, 4, inner),
       [s * (x + 0.0105), y, -0.002],
       [0, s * 0.45, s * 0.12],
     );
@@ -328,7 +344,7 @@
       { y: 0.02, rx: 0.024 * k, rz: 0.024 * k },
       { y: 0.03, rx: 0, rz: 0 },
     ];
-    return G.merge([H.tube(rings, 14, armHex(spec, "upper"))]);
+    return G.merge([H.tube(rings, 10, armHex(spec, "upper"))]);
   }
 
   /** Forearm: a round elbow and a tapering forearm to the wrist. Origin = elbow pivot. */
@@ -342,15 +358,15 @@
       { y: -f, rx: 0.02 * k, rz: 0.02 * k },
       { y: -f - 0.004, rx: 0, rz: 0 },
     ];
-    return G.merge([H.tube(rings, 14, armHex(spec, "fore"))]);
+    return G.merge([H.tube(rings, 10, armHex(spec, "fore"))]);
   }
 
   /** A mitten hand with a thumb on the front; origin = wrist, hangs down. */
   function partHand(spec, d) {
     const hex = spec.hands || skinOf(spec);
     const k = d.limb;
-    const palm = H.at(H.blob(0.029 * k, 0.037 * k, 0.019 * k, 10, 6, hex), [0, -0.028, 0]);
-    const thumb = H.blob(0.012 * k, 0.022 * k, 0.012 * k, 8, 5, hex);
+    const palm = H.at(H.blob(0.029 * k, 0.037 * k, 0.019 * k, 8, 5, hex), [0, -0.028, 0]);
+    const thumb = H.blob(0.012 * k, 0.022 * k, 0.012 * k, 6, 4, hex);
     H.at(thumb, [0, -0.026, 0.0165 * k], [-0.45, 0, 0]);
     return G.merge([palm, thumb]);
   }
@@ -361,6 +377,7 @@
    */
   F.humanParts = function (spec, d) {
     H.palette = {};
+    H.detail = spec.detail || 1;
     [
       [spec.legs, "hlegs"],
       [spec.arms, "harms"],
@@ -382,6 +399,7 @@
       hand: partHand(spec, d),
     };
     H.palette = {};
+    H.detail = 1;
     return parts;
   };
 })((window.KQ = window.KQ || {}));

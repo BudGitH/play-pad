@@ -20,6 +20,9 @@
   /** The five faces, in the order of the reference sheet. */
   F.EXPRESSIONS = ["happy", "laugh", "surprised", "wink", "sad"];
 
+  /** What the face being painted asks for (spec.face of a neighbour: brow colour, thick brows ...). */
+  let style = { brow: INK, width: 4 };
+
   /** Canvas y of a height above the chin (mm). */
   const Y = (y) => HEAD_H - y;
 
@@ -68,10 +71,10 @@
     c.quadraticCurveTo(x, Y(BROW_Y + lift + 15), x + s * 26, Y(yo));
     c.quadraticCurveTo(x, Y(BROW_Y + lift + 3), x - s * 26, Y(yi - 1));
     c.closePath();
-    c.fillStyle = INK;
+    c.fillStyle = style.brow;
     c.fill();
-    c.strokeStyle = INK;
-    c.lineWidth = 4;
+    c.strokeStyle = style.brow;
+    c.lineWidth = style.width;
     c.lineJoin = "round";
     c.stroke();
   }
@@ -89,10 +92,10 @@
   }
 
   /** Soft rosy cheeks. */
-  function cheeks(c) {
+  function cheeks(c, k) {
     [-1, 1].forEach((s) => {
       const g = c.createRadialGradient(s * 74, Y(48), 1, s * 74, Y(48), 20);
-      g.addColorStop(0, "rgba(232,120,100,0.30)");
+      g.addColorStop(0, "rgba(232,120,100," + 0.3 * (k || 1) + ")");
       g.addColorStop(1, "rgba(232,120,100,0)");
       c.fillStyle = g;
       c.fillRect(s * 74 - 22, Y(48) - 22, 44, 44);
@@ -134,6 +137,13 @@
     c.stroke();
   }
 
+  /** The resting mouth of a neighbour: a wide grin (open), a closed smile or a calm little curve. */
+  function restMouth(c, kind) {
+    if (kind === "smile") lineMouth(c, 27, -15, 0);
+    else if (kind === "calm") lineMouth(c, 17, -6, 0);
+    else openMouth(c, 42, 27, 0);
+  }
+
   /** The five expressions: what each draws (eyes, brows, mouth). */
   const FACES = {
     happy(c) {
@@ -141,7 +151,7 @@
       openEye(c, EYE_X);
       brow(c, -1, 0, 0);
       brow(c, 1, 0, 0);
-      openMouth(c, 42, 27, 0);
+      restMouth(c, style.mouth);
     },
     laugh(c) {
       closedEye(c, -EYE_X, 0);
@@ -189,9 +199,13 @@
     ctx.fillRect(REGION[0], REGION[1], REGION[2], REGION[3]);
     ctx.translate(REGION[0] + REGION[2] / 2, REGION[1]);
     ctx.scale(REGION[2] / 210, REGION[3] / HEAD_H);
-    cheeks(ctx);
+    const f = spec.face || {};
+    style = { brow: f.browColour || INK, width: f.thickBrows ? 9 : 4, mouth: f.mouth };
+    cheeks(ctx, f.blush ? 1.9 : 1);
     nose(ctx);
+    F.drawHumanFaceBeard(ctx, f);
     (FACES[name] || FACES.happy)(ctx);
+    F.drawHumanFaceExtras(ctx, f);
     ctx.restore();
   };
 })((window.KQ = window.KQ || {}));

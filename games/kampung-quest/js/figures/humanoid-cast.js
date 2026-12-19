@@ -21,6 +21,7 @@
     footwear: "flipflop",
     sole: NAVY,
     expression: "happy",
+    detail: 0.9,
   };
 
   /** Dani: a yellow vest with blue trim, a sun badge, a short black crop. */

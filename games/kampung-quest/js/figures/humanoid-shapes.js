@@ -26,6 +26,13 @@
    * vest, so a face, an arm and a leg are exactly one tone under any lighting.
    */
   H.palette = {};
+  /**
+   * Level of detail: 1 for the heroes, lower for the neighbours (set per spec by F.humanParts from
+   * `spec.detail`). Every tube / blob scales its segment and ring counts by it (never below 5 / 3).
+   */
+  H.detail = 1;
+  /** A segment count scaled by the current level of detail. */
+  H.n = (k) => Math.max(5, Math.round(k * H.detail));
 
   /** UV rectangle { u0, u1, v0 (bottom), v1 (top) } of a human atlas region. */
   H.uvBox = function (name) {
@@ -101,8 +108,9 @@
    * @param {number} segs segments round
    * @param {string} hex colour @param {string} [region] atlas region for the UVs
    */
-  H.tube = function (rings, segs, hex, region) {
+  H.tube = function (rings, segs0, hex, region) {
     const n = rings.length;
+    const segs = H.n(segs0);
     const cols = segs + 1;
     const pos = new Float32Array(n * cols * 3);
     const uv = new Float32Array(n * cols * 2);
@@ -140,8 +148,9 @@
    * @param {number} rx @param {number} ry @param {number} rz radii
    * @param {number} segs round @param {number} rows bottom to top
    */
-  H.blob = function (rx, ry, rz, segs, rows, hex, region) {
+  H.blob = function (rx, ry, rz, segs, rows0, hex, region) {
     const rings = [];
+    const rows = Math.max(3, Math.round(rows0 * H.detail));
     for (let j = 0; j <= rows; j += 1) {
       const t = (Math.PI * j) / rows;
       const s = j === 0 || j === rows ? 0 : Math.sin(t);

@@ -35,7 +35,21 @@
     handL: [0, 0, 0.25],
     handR: [0, 0, -0.25],
   };
+  // A grown-up humanoid stands more naturally: arms hang closer to the body, elbows only slightly bent.
+  const NEUTRAL_HUMAN = {
+    armL: [-0.08, 0, 0.1],
+    armR: [-0.08, 0, -0.1],
+    foreL: [-0.3, -0.06, 0],
+    foreR: [-0.3, 0.06, 0],
+    handL: [0, 0, 0.15],
+    handR: [0, 0, -0.15],
+  };
   const ZERO = [0, 0, 0];
+
+  /** The resting stance for a body: the toy's (and the chibi heroes') or the grown-up humanoid's. */
+  function neutralFor(d) {
+    return d && d.human && d.proportion !== "chibi" ? NEUTRAL_HUMAN : NEUTRAL;
+  }
 
   // ---------- sagittal-plane solvers ----------
   /** Rotate an (up, forward) offset by angle a about x: returns [y, z]. */
@@ -100,13 +114,14 @@
 
   // ---------- locomotion & daily life ----------
   /** Idle standing pose at phase p: a slow breath and a gentle look-around, arms relaxed at the sides. */
-  function idle(p) {
+  function idle(p, d) {
     const b = Math.sin(p * TAU);
+    const n = neutralFor(d);
     return {
       torso: [0.012 * b, 0, 0],
       head: [0.02 * b, 0.14 * Math.sin(p * TAU + 1), 0],
-      armL: [-0.16 + 0.02 * b, 0, 0.2],
-      armR: [-0.16 - 0.02 * b, 0, -0.2],
+      armL: [n.armL[0] + 0.02 * b, 0, n.armL[2]],
+      armR: [n.armR[0] - 0.02 * b, 0, n.armR[2]],
     };
   }
 
@@ -245,7 +260,7 @@
     };
   }
 
-  F.POSE_PARTS = { JOINTS: JOINTS, NEUTRAL: NEUTRAL, ZERO: ZERO };
+  F.POSE_PARTS = { JOINTS: JOINTS, NEUTRAL: NEUTRAL, ZERO: ZERO, neutralFor: neutralFor };
   F.PoseSolve = {
     rot: rot,
     kneelHipY: kneelHipY,

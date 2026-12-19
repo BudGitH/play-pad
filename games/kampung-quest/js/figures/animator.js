@@ -86,8 +86,9 @@
       typeof found === "function" ? found(phase01 || 0, rig.dims) : IDLE(phase01 || 0, rig.dims);
     const w = weight === undefined ? 1 : Math.max(0, Math.min(1, weight));
     const parts = F.POSE_PARTS;
+    const neutral = parts.neutralFor(rig.dims);
     parts.JOINTS.forEach(function (k) {
-      blendJoint(rig[k], P[k] || parts.NEUTRAL[k] || parts.ZERO, w);
+      blendJoint(rig[k], P[k] || neutral[k] || parts.ZERO, w);
     });
     const s = rig.dims.scale;
     rig.root.position.y += ((P.rootY || 0) * s - rig.root.position.y) * w;

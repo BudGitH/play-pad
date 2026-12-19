@@ -47,8 +47,8 @@
 
   /** A hair cap: a skin-hugging shell from the hairline to the crown, off the head by `off`. */
   function cap(off, hex, lift) {
-    const cols = 24;
-    const rows = 7;
+    const cols = 18;
+    const rows = 5;
     const pos = [];
     for (let j = 0; j <= rows; j += 1) {
       for (let i = 0; i < cols; i += 1) {
@@ -85,10 +85,48 @@
     return [cap(0.0015, hex, 0.012)];
   }
 
+  /** Neat short hair: a full cap and a soft side-swept fringe over the forehead (the grown-ups' hair). */
+  function short(hd) {
+    const hex = hd.colour || "#1c1511";
+    const fringe = H.at(
+      H.blob(0.075, 0.02, 0.04, 10, 5, hex),
+      [0.012, 0.152, 0.082],
+      [0.35, 0, -0.14],
+    );
+    return [cap(0.006, hex, 0.004), fringe];
+  }
+
+  /** A bun: the short cap with a round knot on the crown, towards the back (and a pin when asked). */
+  function bun(hd) {
+    const hex = hd.colour || "#1f1a1a";
+    const list = [cap(0.006, hex, 0.004)];
+    list.push(H.at(H.blob(0.05, 0.046, 0.048, 10, 6, hex), [0, 0.196, -0.07]));
+    if (hd.accent) list.push(H.at(H.blob(0.01, 0.01, 0.03, 6, 4, hd.accent), [0, 0.2, -0.108]));
+    return list;
+  }
+
+  /** A quiff: the short cap with a tuft swept up and forward (the boys' hair). */
+  function quiff(hd) {
+    const hex = hd.colour || "#1d1410";
+    const tuft = H.at(
+      H.blob(0.056, 0.026, 0.05, 10, 5, hex),
+      [0.01, 0.19, 0.066],
+      [-0.5, 0, -0.16],
+    );
+    return [cap(0.006, hex, 0.004), tuft];
+  }
+
   /** Nothing visible (a tiny skin-coloured speck inside the head). */
   function bald(hd) {
     return [G.place(H.blob(0.002, 0.002, 0.002, 4, 3, hd.colour || "#f2c49b"), [0, 0.1, 0])];
   }
 
-  Object.assign(F.HEAD_PIECE_FN, { human_crop: crop, human_buzz: buzz, human_bald: bald });
+  Object.assign(F.HEAD_PIECE_FN, {
+    human_crop: crop,
+    human_buzz: buzz,
+    human_bald: bald,
+    human_short: short,
+    human_bun: bun,
+    human_quiff: quiff,
+  });
 })((window.KQ = window.KQ || {}));

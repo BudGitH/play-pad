@@ -248,7 +248,7 @@
     if (m.kind === "exercise") m.phase = (C.clock * m.rate + 0.015 * (m.slot.index || 0)) % 1;
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
     if (m.slot.sit) placeOnSeat(m);
-    else m.y = C.world.heightAt(m.x, m.z);
+    else m.y = C.world.heightAt(m.x, m.z) + (m.slot.lift || 0); // a shopkeeper stands on his raised floor
   }
 
   /** Seat a crowd extra: hips on the seat top and the back at the backrest, from the body's own measured size. */

@@ -61,14 +61,17 @@
   /** How far in the view is: 1 = the whole world, ZOOM_MAX = closest. */
   const level = (v) => v.scale / v.min;
 
-  /** World (x, z) metres -> window pixels. */
+  /**
+   * World (x, z) metres -> window pixels. The map is north-up with +z as north and +x east, so it reads
+   * like a real map (Makkah's Hajj road runs from the Haram east, then south to Arafat).
+   */
   function toScreen(v, x, z) {
-    return { x: v.w / 2 + (x - v.cx) * v.scale, y: v.h / 2 + (z - v.cz) * v.scale };
+    return { x: v.w / 2 + (x - v.cx) * v.scale, y: v.h / 2 - (z - v.cz) * v.scale };
   }
 
   /** Window pixels -> world (x, z) metres. */
   function toWorld(v, sx, sy) {
-    return { x: v.cx + (sx - v.w / 2) / v.scale, z: v.cz + (sy - v.h / 2) / v.scale };
+    return { x: v.cx + (sx - v.w / 2) / v.scale, z: v.cz - (sy - v.h / 2) / v.scale };
   }
 
   /** Zoom by `factor` keeping the world point under window pixel (sx, sy) where it is (pinch / wheel / buttons). */
@@ -79,14 +82,14 @@
       Object.assign({}, v, {
         scale,
         cx: at.x - (sx - v.w / 2) / scale,
-        cz: at.z - (sy - v.h / 2) / scale,
+        cz: at.z + (sy - v.h / 2) / scale,
       }),
     );
   }
 
   /** Drag the map by (dx, dy) window pixels (the map follows the finger). */
   function panBy(v, dx, dy) {
-    return fit(Object.assign({}, v, { cx: v.cx - dx / v.scale, cz: v.cz - dy / v.scale }));
+    return fit(Object.assign({}, v, { cx: v.cx - dx / v.scale, cz: v.cz + dy / v.scale }));
   }
 
   /** Centre the window on a world point (the "centre on me" button), keeping the zoom. */

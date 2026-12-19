@@ -132,7 +132,7 @@
     applyLook(dt, G.Input.takeLook(), free);
     if (!free) easeFrame(dt);
     autoFollow(dt, o, free);
-    const jump = snap || C.snapNext;
+    const jump = snap || C.snapNext || Boolean(C.frame && C.frame.follow); // follow: the subject is on a moving ride
     const k = jump ? 999 : 10;
     const f = C.frame ? C.frame.target : o.pos;
     C.pivot.x = U.damp(C.pivot.x, f.x, k, dt);
@@ -157,7 +157,7 @@
      * A scripted shot (a cut to a framed view that eases in smoothly): { target:{x,y,z}, yaw, pitch,
      * dist, lift, rate } where `yaw` is the direction the camera looks along (the camera sits
      * behind the target), `lift` the height of the look-at point above the target and `rate` how
-     * fast it eases (default 2.6 per second). The follow camera is untouched: clearShot() hands the
+     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride). The follow camera is untouched: clearShot() hands the
      * view back to it.
      */
     shot(frame) {

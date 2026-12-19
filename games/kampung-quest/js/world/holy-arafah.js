@@ -14,15 +14,15 @@
   const K = () => P.HolyKit;
   const ROAD_X = 315;
 
-  /** Gravel for Muzdalifah (both sides of the road) and the packed plain of Arafah. */
+  /** Pale sandy-beige ground for Muzdalifah (both sides of the road) and the packed plain of Arafah (the warm dirt photo read orange). */
   function ground(c) {
     const B = c.B;
     [
-      [204, -342, 299, -214, 0xe6d6b4],
-      [331, -342, 408, -214, 0xe6d6b4],
-      [192, -478, 299, -345, 0xe9dcc0],
-      [331, -478, 408, -345, 0xe9dcc0],
-    ].forEach((f) => B.aabb("dirt", f[0], 0.02, f[1], f[2], 0.07, f[3], f[4]));
+      [204, -342, 299, -214, 0xe4dac0],
+      [331, -342, 408, -214, 0xe4dac0],
+      [192, -478, 299, -345, 0xe8dfc8],
+      [331, -478, 408, -345, 0xe8dfc8],
+    ].forEach((f) => B.aabb("limestone", f[0], 0.02, f[1], f[2], 0.07, f[3], f[4]));
   }
 
   /** Pebble heaps (the pilgrims gather pebbles here): small grey boulders as ONE instanced mesh. */

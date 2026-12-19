@@ -392,3 +392,61 @@ test("M3: the fountains, the oasis pond and the Zamzam streams flow: time-driven
   expect(r.extra).toBeLessThanOrEqual(3); // water + jets + droplets, for every fountain together
   expect(errors).toEqual([]);
 });
+
+/** Browser-side: ride until seated, render, then check the hero is on screen and no bus part is between lens and head. */
+function heroInView() {
+  const G = window.KQ.Game;
+  window.__kq.place(140, -98.6, 0);
+  G.Loop.frame(1 / 30, true);
+  G.Shuttle.ride("haram", "arafah");
+  for (let i = 0; i < 1500 && !window.__kq.shuttle().riding; i += 1) G.Loop.frame(1 / 30, true);
+  for (let i = 0; i < 40; i += 1) G.Loop.frame(1 / 30, true);
+  G.Loop.frame(1 / 30, false); // renders: the camera is now where the player sees it
+  const cam = G.S.camera;
+  cam.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(G.S.player.group);
+  const head = new THREE.Vector3(
+    (box.min.x + box.max.x) / 2,
+    box.max.y - 0.25,
+    (box.min.z + box.max.z) / 2,
+  );
+  const ndc = head.clone().project(cam);
+  const corners = [box.min.x, box.max.x].flatMap((x) =>
+    [box.min.y, box.max.y].flatMap((y) =>
+      [box.min.z, box.max.z].map((z) => new THREE.Vector3(x, y, z).project(cam)),
+    ),
+  );
+  const bus = G.S.scene.children.find((o) => o.name === "vehicle-bus" && o.visible);
+  const ray = new THREE.Raycaster(
+    cam.position.clone(),
+    head.clone().sub(cam.position).normalize(),
+    0.05,
+    cam.position.distanceTo(head),
+  );
+  const blockers = ray
+    .intersectObject(bus, true)
+    .filter((h) => h.object.isMesh && h.object.visible);
+  return {
+    seated: window.__kq.shuttle().seated,
+    head: { x: ndc.x, y: ndc.y, z: ndc.z },
+    onScreen: corners.every((c) => Math.abs(c.x) <= 1 && Math.abs(c.y) <= 1 && c.z < 1),
+    dist: cam.position.distanceTo(head),
+    blockers: blockers.map((h) => h.object.name + "@" + h.distance.toFixed(2)),
+  };
+}
+
+test("M3: inside the bus the camera frames the seated hero from the aisle: on screen, nothing in front of him", async ({
+  browser,
+}) => {
+  const p = await shared(browser);
+  const r = await kq(p, new Function("return (" + heroInView.toString() + ")")());
+  expect(r.seated).toBe(true);
+  expect(Math.abs(r.head.x)).toBeLessThan(0.6); // his head is on screen, near the middle
+  expect(Math.abs(r.head.y)).toBeLessThan(0.8);
+  expect(r.onScreen, "his whole body box is on screen").toBe(true);
+  expect(r.dist).toBeGreaterThan(1.2);
+  expect(r.dist).toBeLessThan(3.5);
+  expect(r.blockers, "no seat back or pole between the lens and his head").toEqual([]);
+  await kq(p, () => window.KQ.Game.HomeSeq.skip());
+  expect(errors).toEqual([]);
+});

@@ -21,24 +21,23 @@
   const Q = () => G.HomeSeq;
   const H = () => KQ.WorldParts.HolyShuttle;
   const SV = () => KQ.Sim.Vehicle;
-  /** The two lanes the bus rides in (centre lines, x / z): east then south, and back. */
+  /**
+   * The road's middle line, east then south (the parked cars stand in the two lanes, so the bus rides between
+   * them and never passes through one). Back is the same line the other way.
+   */
   const FWD = [
-    [100, -109],
-    [297, -109],
-    [311.5, -123],
-    [311.5, -482],
+    [100, -106],
+    [300, -106],
+    [315, -121],
+    [315, -482],
   ];
-  const BACK = [
-    [318.5, -482],
-    [318.5, -118],
-    [307, -103.5],
-    [100, -103.5],
-  ];
+  const BACK = FWD.slice().reverse();
   /** How far back the bus starts its pull-in and how far it drives on when it leaves (m). */
   const PULL = 34;
   const LEAVE = 60;
-  /** The inside camera looks a little across the aisle (radians) so the hero and the pilgrims show. */
-  const CAM_SIDE = 0.5;
+  /** Where the inside camera stands relative to the hero: this far across the aisle and ahead of him (m). */
+  const AISLE_X = 1.15;
+  const AISLE_Z = 1.7;
   const T = {
     car: null,
     active: false,
@@ -236,16 +235,25 @@
     G.Camera.shot({ target: S().player.pos, yaw, pitch: 0.42, dist: 4.6, lift: 0.9, rate: 4 });
   }
 
-  /** Inside the bus: behind the seated hero, looking along the bus. */
+  /**
+   * Inside the bus: a three-quarter view from the aisle, in front of the seated hero and a little above, looking
+   * back at him. The camera stands in the aisle (the seats are at the sides), so no seat back is in the way.
+   */
   function insideShot() {
-    const sp = seatSpot();
+    const car = T.car;
+    const side = G.Occupants.seatsOf(car)[T.seat].x >= 0 ? 1 : -1; // which side of the aisle he sits on
+    const h = car.sim.heading;
+    const ox = -side * AISLE_X; // from him towards the aisle (bus frame, +x left)
+    const wx = ox * Math.cos(h) + AISLE_Z * Math.sin(h);
+    const wz = -ox * Math.sin(h) + AISLE_Z * Math.cos(h);
     G.Camera.shot({
       target: S().player.pos,
-      yaw: sp.heading + CAM_SIDE,
-      pitch: 0.52,
-      dist: 2.5,
-      lift: 0.8,
-      rate: 5,
+      yaw: Math.atan2(-wx, -wz),
+      pitch: 0.3,
+      dist: Math.hypot(wx, wz) / Math.cos(0.3),
+      lift: 0.4,
+      rate: 8,
+      follow: true,
     });
   }
 
@@ -432,6 +440,7 @@
     T.clock += dt;
     syncMesh(dt);
     if (!T.seated) return;
+    insideShot(); // follows the bus round the corner
     const P = S().player;
     const sp = seatSpot();
     P.pos.set(sp.x, sp.y, sp.z);

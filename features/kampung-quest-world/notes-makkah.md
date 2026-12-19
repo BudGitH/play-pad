@@ -80,3 +80,9 @@ Makkah's east edge is x = 410, 70 m of hills away from Madinah's west edge (480)
   cars and bikes stand on the leg and can be driven; ambient cars run on the Mina road.
 - Boulders are not scattered in the west outskirts (the lot test keeps them out of "sector" rectangles); scrub is.
 - No train line (the optional extra); the shuttle bus below covers the road.
+
+## Follow-ups (map, bus camera, ground)
+
+- **Map is north-up**: +z is up and +x is right (`js/sim/map-view.js`, `map-base.js`, `bigmap-draw.js`), so Arafat (x +265, z -410) reads south-east of the Haram. The radar stays heading-up; its N marker sits at +z. The big map is a mirror of the 3D top view (the 3D world is mirror-handed to a geographic map).
+- **Shuttle camera**: `insideShot()` frames the seated hero three-quarter from the aisle (`follow: true` in `camera.js` keeps the pivot glued to the moving bus); spec raycasts camera to head. The bus runs the road middle line; parked Hajj cars were moved out of the lanes.
+- **Ground**: Muzdalifah / Arafat use the pale limestone texture (beige, not orange). Jabal Rahmah keeps its white marker pillar.

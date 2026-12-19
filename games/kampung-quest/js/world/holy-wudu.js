@@ -16,10 +16,18 @@
   const DEPTH = 0.9;
   const STAND = 0.8;
   const SPOUT_Y = 1.06;
+  /**
+   * Divider posts stand on the counter's lip (0.35 m off its edge), not out on the walking lane in
+   * front of the taps: the walk graph runs there, and the posts must clear its nodes and edges by
+   * >= 0.6 m (tests/kampung-quest-haramain-world.spec.mjs, "nobody stands in a wall").
+   */
+  const POST_OFFSET = 0.35;
 
   /**
    * The rows of a city. `edgeZ` is the counter's edge on the standing side, `dir` +1 when people
    * stand on the +z side of it (they face -z) and -1 for the -z side; taps are evenly spaced.
+   * Madinah's women's row ends at x 599: the walk lane that runs north-south at x 600 (graph
+   * nodes 105-106) must clear its counter by >= 0.6 m.
    */
   const ROWS = {
     makkah: [
@@ -28,7 +36,7 @@
     ],
     madinah: [
       { side: "men", x0: 571, x1: 585, n: 4, edgeZ: -35.2, dir: 1 },
-      { side: "women", x0: 590, x1: 604, n: 4, edgeZ: -35.2, dir: 1 },
+      { side: "women", x0: 590, x1: 599, n: 4, edgeZ: -35.2, dir: 1 },
     ],
   };
 
@@ -85,7 +93,7 @@
       B.box("chrome", s.x, SPOUT_Y + 0.17, r.edgeZ - r.dir * 0.28, 0.12, 0.02, 0.02, 0xdfe3e8);
       if (i < r.n - 1) {
         const x = s.x + (r.x1 - r.x0) / r.n / 2;
-        const z = r.edgeZ + r.dir * (STAND + 0.75);
+        const z = r.edgeZ + r.dir * POST_OFFSET;
         B.cyl("paint", x, 0.28, z, 0.17, 0.05, 12, r.side === "women" ? 0x9a5a94 : 0x3d8f87);
         B.cyl("metal", x, 0.14, z, 0.12, 0.28, 8, 0xb9bec2);
         K().solid(c.colliders, x - 0.2, z - 0.2, x + 0.2, z + 0.2, "prop");

@@ -223,6 +223,12 @@
       G.Camera.snapBehind(heading || 0);
       G.Loop.step(100, quiet);
     },
+    /** The hero's face now; with a name, show that face for 3 s first (Dani / Iqbal only). */
+    expression(name) {
+      if (name) G.Expr.flash(name, 3);
+      if (name) G.Loop.step(50, true);
+      return G.Expr.debug();
+    },
     interact: () => G.Actions.handle("interact"),
     action: (name) => G.Actions.handle(name),
     input: (action, on) => G.Input.virtual(action, on),

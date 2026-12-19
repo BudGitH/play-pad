@@ -9,6 +9,7 @@
   /** All merged part geometries for one spec (shared by every instance of that spec). */
   function partsFor(spec, d) {
     if (partCache[spec.id]) return partCache[spec.id];
+    if (F.isHuman(spec)) return (partCache[spec.id] = F.humanParts(spec, d)); // humanoid-parts.js
     partCache[spec.id] = {
       hips: F.partHips(spec, d),
       thighL: F.partThigh(spec, d, 1),
@@ -23,6 +24,36 @@
     };
     return partCache[spec.id];
   }
+
+  /** The plastic (toy) or satin (humanoid) material of a spec, with its printed atlas. */
+  F.bodyMaterial = function (spec) {
+    const atlas = F.makeAtlas(spec);
+    return F.isHuman(spec) ? F.humanMaterial(spec.id, atlas) : F.plasticMaterial(spec.id, atlas);
+  };
+
+  /**
+   * Put every joint of a built rig where the dims say (also used when the hero's body is swapped for
+   * another set of proportions in place: Dani / Iqbal <-> the toy hero).
+   */
+  F.layoutRig = function (rig, d) {
+    rig.root.scale.setScalar(d.scale);
+    rig.hips.position.set(0, d.hipH, 0);
+    rig.torso.position.set(0, d.hipBlockH, 0);
+    rig.head.position.set(0, d.torsoH + d.neckH, 0);
+    rig.head.scale.setScalar(d.headScale);
+    ["L", "R"].forEach((side) => {
+      const s = side === "L" ? 1 : -1;
+      rig["leg" + side].position.set(s * d.legX, 0, 0);
+      rig["knee" + side].position.set(0, -d.thigh, 0);
+      rig["arm" + side].position.set(s * d.shoulderX, d.shoulderY, 0);
+      rig["fore" + side].position.set(0, -d.upperArm, 0);
+      rig["hand" + side].position.set(0, -d.forearm - 0.004, 0);
+    });
+    if (rig.drape) {
+      rig.drape.position.set(0, d.torsoH + d.neckH, 0);
+      rig.drape.scale.setScalar(d.headScale);
+    }
+  };
 
   /** Free the cached parts of a spec (a repainted hero builds its parts anew each time). */
   F.releaseParts = function (id) {
@@ -85,12 +116,13 @@
   F.build = function (spec) {
     if (typeof spec === "string") spec = F.CAST[spec];
     const d = F.dims(spec);
-    const mat = F.plasticMaterial(spec.id, F.makeAtlas(spec));
+    const mat = F.bodyMaterial(spec);
     const p = partsFor(spec, d);
     F.fitLegs(d, spec);
     const group = new THREE.Group();
     group.name = "figure-" + spec.id;
-    const rig = { spec: spec, dims: d, material: mat };
+    const rig = { spec: spec, dims: d, material: mat, faceSpec: F.isHuman(spec) ? spec : null };
+    rig.expression = rig.faceSpec ? spec.expression || "happy" : null;
     rig.root = node("root", group);
     rig.root.scale.setScalar(d.scale);
     rig.hips = node("hips", rig.root, 0, d.hipH, 0, p.hips, mat);
@@ -99,7 +131,8 @@
     rig.torso = node("torso", rig.hips, 0, d.hipBlockH, 0, p.torso, mat);
     rig.head = node("head", rig.torso, 0, d.torsoH + d.neckH, 0, p.head, mat);
     rig.head.scale.setScalar(d.headScale);
-    rig.accessory = node("headPiece", rig.head, 0, 0, 0, F.headPieceGeometry(spec.head), mat);
+    const hatMat = rig.faceSpec ? F.humanHairMaterial() : mat;
+    rig.accessory = node("headPiece", rig.head, 0, 0, 0, F.headPieceGeometry(spec.head), hatMat);
     fitHead(rig, spec.head);
     buildArm(rig, "L", p, mat, d);
     buildArm(rig, "R", p, mat, d);

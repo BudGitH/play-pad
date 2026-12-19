@@ -13,7 +13,7 @@
 
   /** Add a painted geometry as a named mesh under a parent (same plastic material as the hero). */
   function mesh(rig, name, parent, geo, x, y, z) {
-    const m = new THREE.Mesh(geo, rig.material);
+    const m = new THREE.Mesh(geo, rig.bodyMat || rig.material);
     m.name = name;
     m.position.set(x || 0, y || 0, z || 0);
     m.castShadow = true;
@@ -58,15 +58,22 @@
     ];
   }
 
+  /** A humanoid body (Dani / Iqbal) is slimmer than the toy: scale the cloths to it; no sandal pieces (it has flip-flops). */
+  function fitHuman(parts, d) {
+    const k = d.torsoWB / 2 / 0.125;
+    parts.forEach((m) => m.scale.set(k * 0.95, 1, k * 1.25));
+    return parts;
+  }
+
   /** Build the ihram meshes once (hidden) and remember them on the rig. */
   function build(rig) {
     const d = rig.dims;
-    const skin = rig.spec.skin;
+    const skin = rig.faceSpec ? rig.faceSpec.skin : rig.spec.skin;
+    const cloths = [waistWrap(rig, d), upperCloth(rig, d)];
     rig.ihram = {
-      parts: [waistWrap(rig, d), upperCloth(rig, d)].concat(
-        bareLeg(rig, "L", d, skin),
-        bareLeg(rig, "R", d, skin),
-      ),
+      parts: d.human
+        ? fitHuman(cloths, d)
+        : cloths.concat(bareLeg(rig, "L", d, skin), bareLeg(rig, "R", d, skin)),
     };
     return rig.ihram;
   }

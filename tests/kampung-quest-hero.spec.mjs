@@ -54,7 +54,7 @@ test("first run: the picker is up, Boy is chosen, arrow keys pick Girl, Start ma
   await load(page);
   await expect(page.locator("#kqHeroPick")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Who are you?" })).toBeVisible();
-  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(page.getByRole("radio")).toHaveCount(4);
   await expect(card(page, "boy")).toHaveAttribute("aria-checked", "true");
   for (const g of ["boy", "girl"]) {
     const box = await card(page, g).boundingBox();
@@ -64,7 +64,7 @@ test("first run: the picker is up, Boy is chosen, arrow keys pick Girl, Start ma
   // reading order: the picker is above Start, so keyboard focus begins on the chosen card, not on Start
   await expect(card(page, "boy"), "a first run starts focus on the picker").toBeFocused();
   await page.keyboard.press("End");
-  await expect(card(page, "girl"), "End picks the last card").toHaveAttribute(
+  await expect(card(page, "iqbal"), "End picks the last card").toHaveAttribute(
     "aria-checked",
     "true",
   );

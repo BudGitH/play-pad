@@ -19,7 +19,10 @@
   const W = KQ.Sim.Wardrobe;
   const sw = W.sw;
 
-  const GENDERS = Object.freeze(["boy", "girl"]);
+  /** The hero choices: the toy boy and girl, and the humanoid Dani and Iqbal (they follow the boy's rules). */
+  const GENDERS = Object.freeze(["boy", "girl", "dani", "iqbal"]);
+  /** The humanoid heroes (their wardrobe, ihram, prayer pictures and cuts are the boy's). */
+  const HUMANOIDS = Object.freeze(["dani", "iqbal"]);
   const HAIR = "#2e1c12";
   const SHOE = "#7a4a3a";
   const CREAM = "#f2efe6";
@@ -260,6 +263,8 @@
 
   KQ.Sim.Hero = {
     GENDERS,
+    HUMANOIDS,
+    isHumanoid: (g) => HUMANOIDS.indexOf(g) !== -1,
     STYLES,
     SCARVES,
     GIRL_OUTFITS,

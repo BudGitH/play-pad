@@ -13,7 +13,7 @@ const LOOK_KEY = "kampung-quest:look";
 test("a new game is a boy; the girl's style and scarf are ready (a hijab in a friendly colour)", () => {
   assert.deepEqual(plain(Hero.DEFAULT), { gender: "boy", style: "hijab", scarf: "rose" });
   assert.deepEqual(plain(Save.defaultState().hero), plain(Hero.DEFAULT));
-  assert.deepEqual(plain(Hero.GENDERS), ["boy", "girl"]);
+  assert.deepEqual(plain(Hero.GENDERS), ["boy", "girl", "dani", "iqbal"]);
   const girl = Hero.start("girl");
   assert.deepEqual(plain(girl.hero), { gender: "girl", style: "hijab", scarf: "rose" });
   assert.deepEqual(plain(girl.wardrobe), { wear: "kurung", tone: "teal" });
@@ -185,4 +185,16 @@ test("the hero is saved, kept with the shared look (every region agrees) and New
   // New game clears it
   Save.clear(storage);
   assert.deepEqual(plain(Save.load(storage).state.hero), plain(Hero.DEFAULT));
+});
+
+test("Dani and Iqbal are humanoid heroes: saved, cleaned, and on the boy's rules", () => {
+  assert.deepEqual(plain(Hero.HUMANOIDS), ["dani", "iqbal"]);
+  assert.equal(Hero.isHumanoid("dani"), true);
+  assert.equal(Hero.isHumanoid("girl"), false);
+  for (const g of ["dani", "iqbal"]) {
+    assert.equal(Hero.sanitize({ gender: g }).gender, g);
+    assert.equal(Hero.wardrobeFor(g), Wardrobe, "the boy's wardrobe rules");
+    assert.deepEqual(plain(Hero.start(g).wardrobe), { wear: "classic", tone: "royal" });
+  }
+  assert.equal(Hero.sanitize({ gender: "IQBAL" }).gender, "boy", "ids are exact");
 });

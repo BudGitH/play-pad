@@ -37,10 +37,10 @@
   };
   // A grown-up humanoid stands more naturally: arms hang closer to the body, elbows only slightly bent.
   const NEUTRAL_HUMAN = {
-    armL: [-0.08, 0, 0.1],
-    armR: [-0.08, 0, -0.1],
-    foreL: [-0.3, -0.06, 0],
-    foreR: [-0.3, 0.06, 0],
+    armL: [-0.1, 0, 0.16],
+    armR: [-0.1, 0, -0.16],
+    foreL: [-0.36, -0.1, 0],
+    foreR: [-0.36, 0.1, 0],
     handL: [0, 0, 0.15],
     handR: [0, 0, -0.15],
   };
@@ -139,9 +139,10 @@
     const shift = Math.sin(p * TAU + 0.6);
     const look = Math.sin(p * TAU + 1) * Math.max(0, Math.sin(p * TAU * 0.5 + 0.4));
     return {
-      hips: [0, 0.03 * shift, 0.025 * shift],
+      hips: [0, 0.03 * shift, 0.035 + 0.025 * shift],
       torso: [0.014 * b, -0.03 * shift, -0.02 * shift],
-      head: [0.02 * b - 0.01, 0.3 * look - 0.02 * shift, 0.015 * shift],
+      head: [0.02 * b - 0.01, 0.3 * look - 0.02 * shift, -0.05 + 0.015 * shift],
+      kneeR: [0.09, 0, 0],
       armL: [n.armL[0] + 0.018 * b, 0, n.armL[2] + 0.02 * b],
       armR: [n.armR[0] - 0.018 * b, 0, n.armR[2] - 0.02 * b],
       legL: [0.015 * shift, 0, 0.012 * shift],

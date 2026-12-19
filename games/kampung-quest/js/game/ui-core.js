@@ -232,6 +232,7 @@
 
   /** Show the next waiting message when nothing is on screen and nothing blocks the lane. */
   function pump() {
+    if (UI.pill && !UI.pill.node.isConnected) clearTimeout(UI.pill.timer), (UI.pill = null); // removed from outside
     if (UI.pill || !UI.queue.length || toastsBlocked()) return;
     const item = UI.queue.shift();
     const node = buildPill(item);

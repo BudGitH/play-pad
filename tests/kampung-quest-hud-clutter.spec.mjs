@@ -37,13 +37,13 @@ for (const [vn, vp] of Object.entries(VIEWPORTS)) {
       await setState(page, state);
       const m = await measure(page);
       const where = `${vn} / ${state}`;
-      const sheetOpen = m.modal || state === "dialogue";
+      const sheetOpen = m.modal || m.items.some((i) => i.n.startsWith(".kq-sheet-box"));
       // the player's own controls (Action tray, joystick, Jump) are not "cards"
       const cards = m.centre.filter((n) => !["#kqAction", "#kqJoy", "#kqJump"].includes(n));
       if (!sheetOpen) expect(cards, `centre band: ${where}`).toEqual([]);
       expect(m.overlaps, `overlaps: ${where}`).toEqual([]);
       if (state === "exploring" && isPhone(vn))
-        expect(m.covered, `covered %: ${where}`).toBeLessThan(25);
+        expect(m.cards, `cards cover %: ${where}`).toBeLessThan(25);
       if (state === "toasts") {
         const pills = await page.locator(".kq-pill:not(.is-out)").count();
         expect(pills, `one pill at a time: ${where}`).toBe(1);

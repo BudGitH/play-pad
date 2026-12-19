@@ -137,7 +137,10 @@ test("Umrah: the dock button opens the rites; Next alone reaches done, in order,
   const r = await ritual();
   expect(r).toMatchObject({ rite: null, open: false, ihram: false, cut: "trim" });
   expect(await ev(() => window.KQ.Game.S.sim.umrah.view("umrah").done)).toBe(true);
-  await expect(page.locator(".kq-toast", { hasText: "Umrah complete" })).toBeVisible();
+  // the message queue shows one pill at a time (hud-ui.css): "Umrah complete" waits behind the last steps' pills
+  await expect(page.locator(".kq-toast", { hasText: "Umrah complete" })).toBeVisible({
+    timeout: 20_000,
+  });
 });
 
 /** What the hero's figure shows: the ihram cloths, the ihram head (short hair) or the cap. */

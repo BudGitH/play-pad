@@ -279,6 +279,12 @@ test("AC-P24.5 a spoken hint once per kind, never twice, and not while muted", a
 test("AC-P25.1 Rest: one tap on the Tired bar, no question, energy full and the clock 30 minutes on", async () => {
   await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 80, energy: 10 }));
   await goTo(page, "home");
+  // the lift prompt only reaches the lobby stand (1.2 m, PLAY-016 world.js); the POI itself is outside it
+  await kq(page, () => {
+    const s = window.KQ.Game.Home.home().street.stand;
+    window.__kq.place(s.x, s.z, s.heading, true);
+  });
+  await step(page, 300);
   await expect(talk(page)).toContainText("Lift"); // the home door is the lift now (PLAY-016); Rest lives on the bar
   const before = await state(page);
   await page.locator("#kqNeeds").click();
@@ -300,7 +306,9 @@ test("AC-P25.1 Rest is not offered at full energy, and the Tired bar is a one-ta
   await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 80, energy: 10 }));
   await kq(page, () => window.__kq.place(10, 10, 0));
   await step(page, 400);
-  await expect(talk(page)).toContainText("Rest");
+  // Rest ranks after a Say hi in reach (action-order.js: "Say hi and the tired Rest come last"), so a
+  // neighbour or child near this spot takes the big button; Rest must still be offered in the chooser
+  expect(await kinds(page), "Rest is offered").toContain("rest");
   await expect(page.locator("#kqNeeds")).toHaveAttribute("role", "button");
   await page.locator("#kqNeeds").click();
   await expect
@@ -541,6 +549,13 @@ async function tabToTile(pg) {
 async function readyToJump(pg) {
   await kq(pg, () => window.KQ.Game.UI.closeSheet("test"));
   await kq(pg, () => window.__kq.place(10, 10, 0));
+  // a Rest from an earlier test may still be fading (its wake-up runs on real timers): let it end first,
+  // or its wake-up would put the hero down in the middle of this jump
+  await expect
+    .poll(() => kq(pg, () => window.KQ.Game.S.root.classList.contains("kq-resting")), {
+      timeout: 15_000,
+    })
+    .toBe(false);
   await step(pg, 2500);
   await kq(pg, () => document.getElementById("kqStage").focus());
 }
@@ -563,6 +578,9 @@ test("a11y: after a mouse click on a HUD button, Space still jumps and does not 
 
 test("a11y: after a mouse click on the Action control (and a dock button), Space jumps", async () => {
   await readyToJump(page);
+  // the Action click acts on the REAL target: a tired hero would get the Rest there, whose nap wakes up on real timers
+  // and moves the hero in the middle of the jump (energy is low after the Rest tests before this one)
+  await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 100, energy: 100 }));
   await kq(page, renderFake, [
     ["hi", "walker:1", "Say hi", "Say hi"],
     ["obj", "counter_a", "Eat", "Order food"],

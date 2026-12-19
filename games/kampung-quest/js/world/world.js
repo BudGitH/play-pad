@@ -51,6 +51,11 @@
     const mart = P.Shops.minimart(B, L.shopUnits[0], S, ctx);
     const barber = P.Services.barber(B, L.shopUnits[1], S, ctx, group);
     const clinic = P.Services.clinic(B, L.shopUnits[2], S, ctx);
+    if (P.StoreFit) {
+      P.StoreFit.minimart(B, L.shopUnits[0], S, ctx);
+      P.StoreFit.barber(B, L.shopUnits[1], S, ctx);
+      P.StoreFit.klinik(B, L.shopUnits[2], S, ctx);
+    }
     const library = P.Services.library(B, L.library, ctx);
     const tailor = P.Tailor.build(B, ctx, L.tailor, {
       title: "BUTIK",

@@ -103,28 +103,41 @@
     );
   }
 
+  /** The stall's solid parts (back wall, both sides, the counter); the space behind the counter stays free for the tailor. */
+  function solids(ctx, s) {
+    const box = (u0, u1, v0, v1) => {
+      const za = s.z - s.face * v0;
+      const zb = s.z - s.face * v1;
+      P.collide(
+        ctx.colliders,
+        s.x + u0,
+        s.x + u1,
+        Math.min(za, zb),
+        Math.max(za, zb),
+        "tailor-shop",
+      );
+    };
+    box(-HALF - 0.1, HALF + 0.1, DEPTH - 0.2, DEPTH + 0.2);
+    box(-HALF - 0.1, -HALF + 0.2, 0, DEPTH);
+    box(HALF - 0.2, HALF + 0.1, 0, DEPTH);
+    box(-HALF + 0.1, HALF - 0.1, 0.2, 1.0);
+  }
+
   /**
    * Build a tailor's stall.
    * @param B the Batch; @param ctx { colliders, atlas? }
    * @param {{x:number, z:number, face:number}} s centre, front line, which way the front looks
    * @param {{title:string, sub:string}} text the signboard words
+   * @param {string} [region] "kampung" (default), "makkah" or "madinah": the store register key
    * @returns {{stand:{x:number,z:number}}} where the hero stands at the counter
    */
-  function build(B, ctx, s, text) {
+  function build(B, ctx, s, text, region) {
     shell(B, s);
     board(B, s, ctx, text);
     counter(B, s);
     rail(B, s);
-    const za = s.z - s.face * (DEPTH + 0.2);
-    const zb = s.z;
-    P.collide(
-      ctx.colliders,
-      s.x - HALF - 0.1,
-      s.x + HALF + 0.1,
-      Math.min(za, zb),
-      Math.max(za, zb),
-      "tailor-shop",
-    );
+    if (P.StoreStalls) P.StoreStalls.tailorDress(B, ctx, s, region || "kampung");
+    solids(ctx, s);
     return { stand: { x: s.x, z: s.z + s.face * 1.3 } };
   }
 

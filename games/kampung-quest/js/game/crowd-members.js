@@ -53,6 +53,7 @@
   /** The outfit for a slot's person (stable: the same slot and block always dresses the same). */
   function outfitFor(slot, block) {
     const seed = slot.id + "@" + block;
+    if (slot.store) return G.CrowdStores.outfit(slot, seed);
     if (slot.holy) return G.CrowdHoly.outfitFor(slot, seed);
     if (slot.kind === "sweep") return cleanerOutfit(seed);
     return SC().outfit(seed, roleFor(slot, seed));
@@ -95,7 +96,7 @@
       goal: null,
       wait: draw() * 1.5,
       dir: 1,
-      prop: slot.kind === "sweep" ? "broom" : null,
+      prop: slot.kind === "sweep" ? "broom" : (slot.store && slot.store.prop) || null,
       walker: false,
     };
   }
@@ -128,6 +129,7 @@
 
   /** The pose a person at a fixed spot holds right now. */
   function restPose(m, clock) {
+    if (m.slot.store) return G.CrowdStores.pose(m, clock);
     if (m.slot.sit) return sittingPose(m, clock);
     if (m.kind === "chat") {
       const s = m.slot;

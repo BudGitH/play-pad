@@ -190,10 +190,22 @@
       PROPS[st.id](B, s.x, s.counterZ);
       spots[st.id] = s;
     });
-    P.collide(ctx.colliders, H.x0, H.x1, H.z0 - 0.3, H.z0 + STALL_D, "stalls");
+    stallSolids(H, L, w, ctx);
+    if (P.StoreStalls) P.StoreStalls.hawker(B, L.stalls, H.x0, w, H.z0);
     steamSpots(B, spots, ctx);
     trayReturn(B, H, ctx);
     return spots;
+  }
+  /**
+   * The stalls' solid parts: the back wall, the front counter strip and a partition between stalls. The
+   * working space behind each counter stays free so the stall-holder can stand there.
+   */
+  function stallSolids(H, L, w, ctx) {
+    const C = ctx.colliders;
+    P.collide(C, H.x0, H.x1, H.z0 - 0.3, H.z0 + 0.9, "stalls");
+    P.collide(C, H.x0, H.x1, H.z0 + STALL_D - 0.8, H.z0 + STALL_D, "stalls");
+    for (let i = 0; i <= L.stalls.length; i += 1)
+      P.collide(C, H.x0 + i * w - 0.12, H.x0 + i * w + 0.12, H.z0, H.z0 + STALL_D, "stalls");
   }
   /** Where steam rises: soup pots, the teh-tarik kettle, the satay grill. */
   function steamSpots(B, spots, ctx) {

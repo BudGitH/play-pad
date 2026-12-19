@@ -33,11 +33,16 @@
   /** Is this a wudu pose name (the wudu cards pass the pose, the prayer cards the posture type)? */
   const isWudu = (kind) => String(kind).indexOf("wudu_") === 0;
 
-  /** The three views to cycle through for a kind of step, the opening one first. */
-  function views(kind) {
+  /**
+   * The views to cycle through for a kind of step, the opening one first: three, or two when the hero
+   * faces a wall (`walled`: at a tap the camera cannot stand in front of the hero, so the shot is
+   * framed from behind, over the shoulder, and the "behind" angle is left out).
+   */
+  function views(kind, walled) {
     const first = isWudu(kind) ? "close" : DEFAULT_VIEW[kind] || "front";
     const pool = isWudu(kind) ? ["close", "side", "behind"] : ["front", "side", "behind"];
-    return [first].concat(pool.filter((v) => v !== first));
+    const all = [first].concat(pool.filter((v) => v !== first));
+    return walled ? ["side", "close"] : all; // from the side the hands, the tap and the stream all show
   }
 
   /**

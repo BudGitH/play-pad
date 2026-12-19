@@ -352,7 +352,7 @@
       [-25.98, 15],
       [-27, 30],
       [-27, 37],
-      [-35.5, 37, "wudu", N],
+      [-35.5, 36.6, "wudu", N],
     ],
     [
       [-25.98, -15],
@@ -472,7 +472,7 @@
     ],
     [
       [597, -33.5],
-      [578, -33.5, "nabWudu", N],
+      [578, -34.2, "nabWudu", N],
     ],
     [
       [600, -60],
@@ -622,15 +622,12 @@
   /** The interactables of one city (ids the game already understands: wudu taps and prayer spots). */
   function interactablesFor(city) {
     const V = (x, z) => new THREE.Vector3(x, 0, z);
-    const taps =
-      city === "makkah"
-        ? [-40.5, -36.9, -33.3, -29.7].map((x) => [x, 35.55])
-        : [572.5, 576, 579.5, 583].map((x) => [x, -35.4]);
-    const out = taps.map((t, i) => ({
-      id: "wudu_tap_" + (i + 1),
+    const out = P.HolyWudu.points(city).map((t) => ({
+      id: t.id,
       poi: "mosque_wudu",
-      pos: V(t[0], t[1]),
+      pos: V(t.x, t.z),
       label: "Take wudu",
+      water: { side: t.side, heading: t.heading, spout: t.spout },
     }));
     const h = HALL[city];
     out.push({ id: "prayer_spot", poi: "mosque_hall", pos: V(h.x, h.z), label: "Pray" });

@@ -44,6 +44,11 @@ test("front for the standing postures and tashahhud, side for ruku and sujud, a 
   assert.deepEqual(Array.from(Shots.views("wudu_face")), ["close", "side", "behind"]);
 });
 
+test("at a tap (a wall in front) the views are side and over-the-shoulder; never the one from the wall", () => {
+  assert.deepEqual(Array.from(Shots.views("wudu_face", true)), ["side", "close"]);
+  assert.deepEqual(Array.from(Shots.views("wudu_hands", true)), ["side", "close"]);
+});
+
 test("frames: behind looks along the hero's heading, front looks back at the hero, side is a quarter turn", () => {
   const spot = { x: 3, y: 0, z: -4, heading: 1 };
   const behind = Shots.frame("behind", spot, "qiyam");

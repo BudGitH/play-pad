@@ -99,18 +99,21 @@ async function checkPromptZone(page) {
   expect((await state(page)).target?.id ?? null).not.toBe("prayer_spot");
 }
 
-/** Pressing Pray in the hall before wudu takes wudu first, right there (one path, no second prompt). */
+/**
+ * Pressing Pray in the hall before wudu does NOT start wudu on the spot: wudu needs water. The hero
+ * is told so ("Find water for wudu") and a go-here target leads to the nearest tap; no stepper opens.
+ */
 async function checkNeedsWuduFirst(page) {
   await kq(page, () => window.__kq.place(-36, -40, -Math.PI / 2));
   await step(page, 400);
   await page.keyboard.press("e");
   await step(page, 300);
-  await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeVisible();
-  const st = await state(page);
-  expect(st.prayer.flow).toMatchObject({ name: "sunat", phase: "wudu" });
-  await page.keyboard.press("Escape"); // "Not now": the optional prayer ends, nothing is owed
   await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeHidden();
-  expect((await state(page)).prayer.flow).toBeNull();
+  expect((await state(page)).prayer.flow, "no flow starts away from water").toBeNull();
+  const target = await kq(page, () => window.KQ.Game.MapTarget.active());
+  expect(target.id).toMatch(/^water:wudu_tap_/);
+  await expect(page.locator("#kq")).toContainText("Find water for wudu");
+  await kq(page, () => window.KQ.Game.MapTarget.clear());
 }
 
 /** Praise card of a finished sunat prayer: no coins; closing it releases the hero. */
@@ -121,14 +124,18 @@ async function closeSunatCard(page) {
   await card.getByRole("button", { name: "Alhamdulillah" }).click();
 }
 
-/** The first sunat prayer, end to end through the UI: one Pray press at the taps, wudu, then 2 raka'at in the same place. */
+/** The first sunat prayer, end to end through the UI: one Wudu press at the taps, wudu, then 2 raka'at in the hall. */
 async function prayFirstSunat(page) {
   await kq(page, () => window.__kq.teleport("mosque_wudu"));
   await step(page, 300);
-  expect((await state(page)).target.label).toBe("Pray");
+  expect((await state(page)).target.label, "the taps offer Wudu").toBe("Wudu");
   await page.keyboard.press("e");
   await doWudu(page);
   expect((await state(page)).prayer.flow).toMatchObject({ name: "sunat", kind: "sunat" });
+  await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeHidden(); // the prayer is in the hall
+  await kq(page, () => window.__kq.place(-36, -40, -Math.PI / 2));
+  await step(page, 400);
+  await page.keyboard.press("e");
   const panel = page.getByRole("dialog", { name: "Prayer steps" });
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("Sunat prayer · raka'at 1 of 2");

@@ -99,14 +99,9 @@
     K().solid(c.colliders, z.x - 3.4, z.z - 1.6, z.x + 3.4, z.z - 0.4, "counter");
   }
 
-  /** A row of ablution taps on a marble trough (the four `wudu_tap_N` interactables sit here). */
+  /** The ablution rows (men's south-west, women's north-west; the `wudu_tap_N` points sit here). */
   function wudu(c) {
-    const B = c.B;
-    B.aabb("wetTiles", -42, 0.1, 33.8, -29, 0.9, 35.4, 0xffffff);
-    for (let i = 0; i < 4; i += 1) {
-      B.cyl("chrome", -40.5 + i * 3.6, 1.1, 35.55, 0.07, 0.4, 8, 0xdfe3e8);
-    }
-    K().solid(c.colliders, -42, 33.8, -29, 35.4, "counter");
+    P.HolyWudu.build(c, "makkah");
   }
 
   /** One arched run (an arcade) along x (axis "x", fixed z) or z, `n` bays, with pier colliders. */

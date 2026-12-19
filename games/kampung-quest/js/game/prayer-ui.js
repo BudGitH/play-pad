@@ -180,7 +180,7 @@
     const count = step.count > 1 ? " (" + (v.taps + 1) + " of " + step.count + ")" : "";
     const card = {
       key: "wudu-" + v.index,
-      kicker: "Wudu at the mosque taps · step " + Math.min(v.index + 1, v.total) + " of " + v.total,
+      kicker: "Wudu at the tap · step " + Math.min(v.index + 1, v.total) + " of " + v.total,
       index: v.index,
       total: v.total,
       picture: G.Pictures.wudu(step.id, 72),

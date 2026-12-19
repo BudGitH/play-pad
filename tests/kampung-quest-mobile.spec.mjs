@@ -181,7 +181,11 @@ async function checkPrayer(page) {
     await page.locator(".kq-wudu-act").tap();
   }
   expect(await kq(page, () => window.__kq.state().prayer.flow?.phase)).toBe("pray");
-  // one Pray path: the prayer steps open right after wudu, in the same place (no second prompt)
+  // wudu was at the tap; the prayer is in the hall: walk there and the same button prays
+  await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeHidden();
+  await kq(page, () => window.__kq.place(-43.5, -33, -Math.PI / 2));
+  await kq(page, () => window.__kq.step(400, true));
+  await page.locator("#kqTalk").tap();
   await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeVisible();
   await expectTouchTargets(page);
   const next = await kq(page, () => window.KQ.Game.S.sim.prayer.nextPrayStep().type);

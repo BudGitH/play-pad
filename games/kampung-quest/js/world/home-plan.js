@@ -111,6 +111,7 @@
     shell(K, S);
     rooms(K, S);
     bedroomWindow(K, S);
+    if (P.HomeBath) P.HomeBath.build(K, S);
   }
 
   /** World-space copy of a local spot (adds the home's origin). */

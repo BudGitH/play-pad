@@ -307,6 +307,7 @@
       if (hit && (hit.vehicle || hit.traffic)) out.vehicle = true;
       const before = { x: c.x, z: c.z };
       G.Collide.settle(cols, c, r.r);
+      if (v === V.mounted) G.Collide.settle(S().world.vehicleColliders || [], c, r.r);
       v.sim.x += c.x - before.x;
       v.sim.z += c.z - before.z;
       out.px += c.x - before.x;

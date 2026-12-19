@@ -224,17 +224,18 @@ test("a neighbour who sits with food at the hawker eats a real meal at table hei
 });
 
 /** Spawn a vehicle on the open car park, get in (skipping the scene) and let it roll a little. */
-async function ride(page, kind) {
+async function ride(page, kind, at = { x: -14, z: 30, heading: 0 }) {
   await kq(
     page,
-    (k) => {
+    ([k, o]) => {
       const G = window.KQ.Game;
-      G.Vehicles.spawn({ kind: k, x: -14, z: 30, heading: 0, color: 0x2f6fb0 });
-      window.__kq.place(-14, k === "bike" ? 31.4 : 32.6, Math.PI, true);
+      const dz = k === "bike" ? 1.4 : 2.6;
+      G.Vehicles.spawn({ kind: k, x: o.x, z: o.z, heading: o.heading, color: 0x2f6fb0 });
+      window.__kq.place(o.x, o.z + dz, Math.PI, true);
       window.__kq.step(300, true);
       window.__kq.interact();
     },
-    kind,
+    [kind, at],
   );
   for (
     let i = 0;
@@ -313,6 +314,29 @@ for (const hero of ["boy", "dani"]) {
     const turned = await handGaps(page, "car");
     expect(turned.handL, "still on the rim while the wheel turns").toBeLessThan(0.06);
     expect(turned.handR).toBeLessThan(0.06);
+    expect(errors).toEqual([]);
+  });
+}
+
+/* ------------------------- wheels never pass a shrub row ------------------------- */
+
+// The mulch strip under the shrubs at z 28.5..30 (x 11.8..28.8), beside the park path: drive north at it.
+for (const kind of ["bike", "car"]) {
+  test(`a ${kind} driven into a shrub row stops or slides, never passes`, async ({ page }) => {
+    const errors = watch(page);
+    await boot(page, "boy");
+    await ride(page, kind, { x: 20, z: 31.2, heading: Math.PI });
+    await kq(page, () => window.__kq.input("up", true));
+    let minZ = 99;
+    for (let i = 0; i < 24; i += 1) {
+      await step(page, 250);
+      const z = await kq(page, () => {
+        const G = window.KQ.Game;
+        return G.Vehicles.byId(G.Vehicles.debug().mounted).sim.z;
+      });
+      minZ = Math.min(minZ, z);
+    }
+    expect(minZ, "front stayed south of the shrub row").toBeGreaterThan(30);
     expect(errors).toEqual([]);
   });
 }

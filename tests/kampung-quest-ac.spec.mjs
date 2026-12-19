@@ -1171,14 +1171,27 @@ async function checkNenekToast(page) {
 }
 
 async function checkWayFocus(page) {
+  // record every caption line: on a slow machine the azan's own lines replace the announcement within the
+  // same half second, so reading the caption afterwards can miss it
+  await kq(page, () => {
+    const el = document.getElementById("kqLiveCaption");
+    window.__captions = [];
+    new MutationObserver(() => window.__captions.push(el.textContent)).observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
   await kq(page, () => window.__kq.forcePrayer("zohor"));
   await step(page, 500);
   const way = page.locator("#kqAzan").getByRole("button", { name: "Pray", exact: true });
   await expect(way).toBeVisible();
   await expectNoUnnamedButtons(page);
   // the spoken sentence has one full stop, not two ("pray.. Call to prayer")
-  await expect(page.locator("#kqLiveCaption")).toContainText("Call to prayer");
-  expect(await page.locator("#kqLiveCaption").textContent()).not.toContain("..");
+  const said = () =>
+    kq(page, () => window.__captions.find((t) => t.includes("Call to prayer")) || "");
+  await expect.poll(said).toContain("Call to prayer");
+  expect(await said()).not.toContain("..");
   await way.focus();
   await page.keyboard.press("Enter");
   await step(page, 300);

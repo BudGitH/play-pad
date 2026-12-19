@@ -11,7 +11,7 @@
   /** Face region in the human atlas (px). */
   const REGION = [0, 256, 512, 256];
   const HEAD_H = 190;
-  const EYE_X = 34;
+  const EYE_X = 37;
   const EYE_Y = 80;
   const BROW_Y = 110;
   const INK = "#2b1a12";
@@ -34,7 +34,7 @@
     c.fill();
   }
 
-  /** The small almond outline of an open eye (half width 16 mm, k scales it). */
+  /** The small almond outline of an open eye (half width 16 mm x k; open eyes use k 1.2). */
   function almondPath(c, x, k, lift) {
     const w = 16 * k;
     const h = 14.5 * k;
@@ -47,7 +47,7 @@
 
   /** A small open eye: a thin sliver of white, a dark-brown iris, one catch-light, a thin upper lash line. */
   function openEye(c, x, big) {
-    const k = big ? 1.18 : 1;
+    const k = big ? 1.4 : 1.2; // 1.2: a touch bigger, closer to the reference sheet
     c.save();
     almondPath(c, x, k, 0);
     c.fillStyle = "#fbf8f2";
@@ -71,8 +71,8 @@
   /** A happy closed eye: a small upward arc. */
   function closedEye(c, x, lift) {
     c.beginPath();
-    c.moveTo(x - 16, Y(EYE_Y - 2));
-    c.quadraticCurveTo(x, Y(EYE_Y + 16 + (lift || 0)), x + 16, Y(EYE_Y - 2));
+    c.moveTo(x - 19, Y(EYE_Y - 2));
+    c.quadraticCurveTo(x, Y(EYE_Y + 16 + (lift || 0)), x + 19, Y(EYE_Y - 2));
     c.strokeStyle = INK;
     c.lineWidth = 3;
     c.lineCap = "round";

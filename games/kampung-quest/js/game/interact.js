@@ -245,6 +245,16 @@
     });
   }
 
+  /**
+   * The rank of a neighbour: mission business first; one the hero has just talked to ranks just
+   * behind the counters, so the counter wins again whatever the distance (a hawker can stand nearer
+   * to the hero than his counter once the stall is dressed).
+   */
+  function neighbourRank(npc) {
+    if (wantsNpc(npc)) return RANK().business;
+    return talked[npc.id] ? RANK().near + 0.5 : RANK().near;
+  }
+
   /** The neighbour candidate (ranked as mission business when it is); a far one is only remembered for the arrow. */
   function neighbour(hero) {
     farOne = null;
@@ -252,7 +262,7 @@
     if (!hit) return null;
     const t = npcOf(hit);
     if (!t.enabled) return void (farOne = t);
-    t.rank = wantsNpc(t) ? RANK().business : RANK().near;
+    t.rank = neighbourRank(t);
     return t;
   }
 

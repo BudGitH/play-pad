@@ -140,3 +140,35 @@ test("the bus stays within budget: few draw calls, bounded triangles", async ({ 
   expect(low.tris, JSON.stringify(low)).toBeLessThan(18000);
   expect(hi.tris, JSON.stringify(hi)).toBeLessThan(24000);
 });
+
+/** Browser-side: first hit of a ray running forward along z behind the rear wheel, at two heights, both sides. */
+function flapFacts() {
+  const T = window.THREE;
+  const v = window.KQ.Figures.Vehicles.build("bus", 0xf2f4f0, { low: true });
+  v.group.updateMatrixWorld(true);
+  const x = v.track;
+  const first = (side, y) => {
+    const ray = new T.Raycaster(new T.Vector3(side * x, y, -8), new T.Vector3(0, 0, 1));
+    const h = ray.intersectObject(v.group, true).filter((o) => o.object.visible)[0];
+    return h ? { name: h.object.name, z: h.point.z } : null;
+  };
+  const boxes = v.wheels.map((w) => new T.Box3().setFromObject(w));
+  return {
+    below: [1, -1].map((s) => first(s, 0.12)),
+    at: [1, -1].map((s) => first(s, 0.2)),
+    outer: Math.max(...boxes.map((b) => Math.max(b.max.x, -b.min.x))),
+  };
+}
+
+test("the mudflaps clear the road by 15 cm; the wheels sit inside the body side", async ({
+  page,
+}) => {
+  await boot(page);
+  const f = await kq(page, flapFacts);
+  f.below.forEach((h) => expect(h?.name, "at 12 cm nothing hangs behind the tyre").toBe("wheel"));
+  f.at.forEach((h) => {
+    expect(h?.name, "at 20 cm the flap is there").toBe("trim");
+    expect(h.z).toBeLessThan(-2.9);
+  });
+  expect(f.outer, "the tyre's outer face is inside the body side (1.225 m)").toBeLessThan(1.2);
+});

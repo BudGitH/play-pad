@@ -395,7 +395,7 @@
           out.push(p.box(wide, h, 0.03, [k * xc, 0.38 + h / 2, ax + e * 0.6], well)),
         );
         out.push(p.box(0.03, h, 1.24, [k * x0, 0.38 + h / 2, ax], well));
-        const flap = p.box(0.5, 0.34, 0.025, [k * track, 0.2, ax - ARCH - 0.04], "#0e0e10");
+        const flap = p.box(0.5, 0.3, 0.025, [k * track, 0.3, ax - ARCH - 0.04], "#0e0e10");
         out.push(T(flap, C().rubber));
       });
     });

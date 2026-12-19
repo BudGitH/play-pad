@@ -276,6 +276,11 @@
    * three seats (it faces the TV on the west wall), the cook's spot at the kitchen counter.
    */
   const CHAIR = 0.5;
+  /** From a chair's centre back to the slats (home-furn.js chair: rear rail 0.17 behind, 0.012 thick). */
+  const CHAIR_BACK = 0.155;
+  /** The sofa's seat cushion top, and from a seat's centre back to the back cushion's face (home-furn.js sofa). */
+  const SOFA_TOP = 0.52;
+  const SOFA_BACK = 0.18;
   const MEAL = {
     table: { x: 11.2, z: -6.6, top: 0.75 },
     seats: [
@@ -284,8 +289,15 @@
       { x: 11.9, z: -5.65, y: CHAIR, heading: PI },
       { x: 11.2, z: -5.65, y: CHAIR, heading: PI },
       { x: 10.5, z: -5.65, y: CHAIR, heading: PI },
-    ],
-    sofa: [-7.65, -6.9, -6.15].map((z) => ({ x: 6.95, z, y: 0.46, heading: -PI / 2 })),
+    ].map((s) => Object.assign(s, { back: CHAIR_BACK, front: 0.21 })),
+    sofa: [-7.65, -6.9, -6.15].map((z) => ({
+      x: 6.8,
+      z,
+      y: SOFA_TOP,
+      heading: -PI / 2,
+      back: SOFA_BACK,
+      front: 0.17, // the cushion is 0.5 deep but its front edge is rounded (0.095): a body past 0.17 floats on the curve
+    })),
     cushion: [],
     kitchen: { x: 11.35, z: -1.4, heading: 0 },
     extras: ["cup"],

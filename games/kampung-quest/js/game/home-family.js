@@ -201,9 +201,10 @@
   function snapTo(m) {
     const g = m.goal;
     const at = g.stand || g.seat;
-    m.x = at.x;
-    m.z = at.z;
-    m.y = g.stand ? 0 : seatY(m, g.seat);
+    const fit = g.stand ? null : fitOf(m, g.seat);
+    m.x = fit ? fit.x : at.x;
+    m.z = fit ? fit.z : at.z;
+    m.y = fit ? fit.y : 0;
     m.heading = at.heading;
     m.path = [];
     m.sit = g.stand ? 0 : 1;
@@ -211,10 +212,9 @@
     settled(m);
   }
 
-  /** The figure's origin height that puts its hips on a seat. */
-  function seatY(m, seat) {
-    const drop = seat.pose === "sit_cross" ? 0 : F().seatDrop(m.rig);
-    return seat.y - drop;
+  /** Where the figure's origin goes to sit on a seat: hips on the top, back at the backrest (measured from the body). */
+  function fitOf(m, seat) {
+    return F().SeatFit.at(m.rig, seat, seat.pose || "sit");
   }
 
   /** The member has reached their goal: sit (or stand) and, at the table, start eating. */
@@ -296,9 +296,10 @@
     if (!g || g.stand || m.sit <= 0 || m.sit >= 1 || m.path.length) return;
     m.sit = Math.min(1, m.sit + dt / 0.6);
     const e = m.sit * m.sit * (3 - 2 * m.sit);
-    m.x = U.lerp(m.from.x, g.seat.x, e);
-    m.z = U.lerp(m.from.z, g.seat.z, e);
-    m.y = U.lerp(m.from.y, seatY(m, g.seat), e);
+    const fit = fitOf(m, g.seat);
+    m.x = U.lerp(m.from.x, fit.x, e);
+    m.z = U.lerp(m.from.z, fit.z, e);
+    m.y = U.lerp(m.from.y, fit.y, e);
     m.heading = U.dampAngle(m.heading, g.seat.heading, 12, dt);
     m.pose = g.seat.pose || "sit";
     if (m.sit >= 1) settled(m);

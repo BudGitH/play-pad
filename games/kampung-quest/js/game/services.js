@@ -243,7 +243,7 @@
     const P = S().player;
     const seat = G.Seats.claim(S().npcs.seats, P.pos.x, P.pos.z, 3, "hero");
     if (seat) return Object.assign(G.Sit.spotFor(P, seat), { pose: "sit" });
-    const y = S().world.heightAt(P.pos.x, P.pos.z) + 0.02;
+    const y = KQ.Figures.SeatFit.floorY(P.rig, S().world.heightAt(P.pos.x, P.pos.z) + 0.01);
     return { x: P.pos.x, y, z: P.pos.z, heading: P.heading, pose: "sit_cross" };
   }
 

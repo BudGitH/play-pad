@@ -75,6 +75,10 @@
           seat: i,
           group,
           index: counts[group] - 1,
+          back: s.back,
+          front: s.front,
+          table: s.table,
+          clear: s.clear,
           sit: true,
         };
       })

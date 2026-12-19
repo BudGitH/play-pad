@@ -119,8 +119,7 @@
 
   /** The drop from the figure's origin to a seat (the cast's seatDrop, for a crowd figure). */
   function seatDrop(m) {
-    const d = m.kid ? KQ.Figures.CROWD_KID_DIMS : KQ.Figures.CROWD_DIMS;
-    return (d.hipH - d.legD / 2) * d.scale * m.scale;
+    return KQ.Figures.SeatFit.crowdDrop(m);
   }
 
   /** Pose of a table or bench diner: one person talks at a time, the rest eat, sit or look at a phone. */
@@ -248,7 +247,17 @@
     m.phase = (m.phase + dt * m.rate) % 1;
     if (m.kind === "exercise") m.phase = (C.clock * m.rate + 0.015 * (m.slot.index || 0)) % 1;
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
-    m.y = m.slot.sit ? m.slot.y - seatDrop(m) : C.world.heightAt(m.x, m.z) + (m.slot.lift || 0);
+    if (m.slot.sit) placeOnSeat(m);
+    else m.y = C.world.heightAt(m.x, m.z);
+  }
+
+  /** Seat a crowd extra: hips on the seat top and the back at the backrest, from the body's own measured size. */
+  function placeOnSeat(m) {
+    const s = m.slot;
+    const fit = KQ.Figures.SeatFit.at({ kid: m.kid, outfit: m.outfit, scale: m.scale }, s, "sit");
+    m.x = fit.x;
+    m.z = fit.z;
+    m.y = fit.y;
   }
 
   G.CrowdMembers = { create, update, restPose, stepToward, seatDrop, rateOf };

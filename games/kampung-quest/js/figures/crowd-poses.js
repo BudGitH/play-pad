@@ -65,16 +65,22 @@
   }
 
   /** Seated and looking down at a phone. */
-  function sitphone(p) {
+  function sitphone(p, d) {
     const P = seatedBase();
     const tap = 0.06 * Math.sin(p * TAU * 6);
     P.torso = [0.06, 0, 0];
     P.head = [0.4, 0.05 * Math.sin(p * TAU), 0];
     P.armR = [-0.75, 0, -0.1];
     P.foreR = [-1.55 + tap, 0.35, 0];
-    P.armL = [-0.35, 0, 0.12];
-    P.foreL = [-0.9, 0.2, 0];
+    lapLeft(P, d, 0.06);
     return P;
+  }
+
+  /** The left arm resting on the lap (hand on the thigh), whatever the body (see F.PoseSolve.lapArm). */
+  function lapLeft(P, d, t) {
+    const a = F.PoseSolve.lapArm(d, "L", t);
+    P.armL = a.arm;
+    P.foreL = a.fore;
   }
 
   /** Listening in a chat: nodding, the head turning a little, hands relaxed at the front. */
@@ -91,15 +97,14 @@
   }
 
   /** Chatting while seated at a table: the right hand gestures, the head nods. */
-  function sittalk(p) {
+  function sittalk(p, d) {
     const P = seatedBase();
     const s = Math.sin(p * TAU);
     const s2 = Math.sin(p * TAU * 2);
     P.armR = [-0.5 + 0.14 * s, 0, -0.22];
     P.foreR = [-1.05 + 0.3 * s2, 0.35, 0];
     P.handR = [0, 0, 0.3 * s2];
-    P.armL = [-0.4, 0, 0.12];
-    P.foreL = [-0.9, 0.2, 0];
+    lapLeft(P, d, 0.03);
     P.head = [0.05 * s2, 0.14 * s, 0];
     P.torso = [0.03, 0.05 * s, 0];
     return P;

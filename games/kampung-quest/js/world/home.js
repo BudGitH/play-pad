@@ -28,6 +28,13 @@
       bedStand: Object.assign(w(S.bedStand), { heading: -Math.PI / 2 }),
       wardrobe: Object.assign(w(S.wardrobe), { heading: Math.PI / 2 }),
       bedLie: Object.assign(w({ x: 3.5, z: S.bed.z }, 0.55), { heading: Math.PI / 2 }),
+      // the bed as a body is fitted to it (F.SeatFit.lie): where the head rests (the pillow's centre 3.04, 9 cm on towards
+      // the foot so the shoulders clear the pillow's edge), the mattress and pillow tops (home-furn.js bedding)
+      bed: Object.assign(w({ x: 3.13, z: S.bed.z }, 0), {
+        top: 0.57,
+        pillowTop: 0.665,
+        heading: Math.PI / 2,
+      }),
       liftCall: w(S.liftCall),
       leave: w(S.leave),
       sink: sinkOf(K),

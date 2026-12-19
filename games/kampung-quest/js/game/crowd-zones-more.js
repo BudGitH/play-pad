@@ -91,13 +91,24 @@
     [0, -1.3],
   ];
 
-  /** The first clear spot beside a graph node, or null. */
+  /**
+   * Is this point on a carriageway (kerb to kerb of the E-W road, or of a N-S road)? A sidewalk node
+   * sits 4.75 m from the road centre, so a 1.3 m offset towards the road lands inside the kerb.
+   */
+  function onCarriageway(x, z) {
+    const L = KQ.WorldParts.LAYOUT;
+    const half = L.road.half;
+    return Math.abs(z) < half || [0, L.centre.ns.x].some((cx) => Math.abs(x - cx) < half);
+  }
+
+  /** The first clear spot beside a graph node that is on the pavement, or null. */
   function besideNode(world, n, rnd) {
     const start = Math.floor(rnd() * LOITER_SIDE.length);
     for (let k = 0; k < LOITER_SIDE.length; k += 1) {
       const o = LOITER_SIDE[(start + k) % LOITER_SIDE.length];
-      if (G.CrowdZones.clear(world, n.x + o[0], n.z + o[1]))
-        return { x: n.x + o[0], z: n.z + o[1] };
+      const x = n.x + o[0];
+      const z = n.z + o[1];
+      if (!onCarriageway(x, z) && G.CrowdZones.clear(world, x, z)) return { x, z };
     }
     return null;
   }

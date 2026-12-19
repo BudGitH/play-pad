@@ -112,7 +112,7 @@
     });
     for (let i = 0; i < 6; i += 1) {
       const p = K().localAt(s, 0.7 + i * 0.28, 0.55);
-      B.geo("plastic", K().sphere(), P.compose(p.x, 1.1, p.z, 0, 0.24, 0.14, 0.24), 0xf6f3ec);
+      B.geo("storePlastic", K().sphere(), P.compose(p.x, 1.1, p.z, 0, 0.24, 0.14, 0.24), 0xf6f3ec);
     }
     return ["mats", "shelf"];
   }
@@ -162,12 +162,12 @@
     });
     for (let i = 0; i < 8; i += 1) {
       const p = K().localAt(s, -2.4 + i * 0.32, 0.5);
-      B.cyl("plastic", p.x, 1.25, p.z, 0.1, 0.4, 8, 0xdff0ff);
+      B.cyl("storePlastic", p.x, 1.25, p.z, 0.1, 0.4, 8, 0xdff0ff);
       B.cyl("paint", p.x, 1.48, p.z, 0.05, 0.06, 8, 0x2a7fc4);
     }
     const c = K().localAt(s, 1.9, 0.6);
-    B.aabb("plastic", c.x - 0.25, 1.05, c.z - 0.2, c.x + 0.25, 1.75, c.z + 0.2, 0xf4f1e8);
-    B.cyl("plastic", c.x, 1.9, c.z, 0.12, 0.3, 10, 0x6fb7e8);
+    B.aabb("storePlastic", c.x - 0.25, 1.05, c.z - 0.2, c.x + 0.25, 1.75, c.z + 0.2, 0xf4f1e8);
+    B.cyl("storePlastic", c.x, 1.9, c.z, 0.12, 0.3, 10, 0x6fb7e8);
     K().bowls(B, c.x + 0.4, 1.05, c.z, 6, 0.045);
     return ["bottles", "cooler"];
   }
@@ -187,7 +187,7 @@
         L(
           B,
           s,
-          "plastic",
+          "storePlastic",
           -2.5 + i * 0.7,
           -1.95 + i * 0.7,
           0.35,
@@ -245,7 +245,7 @@
       const p = K().localAt(s, -2.4 + i * 0.68, 0.6);
       B.cyl("wood", p.x, 1.15, p.z, 0.015, 0.2, 6, 0x8a5a2b);
       B.geo(
-        "plastic",
+        "storePlastic",
         K().sphere(),
         P.compose(p.x, 1.3, p.z, 0, 0.2, 0.12, 0.2),
         i % 2 ? 0xf6f3ec : 0x2f6b4a,
@@ -257,7 +257,7 @@
       const x = bar.x - 2.3 + i * 0.42;
       for (let k = 0; k < 6; k += 1)
         B.geo(
-          "plastic",
+          "storePlastic",
           K().sphere(),
           P.compose(x, 2.1 - k * 0.12, bar.z, 0, 0.07, 0.07, 0.07),
           [0x1f5f46, 0x7a1f2b, 0x20406e, 0x3a2210][i % 4],

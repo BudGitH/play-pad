@@ -348,6 +348,7 @@
     }
     m.grass.userData.cast = false;
     m.asphalt.userData.cast = false;
+    m.storePlastic = m.plastic; // store props: the same look under their own key (geo.js NO_SHADOW_KEYS)
     m.glowKeys = GLOW;
     Object.keys(GRIME).forEach((k) => m[k] && (m[k].userData.kq = GRIME[k]));
     return m;

@@ -277,8 +277,15 @@
     return out;
   }
 
+  /**
+   * Bucket keys whose meshes never cast a shadow (small store props: the shadow pass re-drew every
+   * shelf, cup and mannequin in the shadow frustum, about 2-4 ms a frame at a 4x CPU throttle, AC-14).
+   * The key shares its material with the plain one, so only the shadow flag differs.
+   */
+  const NO_SHADOW_KEYS = new Set(["storePlastic"]);
+
   /** One Mesh from a bucket's arrays. */
-  function meshFrom(b, mat, name) {
+  function meshFrom(b, mat, name, noShadow) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
@@ -287,7 +294,7 @@
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat);
     mesh.name = name;
-    mesh.castShadow = mat.userData.cast !== false;
+    mesh.castShadow = mat.userData.cast !== false && !noShadow;
     mesh.receiveShadow = mat.userData.receive !== false;
     mesh.matrixAutoUpdate = false;
     return mesh;
@@ -309,7 +316,8 @@
         ? Array.from(chunkPrims(b, this.chunk), ([cell, prims]) => [cell, slice(b, prims)])
         : [[null, b]];
       parts.forEach(([cell, part]) => {
-        meshes.push(meshFrom(part, mat, "batch:" + key + (cell === null ? "" : "@" + cell)));
+        const name = "batch:" + key + (cell === null ? "" : "@" + cell);
+        meshes.push(meshFrom(part, mat, name, NO_SHADOW_KEYS.has(key)));
       });
     });
     if (group) meshes.forEach((m) => group.add(m));

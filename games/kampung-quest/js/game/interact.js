@@ -343,10 +343,11 @@
 
   /**
    * Talk to an NPC target and remember which mission business was already handled, so the counter
-   * wins afterwards.
+   * wins afterwards. A quick step (Push!) is pressed again and again on the same neighbour, so it
+   * is not remembered: it stays mission business until its count is done (AC-P19).
    */
   function talkTo(t) {
-    if (wantsNpc(t)) talked[t.id] = businessKey();
+    if (wantsNpc(t) && !quickVerb(t.agent)) talked[t.id] = businessKey();
     G.MissionFlow.talk(t.agent);
   }
 

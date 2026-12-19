@@ -173,7 +173,7 @@
     });
     for (let i = 0; i < 3; i += 1)
       B.aabb(
-        "plastic",
+        "storePlastic",
         u.x0 + 2.9,
         0.14 + i * 0.16,
         zf - 1.8,
@@ -233,7 +233,7 @@
       B.cyl("glass", u.x0 + 2.9 + i * 0.3, y + 0.1, z + 0.2, 0.09, 0.2, 10, 0xffffff);
     for (let i = 0; i < 3; i += 1)
       B.aabb(
-        "plastic",
+        "storePlastic",
         u.x1 - 2.2,
         y + i * 0.07,
         z + 0.1,
@@ -298,7 +298,7 @@
     B.aabb("wood", u.x0 + 0.16, 1.5, S.z0 + 3.5, u.x0 + 0.5, 1.56, S.z0 + 4.6, 0x8a5a3a);
     for (let i = 0; i < 4; i += 1)
       B.aabb(
-        "plastic",
+        "storePlastic",
         u.x0 + 0.18,
         1.56,
         S.z0 + 3.55 + i * 0.26,
@@ -447,7 +447,7 @@
     });
     P.collide(ctx.colliders, tx - 0.5, tx + 0.5, dz + 2.45, dz + 3.05, "table");
     B.aabb("paint", u.x1 - 0.85, 0.14, S.z0 + 1.7, u.x1 - 0.45, 1.05, S.z0 + 2.1, 0xf4f1e8);
-    B.cyl("plastic", u.x1 - 0.65, 1.28, S.z0 + 1.9, 0.12, 0.45, 10, 0x6fb7e8);
+    B.cyl("storePlastic", u.x1 - 0.65, 1.28, S.z0 + 1.9, 0.12, 0.45, 10, 0x6fb7e8);
     P.collide(ctx.colliders, u.x1 - 0.9, u.x1 - 0.4, S.z0 + 0.95, S.z0 + 1.45, "table");
     B.aabb("dark", u.x0 + 3.2, 1.1, dz - 0.3, u.x0 + 3.9, 1.14, dz + 0.1, 0x2a2e33);
     B.aabb("paint", u.x0 + 4.5, 1.1, dz - 0.3, u.x0 + 5.0, 1.2, dz + 0.1, 0xf4f1e8);

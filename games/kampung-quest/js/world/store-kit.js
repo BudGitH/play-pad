@@ -57,9 +57,9 @@
     for (let a = a0 + r, i = 0; a < a1 - r; a += r * 2.3, i += 1) {
       const [x, z] = at(axis, a, c);
       const col = pick(cols, h01(o.seed, i));
-      B.cyl("plastic", x, y + hh * 0.4, z, r, hh * 0.8, 7, col);
+      B.cyl("storePlastic", x, y + hh * 0.4, z, r, hh * 0.8, 7, col);
       if (!o.can) {
-        B.cyl("plastic", x, y + hh * 0.9, z, r * 0.45, hh * 0.2, 6, col);
+        B.cyl("storePlastic", x, y + hh * 0.9, z, r * 0.45, hh * 0.2, 6, col);
         B.cyl("paint", x, y + hh + 0.005, z, r * 0.55, 0.02, 6, 0xf4f1e8);
       }
     }
@@ -137,7 +137,7 @@
 
   /** A chair or stool: seat top at y, with legs; `back` adds a backrest on the side `back` ("+x" ...). */
   function seat(B, x, z, y, w, color, back) {
-    B.aabb("plastic", x - w / 2, y - 0.05, z - w / 2, x + w / 2, y, z + w / 2, color);
+    B.aabb("storePlastic", x - w / 2, y - 0.05, z - w / 2, x + w / 2, y, z + w / 2, color);
     [
       [-1, -1],
       [1, -1],
@@ -164,15 +164,15 @@
       "+z": [-h, h, h - t, h],
       "-z": [-h, h, -h, -h + t],
     }[back];
-    B.aabb("plastic", x + r[0], y, z + r[2], x + r[1], y + 0.45, z + r[3], color);
+    B.aabb("storePlastic", x + r[0], y, z + r[2], x + r[1], y + 0.45, z + r[3], color);
   }
 
   /** A barber's chair at (x, z): chrome pedestal, red seat, arms, a tall back on the `back` side ("+z" or "-z") and a footrest. */
   function barberChair(B, x, z, back) {
     const d = back === "+z" ? 1 : -1;
     B.cyl("chrome", x, 0.25, z, 0.25, 0.32, 16, 0xffffff);
-    B.aabb("plastic", x - 0.35, 0.46, z - 0.3, x + 0.35, 0.72, z + 0.3, 0xb3242b);
-    B.aabb("plastic", x - 0.35, 0.72, z + d * 0.2, x + 0.35, 1.45, z + d * 0.3, 0xb3242b);
+    B.aabb("storePlastic", x - 0.35, 0.46, z - 0.3, x + 0.35, 0.72, z + 0.3, 0xb3242b);
+    B.aabb("storePlastic", x - 0.35, 0.72, z + d * 0.2, x + 0.35, 1.45, z + d * 0.3, 0xb3242b);
     [-1, 1].forEach((sx) =>
       B.aabb(
         "chrome",
@@ -198,9 +198,9 @@
 
   /** A hanging garment: a flat body in `color` on a hanger (axis-aligned, facing +z). */
   function garment(B, x, y, z, w, h, color, long) {
-    B.box("plastic", x, y - h / 2, z, w, h, 0.08, color);
+    B.box("storePlastic", x, y - h / 2, z, w, h, 0.08, color);
     B.box("metal", x, y + 0.02, z, w * 0.5, 0.025, 0.025, 0x8e959b);
-    if (long) B.box("plastic", x, y - h - 0.04, z, w * 1.12, 0.08, 0.1, color);
+    if (long) B.box("storePlastic", x, y - h - 0.04, z, w * 1.12, 0.08, 0.1, color);
   }
 
   /** A mannequin in a dress: stand, torso, skirt, a plain head. */
@@ -208,26 +208,26 @@
     B.cyl("metal", x, 0.03, z, 0.22, 0.05, 10, 0x3a3f44);
     B.cyl("metal", x, 0.5, z, 0.018, 1.0, 6, 0x8e959b);
     B.geo(
-      "plastic",
+      "storePlastic",
       P.cached("storeCone", () => new THREE.CylinderGeometry(0.16, 0.26, 0.85, 10)),
       P.compose(x, 0.78, z, 0, 1, 1, 1),
       dress,
     );
-    B.cyl("plastic", x, 1.34, z, 0.14, 0.4, 10, dress);
-    B.geo("plastic", sphere(), P.compose(x, 1.68, z, 0, 0.2, 0.24, 0.2), skin || 0xe8d2b4);
-    B.cyl("plastic", x, 1.57, z, 0.045, 0.1, 6, skin || 0xe8d2b4);
+    B.cyl("storePlastic", x, 1.34, z, 0.14, 0.4, 10, dress);
+    B.geo("storePlastic", sphere(), P.compose(x, 1.68, z, 0, 0.2, 0.24, 0.2), skin || 0xe8d2b4);
+    B.cyl("storePlastic", x, 1.57, z, 0.045, 0.1, 6, skin || 0xe8d2b4);
   }
 
   /** A rolled fabric bolt standing up: a cylinder with a coloured band. */
   function bolt(B, x, y, z, r, h, color) {
-    B.cyl("plastic", x, y + h / 2, z, r, h, 10, color);
+    B.cyl("storePlastic", x, y + h / 2, z, r, h, 10, color);
     B.cyl("paint", x, y + h * 0.5, z, r + 0.004, h * 0.18, 10, 0xf4f1e8);
   }
 
   /** A stack of n white bowls (or plates) whose top is at y + n * step. */
   function bowls(B, x, y, z, n, r, color) {
     for (let i = 0; i < n; i += 1)
-      B.cyl("plastic", x, y + 0.03 + i * 0.045, z, r - i * 0.004, 0.05, 10, color || 0xf4f1e8);
+      B.cyl("storePlastic", x, y + 0.03 + i * 0.045, z, r - i * 0.004, 0.05, 10, color || 0xf4f1e8);
   }
 
   /** A gas ring / burner with a flame glow and a pot or wok on it. */
@@ -245,7 +245,7 @@
       const x = x0 + ((i + 0.5) / n) * (x1 - x0);
       B.box("metal", x, y + 0.15, z, 0.01, 0.3, 0.01, 0x8e959b);
       B.geo(
-        "plastic",
+        "storePlastic",
         sphere(),
         P.compose(x, y - 0.05, z, 0, 0.2, 0.3, 0.18),
         i % 2 ? 0xb5651d : 0xc9772a,

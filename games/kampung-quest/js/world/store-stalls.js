@@ -28,7 +28,7 @@
     B.cyl("beacon", x - 0.8, 0.975, z, 0.3, 0.03, 12, 0xff6a2a);
     for (let t = 0; t < 3; t += 1)
       B.aabb(
-        "plastic",
+        "storePlastic",
         x + 0.35,
         0.96 + t * 0.09,
         z - 0.18,
@@ -52,16 +52,16 @@
         ),
         0xf3dfb0,
       );
-    B.cyl("plastic", x - 1.75, 0.45, z - 0.1, 0.17, 0.6, 10, 0x2a7fc4);
+    B.cyl("storePlastic", x - 1.75, 0.45, z - 0.1, 0.17, 0.6, 10, 0x2a7fc4);
     K().bowls(B, x + 1.4, 0.96, z, 6, 0.13);
   }
 
   /** Nasi lemak: a rice cooker, tubs of sambal and sides, roast chicken hung up, plates. */
   function nasi(B, x, z, x0) {
-    B.cyl("plastic", x - 1.3, 1.18, z, 0.3, 0.44, 14, 0xf4f1e8);
+    B.cyl("storePlastic", x - 1.3, 1.18, z, 0.3, 0.44, 14, 0xf4f1e8);
     B.cyl("paint", x - 1.3, 1.42, z, 0.31, 0.06, 14, 0xe23b3b);
     [0xc8402e, 0x4f9d4f, 0xf2b13c, 0xf4f1e8, 0x8a5a2b].forEach((c, i) =>
-      B.cyl("plastic", x - 0.55 + i * 0.3, 1.0, z - 0.05, 0.12, 0.1, 10, c),
+      B.cyl("storePlastic", x - 0.55 + i * 0.3, 1.0, z - 0.05, 0.12, 0.1, 10, c),
     );
     K().hangingBirds(B, x0 + 0.4, x0 + 1.3, 1.9, z + 0.4, 3);
     K().bowls(B, x + 1.5, 0.96, z, 5, 0.14);
@@ -73,7 +73,7 @@
     K().burner(B, x + 1.0, 0.96, z, { r: 0.28, h: 0.32 });
     K().burner(B, x - 1.0, 0.96, z, { r: 0.24, h: 0.14, color: 0x4a4a4a });
     B.cyl("metal", x - 1.0, 1.55, z + 0.3, 0.012, 0.5, 6, 0x6f757a);
-    B.cyl("plastic", x - 0.15, 1.1, z, 0.16, 0.28, 10, 0xe9d9a8);
+    B.cyl("storePlastic", x - 0.15, 1.1, z, 0.16, 0.28, 10, 0xe9d9a8);
     K().bowls(B, x + 0.4, 0.96, z + 0.1, 7, 0.12, 0xf4f1e8);
     K().bottleRow(B, "x", x - 0.5, x + 0.1, 0.96, z - 0.1, {
       seed: 14,
@@ -86,10 +86,10 @@
   /** Drinks and kuih: big jugs, an ice tub, stacked cups, a tray of coloured kuih in the glass case. */
   function drinks(B, x, z, z0) {
     [0xd9822b, 0x7a4a2a, 0xe8749a, 0x4f9d4f].forEach((c, i) => {
-      B.cyl("plastic", x - 1.3 + i * 0.3, 1.14, z, 0.11, 0.38, 10, c);
+      B.cyl("storePlastic", x - 1.3 + i * 0.3, 1.14, z, 0.11, 0.38, 10, c);
       B.cyl("metal", x - 1.3 + i * 0.3, 1.36, z, 0.12, 0.05, 10, 0xe0e3e6);
     });
-    B.cyl("plastic", x + 0.25, 1.12, z + 0.1, 0.24, 0.34, 12, 0xf4f1e8);
+    B.cyl("storePlastic", x + 0.25, 1.12, z + 0.1, 0.24, 0.34, 12, 0xf4f1e8);
     B.cyl("glass", x + 0.25, 1.3, z + 0.1, 0.2, 0.04, 12, 0xcfe9ff);
     for (let n = 0; n < 3; n += 1) K().bowls(B, x - 0.1 + n * 0.17, 0.96, z - 0.3, 4, 0.06);
     const k = [0xf2b13c, 0x2f9e5b, 0xe8749a, 0x8e4ac8, 0xf4f1e8, 0xd9822b];
@@ -108,7 +108,7 @@
 
   /** Satay: a tray of raw skewers, charcoal, ketupat hanging up, sauce bowls. */
   function satay(B, x, z, x0) {
-    B.aabb("plastic", x + 1.0, 0.96, z - 0.2, x + 1.5, 1.01, z + 0.2, 0xf4f1e8);
+    B.aabb("storePlastic", x + 1.0, 0.96, z - 0.2, x + 1.5, 1.01, z + 0.2, 0xf4f1e8);
     for (let i = 0; i < 6; i += 1)
       B.box("paint", x + 1.05 + i * 0.07, 1.04, z, 0.04, 0.05, 0.34, 0xe8a0a0);
     B.cyl("dark", x - 1.3, 0.98, z + 0.1, 0.14, 0.06, 10, 0x1a1a1a);
@@ -116,7 +116,7 @@
       B.box("leaf", x0 + 0.45 + i * 0.28, 2.2, z + 0.5, 0.14, 0.14, 0.06, 0x4f9d4f, [0, 0, PI / 4]);
     B.box("metal", x0 + 0.9, 2.45, z + 0.5, 1.2, 0.02, 0.02, 0x8e959b);
     [0, 1].forEach((i) =>
-      B.cyl("plastic", x - 0.9 + i * 0.3, 1.0, z - 0.05, 0.1, 0.08, 10, 0x8a5a2b),
+      B.cyl("storePlastic", x - 0.9 + i * 0.3, 1.0, z - 0.05, 0.1, 0.08, 10, 0x8a5a2b),
     );
   }
 
@@ -204,9 +204,9 @@
     L("dark", 1.5, 2.0, 1.15, 1.45, 0.82, 1.1, 0x2a2e33);
     L("chrome", 1.85, 1.95, 1.2, 1.3, 1.1, 1.22, 0xffffff);
     [0xe23b3b, 0x2a7fc4, 0xf2b13c].forEach((c, i) =>
-      L("plastic", 2.25 + i * 0.12, 2.33 + i * 0.12, 1.2, 1.3, 0.82, 0.92, c),
+      L("storePlastic", 2.25 + i * 0.12, 2.33 + i * 0.12, 1.2, 1.3, 0.82, 0.92, c),
     );
-    L("plastic", 1.35, 1.8, 1.45, 1.58, 0.82, 0.86, 0x2f8f5b);
+    L("storePlastic", 1.35, 1.8, 1.45, 1.58, 0.82, 0.86, 0x2f8f5b);
     const sq = T.localAt(stall, 2.0, 1.95);
     T.seat(B, sq.x, sq.z, 0.5, 0.4, 0x1f7a7a);
     [0xd8403a, 0x2f8f5b, 0x1d4fc6, 0xe8a21a, 0x7a4fc2, 0xf4f1e8].forEach((c, i) => {

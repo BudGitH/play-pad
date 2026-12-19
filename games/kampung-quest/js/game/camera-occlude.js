@@ -23,6 +23,11 @@
   const STEP = 0.4;
   /** Triangles whose top is lower than this (metres) are ground, not occluders. */
   const LOW_Y = 0.25;
+  /**
+   * Triangles are also grouped by height band (metres): one box per cell and band, so an open void deck
+   * (ground pillars) is not boxed in with the flats above it and the camera is not pulled in to the hero.
+   */
+  const BAND_H = 2;
   /** Thin occluders (under THIN metres across) fade to FADE_OPACITY while they block; they hold it FADE_HOLD s. */
   const THIN = 0.6;
   const FADE_OPACITY = 0.75;
@@ -95,10 +100,12 @@
       for (let k = 0; k < 3; k += 1) ids[k] = index ? index.getX(t * 3 + k) : t * 3 + k;
       for (let k = 0; k < 3; k += 1) v[k].fromBufferAttribute(pos, ids[k]).applyMatrix4(m);
       if (Math.max(v[0].y, v[1].y, v[2].y) <= LOW_Y) continue;
-      const k = keyOf(
+      const cellKey = keyOf(
         cellOf((v[0].x + v[1].x + v[2].x) / 3),
         cellOf((v[0].z + v[1].z + v[2].z) / 3),
       );
+      const band = Math.floor((v[0].y + v[1].y + v[2].y) / 3 / BAND_H);
+      const k = cellKey + ":" + band;
       let box = cells.get(k);
       if (!box) cells.set(k, (box = newBox(mesh)));
       v.forEach((p) => growBox(box, p));

@@ -780,6 +780,8 @@
    */
   function findWater(at) {
     W().refuse(at);
+    collapse(); // the Pray button leads the way, as the footprints do: fold the card, keep focus (showWay)
+    keepFocus();
     if (S().world.pois.mosque_wudu && at.target && !G.Home.state.inside) {
       const p = S().world.pois.mosque_wudu.pos;
       if (U.dist(at.target.x, at.target.z, p.x, p.z) < 8) {

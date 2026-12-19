@@ -12,6 +12,9 @@
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
+  const VR = KQ.Sim.VoiceRank;
+  /** Longest text read aloud (characters); it is spoken one sentence at a time. */
+  const MAX_CHARS = 600;
   let voices = 0;
   let chosen = null;
 
@@ -22,24 +25,12 @@
       : null;
   }
 
-  /** Is this an English voice (en, en-SG, en-GB...)? */
-  function isEnglish(voice) {
-    return /^en([-_]|$)/i.test(String(voice.lang || ""));
-  }
-
-  /** Best voice: English and on-device first (en-SG over other English), else any English, else the default. */
-  function pickVoice(list) {
-    const rank = (v) =>
-      (v.localService ? 0 : 2) + (isEnglish(v) ? 0 : 4) + (/^en[-_]SG/i.test(v.lang) ? 0 : 1);
-    return list.slice().sort((a, b) => rank(a) - rank(b))[0] || null;
-  }
-
-  /** Re-read the voice list (it loads late on some browsers) and remember the best one. */
+  /** Re-read the voice list (it loads late on some browsers) and remember the most natural English one. */
   function countVoices() {
     const s = synth();
     const list = s ? s.getVoices() : [];
     voices = list.length;
-    chosen = pickVoice(list);
+    chosen = VR.pick(list, { sex: "f", seed: "read-to-me" });
     return voices;
   }
 
@@ -60,20 +51,23 @@
   }
 
   /**
-   * Read text aloud in a gentle English voice (stopping what was being said); returns false when it
-   * cannot.
+   * Read text aloud in a natural English voice, one sentence at a time (stopping what was being
+   * said); returns false when it cannot.
    */
   function speak(text) {
     const s = synth();
     if (!s || !available()) return false;
     try {
       s.cancel();
-      const u = new window.SpeechSynthesisUtterance(String(text).slice(0, 600));
-      u.lang = "en-SG";
-      if (chosen && isEnglish(chosen)) u.voice = chosen;
-      u.rate = 0.9;
-      u.pitch = 1.1;
-      s.speak(u);
+      VR.splitSentences(text, MAX_CHARS).forEach((part) => {
+        const u = new window.SpeechSynthesisUtterance(part);
+        u.lang = chosen ? chosen.lang : "en-GB";
+        if (chosen) u.voice = chosen;
+        const pr = VR.prosody({ pitch: 1.0, rate: 0.95 }, "read-to-me");
+        u.rate = pr.rate;
+        u.pitch = pr.pitch;
+        s.speak(u);
+      });
       return true;
     } catch (err) {
       return false;

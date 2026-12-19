@@ -214,6 +214,7 @@
     mounts: () => G.Mounts.debug(),
     mountAct: (id) => G.Mounts.press(id),
     voice: () => G.Voice.debug(),
+    voices: () => G.Voice.voices(), // the device voice and prosody chosen for each role
     greetChance: (p) => G.Greetings.setChance(p),
     hi: () => G.Hi.debug(),
     kidChance: (p) => G.Hi.setKidChance(p),

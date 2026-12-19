@@ -473,6 +473,14 @@
     width: min(440px, 52vw);
     max-height: 100%;
   }
+  /* the Pause sheet is two columns (buttons, settings): on a short phone landscape the box is wider and the
+     columns share it, so the settings never shrink to a strip and the sheet does not scroll sideways (A11Y2-09) */
+  .kq-sheet-center .kq-sheet-box:has(.kq-pausebox) {
+    width: min(600px, 92vw);
+  }
+  .kq-pause-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
 }
 @media (orientation: portrait) {
   .kq-sheet-center,

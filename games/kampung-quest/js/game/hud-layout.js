@@ -118,6 +118,15 @@
     if (isCompact()) setOpen(which, true);
   }
 
+  /** Hold a card open (or fold it) with no timer, for a card that is the only guidance on screen. */
+  function pin(which, open) {
+    clearTimeout(L.timers[which]);
+    const part = folding()[which];
+    part.box.classList.toggle("is-open", open);
+    part.toggle.setAttribute("aria-expanded", String(open));
+    measure();
+  }
+
   /** Phones: the mission card is a button that folds and opens. Elsewhere it is a plain, always-open panel. */
   function syncCompact() {
     const compact = isCompact();
@@ -186,5 +195,5 @@
     L.timers.keys = setTimeout(() => keys.classList.remove("is-shown"), ms);
   }
 
-  G.HudLayout = { init, measure, dismissTurn, armTurnHint, toggle, peek };
+  G.HudLayout = { init, measure, dismissTurn, armTurnHint, toggle, peek, pin };
 })((window.KQ = window.KQ || {}));

@@ -233,6 +233,9 @@
     R.missionText = R.missionTitle.textContent + ". " + msg;
     R.missionBody.appendChild(U.el("p", { cls: "kq-small kq-ritual-line", text: msg }));
     setChip(G.Pictures.icon("mosque"), rite || "Tap Umrah to begin");
+    // no rite under way: this card is the only guidance on screen, so it stays open with the words
+    // ("Tap Umrah below to begin"); a rite under way folds it back to its chip, peeking once
+    G.HudLayout.pin("mission", !rite);
     if (rite) G.HudLayout.peek("mission");
     nameMissionToggle();
   }

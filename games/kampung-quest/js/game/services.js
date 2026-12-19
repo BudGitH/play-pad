@@ -370,6 +370,8 @@
     play,
     bench,
     restHere,
+    restRefusal,
+    zzz: zzzEl,
     tiredRest,
   };
 })((window.KQ = window.KQ || {}));

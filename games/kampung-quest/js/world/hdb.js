@@ -62,19 +62,92 @@
     }
   }
 
+  /** The lift shaft cut at street level for the hero's lift (block A): doorway x, depth, height. */
+  const CAVITY = { dx: -1.2, halfW: 0.7, depth: 1.8, h: 2.5 };
+
+  /** The core as one solid, or (a home block) carved: left, right, back and top slabs round the lift cavity. */
+  function coreShell(B, f, col, z0, z1) {
+    const b = f.b;
+    const hi = f.top + 2.8;
+    const x0 = f.xc - 2.6;
+    const x1 = f.xc + 2.6;
+    if (!b.home) {
+      B.aabb("plaster", x0, 0, z0, x1, hi, z1, b.wall);
+      return P.collide(col, f.xc - 2.7, f.xc + 2.7, z0 - 0.1, z1 + 0.1, "core");
+    }
+    const c = CAVITY;
+    const cx0 = f.xc + c.dx - c.halfW;
+    const cx1 = f.xc + c.dx + c.halfW;
+    const zb = f.s > 0 ? z1 - c.depth : z0 + c.depth;
+    const [za, zz] = f.s > 0 ? [z0, zb] : [zb, z1];
+    B.aabb("plaster", x0, 0, z0, cx0, hi, z1, b.wall);
+    B.aabb("plaster", cx1, 0, z0, x1, hi, z1, b.wall);
+    B.aabb("plaster", cx0, 0, za, cx1, hi, zz, b.wall);
+    B.aabb("plaster", cx0, c.h, z0, cx1, hi, z1, b.wall);
+    P.collide(col, f.xc - 2.7, cx0, z0 - 0.1, z1 + 0.1, "core");
+    P.collide(col, cx1, f.xc + 2.7, z0 - 0.1, z1 + 0.1, "core");
+    P.collide(col, cx0, cx1, za - 0.1, zz, "core");
+  }
+
+  /** Lining of the street lift cavity: steel walls, a mirror, a lit ceiling (walkable floor = the deck). */
+  function cavityLining(B, f, z0, z1) {
+    const c = CAVITY;
+    const cx0 = f.xc + c.dx - c.halfW;
+    const cx1 = f.xc + c.dx + c.halfW;
+    const zb = f.s > 0 ? z1 - c.depth : z0 + c.depth;
+    const zf = f.s > 0 ? z1 : z0;
+    B.aabb("metal", cx0, 0.14, Math.min(zb, zf), cx0 + 0.03, c.h, Math.max(zb, zf), 0xc9ccd0);
+    B.aabb("metal", cx1 - 0.03, 0.14, Math.min(zb, zf), cx1, c.h, Math.max(zb, zf), 0xc9ccd0);
+    B.aabb("metal", cx0, 0.14, zb - f.s * 0.0, cx1, c.h, zb + f.s * 0.03, 0xc9ccd0);
+    B.aabb(
+      "lamp",
+      cx0 + 0.15,
+      c.h - 0.03,
+      Math.min(zb, zf) + 0.2,
+      cx1 - 0.15,
+      c.h,
+      Math.max(zb, zf) - 0.2,
+      0xffffff,
+    );
+    B.aabb("terrazzo", cx0, 0.14, Math.min(zb, zf), cx1, 0.145, Math.max(zb, zf), 0xcfc6b4);
+  }
+
   /** Lift core rising through the block; lift doors + letterboxes on the void deck. */
   function liftCore(B, f, col, ctx) {
     const b = f.b;
     const z0 = Math.min(f.zw, f.zb) + 2;
     const z1 = Math.max(f.zw, f.zb) - 2;
-    B.aabb("plaster", f.xc - 2.6, 0, z0, f.xc + 2.6, f.top + 2.8, z1, b.wall);
-    B.aabb("plaster", f.xc - 2.62, 0, z0 - 0.02, f.xc + 2.62, 1.0, z1 + 0.02, b.band);
-    P.collide(col, f.xc - 2.7, f.xc + 2.7, z0 - 0.1, z1 + 0.1, "core");
+    coreShell(B, f, col, z0, z1);
+    coreBand(B, f, z0, z1);
+    if (b.home) cavityLining(B, f, z0, z1);
     const fz = f.s > 0 ? z1 + 0.02 : z0 - 0.02;
     [-1.2, 1.2].forEach((dx) => {
+      if (b.home && dx === CAVITY.dx) return; // the hero's lift has real, sliding doors (home.js)
       B.box("metal", f.xc + dx, 1.15, fz, 1.0, 2.1, 0.06, 0xc9ccd0, f.faceOut);
       B.box("paint", f.xc + dx, 1.15, fz + f.s * 0.01, 0.03, 2.1, 0.07, 0x3b3f44, f.faceOut);
     });
+    liftSigns(B, f, ctx, z0, z1, fz);
+    const home = b.home
+      ? { x: f.xc + CAVITY.dx, fz, s: f.s, rot: f.faceOut, depth: CAVITY.depth }
+      : null;
+    return { x: f.xc, z: fz + f.s * 0.9, facing: f.s > 0 ? 0 : Math.PI, home };
+  }
+
+  /** The painted dado band round the core's foot (split either side of a carved lift cavity). */
+  function coreBand(B, f, z0, z1) {
+    const b = f.b;
+    const x0 = f.xc - 2.62;
+    const x1 = f.xc + 2.62;
+    if (!b.home) return B.aabb("plaster", x0, 0, z0 - 0.02, x1, 1.0, z1 + 0.02, b.band);
+    const cx0 = f.xc + CAVITY.dx - CAVITY.halfW;
+    const cx1 = f.xc + CAVITY.dx + CAVITY.halfW;
+    B.aabb("plaster", x0, 0, z0 - 0.02, cx0, 1.0, z1 + 0.02, b.band);
+    B.aabb("plaster", cx1, 0, z0 - 0.02, x1, 1.0, z1 + 0.02, b.band);
+  }
+
+  /** Lamp, "BLK n / Lift" sign, back letterboxes and the notice board of the core. */
+  function liftSigns(B, f, ctx, z0, z1, fz) {
+    const b = f.b;
     B.box("lamp", f.xc, 1.3, fz + f.s * 0.03, 0.12, 0.2, 0.03, 0xffffff, f.faceOut);
     B.plane(
       "decal",
@@ -93,7 +166,6 @@
       B.plane("decal", f.xc - 2.668, 1.55, (z0 + z1) / 2, 1.6, 1.07, -Math.PI / 2, uv);
       B.box("metal", f.xc - 2.64, 1.55, (z0 + z1) / 2, 0.04, 1.13, 1.66, 0x4a5562);
     }
-    return { x: f.xc, z: fz + f.s * 0.9, facing: f.s > 0 ? 0 : Math.PI };
   }
 
   /** Per-floor corridor: slab, parapet with colour stripe, rail, doors + kitchen windows. */

@@ -327,6 +327,27 @@
     };
   }
 
+  /**
+   * Lying on the back in bed (the Sleep action): the whole body pitched flat at the hips (head toward
+   * local -z, face up, feet toward +z), arms resting by the sides, a slow breath. The root drops so
+   * the back rests at mattress height instead of floating at standing hip height.
+   */
+  function lie(p, d) {
+    const b = Math.sin(p * TAU);
+    return {
+      hips: [-PI / 2, 0, 0],
+      rootY: -(d.hipH - 0.1),
+      torso: [0.01 * b, 0, 0],
+      head: [0.1, 0, 0],
+      armL: [0.12, 0, 0.12],
+      armR: [0.12, 0, -0.12],
+      foreL: [-0.1, 0, 0],
+      foreR: [-0.1, 0, 0],
+      legL: [0, 0, 0.05],
+      legR: [0, 0, -0.05],
+    };
+  }
+
   F.POSE_PARTS = { JOINTS: JOINTS, NEUTRAL: NEUTRAL, ZERO: ZERO, neutralFor: neutralFor };
   F.PoseSolve = {
     rot: rot,
@@ -345,5 +366,6 @@
     wave: wave,
     talk: talk,
     carry: carry,
+    lie: lie,
   };
 })((window.KQ = window.KQ || {}));

@@ -29,7 +29,11 @@
     wardrobe_stall: ["Clothes", "Change clothes"],
     clinic_desk: ["Check-up", "Clinic check-up"],
     library_desk: ["Story", "Borrow a story"],
-    home_door: ["Rest", "Go home and rest"],
+    home_door: ["Lift", "Take the lift home"],
+    home_lift_down: ["Lift", "Take the lift down"],
+    home_leave: ["Leave", "Leave the flat"],
+    home_bed: ["Sleep", "Go to sleep"],
+    home_wardrobe: ["Wardrobe", "Open the wardrobe"],
     recycling_bins: ["Recycle", "Recycle"],
     playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
@@ -118,7 +122,6 @@
   function objectOf(it, d) {
     const l = labelFor(it.id);
     const rest = it.id === "bus_stop_bench" && restOk();
-    if (it.id === "home_door" && !restOk()) return null;
     return {
       kind: "obj",
       id: it.id,
@@ -129,6 +132,7 @@
       dist: d,
       enabled: true,
       h: 1.3,
+      rank: it.id.indexOf("home_") === 0 ? RANK().home : undefined,
     };
   }
 
@@ -139,7 +143,7 @@
     S().world.interactables.forEach(function (it) {
       if (it.id === other) return;
       const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
-      const t = d <= OBJ_RANGE && (!best || d < best.dist) ? objectOf(it, d) : null;
+      const t = d <= (it.range || OBJ_RANGE) && (!best || d < best.dist) ? objectOf(it, d) : null;
       if (t) best = t;
     });
     return best;
@@ -332,7 +336,11 @@
       wardrobe_stall: G.Wardrobe.open,
       clinic_desk: V.clinic,
       library_desk: V.library,
-      home_door: V.restHere,
+      home_door: G.HomeTrip.up,
+      home_lift_down: G.HomeTrip.down,
+      home_leave: G.HomeTrip.leaveFlat,
+      home_bed: G.HomeSleep.sleep,
+      home_wardrobe: G.HomeSleep.wardrobe,
       recycling_bins: V.recycle,
       playground: V.play,
       bus_stop_bench: V.bench,

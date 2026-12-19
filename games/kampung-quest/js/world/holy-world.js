@@ -152,6 +152,7 @@
   function applyTime(s, minute) {
     P.Lighting.apply(s.rig, minute);
     P.Lighting.maybeBakeEnv(s.rig, minute, false);
+    if (s.indoor) P.Lighting.indoor(s.rig);
     const n = s.rig.night;
     if (s.halos) s.halos.material.opacity = 0.85 * n;
   }
@@ -185,6 +186,20 @@
   function lightsOf(s) {
     const street = s.lamps.map((p) => ({ pos: p }));
     return { sun: s.rig.sun, hemi: s.rig.hemi, street, hall: s.hall[0], roaming: [] };
+  }
+
+  /** The home-related members: the floors, the hero's flat (Makkah only) and the indoor light switch. */
+  function homeApi(api, s) {
+    api.floors = s.floors;
+    Object.defineProperty(api, "home", {
+      get: () => (s.city === "makkah" ? s.home : null),
+      enumerable: true,
+    });
+    api.setIndoor = function (on) {
+      s.indoor = Boolean(on);
+      applyTime(s, s.minute);
+    };
+    return api;
   }
 
   /** The contract object the game uses (same shape as KQ.World.build's result). */
@@ -221,9 +236,53 @@
       camels: () => P.CamelHerd.describe(s.herd),
     };
     // poisOf: either city's POI table (the full map shows both cities); burstPigeons: the pigeon-flock event
-    return Object.assign(api, sunApi(s), {
+    return Object.assign(homeApi(api, s), sunApi(s), {
       poisOf: (c) => s.nav.pois[c],
       burstPigeons: (x, z, r) => s.pigeons.burst(x, z, r),
+    });
+  }
+
+  /** Hang the hero's home on the walk graph and the POI / action tables of Makkah (Go here, the lift prompt). */
+  function wireHome(nav, street) {
+    const st = street.stand;
+    const g = nav.graph;
+    let near = 0;
+    let best = Infinity;
+    g.nodes.forEach(function (n, i) {
+      const d = (n.x - st.x) * (n.x - st.x) + (n.z - st.z) * (n.z - st.z);
+      if (d < best) {
+        best = d;
+        near = i;
+      }
+    });
+    const id = g.nodes.length;
+    g.nodes.push({ id, x: st.x, z: st.z });
+    g.edges.push([near, id]);
+    const pos = new THREE.Vector3(st.x, 0, st.z);
+    nav.pois.makkah.home = { pos, facing: st.heading, radius: 2.5, node: id };
+    nav.interactables.makkah.push({
+      id: "home_door",
+      poi: "home",
+      pos: pos.clone(),
+      label: "Take the lift home",
+    });
+  }
+
+  /** The hero's flat in Makkah (js/world/home.js): the lobby lift at Al-Noor Residence, the set built on first visit. */
+  function makeHome(scene, kit, nav) {
+    const spec = Object.assign({}, P.HolyMakkah.HOME, {
+      sign: { text: "AL-NOOR", sub: "Residence", edge: "#b8902f" },
+      noBoard: true,
+    });
+    const street = P.HomeStreet.create(scene, kit.mats, spec);
+    wireHome(nav, street);
+    return P.Home.create({
+      kind: "makkah",
+      mats: kit.mats,
+      scene,
+      origin: { x: 0, z: 260 },
+      topFloor: 6,
+      street,
     });
   }
 
@@ -245,6 +304,8 @@
       lamps: o.ctx.lamps,
       pois: {},
       interactables: [],
+      floors: o.B.floors,
+      home: o.home,
       heightAt: KQ.World.parts.makeHeightAt(o.B.floors),
       hall: interiorLights(o.group),
     };
@@ -252,6 +313,7 @@
 
   /** The sky / sun / shadow rig with the night-glow materials (including the hotel windows and clock). */
   function makeRig(scene, opts, mats) {
+    P.Sky.fromPrayerTimes();
     // The marble and plaster are bright white: a lower exposure keeps them from washing out in the
     // sun (0.78 with the warm-cream marble tint of AC-P20; measured: no clipped white).
     if (opts.renderer) opts.renderer.toneMappingExposure = 0.78;
@@ -284,7 +346,6 @@
     const { pigeons, hl } = extras(group, ctx, kit.mats);
     freeze(group);
     scene.add(group);
-    P.Sky.fromPrayerTimes();
     const rig = makeRig(scene, opts, kit.mats);
     const nav = P.HolyNav.build();
     if (P.Stables) P.Stables.makkah.addPois(nav.pois.makkah, nav.graph); // camel_yard, horse_stable, camel_oasis
@@ -300,6 +361,7 @@
       hl,
       pigeons,
       herd: out.herd,
+      home: makeHome(scene, kit, nav),
     });
     setCity(s, "makkah");
     const api = runtime(s);

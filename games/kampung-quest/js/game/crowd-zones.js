@@ -129,6 +129,7 @@
         [-0.7, 2.3],
         [1.3, 2.5],
       ].forEach(function (o, i) {
+        if (b.home && (o[0] === -1.2 || (o[0] === -1.7 && o[1] === 1.6))) return; // the hero's lift doorstep stays clear
         const x = xc + o[0];
         const z = fz + s * o[1];
         if (clear(world, x, z))

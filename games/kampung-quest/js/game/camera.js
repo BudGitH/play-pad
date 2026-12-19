@@ -25,6 +25,7 @@
     pitch: 0.26,
     dist: 2.7,
     armDist: 2.7,
+    ceiling: null,
     pivot: null,
     frame: null,
     shift: 0,
@@ -101,6 +102,7 @@
       Math.max(o.groundY + 0.35, C.pivot.y + Math.sin(C.pitch) * C.dist * ratio + lift),
       C.pivot.z - fz * C.armDist,
     );
+    if (C.ceiling) C.pos.y = Math.min(C.pos.y, C.ceiling);
     C.cam.position.copy(C.pos);
     C.cam.lookAt(C.pivot);
   }

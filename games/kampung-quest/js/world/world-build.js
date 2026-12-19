@@ -146,6 +146,7 @@
     const B = new P.Batch(P.Materials.UV_SCALES, CHUNK);
     B.floors = [];
     const areas = W.parts.buildAreas(B, group, kit, ctx);
+    areas.home = W.parts.makeHome(scene, kit, areas);
     const inst = W.parts.buildInstanced(group, kit, ctx);
     kit.atlas.texture.needsUpdate = true;
     B.build(kit.mats, group);

@@ -108,12 +108,34 @@
     add("clinic_desk", "clinic", a.clinic.desk.x, a.clinic.desk.z - 0.5, "Clinic check-up");
     add("library_desk", "library", a.library.desk.x, a.library.desk.z - 0.5, "Borrow a story");
     add("wardrobe_stall", "tailor", a.tailor.stand.x, a.tailor.stand.z, "Change clothes");
-    const lift = a.blocks[0].lift;
-    add("home_door", "home", lift.x, lift.z - 0.6, "Go home and rest");
+    const st = a.home.street.stand; // the lobby lift of the hero's block
+    add("home_door", "home", st.x, st.z, "Take the lift home");
+    list[list.length - 1].range = 1.2; // the lift prompt only when the hero is at the doors (the new-game spot is 1.4 m away)
     add("recycling_bins", "recycling", a.bins.x, a.bins.z - 0.5, "Recycle");
     add("playground", "playground", 21.5, 21.5, "Play");
     add("bus_stop_bench", "bus_stop", 20, 7.4, "Sit and wait");
     return list;
+  }
+
+  /** The hero's home (js/world/home.js): its lobby lift is block A's carved lift, its set is built on first visit. */
+  function makeHome(scene, kit, areas) {
+    const h = areas.blocks[0].lift.home;
+    const street = P.HomeStreet.create(scene, kit.mats, {
+      x: h.x,
+      fz: h.fz,
+      s: h.s,
+      w: 1.4,
+      h: 2.15,
+      depth: h.depth,
+    });
+    return P.Home.create({
+      kind: "hdb",
+      mats: kit.mats,
+      scene,
+      origin: { x: 0, z: 140 },
+      topFloor: 7,
+      street,
+    });
   }
 
   /** Highest registered floor under (x, z); 0 (grass) when none. */
@@ -129,5 +151,5 @@
   }
 
   KQ.World = KQ.World || {};
-  KQ.World.parts = { makeKit, buildAreas, buildInstanced, interactables, makeHeightAt };
+  KQ.World.parts = { makeKit, buildAreas, buildInstanced, interactables, makeHeightAt, makeHome };
 })((window.KQ = window.KQ || {}));

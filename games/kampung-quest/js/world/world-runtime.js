@@ -78,6 +78,7 @@
   function applyTime(s, minute) {
     P.Lighting.apply(s.rig, minute);
     P.Lighting.maybeBakeEnv(s.rig, minute, false);
+    if (s.indoor) P.Lighting.indoor(s.rig);
     const n = s.rig.night;
     s.pools.material.opacity = 0.8 * n;
     s.pl.hawker.intensity = 1.0 * n;
@@ -135,6 +136,18 @@
     };
   }
 
+  /** The home-related members: the floors, the hero's flat and the indoor light switch (a home is lit by Lighting.indoor). */
+  function homeApi(s) {
+    return {
+      floors: s.B.floors,
+      home: s.areas.home,
+      setIndoor(on) {
+        s.indoor = Boolean(on);
+        applyTime(s, s.minute);
+      },
+    };
+  }
+
   /** Build the public object from the internal state. */
   function runtime(st) {
     const s = Object.assign(st, { fanAngle: 0, minute: 420 });
@@ -171,7 +184,7 @@
       },
       night: () => s.rig.night,
     };
-    Object.assign(api, sunApi(s));
+    Object.assign(api, sunApi(s), homeApi(s));
     applyTime(s, s.minute);
     setQuality(s, s.tier);
     return api;

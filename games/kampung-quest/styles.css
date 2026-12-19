@@ -2674,12 +2674,50 @@ kbd {
   }
 }
 
-/* the tailor's wardrobe: outfit tiles, colour swatches, Save / Cancel (all targets >= 48 px) */
+/* the tailor's wardrobe: tabs, picture tiles, colour discs, the saved looks and Save / Cancel (all targets >= 48 px) */
 .kq-wd {
   gap: 8px;
 }
 .kq-wd .kq-h3 {
   margin: 4px 0 0;
+}
+.kq-wd-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--kq-hud-strong);
+  scrollbar-width: none;
+}
+.kq-wd-tabs::-webkit-scrollbar {
+  display: none;
+}
+.kq-wd-tab {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid var(--md-sys-color-outline);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+}
+.kq-wd-tab.is-on {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+.kq-wd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 150px;
 }
 .kq-wd-outfits {
   display: grid;
@@ -2692,13 +2730,30 @@ kbd {
   gap: 2px;
   justify-content: center;
 }
+.kq-wd-tile:disabled {
+  opacity: 0.45;
+}
 .kq-wd-tile b {
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.15;
 }
 .kq-wd-pic {
   width: 44px;
   height: 44px;
+  border-radius: 10px;
+}
+.kq-wd-headpic,
+.kq-wd-patpic {
+  width: 52px;
+  height: 52px;
+}
+.kq-wd-extra {
+  color: var(--md-sys-color-primary);
+}
+.kq-wd-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .kq-wd-swatches {
   display: grid;
@@ -2730,10 +2785,61 @@ kbd {
   height: 24px;
   filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
 }
+/* the footer stays in view while the panel scrolls: saved looks on one row, Turn / Save / Cancel on the next */
+.kq-wd-foot {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 -4px -4px;
+  padding: 8px 4px 4px;
+  background: var(--kq-hud-strong);
+  border-top: 1px solid var(--md-sys-color-outline-variant, rgba(128, 128, 128, 0.3));
+}
+.kq-wd-looks {
+  display: flex;
+  gap: 6px;
+}
+.kq-wd-looks .kq-btn {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 4px 10px;
+  gap: 6px;
+}
+.kq-wd-surprise {
+  flex: 1 1 auto;
+}
+.kq-wd-store.is-on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+.kq-wd-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sw);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
 .kq-wd-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.kq-wd-actions .kq-btn {
+  min-height: 48px;
+}
+.kq-wd-turn {
+  flex: 0 0 48px;
+  min-width: 48px;
+  padding: 0;
+  font-size: 22px;
+}
+.kq-wd-actions > :not(.kq-wd-turn) {
+  flex: 1 1 0;
+  min-width: 0;
 }
 @media (max-height: 520px) {
   .kq-wd-tile {
@@ -2742,6 +2848,11 @@ kbd {
   .kq-wd-pic {
     width: 30px;
     height: 30px;
+  }
+  .kq-wd-headpic,
+  .kq-wd-patpic {
+    width: 38px;
+    height: 38px;
   }
   .kq-wd .kq-h3 {
     display: none;

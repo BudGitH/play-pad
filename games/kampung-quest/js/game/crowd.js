@@ -195,7 +195,9 @@
 
   /** Add one stroller (or a pair) on a pavement out of sight. */
   function addStroller(C, hero, minute) {
-    G.CrowdWalkers.spawn(C, hero, minute, SC().capFor(C.tier) - liveCount(C)).forEach(function (m) {
+    const room = SC().capFor(C.tier) - liveCount(C);
+    // a pair spawned into the last free place would overshoot the cap by one, so only room-many join
+    G.CrowdWalkers.spawn(C, hero, minute, room).slice(0, Math.max(0, room)).forEach(function (m) {
       if (C.instant) m.show = 1;
       C.members.push(m);
       C.byId.set(m.id, m);

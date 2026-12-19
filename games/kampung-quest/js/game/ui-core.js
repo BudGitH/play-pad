@@ -202,6 +202,15 @@
     }, 170);
   }
 
+  /** Remove the shown pill now (no exit fade) and show the next waiting one. */
+  function dropPill() {
+    const Q = UI.pill;
+    clearTimeout(Q.timer);
+    Q.node.remove();
+    UI.pill = null;
+    pump();
+  }
+
   /** Tap or swipe on a pill dismisses it. */
   function wirePill(node) {
     let from = null;
@@ -283,7 +292,9 @@
   /** Retire a tagged toast (shown or still waiting) once what it said is no longer true. */
   function dismissToast(tag) {
     UI.queue = UI.queue.filter((m) => m.tag !== tag);
-    if (UI.pill && UI.pill.item.tag === tag) retirePill(UI.pill.node);
+    // a tagged message is being replaced (e.g. the city welcome after a trip), so it goes at once, with no
+    // fade, and its replacement is never queued behind a stale line
+    if (UI.pill && UI.pill.item.tag === tag) dropPill();
     announce("");
   }
 

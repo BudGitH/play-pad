@@ -69,6 +69,7 @@
       outfit: Object.assign({}, DEFAULT_OUTFIT),
       wardrobe: Object.assign({}, DEFAULT_WARDROBE),
       hero: Object.assign({}, DEFAULT_HERO),
+      looks: [null, null, null],
       pos: null,
       settings: { muted: false, quality: "med" },
     };
@@ -130,6 +131,12 @@
   function cleanHero(raw) {
     const hero = KQ.Sim.Hero;
     return hero && hero.sanitize ? hero.sanitize(raw) : Object.assign({}, DEFAULT_HERO);
+  }
+
+  /** Whitelist the three saved looks (presets) through the looks module. */
+  function cleanLooks(raw) {
+    const looks = KQ.Sim.Looks;
+    return looks && looks.sanitizePresets ? looks.sanitizePresets(raw) : [null, null, null];
   }
 
   /** A hero position inside the playable bounds, or null (the game then uses the start spot). */
@@ -194,6 +201,7 @@
       outfit: cleanOutfit(raw.outfit),
       wardrobe: cleanWardrobe(raw.wardrobe, hero.gender),
       hero,
+      looks: cleanLooks(raw.looks),
       pos: cleanPos(raw.pos),
       settings: {
         muted: settings.muted === true,
@@ -215,6 +223,7 @@
       outfit: Object.assign({}, DEFAULT_OUTFIT),
       wardrobe: Object.assign({}, DEFAULT_WARDROBE),
       hero: Object.assign({}, DEFAULT_HERO),
+      looks: [null, null, null],
     };
   }
 
@@ -231,6 +240,7 @@
       if (!isObject(d) || d.v !== VERSION) return null;
       if (d.cleared === true) return defaultLook(); // New game: every region slot starts bare again
       const look = { outfit: cleanOutfit(d.outfit), wardrobe: d.wardrobe };
+      if (Array.isArray(d.looks)) look.looks = cleanLooks(d.looks);
       if (isObject(d.hero)) look.hero = cleanHero(d.hero); // an older look keeps the slot's hero
       return look;
     } catch (err) {
@@ -241,7 +251,7 @@
   /** Remember the look for the other regions (best effort: a full or blocked store is ignored). */
   function writeLook(storage, state) {
     try {
-      const look = { v: VERSION, outfit: state.outfit, wardrobe: state.wardrobe, hero: state.hero };
+      const look = { v: VERSION, outfit: state.outfit, wardrobe: state.wardrobe, hero: state.hero, looks: state.looks };
       storage.setItem(LOOK_KEY, JSON.stringify(look));
     } catch (err) {
       /* the slot itself still holds the look; only the other regions miss out */
@@ -366,6 +376,7 @@
       outfit: sim.outfit || base.outfit,
       wardrobe: sim.wardrobe || base.wardrobe,
       hero: sim.hero || base.hero,
+      looks: sim.looks || base.looks,
       pos: sim.pos || null,
       settings: sim.settings || base.settings,
     };

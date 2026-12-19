@@ -14,6 +14,7 @@ export const DATA_FILES = ["prayer-times", "azan", "holy-sites", "ritual-text"];
 /** Load order matters: see the header of save.js. */
 export const SIM_FILES = [
   "ids",
+  "voice-rank",
   "clock",
   "prayer",
   "needs",

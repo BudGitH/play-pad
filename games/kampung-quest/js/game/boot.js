@@ -362,6 +362,7 @@
    */
   function begin(s, saved, fresh) {
     G.Audio.unlock();
+    G.Voice.unlock(); // iOS: speech may only start inside a gesture
     G.Audio.loadAzan();
     if (fresh && s.storage) KQ.Sim.Save.clear(s.storage);
     const isNew = fresh || saved.status !== "loaded";

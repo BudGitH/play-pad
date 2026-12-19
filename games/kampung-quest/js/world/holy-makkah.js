@@ -14,7 +14,7 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.HolyKit;
   /** The box round Makkah's play area (an L: the old city, the east strip, the south leg; see holy-hajj.js). */
-  const BOUNDS = { x0: -310, x1: 410, z0: -480, z1: 150 };
+  const BOUNDS = { x0: -310, x1: 410, z0: -225, z1: 450 };
   /** Streets: centre line, width, extent. axis "x" runs east-west at z = at. */
   const ROADS = [
     { axis: "x", at: -106, from: -310, to: 125, w: 12 },
@@ -26,7 +26,7 @@
     { axis: "z", at: -85, from: -106, to: 85, w: 12 },
     { axis: "z", at: -120, from: -106, to: 10, w: 10 },
     { axis: "x", at: -106, from: 125, to: 321, w: 12 }, // the Hajj road, east (Jamarat, Mina)
-    { axis: "z", at: 315, from: -470, to: -106, w: 12 }, // ... and south (Muzdalifah, Arafah)
+    { axis: "z", at: 315, from: -106, to: 440, w: 12 }, // ... and south (Muzdalifah, Arafah)
   ];
 
   /** One street (see holy-ground.js); kept here because Madinah builds its streets through it. */
@@ -37,7 +37,7 @@
   /** The sand under everything, the zebra crossings on the main street and the paved plazas. */
   function ground(c) {
     const B = c.B;
-    P.HolyGround.sand(c, { x0: -560, z0: -700, x1: 470, z1: 320 });
+    P.HolyGround.sand(c, { x0: -560, z0: -700, x1: 470, z1: 640 });
     ROADS.slice(0, 1).forEach((r) =>
       [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, r, t)),
     );

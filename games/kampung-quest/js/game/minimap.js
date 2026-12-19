@@ -129,7 +129,7 @@
   /** The sand under the Haramain world (the radar paints one big rectangle, the full map one per city). */
   function paintHolySand(ctx) {
     ctx.fillStyle = PAL.sand;
-    ctx.fillRect(-420, -720, 1400, 1060);
+    ctx.fillRect(-420, -720, 1400, 1400);
   }
 
   /** The sa'i lane, the round and boxed sites (mataf, Zamzam, Safa and Marwa, Mina ..., the Prophet's Mosque). */
@@ -299,11 +299,11 @@
     return { x: c + dx * k, y: c + dy * k };
   }
 
-  /** The "N" marker: a small red disc on the rim in the direction of north (the radar turns with the hero, so it moves). */
+  /** The "N" marker: a small red disc on the rim in the direction of north (always the top on the full map). */
   function northMark(ctx, f, cw) {
     const rim = f.c - cw * 0.075;
-    const x = f.c - Math.sin(f.a) * rim; // north is +z: the canvas's down, turned by the radar's rotation
-    const y = f.c + Math.cos(f.a) * rim;
+    const x = f.c + Math.sin(f.a) * rim;
+    const y = f.c - Math.cos(f.a) * rim;
     ctx.fillStyle = PAL.north;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = Math.max(1.5, cw * 0.012);

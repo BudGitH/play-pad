@@ -232,7 +232,7 @@ async function keyboardZoomPan(page) {
   const r = await map(page);
   expect(r.cx, "the arrow moves the view east").toBeGreaterThan(z.cx);
   await page.keyboard.press("ArrowUp");
-  expect((await map(page)).cz, "up moves the view north (+z is up)").toBeGreaterThan(r.cz);
+  expect((await map(page)).cz, "up moves the view north").toBeLessThan(r.cz);
 }
 
 test("AC-P3: + / - buttons, the wheel and the keys zoom; the arrow keys pan; zoom is limited", async ({
@@ -273,7 +273,7 @@ test("AC-P3: dragging pans the map and it never leaves the world; centre on me b
   await drag(page, 120, 60);
   const after = await map(page);
   expect(after.cx, "dragging right moves the view west").toBeLessThan(before.cx);
-  expect(after.cz, "dragging down moves the view south (+z is north)").toBeGreaterThan(before.cz);
+  expect(after.cz, "dragging down moves the view north").toBeLessThan(before.cz);
   expect(after.selected, "a drag is not a tap").toBeNull();
   await expectDragClamped(page);
   await button(page, "Centre on me").click();

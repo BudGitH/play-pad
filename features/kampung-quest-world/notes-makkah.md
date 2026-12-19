@@ -81,8 +81,10 @@ Makkah's east edge is x = 410, 70 m of hills away from Madinah's west edge (480)
 - Boulders are not scattered in the west outskirts (the lot test keeps them out of "sector" rectangles); scrub is.
 - No train line (the optional extra); the shuttle bus below covers the road.
 
-## Follow-ups (map, bus camera, ground)
+## Follow-ups (geography, bus camera, ground)
 
-- **Map is north-up**: +z is up and +x is right (`js/sim/map-view.js`, `map-base.js`, `bigmap-draw.js`), so Arafat (x +265, z -410) reads south-east of the Haram. The radar stays heading-up; its N marker sits at +z. The big map is a mirror of the 3D top view (the 3D world is mirror-handed to a geographic map).
-- **Shuttle camera**: `insideShot()` frames the seated hero three-quarter from the aisle (`follow: true` in `camera.js` keeps the pivot glued to the moving bus); spec raycasts camera to head. The bus runs the road middle line; parked Hajj cars were moved out of the lanes.
+- **True top view, no mirror.** The big map and the radar are unchanged (north = -z at the top, +x right, heading-up radar), so a left turn in 3D is a left turn on the map. The geography was fixed in the world instead: the Hajj road runs east along z = -106, then turns south (+z) at x = 315, so Muzdalifah (315, 240) and Arafat (265, 380) lie south-east of the Haram. The leg is the old leg mirrored in z about -30 (z' = -30 - z): AREAS / BOX / edge walls / ZONES in `holy-hajj.js`, BOUNDS and the south road in `holy-makkah.js`, Muzdalifah / Arafat in `holy-arafah.js` (the stair, forecourt and tent rows mirrored too), STAND / walk graph / cars / no-drive in `holy-nav.js`, the dua spots in `crowd-holy-spots.js`, the shuttle route and stops (the bus now drives +z, so its left doors open east: the leg stops are on the east footway).
+- **Distances.** Straight line from the Haram: Muzdalifah about 400 m, Arafat about 460 m (as before, 415 / 490). Along the road they grew (Muzdalifah ~600, Arafat ~740) because Mina's tents fill the road's +z side up to z = 70, so the leg cannot start earlier.
+- **Spec** `tests/kampung-quest-world-makkah.spec.mjs` M2: facing north +x is on the right in 3D; on the big map a point east is right of the hero's marker (and the drawn arrow is where the view maths says), and Arafat's icon is below and right of the Kaaba's.
+- **Shuttle camera**: `insideShot()` frames the seated hero three-quarter from the aisle (`follow: true` in `camera.js` keeps the pivot glued to the moving bus); a spec raycasts camera to head. The bus runs the road middle line.
 - **Ground**: Muzdalifah / Arafat use the pale limestone texture (beige, not orange). Jabal Rahmah keeps its white marker pillar.

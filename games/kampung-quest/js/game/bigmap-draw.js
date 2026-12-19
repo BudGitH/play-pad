@@ -183,7 +183,7 @@
     ctx.arc(pt.x, pt.y, 24, 0, 7);
     ctx.fill();
     ctx.stroke();
-    G.Minimap.drawHero(ctx, pt.x, pt.y, 300, P.heading); // north-up: heading 0 faces +z, which is up
+    G.Minimap.drawHero(ctx, pt.x, pt.y, 300, Math.PI - P.heading);
     text(ctx, "You", pt.x, pt.y + 38, 13);
   }
 

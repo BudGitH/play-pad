@@ -195,7 +195,8 @@
     canvas.width = Math.ceil((b.x1 - b.x0) * res);
     canvas.height = Math.ceil((b.z1 - b.z0) * res);
     const ctx = canvas.getContext("2d");
-    ctx.setTransform(res, 0, 0, -res, -b.x0 * res, b.z1 * res); // north (+z) at the top
+    ctx.scale(res, res);
+    ctx.translate(-b.x0, -b.z0);
     paintWorld(ctx, s, city);
     cache.bases[city] = { canvas, res, bounds: b };
     return cache.bases[city];
@@ -208,13 +209,12 @@
     const base = ensure(s, city);
     const b = base.bounds;
     ctx.save();
-    ctx.translate(view.w / 2 - view.cx * view.scale, view.h / 2 + view.cz * view.scale);
+    ctx.translate(view.w / 2 - view.cx * view.scale, view.h / 2 - view.cz * view.scale);
+    ctx.scale(view.scale, view.scale);
     if (view.scale <= base.res * SHARP) {
-      ctx.scale(view.scale, view.scale);
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(base.canvas, b.x0, -b.z1, b.x1 - b.x0, b.z1 - b.z0); // the bake is already north-up
+      ctx.drawImage(base.canvas, b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
     } else {
-      ctx.scale(view.scale, -view.scale);
       ctx.beginPath();
       ctx.rect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
       ctx.clip();

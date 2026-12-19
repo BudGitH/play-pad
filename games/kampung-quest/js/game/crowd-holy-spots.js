@@ -51,7 +51,7 @@
     const a = KQ.HOLY.hajj.arafah;
     return [].concat(
       duaRing(world, "arafah", a.x, a.z, 50, 22, 34),
-      duaRing(world, "muzdalifah", 262, -296, 14, 5, 12),
+      duaRing(world, "muzdalifah", 262, 266, 14, 5, 12),
       duaRing(world, "haram", 22, 31, 8, 1.5, 3.5),
       duaRing(world, "haramw", -34, -12, 7, 1.5, 3.2),
       duaRing(world, "nabawi", 600, -50, 9, 2, 4.5),
@@ -90,12 +90,12 @@
     [251.5, -30, 4],
     [273.5, 10, 3],
     [232, -92, 3],
-    [270, -250, 4],
-    [358, -262, 3],
-    [228, -300, 4],
-    [240, -380, 3],
-    [292, -440, 4],
-    [350, -350, 3],
+    [270, 220, 4],
+    [358, 232, 3],
+    [228, 270, 4],
+    [240, 350, 3],
+    [292, 410, 4],
+    [350, 320, 3],
   ];
 
   /** Groups sitting on the floor, facing each other: legs out, on heels, or with open hands. */

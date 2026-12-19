@@ -28,8 +28,8 @@
   const FWD = [
     [100, -106],
     [300, -106],
-    [315, -121],
-    [315, -482],
+    [315, -91],
+    [315, 452],
   ];
   const BACK = FWD.slice().reverse();
   /** How far back the bus starts its pull-in and how far it drives on when it leaves (m). */

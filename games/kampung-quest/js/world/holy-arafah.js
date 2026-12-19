@@ -18,10 +18,10 @@
   function ground(c) {
     const B = c.B;
     [
-      [204, -342, 299, -214, 0xe4dac0],
-      [331, -342, 408, -214, 0xe4dac0],
-      [192, -478, 299, -345, 0xe8dfc8],
-      [331, -478, 408, -345, 0xe8dfc8],
+      [204, 184, 299, 312, 0xe4dac0],
+      [331, 184, 408, 312, 0xe4dac0],
+      [192, 315, 299, 448, 0xe8dfc8],
+      [331, 315, 408, 448, 0xe8dfc8],
     ].forEach((f) => B.aabb("limestone", f[0], 0.02, f[1], f[2], 0.07, f[3], f[4]));
   }
 
@@ -32,7 +32,7 @@
     for (let i = 0; i < 160; i += 1) {
       const west = i % 2 === 0;
       const x = west ? 208 + r() * 86 : 335 + r() * 70;
-      const z = -338 + r() * 120;
+      const z = 188 + r() * 120;
       out.push({ x, z, s: 0.12 + r() * 0.22, ry: r() * 6 });
     }
     return out;
@@ -46,15 +46,15 @@
       for (let j = 0; j < 10; j += 1) {
         const west = i < 3;
         const x = (west ? 222 : 346) + (i % 3) * 22;
-        const z = -228 - j * 10;
+        const z = 198 + j * 10;
         B.aabb("paint", x, 0.07, z, x + 1.1, 0.1, z + 2.1, cols[(i + j) % 4]);
       }
     }
     for (let x = 216; x < 300; x += 28)
-      for (let z = -230; z > -340; z -= 36) K().lamp(B, c, x, z, 12);
+      for (let z = 200; z < 310; z += 36) K().lamp(B, c, x, z, 12);
     for (let x = 344; x < 408; x += 28)
-      for (let z = -230; z > -340; z -= 36) K().lamp(B, c, x, z, 12);
-    mashar(c, 260, -222);
+      for (let z = 200; z < 310; z += 36) K().lamp(B, c, x, z, 12);
+    mashar(c, 260, 192);
   }
 
   /** The small mosque of Muzdalifah: a white hall with a green band, a dome, one minaret. */
@@ -76,24 +76,24 @@
         "marble",
         a.x - 1.4,
         i * 0.55,
-        a.z + 12 - i * 0.9,
+        a.z - 12.9 + i * 0.9,
         a.x + 1.4,
         i * 0.55 + 0.55,
-        a.z + 12.9 - i * 0.9,
+        a.z - 12 + i * 0.9,
         0xe8e2d2,
       );
     }
     c.B.box("marble", a.x, 12.5, a.z, 1.6, 5, 1.6, 0xf6f2e6);
     c.B.box("marble", a.x, 15.3, a.z, 1.0, 0.6, 1.0, 0xe2bd62);
     K().solid(c.colliders, a.x - 7, a.z - 7, a.x + 7, a.z + 7, "rock");
-    c.B.aabb("tiles", a.x - 4, 0.02, a.z + 12.5, a.x + 4, 0.08, a.z + 20, 0xcfc6ae);
+    c.B.aabb("tiles", a.x - 4, 0.02, a.z - 20, a.x + 4, 0.08, a.z - 12.5, 0xcfc6ae);
   }
 
   /** Misting poles: a pole with a nozzle ring, in rows across the plain (clear of the hill and the road). */
   function mist(c) {
     const a = KQ.HOLY.hajj.arafah;
     for (let x = 200; x < 408; x += 18) {
-      for (let z = -352; z > -472; z -= 20) {
+      for (let z = 322; z < 442; z += 20) {
         const nearRoad = Math.abs(x - ROAD_X) < 14;
         if (nearRoad || Math.hypot(x - a.x, z - a.z) < 30) continue;
         c.B.cyl("metal", x, 2, z, 0.06, 4, 6, 0xb8c0c6);
@@ -109,7 +109,7 @@
     const out = [];
     for (let i = 0; i < 60; i += 1) {
       const x = 196 + r() * 208;
-      const z = -350 - r() * 122;
+      const z = 320 + r() * 122;
       const ok = Math.abs(x - ROAD_X) > 14 && Math.hypot(x - a.x, z - a.z) > 34;
       if (ok) out.push({ x, z, s: 0.7 + r() * 0.35 });
     }
@@ -120,7 +120,7 @@
   function namirah(c) {
     const B = c.B;
     const x = 372;
-    const z = -378;
+    const z = 348;
     B.aabb("whitePlaster", x - 22, 0, z - 14, x + 22, 9, z + 14, 0xf6f1e4);
     B.aabb("paint", x - 22.2, 7, z - 14.2, x + 22.2, 7.6, z + 14.2, 0x1f7a4d);
     K().dome(B, { key: "gold", x, y: 9, z, r: 6, k: 0.9, color: 0xe2bd62, bulge: 1.05 });
@@ -133,14 +133,14 @@
       c,
     );
     K().solid(c.colliders, x - 22, z - 14, x + 22, z + 14, "mosque-wall");
-    B.aabb("marble", x - 30, 0.02, z + 14.5, x + 30, 0.1, z + 30, 0xe9e3d2);
+    B.aabb("marble", x - 30, 0.02, z - 30, x + 30, 0.1, z - 14.5, 0xe9e3d2);
   }
 
   /** Rows of white tents on the east side of the road (one block of the same tent as Mina's). */
   function tents(c) {
     const out = [];
     [346, 368, 390].forEach((x0) => {
-      [-455, -425].forEach((z0) => {
+      [375, 405].forEach((z0) => {
         for (let i = 0; i < 3; i += 1) {
           for (let j = 0; j < 4; j += 1) {
             out.push({ x: x0 + 2.5 + i * 5, y: 0, z: z0 + 2.5 + j * 5, ry: 0, color: 0xf6f2e6 });
@@ -154,8 +154,8 @@
 
   /** The road's end: a turning bay with a shuttle stop. */
   function bay(c) {
-    c.B.aabb("asphalt", ROAD_X - 12, 0, -478, ROAD_X + 12, 0.04, -462, 0xffffff);
-    P.HolyMina.busStop(c, ROAD_X - 12.5, -466);
+    c.B.aabb("asphalt", ROAD_X - 12, 0, 432, ROAD_X + 12, 0.04, 448, 0xffffff);
+    P.HolyMina.busStop(c, ROAD_X + 12.5, 436);
   }
 
   /** Build Muzdalifah and Arafah. Returns { hills, palms, pebbles, tents }. */

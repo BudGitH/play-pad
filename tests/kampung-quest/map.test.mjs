@@ -50,14 +50,14 @@ test("zoom steps in and out are symmetric about the centre", () => {
 
 test("panning is clamped: the window never leaves the world", () => {
   let v = M.zoomAt(M.create(WORLD, 800, 600), 4, 400, 300); // 4x: 200 x 150 px... 50 x 37.5 m
-  v = M.panBy(v, 1e6, 1e6); // drag far right and down: the view slides to the north-west corner (north is +z, up)
+  v = M.panBy(v, 1e6, 1e6); // drag far right and down: the view slides to the north-west corner
   const topLeft = M.toWorld(v, 0, 0);
   near(topLeft.x, -75, 1e-9);
-  near(topLeft.z, 75, 1e-9);
+  near(topLeft.z, -75, 1e-9);
   v = M.panBy(v, -1e7, -1e7);
   const bottomRight = M.toWorld(v, v.w, v.h);
   near(bottomRight.x, 75, 1e-9);
-  near(bottomRight.z, -75, 1e-9);
+  near(bottomRight.z, 75, 1e-9);
 });
 
 test("a world narrower than the window stays centred on that axis", () => {
@@ -74,14 +74,6 @@ test("centreOn moves the window to the hero, clamped at the edge", () => {
   v = M.centreOn(v, 74, 74); // near the corner: the window stops at the edge
   assert.ok(v.cx < 74 && v.cz < 74);
   near(M.toWorld(v, v.w, v.h).x, 75, 1e-9);
-});
-
-test("the map is north-up: +z is up and +x is right (Arafat reads south-east of the Haram)", () => {
-  const v = M.create(WORLD, 800, 600);
-  const haram = M.toScreen(v, 0, 0);
-  const arafat = M.toScreen(v, 60, -60);
-  assert.ok(arafat.x > haram.x, "east is to the right");
-  assert.ok(arafat.y > haram.y, "south (-z) is lower on the screen");
 });
 
 test("resize keeps the zoom level and the centre (a rotated iPad)", () => {

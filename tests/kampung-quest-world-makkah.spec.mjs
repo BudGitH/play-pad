@@ -33,7 +33,7 @@ test("M1: the sites are east of the Haram in the true order along one road, and 
   const p = await shared(browser);
   const r = await kq(p, () => {
     const h = window.KQ.HOLY.hajj;
-    const along = (s) => (s.z < -110 ? 315 - 62 + (-106 - s.z) : s.x - 62);
+    const along = (s) => (s.z > -90 ? 315 - 62 + (s.z + 106) : s.x - 62);
     const o = ["jamarat", "mina", "muzdalifah", "arafah"].map((k) => ({
       k,
       x: h[k].x,
@@ -45,8 +45,8 @@ test("M1: the sites are east of the Haram in the true order along one road, and 
   expect(r.o[0].s).toBeLessThan(r.o[1].s + 100); // Jamarat sits at Mina's Makkah-side end
   expect(r.o[1].s).toBeLessThan(r.o[2].s);
   expect(r.o[2].s).toBeLessThan(r.o[3].s);
-  expect(r.o[3].s).toBeGreaterThan(500); // Arafah about 550-600 m along the road
-  expect(r.o[3].s).toBeLessThan(750);
+  expect(r.o[3].s).toBeGreaterThan(500); // Arafah is the far end of the road: 500-760 m along it
+  expect(r.o[3].s).toBeLessThan(760);
   expect(r.area).toBeGreaterThanOrEqual(2 * 435 * 360);
 });
 
@@ -123,8 +123,8 @@ test("W2: no wall at the old east edge; the new outer edge stops the hero; the o
     return {
       oldEdge: [-90, -30, 20, 100].map((z) => at(125.5, z) || at(126.5, z)),
       eastWall: at(411.5, -100) && at(411.5, 20),
-      southWall: at(300, -481.5),
-      westOfLeg: at(188.5, -300),
+      southWall: at(300, 451.5),
+      westOfLeg: at(188.5, 300),
       pushedBack: stop(411.5, -100) > 0.5,
       oldMinaOpen: [at(-180, -40), at(-260, 40), at(-220, -10)],
     };
@@ -448,5 +448,82 @@ test("M3: inside the bus the camera frames the seated hero from the aisle: on sc
   expect(r.dist).toBeLessThan(3.5);
   expect(r.blockers, "no seat back or pole between the lens and his head").toEqual([]);
   await kq(p, () => window.KQ.Game.HomeSeq.skip());
+  expect(errors).toEqual([]);
+});
+
+/** Browser-side: the blue hero arrow's pixels within 28 view-pixels of where it should be: centroid and count. */
+function heroArrowOnCanvas(near) {
+  const cv = document.querySelector(".kq-bm-canvas");
+  const ctx = cv.getContext("2d");
+  const { data, width, height } = ctx.getImageData(0, 0, cv.width, cv.height);
+  const k = cv.width / window.__kq.map().size.w;
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4;
+      if (
+        data[i] < 90 &&
+        data[i + 1] < 130 &&
+        data[i + 2] > 200 &&
+        Math.hypot(x / k - near.x, y / k - near.y) < 28
+      ) {
+        sx += x;
+        sy += y;
+        n += 1;
+      }
+    }
+  }
+  return n ? { x: sx / n / k, y: sy / n / k, n } : null;
+}
+
+/** Browser-side: face north (-z) and see where a point 12 m east of the hero lands on the 3D screen. */
+function eastInThreeD() {
+  const G = window.KQ.Game;
+  window.__kq.setMinute(660);
+  window.__kq.place(140, -98.6, Math.PI); // facing north (-z): east is on the right in the 3D view too
+  G.Loop.frame(1 / 30, true);
+  G.Loop.frame(1 / 30, false);
+  G.S.camera.updateMatrixWorld(true);
+  const pos = G.S.player.pos;
+  const ndc = (dx) => new THREE.Vector3(pos.x + dx, 1.2, pos.z).project(G.S.camera);
+  return { here: ndc(0).x, east: ndc(12).x };
+}
+
+/** Browser-side: the big map's own view maths for the hero, points 12 m east / north, the Kaaba and Arafat. */
+function mapPoints() {
+  const v = window.__kq.map();
+  const view = { w: v.size.w, h: v.size.h, cx: v.cx, cz: v.cz, scale: v.scale };
+  const to = (x, z) => window.KQ.Sim.MapView.toScreen(view, x, z);
+  const place = (id) => v.places.find((q) => q.id === id);
+  const hero = window.__kq.state().pos;
+  return {
+    hero: to(hero.x, hero.z),
+    east: to(hero.x + 12, hero.z),
+    north: to(hero.x, hero.z - 12),
+    kaaba: to(place("kaaba").x, place("kaaba").z),
+    arafah: to(place("arafah").x, place("arafah").z),
+  };
+}
+
+test("M2: the map is a true top view: +x is right, north (-z) is up; Arafat sits below and right of the Haram", async ({
+  browser,
+}) => {
+  const p = await shared(browser);
+  const r = await kq(p, eastInThreeD);
+  expect(r.east, "in 3D, facing north, +x is to the right").toBeGreaterThan(r.here + 0.01);
+  await kq(p, () => window.KQ.Game.BigMap.open());
+  await expect.poll(() => kq(p, () => window.__kq.map().open)).toBe(true);
+  const m = await kq(p, mapPoints);
+  const arrow = await kq(p, heroArrowOnCanvas, m.hero);
+  expect(m.east.x, "a point 12 m east is right of the hero's marker").toBeGreaterThan(m.hero.x);
+  expect(m.north.y, "a point 12 m north (-z) is above the hero's marker").toBeLessThan(m.hero.y);
+  expect(m.arafah.x, "Arafat is right of the Haram").toBeGreaterThan(m.kaaba.x);
+  expect(m.arafah.y, "Arafat is below the Haram (south)").toBeGreaterThan(m.kaaba.y);
+  expect(arrow?.n ?? 0, "the hero's arrow is drawn where the view maths puts it").toBeGreaterThan(
+    60,
+  );
+  await kq(p, () => window.KQ.Game.BigMap.close());
   expect(errors).toEqual([]);
 });

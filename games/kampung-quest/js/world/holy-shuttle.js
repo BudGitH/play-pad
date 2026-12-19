@@ -25,11 +25,11 @@
     });
   }
 
-  /** A stop on the south leg (west footway): the bus faces south, its left doors open to the west. */
+  /** A stop on the south leg (east footway): the bus drives south (+z), so its left doors open to the east. */
   function legStop(id, name, sz, shelter) {
-    const bus = { x: 311.4, z: sz + DOOR_Z, heading: Math.PI };
-    return stopOf(id, name, shelter, { x: 306.6, z: sz, heading: Math.PI / 2 }, bus, {
-      x: 311.4 - DOOR_LAT,
+    const bus = { x: 318.6, z: sz - DOOR_Z, heading: 0 };
+    return stopOf(id, name, shelter, { x: 323.4, z: sz, heading: -Math.PI / 2 }, bus, {
+      x: 318.6 + DOOR_LAT,
       z: sz,
     });
   }
@@ -42,19 +42,19 @@
   const STOPS = [
     eastStop("haram", "The Haram", 140),
     eastStop("mina", "Mina", 252),
-    legStop("muzdalifah", "Muzdalifah", -270, { x: 303.2, z: -270 }),
-    legStop("arafah", "Arafat", -465, { x: 302.5, z: -465 }),
+    legStop("muzdalifah", "Muzdalifah", 240, { x: 326.8, z: 240 }),
+    legStop("arafah", "Arafat", 435, { x: 327.5, z: 435 }),
   ];
 
   const byId = (id) => STOPS.find((s) => s.id === id) || null;
 
-  /** A shelter on the south leg: the roof runs along z, open to the footway on its east side. */
+  /** A shelter on the south leg: the roof runs along z, open to the footway on its west side (the bus side). */
   function legShelter(c, x, z) {
     const B = c.B;
     B.aabb("whitePlaster", x - 1.4, 0, z - 3, x + 1.4, 0.12, z + 3, 0xf4efe2);
-    [-2.6, 2.6].forEach((dz) => B.cyl("metal", x + 1.1, 1.4, z + dz, 0.07, 2.8, 6, 0x8e959b));
+    [-2.6, 2.6].forEach((dz) => B.cyl("metal", x - 1.1, 1.4, z + dz, 0.07, 2.8, 6, 0x8e959b));
     B.aabb("paint", x - 1.5, 2.8, z - 3.2, x + 1.5, 3, z + 3.2, 0x1f7a4d);
-    B.aabb("wood", x - 1.3, 0.35, z - 2.2, x - 0.7, 0.55, z + 2.2, 0x8a6a44);
+    B.aabb("wood", x + 0.7, 0.35, z - 2.2, x + 1.3, 0.55, z + 2.2, 0x8a6a44);
   }
 
   /** Build the shelters that are not part of another site (the Haram stop and Muzdalifah's). */

@@ -304,6 +304,7 @@
     ctx.clip();
     ctx.fillStyle = spec.torso;
     ctx.fillRect(0, 0, r[2], r[3]);
+    if (F.paintPattern) F.paintPattern(ctx, spec, front);
     const style = TORSO_STYLES[spec.print && spec.print.style];
     if (style) style(ctx, spec, front);
     ctx.restore();

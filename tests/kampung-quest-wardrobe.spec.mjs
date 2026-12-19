@@ -12,7 +12,22 @@ const state = (page) => kq(page, () => window.__kq.state());
 const wardrobe = (page) => kq(page, () => window.__kq.wardrobe());
 const step = (page, ms) => kq(page, (t) => window.__kq.step(t), ms);
 const DEFAULT = { wear: "classic", tone: "royal" };
-const OUTFITS = ["classic", "baju_melayu", "tee", "kurta", "thobe", "jubah", "raincoat", "sporty"];
+const OUTFITS = [
+  "classic",
+  "baju_melayu",
+  "tee",
+  "kurta",
+  "thobe",
+  "jubah",
+  "raincoat",
+  "sporty",
+  "polo",
+  "football",
+  "school",
+  "hoodie",
+  "batik",
+  "raya",
+];
 
 /** Collect console errors and uncaught exceptions (GL driver chatter is a warning, not an error). */
 function watch(page) {
@@ -46,15 +61,26 @@ async function openAtStall(page, spot) {
 }
 
 const sheet = (page) => page.getByRole("dialog", { name: "Tailor's wardrobe" });
-const tile = (page, id) => page.locator(`.kq-wd-tile[data-outfit="${id}"]`);
-const swatch = (page, id) => page.locator(`.kq-wd-swatch[data-tone="${id}"]`);
+const tabBtn = (page, id) => page.locator(`.kq-wd-tab[data-tab="${id}"]`);
+/** Open a tab of the sheet, then return the locator for something inside it. */
+async function inTab(page, id) {
+  await tabBtn(page, id).click();
+  await expect(tabBtn(page, id)).toHaveAttribute("aria-selected", "true");
+}
+const tileIn = (page, attr, id) => page.locator(`.kq-wd-tile[data-${attr}="${id}"]`);
+const tile = async (page, id) => (await inTab(page, "outfit"), tileIn(page, "outfit", id));
+const swatch = async (page, id) => (
+  await inTab(page, "colour"), page.locator(`.kq-wd-swatch[data-tone="${id}"]`)
+);
 
 /** Every outfit has 6-8 colours; every button in the sheet is at least 48 px. */
 async function expectCatalogue(page) {
   await expect(sheet(page)).toBeVisible();
-  await expect(page.locator(".kq-wd-tile")).toHaveCount(8);
+  await inTab(page, "outfit");
+  await expect(page.locator(".kq-wd-tile")).toHaveCount(OUTFITS.length);
   for (const id of OUTFITS) {
-    await tile(page, id).click();
+    await (await tile(page, id)).click();
+    await inTab(page, "colour");
     const n = await page.locator(".kq-wd-swatch").count();
     expect(n, id + " colours").toBeGreaterThanOrEqual(6);
     expect(n, id + " colours").toBeLessThanOrEqual(8);
@@ -75,8 +101,8 @@ function smallButtons(page) {
 
 /** Try the thobe on in navy, check the hero wears it, Cancel, and check the hero is back in royal blue. */
 async function tryOnThenCancel(page) {
-  await tile(page, "thobe").click();
-  await swatch(page, "navy").click();
+  await (await tile(page, "thobe")).click();
+  await (await swatch(page, "navy")).click();
   let w = await wardrobe(page);
   expect(w.draft).toEqual({ wear: "thobe", tone: "navy" });
   expect(w.dressed).toBe(true);
@@ -94,9 +120,9 @@ async function tryOnThenCancel(page) {
 /** Open the wardrobe, pick an outfit and a colour, press Save. */
 async function saveLook(page, spot, wear, tone) {
   await openAtStall(page, spot);
-  await tile(page, wear).click();
-  await swatch(page, tone).click();
-  await page.getByRole("button", { name: "Save" }).click();
+  await (await tile(page, wear)).click();
+  await (await swatch(page, tone)).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await wardrobe(page)).open).toBe(false);
 }
 
@@ -158,7 +184,7 @@ test("the wardrobe is keyboard friendly: focus stays inside, Escape closes and u
 }) => {
   await begin(page, KAMPUNG);
   await openAtStall(page);
-  await tile(page, "sporty").click();
+  await (await tile(page, "sporty")).click();
   for (let i = 0; i < 40; i += 1) {
     await page.keyboard.press("Tab");
     const inside = await kq(page, () => document.activeElement.closest(".kq-sheet-box") !== null);
@@ -214,7 +240,7 @@ test("phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save
   const box = await sheet(page).boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390 + 1);
-  const save = await page.getByRole("button", { name: "Save" }).boundingBox();
+  const save = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
   expect(save.y + save.height).toBeLessThanOrEqual(844);
   expect(save.height).toBeGreaterThanOrEqual(48);
   const small = await kq(
@@ -225,7 +251,114 @@ test("phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save
         .filter((r) => r.width < 47.5 || r.height < 47.5).length,
   );
   expect(small).toBe(0);
-  await tile(page, "raincoat").click();
-  await swatch(page, "pink").click();
+  await (await tile(page, "raincoat")).click();
+  await (await swatch(page, "pink")).click();
   expect((await wardrobe(page)).torso).toBe("#ee6fa0");
 });
+
+/** The seven tabs, each with its own tiles; arrow keys move between them. */
+test("the sheet has seven tabs with picture tiles, and the arrow keys walk the tab bar", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  await begin(page, KAMPUNG);
+  await openAtStall(page);
+  const names = await page.locator(".kq-wd-tab").allTextContents();
+  expect(names).toEqual(["Character", "Outfit", "Colour", "Pattern", "Hair", "Head", "Extras"]);
+  const counts = { outfit: 14, hair: 8, head: 7, extras: 4 };
+  for (const [id, n] of Object.entries(counts)) {
+    await inTab(page, id);
+    await expect(page.locator(".kq-wd-panel .kq-wd-tile")).toHaveCount(n);
+  }
+  await inTab(page, "pattern");
+  expect(await page.locator(".kq-wd-panel .kq-wd-tile").count()).toBeGreaterThanOrEqual(2);
+  await inTab(page, "character");
+  await expect(page.locator(".kq-wd-gender")).toHaveCount(4);
+  await tabBtn(page, "character").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tabBtn(page, "outfit")).toHaveAttribute("aria-selected", "true");
+  expect(await smallButtons(page), "buttons under 48 px").toBe(0);
+  expect(errors).toEqual([]);
+});
+
+/** A hairstyle and an extra show on the hero's rig at once; Cancel takes them off again. */
+test("a haircut and glasses change the hero live, and Cancel undoes them", async ({ page }) => {
+  await begin(page, KAMPUNG);
+  await openAtStall(page);
+  const before = (await wardrobe(page)).head;
+  await inTab(page, "hair");
+  await tileIn(page, "hair", "curly").click();
+  expect((await wardrobe(page)).head).toBe("hair_curly");
+  await tileIn(page, "hair", "spiky").click();
+  expect((await wardrobe(page)).head).toBe("hair_spiky");
+  await inTab(page, "extras");
+  await tileIn(page, "extra", "backpack").click();
+  expect((await wardrobe(page)).draft.extras).toEqual(["backpack"]);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  expect((await wardrobe(page)).head).toBe(before);
+  expect((await state(page)).wardrobe).toEqual(DEFAULT);
+});
+
+/** Surprise me always lands on a valid, modest look. */
+test("Surprise me gives a valid modest look every time", async ({ page }) => {
+  await begin(page, KAMPUNG);
+  await openAtStall(page);
+  for (let i = 0; i < 8; i += 1) {
+    await page.locator(".kq-wd-surprise").click();
+    const ok = await kq(page, () => {
+      const W = window.KQ.Sim.Wardrobe;
+      const d = window.__kq.wardrobe().draft;
+      const clean = W.sanitize(d);
+      return JSON.stringify(clean) === JSON.stringify(d) && W.isModest(W.specFor(d));
+    });
+    expect(ok, "surprise " + i).toBe(true);
+  }
+  expect((await wardrobe(page)).dressed).toBe(true);
+});
+
+/** Three look slots: store, change, wear it back; they survive Save and a reload. */
+test("saved looks: Store fills a slot, tapping wears it, and the slots persist", async ({
+  page,
+}) => {
+  await begin(page, KAMPUNG);
+  await openAtStall(page);
+  await (await tile(page, "batik")).click();
+  await (await swatch(page, "teal")).click();
+  const batik = (await wardrobe(page)).draft;
+  await page.locator(".kq-wd-store").click();
+  await page.locator('.kq-wd-slot[data-slot="1"]').click();
+  expect((await wardrobe(page)).looks[1]).not.toBeNull();
+  await (await tile(page, "thobe")).click();
+  expect((await wardrobe(page)).draft.wear).toBe("thobe");
+  await page.locator('.kq-wd-slot[data-slot="1"]').click();
+  expect((await wardrobe(page)).draft).toEqual(batik);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await reload(page, KAMPUNG);
+  const looks = await kq(page, () => window.__kq.wardrobe().looks);
+  expect(looks[1]).not.toBeNull();
+  expect(looks[0]).toBeNull();
+});
+
+/** Each hero keeps a chosen look through the ihram and gets it back. */
+for (const hero of ["boy", "girl", "dani", "iqbal"]) {
+  test("ihram overrides the look and restores it: " + hero, async ({ page }) => {
+    const errors = watch(page);
+    await begin(page, KAMPUNG + "&hero=" + hero);
+    await openAtStall(page);
+    await page.locator(".kq-wd-surprise").click();
+    const draft = (await wardrobe(page)).draft;
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    const torso = (await wardrobe(page)).torso;
+    expect((await state(page)).wardrobe).toEqual(draft);
+    await kq(page, () => window.KQ.Game.RitualLook.wear(true));
+    const during = await wardrobe(page);
+    // the girl's ihram is her own plain white clothes (still a dress), the men's are two cloths (undressed)
+    if (hero === "girl")
+      expect(during.torso).toBe(await kq(page, () => window.KQ.Sim.Hero.ihramSpec().torso));
+    else expect(during.dressed).toBe(false);
+    expect((await state(page)).wardrobe).toEqual(draft);
+    await kq(page, () => window.KQ.Game.RitualLook.wear(false));
+    expect((await wardrobe(page)).torso).toBe(torso);
+    expect(errors).toEqual([]);
+  });
+}

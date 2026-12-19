@@ -167,7 +167,7 @@
     const style = F.TORSO_STYLES && F.TORSO_STYLES[s.print && s.print.style];
     c.fillStyle = s.torso;
     c.fillRect(TORSO[0], TORSO[1], TORSO[2], TORSO[3]);
-    if (!style) return;
+    if (!style && !s.pattern) return;
     [
       [128, true],
       [384, false],
@@ -178,7 +178,8 @@
       c.beginPath();
       c.rect(0, 0, 256, TORSO[3]);
       c.clip();
-      style(c, s, p[1]);
+      if (F.paintPattern) F.paintPattern(c, s, p[1]);
+      if (style) style(c, s, p[1]);
       c.restore();
     });
   }

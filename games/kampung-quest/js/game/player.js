@@ -51,6 +51,12 @@
     return HEAD_STYLES[outfit.hair] || clothesHead(wardrobe);
   }
 
+  /** The boy's head: what the tailor chose (a hat or a haircut), else the barber's / the clothes' head. */
+  function boyHead(outfit, wardrobe) {
+    const W = KQ.Sim.Wardrobe;
+    return W.headIsOwn(wardrobe) ? headSpecFor(outfit, wardrobe) : W.headFor(wardrobe);
+  }
+
   /** The wardrobe choice now (the saved one on the live sim, else the hero's own look). */
   function currentWardrobe() {
     const sim = G.S && G.S.sim;
@@ -118,7 +124,7 @@
     KQ.Figures.setIhram(P.rig, l.ihram);
     const spec = l.ihram
       ? KQ.Figures.IHRAM_HEAD[l.cut === "none" ? "none" : l.cut]
-      : KQ.Figures.cutHead(headSpecFor(outfit, w), l.cut);
+      : KQ.Figures.cutHead(boyHead(outfit, w), l.cut);
     KQ.Figures.setHeadPiece(P.rig, spec);
   }
 
@@ -133,7 +139,7 @@
     const F = KQ.Figures;
     F.setIhram(P.rig, false);
     F.dressHero(P.rig, l.ihram ? H.ihramSpec() : H.GIRL.specFor(w), F.HERO_GIRL);
-    F.setHeadPiece(P.rig, l.ihram ? H.ihramHead() : H.headFor(h));
+    F.setHeadPiece(P.rig, l.ihram ? H.ihramHead() : H.headFor(h, w));
   }
 
   /**
@@ -163,6 +169,8 @@
   /** The humanoid head for an outfit: their own hair in their own look, else the barber's / tailor's. */
   function humanHeadFor(base, outfit, w, own) {
     const barber = outfit.hat !== "none" || outfit.hair !== "classic";
+    if (!KQ.Sim.Wardrobe.headIsOwn(w))
+      return KQ.Figures.humanHead(KQ.Sim.Wardrobe.headFor(w), base);
     if (!barber && own) return base.head;
     return KQ.Figures.humanHead(headSpecFor(outfit, w), base);
   }

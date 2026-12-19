@@ -419,7 +419,7 @@
       o.long = true;
     } else if (next() < 0.2) {
       o.head = "cap";
-      o.headColour = pick(TOPS, next());
+      o.headColour = next() < 0.5 ? o.top : pick(TOPS, next()); // often a cap in the shirt's colour
     } else {
       o.head = "hair";
       o.headColour = pick(HAIR, next());

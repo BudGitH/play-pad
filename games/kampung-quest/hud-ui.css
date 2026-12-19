@@ -658,3 +658,25 @@
     display: none;
   }
 }
+
+/* ---------- the tailor's wardrobe on a phone: the hero needs the picture above the bottom sheet ----------
+   While the wardrobe is open as a bottom sheet the top cards (status, needs, radar, buttons) step aside and
+   the sheet is a little shorter, so the whole hero shows above it and can be turned. */
+#kq.kq-wd-open:not(.kq-modal-side) .kq-tl,
+#kq.kq-wd-open:not(.kq-modal-side) .kq-topright,
+#kq.kq-wd-open:not(.kq-modal-side) #kqNeeds,
+#kq.kq-wd-open:not(.kq-modal-side) .kq-toasts {
+  visibility: hidden;
+}
+@media (orientation: portrait) {
+  #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd) {
+    max-height: calc(var(--pp-app-h, 100vh) * 0.6);
+  }
+}
+@media (orientation: portrait) {
+  #kq .kq-wd > .kq-note {
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}

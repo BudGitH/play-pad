@@ -19,7 +19,7 @@
     ["head", "head"],
     ["armL", "upper"],
     ["armR", "upper"],
-    ["foreL", "fore"],
+    ["foreL", "foreL"],
     ["foreR", "fore"],
     ["handL", "hand"],
     ["handR", "hand"],
@@ -65,6 +65,7 @@
     spec.sleeves = over.sleeves || "bare";
     spec.skirt = over.skirt || null;
     spec.bareShins = Boolean(over.bareShins);
+    F.withGlasses(spec);
     return spec;
   };
 
@@ -72,13 +73,11 @@
   F.humanHead = function (head, base) {
     if (!head) return base.head;
     if (!/^hair_/.test(head.type)) return head;
-    const type =
-      head.type === "hair_bald"
-        ? "human_bald"
-        : head.type === "hair_buzz"
-          ? "human_buzz"
-          : "human_crop";
-    return { type, colour: head.colour || base.head.colour };
+    const kind = head.type.slice(5);
+    const known = ["buzz", "bald", "crop", "side", "curly", "spiky", "fringe", "slick"];
+    const type = "human_" + (known.indexOf(kind) !== -1 ? kind : "crop");
+    const out = { type, colour: head.colour || base.head.colour };
+    return out;
   };
 
   /**
@@ -100,6 +99,7 @@
     F.layoutRig(rig, rig.dims);
     F.fitLegs(rig.dims, look);
     const parts = F.partsFor(look, rig.dims);
+    parts.foreL = parts.foreL || parts.fore;
     SLOTS.forEach((s) => (rig[s[0]].geometry = parts[s[1]]));
     const mat = F.bodyMaterial(look);
     swapMaterial(rig, rig.bodyMat || rig.material, mat);

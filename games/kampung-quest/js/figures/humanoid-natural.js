@@ -25,28 +25,56 @@
    * One flared bell from the waist to the knees that closes the gap between the two legs under a
    * skirt, robe or long coat; the panels on the thighs sit inside it, so it reads as one skirt.
    */
-  function skirtBell(spec, d) {
+  function skirtRows(spec, d) {
     const wb = d.torsoWB / 2;
     const dz = d.torsoD / 2;
     const g = kneeGarmentR(spec, d);
     const bottom = -d.thigh + 0.004;
     const rows = [
-      [bottom, d.legX + g * 0.97, g * 0.96],
+      [bottom, d.legX + g * 0.97, g * 1.34],
       [
         bottom * 0.5,
         wb * 1.14 + (d.legX + g * 0.97 - wb * 1.14) * 0.5,
-        dz * 1.3 + (g * 0.96 - dz * 1.3) * 0.4,
+        dz * 1.3 + (g * 1.34 - dz * 1.3) * 0.5,
       ],
       [d.hipBlockH * 0.1, wb * 1.04, dz * 1.1],
       [d.hipBlockH * 0.9, wb * 0.86, dz * 0.94],
     ];
-    const rings = H.smoothTable(rows, 1).map(toRing);
-    return H.tube(rings, 14, spec.skirt.top || spec.skirt.upper, null, true);
+    return rows;
   }
+
+  /** The bell as a mesh. */
+  function skirtBell(spec, d) {
+    const rows = skirtRows(spec, d);
+    const rings = H.smoothTable(rows, 2).map(toRing);
+    const bell = H.tube(rings, 30, spec.skirt.top || spec.skirt.upper, null, true);
+    return ripple(bell, 0.006, 7, d.hipBlockH, rows[0][0]);
+  }
+
+  /** The bell's [y, rx, rz] rows in the hips frame (the clip probe checks thighs against them). */
+  H.skirtRows = skirtRows;
 
   /** A ring from a [y, rx, rz] row. */
   function toRing(r) {
     return { y: r[0], rx: r[1], rz: r[2] };
+  }
+
+  /**
+   * Soft vertical folds in a skirt or robe: a ripple round the garment that grows from nothing at the
+   * hip to `amp` at the hem (radial, along the normal-ish direction), so it hangs in cloth, not a panel.
+   */
+  function ripple(g, amp, n, top, bottom) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const t = Math.min(1, Math.max(0, (top - pos.getY(i)) / (top - bottom)));
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const a = Math.atan2(x, z);
+      const k = 1 + (amp * t * t * Math.sin(a * n + t * 2.2)) / (Math.hypot(x, z) || 1);
+      pos.setXYZ(i, x * k, pos.getY(i), z * k);
+    }
+    g.computeVertexNormals();
+    return g;
   }
 
   /** Pelvis (+ skirt bell + satchel). */
@@ -72,7 +100,7 @@
     const skin = kit.skinOf(spec);
     if (spec.bare || mode === "plain") return G.merge([H.thighTube(d, LOD, fem(spec), skin)]);
     if (mode === "trousers") return G.merge([H.thighTube(d, LOD, fem(spec), spec.legs)]);
-    const g = kneeGarmentR(spec, d) * 0.92; // inside the bell, which carries the look
+    const g = kneeGarmentR(spec, d) * 0.66; // inside the bell, which carries the look (a swung leg stays under it)
     return G.merge([garment(0.012, -d.thigh + 0.004, 0.066 * d.limb, g, spec.skirt.upper, 12)]);
   }
 
@@ -90,9 +118,8 @@
     if (mode !== "robe") list.push(H.shinTube(d, LOD, fem(spec), shinHex(spec, kit, mode)));
     if (mode === "robe") {
       const hem = -d.shin + d.footH + 0.004;
-      list.push(
-        kit.waveHem(garment(0.012, hem, 0.092 * k, 0.112 * k, spec.skirt.lower, 12), hem, 0.007),
-      );
+      const robe = garment(0.012, hem, 0.092 * k, 0.112 * k, spec.skirt.lower, 24);
+      list.push(kit.waveHem(ripple(robe, 0.007, 8, 0.012, hem), hem, 0.007));
     }
     return G.merge(list.concat(H.shoe(d, LOD, spec.shoes || "#3a2c26")));
   }
@@ -122,13 +149,17 @@
   function upper(spec, d, kit) {
     const hex = sleeveHex(spec, kit, "upper");
     const short = spec.sleeves === "short" && !spec.bare;
-    const list = H.upperArm(d, LOD, fem(spec), hex, short ? kit.skinOf(spec) : null, 0.6);
+    const sleeved = !spec.bare && spec.sleeves !== "bare";
+    const dd = sleeved ? Object.assign({}, d, { limb: d.limb * 1.08 }) : d; // a sleeve is a little wider than the arm
+    const list = H.upperArm(dd, LOD, fem(spec), hex, short ? kit.skinOf(spec) : null, 0.6);
     return G.merge(list);
   }
 
   /** Forearm. */
   function fore(spec, d, kit) {
-    return G.merge([H.foreArm(d, LOD, fem(spec), sleeveHex(spec, kit, "fore"))]);
+    const long = !spec.bare && spec.sleeves === "long";
+    const dd = long ? Object.assign({}, d, { limb: d.limb * 1.08 }) : d;
+    return G.merge([H.foreArm(dd, LOD, fem(spec), sleeveHex(spec, kit, "fore"))]);
   }
 
   /** Hand: a flattened mitten with a thumb. */

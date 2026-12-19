@@ -34,7 +34,7 @@
 
   /** Levels of detail: segments round and rings per rounded end / along the middle of a limb. */
   const LOD = {
-    cast: { torso: 14, pelvis: 14, arm: 8, leg: 8, hand: 6, foot: 8, cap: 2, mid: 1, sub: 0 },
+    cast: { torso: 18, pelvis: 14, arm: 10, leg: 10, hand: 8, foot: 10, cap: 3, mid: 1, sub: 1 },
     crowd: {
       torso: 6,
       pelvis: 6,
@@ -154,31 +154,30 @@
 
   /** Torso rows [height / torsoH, width / half-width, depth / half-depth, forward offset / half-depth]. */
   const TORSO_MAN = [
-    [-0.14, 1.03, 1.0, 0],
-    [-0.02, 0.93, 0.95, 0],
+    [-0.14, 1.04, 1.0, 0],
+    [-0.02, 0.94, 0.95, 0],
     [0.15, 0.86, 0.92, 0],
-    [0.36, 0.95, 1.0, 0],
-    [0.58, 0.99, 1.04, 0],
-    [0.76, 0.98, 1.0, 0],
-    [0.88, 0.97, 0.9, 0],
-    [0.955, 0.8, 0.76, 0],
-    [1.01, 0.52, 0.56, 0],
-    [1.045, 0.32, 0.44, 0],
+    [0.36, 0.93, 1.0, 0],
+    [0.58, 0.97, 1.04, 0],
+    [0.76, 1.02, 1.0, 0],
+    [0.875, 1.14, 0.9, 0],
+    [0.93, 0.98, 0.8, 0],
+    [0.975, 0.62, 0.6, 0],
+    [1.02, 0.34, 0.46, 0],
   ];
   /** A woman's torso: a narrower waist and shoulders, a soft bust. */
   const TORSO_WOMAN = [
-    [-0.14, 1.05, 1.0, 0],
+    [-0.14, 1.06, 1.0, 0],
     [-0.02, 0.92, 0.94, 0],
     [0.15, 0.8, 0.9, 0],
     [0.36, 0.88, 1.0, 0.02],
-    [0.56, 0.94, 1.1, 0.07],
-    [0.74, 0.94, 1.02, 0.03],
-    [0.88, 0.94, 0.9, 0],
-    [0.955, 0.78, 0.74, 0],
-    [1.01, 0.5, 0.56, 0],
-    [1.045, 0.32, 0.44, 0],
+    [0.56, 0.93, 1.1, 0.07],
+    [0.74, 0.97, 1.02, 0.03],
+    [0.875, 1.08, 0.9, 0],
+    [0.93, 0.94, 0.78, 0],
+    [0.975, 0.58, 0.58, 0],
+    [1.02, 0.32, 0.46, 0],
   ];
-
   /**
    * The torso's rings for a body (origin = the waist). It is a shirt: it flares to a hem over the
    * hips (a clean edge where the trousers emerge), narrows to the waist, swells at the chest and
@@ -202,7 +201,7 @@
       rings.unshift({ y: hem.y - 0.011, rx: hem.rx * 0.6, rz: hem.rz * 0.6 });
     }
     rings.unshift({ y: hem.y - 0.015, rx: 0, rz: 0 });
-    rings.push({ y: th * 1.075, rx: 0, rz: 0 });
+    rings.push({ y: th * 1.06, rx: 0, rz: 0 });
     return rings;
   };
 
@@ -286,48 +285,83 @@
     return H.capsule(len, r.knee * 0.94, r.ankle, o, lod.leg, hex);
   };
 
-  /** A mitten hand hanging from the wrist: a flat, rounded palm and fingers, and a thumb. */
+  /** Four separate fingers (index to little) hanging from the palm, slightly curled, for the cast's hands. */
+  function fingers(k, hex) {
+    const x = [-0.0125, -0.0043, 0.0043, 0.0125];
+    const len = [0.034, 0.04, 0.037, 0.028];
+    return x.map((fx, i) => {
+      const top = [fx * k, -0.04 * k, 0.0005];
+      const bot = [fx * k * 0.92, -(0.04 + len[i]) * k, 0.006 * k];
+      return H.rod(top, bot, 0.0058 * k, 0.0046 * k, 6, hex);
+    });
+  }
+
+  /**
+   * A hand hanging from the wrist. The cast's hand has a palm, four separate fingers and a thumb; the
+   * crowd's is a flat mitten (a palm with a thumb), a few triangles.
+   */
   H.handParts = function (d, lod, female, hex) {
     const k = d.limb * (female ? 0.93 : 1);
+    const cast = lod.cap > 0;
     const palm = H.capsule(
-      0.056 * k,
+      (cast ? 0.036 : 0.056) * k,
       0.0215 * k,
       0.0215 * k,
       {
         cap: lod.cap,
         mid: 0,
         up: 0.012 * k,
-        down: 0.022 * k,
+        down: cast ? 0.006 * k : 0.022 * k,
         flat: 0.55,
-        bulge: 0.28,
+        bulge: cast ? 0.1 : 0.28,
         bulgeAt: -0.1,
       },
       lod.hand,
       hex,
     );
-    const thumb = H.blob(0.0105 * k, 0.02 * k, 0.0105 * k, 5, 3, hex);
+    const thumb = H.blob(0.0115 * k, 0.024 * k, 0.0115 * k, cast ? 7 : 5, cast ? 5 : 3, hex);
     H.at(thumb, [0.0, -0.034 * k, 0.0125 * k], [-0.5, 0, 0]);
-    return [palm, thumb];
+    return [palm, thumb].concat(cast ? fingers(k, hex) : []);
   };
 
-  /** A shoe: a rounded, squashed capsule lying along z from the heel to the toe, with a pale sole. */
+  /**
+   * A shoe: a rounded upper that is narrow and high at the heel, tallest at the instep and tapering to
+   * a low, rounded toe, on a pale sole that curls up a little at the toe. Lies along z.
+   */
   H.shoe = function (d, lod, upperHex) {
     const len = d.legD + (d.footExtra || 0.03);
     const heel = -d.legD / 2 - 0.004;
     const w = 0.031 * d.limb;
+    // [position along the foot, width, height, lift of the centre line]
     const tab = [
-      [0, 0, 0],
-      [0.03, 0.55, 0.45],
-      [0.22, 0.95, 0.9],
-      [0.5, 1.0, 1.0],
-      [0.78, 0.9, 0.78],
-      [0.96, 0.55, 0.45],
-      [1, 0, 0],
+      [0, 0, 0, 0],
+      [0.03, 0.62, 0.5, 0],
+      [0.14, 0.8, 0.95, 0],
+      [0.36, 0.92, 1.12, 0.003],
+      [0.6, 1.0, 0.86, 0],
+      [0.82, 0.88, 0.6, -0.002],
+      [0.96, 0.58, 0.4, -0.004],
+      [1, 0, 0, -0.004],
     ];
-    const rings = tab.map((r) => ({ y: len * r[0], rx: w * r[1], rz: 0.027 * r[2] }));
+    const rings = tab.map((r) => ({ y: len * r[0], rx: w * r[1], rz: 0.027 * r[2], z: r[3] }));
     const shoe = H.tube(rings, lod.foot, upperHex, null, true);
-    H.at(shoe, [0, 0, 0], [HALF_PI, 0, 0]);
-    shoe.translate(0, -d.shin + 0.026, heel + 0.002);
-    return [shoe];
+    const sole = H.tube(
+      tab.map((r, i) => ({
+        y: len * r[0] * 1.01,
+        rx: w * r[1] * 1.04,
+        rz: i === 0 || i === tab.length - 1 ? 0 : 0.0075,
+        z: r[3] + 0.0235 * Math.min(1, r[2] * 1.2),
+      })),
+      lod.foot,
+      "#e9e4da",
+      null,
+      true,
+    );
+    const parts = [shoe, sole];
+    parts.forEach((g) => {
+      H.at(g, [0, 0, 0], [HALF_PI, 0, 0]);
+      g.translate(0, -d.shin + 0.03, heel + 0.002);
+    });
+    return parts;
   };
 })((window.KQ = window.KQ || {}));

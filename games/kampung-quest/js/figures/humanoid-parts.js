@@ -296,12 +296,19 @@
   function neckParts(spec, d) {
     const th = d.torsoH;
     const k = d.limb;
+    const natural = d.proportion !== "chibi";
     const neck = H.tube(
-      [
-        { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
-        { y: th + d.neckH + 0.03, rx: 0.048 * k, rz: 0.048 * k },
-      ],
-      10,
+      natural
+        ? [
+            { y: th - 0.04, rx: 0.074 * k, rz: 0.066 * k },
+            { y: th - 0.006, rx: 0.056 * k, rz: 0.053 * k },
+            { y: th + d.neckH + 0.03, rx: 0.051 * k, rz: 0.05 * k },
+          ]
+        : [
+            { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
+            { y: th + d.neckH + 0.03, rx: 0.048 * k, rz: 0.048 * k },
+          ],
+      natural ? 14 : 10,
       skinOf(spec),
     );
     return [neck].concat(spec.scarf ? scarf(spec.scarf, d) : []);
@@ -413,7 +420,7 @@
     list.push(H.at(nose, [0, 0.06, F.humanHeadRadius(0.06) + 0.001]));
     if (!hooded)
       [-1, 1].forEach((s) => list.push.apply(list, ear(s, skin, spec.earInner || EAR_INNER)));
-    return G.merge(list);
+    return H.weldNormals(G.merge(list), 0.1);
   }
 
   /** One big round ear (outer skin and a darker inner shell) on side s (+1 = the figure's left). */

@@ -200,16 +200,44 @@
     return G.smoothNormals(g);
   }
 
+  /**
+   * Cloth folds for a humanoid's hood or cape (displaced along the normal, darker in the valleys, deeper
+   * towards the shoulders), so the scarf reads as draped fabric and not as a smooth dome.
+   * `low` is the height above which the cloth is smooth (the crown of the hood).
+   */
+  function humanFolds(g, amp, low) {
+    const pos = g.attributes.position;
+    const nrm = g.attributes.normal;
+    const col = g.attributes.color;
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const a = Math.atan2(x, z);
+      const f = 0.6 * Math.sin(a * 7 + y * 16) + 0.4 * Math.sin(a * 12 - y * 11 + 1.3);
+      const env = Math.min(1, Math.max(0.25, (low - y) * 6 + 0.25));
+      const d = amp * f * env;
+      pos.setXYZ(i, x + nrm.getX(i) * d, y + nrm.getY(i) * d, z + nrm.getZ(i) * d);
+      if (col) {
+        const k = 0.78 + 0.22 * (f * 0.5 + 0.5) * (0.6 + 0.4 * env);
+        col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+      }
+    }
+    g.computeVertexNormals();
+    return G.smoothNormals(g);
+  }
+
   /** The hood itself (moves with the head); its drape is F.headDrapeGeometry. */
   function hood(hd) {
     const g = G.lathe(
-      densify(hd.human ? HOOD_PROFILE_HUMAN : HOOD_PROFILE, hd.human ? 0.03 : 0.012),
-      56,
+      densify(hd.human ? HOOD_PROFILE_HUMAN : HOOD_PROFILE, hd.human ? 0.02 : 0.012),
+      hd.human ? 64 : 56,
     );
     // a rounded face opening that frames the printed face (the humanoid face reaches lower: chin and mouth)
     if (hd.human) carve(g, 0.95, -0.02, 0.172, (y) => F.humanHeadRadius(Math.max(0, y)) - 0.014);
     else carve(g, 0.9, 0.026, 0.17, 0.088);
-    const list = [G.paint(squashLow(g, 0, -1), hd.colour)];
+    const painted = G.paint(squashLow(g, 0, -1), hd.colour);
+    const list = [hd.human ? humanFolds(painted, 0.0055, 0.1) : painted];
     if (hd.accent) list.push(blob([0.011, 0.011, 0.006], [0, -0.002, 0.113], null, hd.accent));
     if (hd.under) list.push(underScarf(hd.under, hd.human));
     return list;
@@ -354,9 +382,8 @@
     if (drapeCache[key]) return drapeCache[key];
     const hem = d[0];
     if (hd.human) {
-      drapeCache[key] = G.merge([
-        G.paint(softCape(hd.type === "tudung_kid" ? 0.78 : 1), hd.colour),
-      ]);
+      const cape = G.paint(softCape(hd.type === "tudung_kid" ? 0.78 : 1), hd.colour);
+      drapeCache[key] = G.merge([humanFolds(cape, 0.009, 0)]);
       return drapeCache[key];
     }
     const prof = [0.15, hem, 0.163, hem + 0.012, 0.153, hem * 0.5, 0.13, -0.02, 0.117, 0.004];
@@ -381,7 +408,7 @@
       [0.012, 0.085, 0.085, 0],
     ];
     const rings = rows.map((r) => ({ y: r[0] * k, rx: r[1] * k, rz: r[2] * k, z: r[3] * k }));
-    const g = F.HShape.tube(rings, 16, "#ffffff", null, true);
+    const g = F.HShape.tube(rings, 30, "#ffffff", null, true);
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
       const y = pos.getY(i);
@@ -428,6 +455,8 @@
     pieceCache[key] = G.merge(make(hd));
     G.segScale = 1;
     if (hd.human) fitHuman(pieceCache[key], hd);
+    if (hd.human && hd.facial && F.humanFacialHair)
+      pieceCache[key] = G.merge([pieceCache[key], F.humanFacialHair(hd.facial)]);
     return pieceCache[key];
   };
 })((window.KQ = window.KQ || {}));

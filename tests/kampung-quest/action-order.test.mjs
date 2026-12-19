@@ -129,3 +129,11 @@ test("a cast neighbour's Say hi replaces a crowd extra's (one Say hi tile), whoe
   const extra = t("extra", "hi", 0.4, { key: "say-hi" });
   assert.deepEqual(ids(Actions.arrange([extra, talk, hi])), ["nenek", "nenek-hi"]);
 });
+
+test("a home action (Lift, Sleep, Wardrobe, Leave) comes just after an owed prayer and before the nearest", () => {
+  const lift = t("home_door", "obj", 3, { rank: Actions.RANK.home });
+  const talk = t("nenek", "npc", 1, { rank: Actions.RANK.near });
+  const pray = t("prayer_spot", "obj", 5, { rank: Actions.RANK.prayer });
+  const order = Actions.arrange([talk, lift, pray]).map((x) => x.id);
+  assert.deepEqual(order, ["prayer_spot", "home_door", "nenek"]);
+});

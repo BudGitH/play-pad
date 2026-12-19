@@ -178,8 +178,10 @@
    * The fitted hood's profile: snug over the head (8-11 mm off it, the cloth's thickness), closed
    * under the chin, its lower edge tucked inside the drape.
    */
-  const HOOD_PROFILE = [0.118, -0.03, 0.121, -0.016, 0.116, 0.012, 0.1135, 0.06, 0.115, 0.118];
-  HOOD_PROFILE.push(0.1135, 0.162, 0.105, 0.196, 0.085, 0.219, 0.045, 0.231, 0, 0.234);
+  const HOOD_PROFILE = [
+    0.116, -0.03, 0.119, -0.015, 0.114, 0.01, 0.1135, 0.06, 0.1135, 0.15, 0.111, 0.172, 0.103,
+    0.188, 0.086, 0.2, 0.05, 0.208, 0, 0.211,
+  ];
 
   /** A humanoid's hood: a smooth dome that follows the skull (a centimetre of cloth off it) down to the neck. */
   const HOOD_PROFILE_HUMAN = [
@@ -200,6 +202,25 @@
     return G.smoothNormals(g);
   }
 
+  /**
+   * Turn a round bell into a cape that rests on the shoulders: below the chin it is squeezed front to
+   * back to the thin toy torso, a little wider than the neck at the shoulders, with the front falling
+   * over the chest.
+   */
+  function shoulderCape(g, fall, hem) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y >= 0) continue;
+      const k = Math.min(1, -y / 0.05);
+      const z = pos.getZ(i) * (1 - 0.3 * k);
+      const drop = Math.max(0, z) * fall * (y / hem) * 0.6;
+      pos.setXYZ(i, pos.getX(i) * (1 - 0.08 * k), y - drop, z);
+    }
+    g.computeVertexNormals();
+    return G.smoothNormals(g);
+  }
+
   /** The hood itself (moves with the head); its drape is F.headDrapeGeometry. */
   function hood(hd) {
     const g = G.lathe(
@@ -208,7 +229,7 @@
     );
     // a rounded face opening that frames the printed face (the humanoid face reaches lower: chin and mouth)
     if (hd.human) carve(g, 0.95, -0.02, 0.172, (y) => F.humanHeadRadius(Math.max(0, y)) - 0.014);
-    else carve(g, 0.9, 0.026, 0.17, 0.088);
+    else carve(g, 1.02, -0.004, 0.176, 0.086);
     const list = [G.paint(squashLow(g, 0, -1), hd.colour)];
     if (hd.accent) list.push(blob([0.011, 0.011, 0.006], [0, -0.002, 0.113], null, hd.accent));
     if (hd.under) list.push(underScarf(hd.under, hd.human));
@@ -239,7 +260,7 @@
 
   /** A five-petal flower of little blobs on the hood surface at angle `a` from the face, height y. */
   function flower(a, y, r, petal, centre) {
-    const R = 0.116;
+    const R = 0.1145;
     const p = [Math.sin(a) * R, y, Math.cos(a) * R];
     const list = [];
     for (let i = 0; i < 5; i += 1) {
@@ -359,9 +380,22 @@
       ]);
       return drapeCache[key];
     }
-    const prof = [0.15, hem, 0.163, hem + 0.012, 0.153, hem * 0.5, 0.13, -0.02, 0.117, 0.004];
+    const prof = [
+      0.116,
+      hem,
+      0.128,
+      hem + 0.01,
+      0.126,
+      hem * 0.62,
+      0.12,
+      hem * 0.3,
+      0.113,
+      -0.012,
+      0.114,
+      0.004,
+    ];
     G.segScale = 1;
-    const g = squashLow(G.lathe(densify(prof, 0.012), 56), d[1], hem);
+    const g = shoulderCape(G.lathe(densify(prof, 0.012), 56), d[1], hem);
     drapeCache[key] = G.merge([G.paint(g, hd.colour)]);
     return drapeCache[key];
   };

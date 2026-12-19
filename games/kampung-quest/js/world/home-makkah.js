@@ -203,7 +203,7 @@
     const F = Furn();
     F.bed(K, 2.8, -1.9, { frame: 0x6b4a2f, sheet: 0xf4f1e8, pillow: 0xffffff });
     F.wardrobe(K, 7.4, -2.9, -0.9, { body: 0x8a6a4a, door: 0xb48a58 });
-    F.desk(K, 5.0, 6.3, -0.72, { top: 0xb48a58, leg: 0x4a2f1c, seat: TEAL, chairDz: -0.5 });
+    F.desk(K, 5.6, 6.9, -0.72, { top: 0xb48a58, leg: 0x4a2f1c, seat: TEAL, chairDz: -0.5 });
     F.rug(K, 4.3, -2.9, 1.9, 0.8, 0xffffff, "carpet");
     K.aabb("paint", 4.9, 0.025, -3.3, 5.3, 0.045, -2.5, 0x1f6b4a);
     Furn().cabinet(K, 2.75, -0.9, 3.2, -0.45, 0.45, 0x6b4a2f);

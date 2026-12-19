@@ -327,13 +327,33 @@
   /** One bus seat (box shell, cushion, back, grab handle) at a spot. */
   function seat(s) {
     const p = P();
-    const g = F.Geo.merge([
+    // a seat over a wheel arch has no base box: it would hide the wheel behind the arch
+    const overWheel = s[2] !== 0 && Math.abs(s[1] - BUS.axF) < 0.9;
+    const parts = [
       p.box(0.4, 0.08, 0.42, [0, 0.8, 0], "#2d6f8f"),
       p.box(0.4, 0.5, 0.07, [0, 1.06, -0.2], "#2d6f8f"),
       T(p.box(0.36, 0.05, 0.04, [0, 1.33, -0.21], "#c9ccd2"), C().chrome),
-      p.box(0.3, 0.38, 0.3, [0, 0.56, 0], "#3a3d44"),
-    ]);
+    ];
+    if (!overWheel) parts.push(p.box(0.3, 0.38, 0.3, [0, 0.56, 0], "#3a3d44"));
+    const g = F.Geo.merge(parts);
     return g.rotateY(s[2]).translate(s[0], 0, s[1]);
+  }
+
+  /**
+   * The inner wall under the windows on one side, as pieces that leave the wheel wells open: a whole
+   * wall hid the upper half of every wheel behind the arch (the owner saw a bus with no wheels).
+   */
+  function sideWall(x, len) {
+    const gap = 0.6 + 0.12;
+    const cuts = [BUS.axR, BUS.axF].map((a) => [a - gap, a + gap]);
+    const out = [];
+    let from = -len / 2;
+    cuts.concat([[len / 2, len / 2]]).forEach(function (c) {
+      if (c[0] - from > 0.05)
+        out.push(P().box(0.03, 0.85, c[0] - from, [x, 0.8, (from + c[0]) / 2], "#c9ccd0"));
+      from = c[1];
+    });
+    return out;
   }
 
   /** Floor, walls under the windows, ceiling, seats, yellow poles and rails, the driver's cab. */
@@ -343,8 +363,8 @@
     const parts = [
       p.box(BUS.w - 0.2, 0.03, len, [0, BUS.floor, 0], "#5b5f66"),
       p.box(BUS.w - 0.24, 0.02, len, [0, BUS.roof - 0.16, 0], "#e6e7e3"),
-      p.box(0.03, 0.85, len, [BUS.w / 2 - 0.1, 0.8, 0], "#c9ccd0"),
-      p.box(0.03, 0.85, len, [-BUS.w / 2 + 0.1, 0.8, 0], "#c9ccd0"),
+      ...sideWall(BUS.w / 2 - 0.1, len),
+      ...sideWall(-BUS.w / 2 + 0.1, len),
       p.box(0.06, 1.2, 0.5, [-0.45, 1.0, 3.55], "#3a3d44"),
       p.lens(1.0, 0.3, 0.5, [-0.7, 1.05, 4.6], "#25272c", null, 10),
       p.box(0.45, 0.1, 0.45, [-0.75, 0.9, 3.95], "#2a2c31"),

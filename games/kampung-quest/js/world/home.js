@@ -158,6 +158,7 @@
       blanket.visible = on;
       home.made.forEach((m) => (m.visible = !on));
     };
+    home.plants = K.plants; // world positions of every potted plant (a test keeps the doors clear of them)
     home.spots = spotsOf(K);
     home.spots.meal = mealOf(K, style.MEAL);
     home.inside = interactablesOf(home.spots);

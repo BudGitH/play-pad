@@ -968,8 +968,10 @@
     padding: 4px 10px;
     font-size: 13px;
   }
+  /* the panel scrolls inside the 40 % sheet; the footer (Save, Cancel) must stay in the box, so no 120 px floor */
   #kq .kq-wd-panel {
     gap: 6px;
+    min-height: 0;
   }
   #kq .kq-wd-tile {
     min-height: 64px;

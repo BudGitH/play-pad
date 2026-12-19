@@ -36,6 +36,11 @@
     "fence",
     "edge",
     "mihrab",
+    // vehicles are tall enough for the camera to hide behind (PLAY-018 follow-up: the camera pulls in against a lorry)
+    "car",
+    "lorry",
+    "moto",
+    "bus",
   ]);
 
   /** Share of the overlap two characters give up per step (soft, so crowds ease apart). */

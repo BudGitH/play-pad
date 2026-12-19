@@ -113,6 +113,7 @@
     G.Loop.resize();
     BU().setStep(0, "done");
     BU().setProgress(0.4);
+    G.CamOcclude.indexFor(s.world.group); // the camera's occluder index (~50 ms), behind the loading bar
     G.BootPerf.mark("world");
   }
 

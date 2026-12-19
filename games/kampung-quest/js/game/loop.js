@@ -90,10 +90,21 @@
       // the dollhouse view looks over the walls; a scripted shot (prayer, wudu, a rite) indoors still pulls the
       // camera in against the flat's walls, so a corridor or corner never leaves the camera behind one
       colliders: out || G.Camera.state.frame ? s.world.colliders : [],
+      occluders: occluderRoot(s, out),
     });
     if (out) streetLife(s, dt, P);
     G.Voice.update(dt);
     return move;
+  }
+
+  /**
+   * The static scenery the camera can be hidden behind (camera-occlude.js): the street outside, the flat
+   * during a scripted indoor shot. The dollhouse view has none (its cut-away hides the walls).
+   */
+  function occluderRoot(s, out) {
+    if (out) return s.world.group;
+    const home = s.world.home;
+    return G.Camera.state.frame && home && home.group ? home.group : null;
   }
 
   /** The street's own life (crowd, greetings, Say hi, events, mission steps); paused while the hero is at home. */

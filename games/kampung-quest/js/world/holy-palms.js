@@ -183,6 +183,7 @@
     const trunk = P.instanced(P.cached("holyPalmTrunk2", trunkGeo), m.trunk, list);
     const crown = P.instanced(P.cached("holyPalmCrown2", crownGeo), m.crown, list, { cast: false });
     trunk.name = "holyPalmTrunk";
+    trunk.userData.occluder = true;
     crown.name = "holyPalmCrown";
     group.add(trunk, crown);
     spots.forEach((s) =>

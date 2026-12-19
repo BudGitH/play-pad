@@ -143,7 +143,8 @@
     A.show = 1;
     const exact = goal.kind === "sit" || goal.kind === "pray" || Boolean(goal.cookSpot);
     placeAt(A, goal.x, goal.z, goal.heading, M.world, exact);
-    if (goal.kind === "sit") A.y = goal.y - KQ.Figures.seatDrop(A.rig);
+    if (goal.kind === "sit")
+      A.y = goal.fitY !== undefined ? goal.fitY : goal.y - KQ.Figures.seatDrop(A.rig);
     if (goal.cookSpot) placeAt(A, goal.cookSpot.x, goal.cookSpot.z, 0, M.world, true);
     if (goal.cookSpot) A.cook = true;
   }

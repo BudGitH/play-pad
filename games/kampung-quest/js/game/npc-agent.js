@@ -330,7 +330,7 @@
    */
   function groundFor(A, env) {
     if (A.goal && A.goal.kind === "sit" && A.path.length === 0) {
-      return A.goal.y - KQ.Figures.seatDrop(A.rig);
+      return A.goal.fitY !== undefined ? A.goal.fitY : A.goal.y - KQ.Figures.seatDrop(A.rig);
     }
     return env.heightAt(A.x, A.z);
   }

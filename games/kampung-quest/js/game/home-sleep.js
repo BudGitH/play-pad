@@ -63,7 +63,7 @@
     const h = G.Home.home();
     const P = S().player;
     const from = { x: P.pos.x, y: P.pos.y, z: P.pos.z, h: P.heading };
-    const to = h.spots.bedLie;
+    const to = KQ.Figures.SeatFit.lie(P.rig, h.spots.bed); // back on the mattress, head on the pillow
     bedCollider(false);
     return {
       dur: 0.9,
@@ -85,6 +85,7 @@
       },
       end() {
         P.base = to.y;
+        KQ.Figures.SeatFit.duvet(h.blanket, P.rig); // the cover over this body, not over a fixed shape
         h.sleepLook(true);
         G.Home.state.sleeping = true;
       },

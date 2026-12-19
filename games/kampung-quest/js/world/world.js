@@ -19,6 +19,7 @@
     P.Tex.base = opts.assetBase || KQ.ASSET_BASE || "assets/";
     if (opts.renderer) P.Tex.setAnisotropy(opts.renderer.capabilities.getMaxAnisotropy());
     const atlas = new P.Canvas.Atlas(2048);
+    const atlas2 = new P.Canvas.Atlas(2048, 1024); // the town centre's signs (centre-kit.js)
     const pat = {
       windows: P.Patterns.windows(),
       railing: P.Patterns.railing(),
@@ -33,8 +34,8 @@
       pat.frieze = P.Patterns3.frieze();
       pat.far = P.Patterns3.farFacade();
     }
-    const mats = P.Materials.create(pat, atlas);
-    return { atlas, pat, mats };
+    const mats = P.Materials.create(pat, atlas, atlas2);
+    return { atlas, atlas2, pat, mats };
   }
 
   /** Build all scenery into the batch / group. Returns per-area results. */
@@ -66,12 +67,13 @@
     if (P.Estate) P.Estate.build(B, ctx); // fitness corner, monsoon drain, bicycle rack
     if (P.Stables) P.Stables.kampung.build(B, ctx); // the pony ride (AC-P6)
     P.Town.treeBeds(B);
+    const centre = P.Centre.build(B, ctx, kit);
     P.Detail.roadWear(B, L);
     ctx.potSpots = [];
     P.Clutter.pots(B, ctx.colliders, ctx.potSpots);
     P.Clutter.bollards(B, ctx.colliders);
     P.Clutter.hedges(B, ctx.colliders);
-    return { blocks, hawker, mosque, mart, barber, clinic, library, bins, tailor };
+    return { blocks, hawker, mosque, mart, barber, clinic, library, bins, tailor, centre };
   }
 
   /** Instanced vegetation and furniture (the cars and bikes are drivable vehicles: game/vehicles.js). */
@@ -115,7 +117,7 @@
     add("recycling_bins", "recycling", a.bins.x, a.bins.z - 0.5, "Recycle");
     add("playground", "playground", 21.5, 21.5, "Play");
     add("bus_stop_bench", "bus_stop", 20, 7.4, "Sit and wait");
-    return list;
+    return list.concat(a.centre.list);
   }
 
   /** The hero's home (js/world/home.js): its lobby lift is block A's carved lift, its set is built on first visit. */

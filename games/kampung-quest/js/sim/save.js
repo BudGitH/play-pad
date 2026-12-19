@@ -30,6 +30,8 @@
   const LOOK_KEY = "kampung-quest:look";
   /** The walkable world is about +/-72 m (edge colliders); a saved position must sit inside it. */
   const WORLD_HALF = REGION ? 1000 : 70;
+  /** The kampung world grew east into the town centre (x to about 222 m). */
+  const WORLD_X = REGION ? 1000 : 224;
   const MAX_REV = 1e9;
   /**
    * The revision this tab last loaded or wrote (tab-local: every page has its own copy of this
@@ -144,7 +146,7 @@
     if (!isObject(raw)) return null;
     const x = clampNumber(raw.x, -1e6, 1e6, NaN);
     const z = clampNumber(raw.z, -1e6, 1e6, NaN);
-    const inside = Math.abs(x) <= WORLD_HALF && Math.abs(z) <= WORLD_HALF;
+    const inside = x >= -WORLD_HALF && x <= WORLD_X && Math.abs(z) <= WORLD_HALF;
     return Number.isNaN(x) || Number.isNaN(z) || !inside ? null : { x, z };
   }
 

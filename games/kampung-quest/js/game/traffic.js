@@ -412,7 +412,7 @@
     return R()
       .routes()
       .filter(function (r) {
-        const p = R().pointAt(r, R().alongOf(r, hero.x, hero.z), r.axis === "z" ? 0 : r.centre);
+        const p = R().pointAt(r, R().alongOf(r, hero.x, hero.z), r.centre || 0);
         return U.dist(p.x, p.z, hero.x, hero.z) < 130;
       });
   }

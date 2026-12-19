@@ -9,7 +9,10 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
 
   P.LAYOUT = {
-    half: 72, // playable half-size: the town spans −72..72 on X and Z
+    // The playable ground (PLAY-018): the kampung (x -72..72) plus the town centre east of it (x 72..222).
+    // There is no wall at x = 72; only the outer edge stops anyone (world-build.js boundary()).
+    bounds: { x0: -72, x1: 222, z0: -72, z1: 72 },
+    kampung: { x0: -72, x1: 72, z0: -72, z1: 72 }, // the original square (the hand-placed estate)
     road: { half: 3.5, walk: 6.0, kerb: 0.12 }, // carriageway |c| < 3.5, sidewalk 3.5..6
     crossings: [
       { axis: "x", at: -10 }, // zebra crossings over the E–W road (fixed x)

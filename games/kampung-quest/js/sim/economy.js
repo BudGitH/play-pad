@@ -33,6 +33,18 @@
     dish("teh_tarik", "Teh tarik", "Teh tarik", "stall_drinks", 2, 8, 4),
     dish("choc_malt_ais", "Iced chocolate malt", "Air coklat", "stall_drinks", 2, 8, 6),
     dish("kuih_lapis", "Kuih lapis", "Kuih lapis", "stall_drinks", 2, 10),
+    // The town centre (PLAY-018): the Pasar Ramadan bazaar stalls and the mall's food counters.
+    dish("bz_murtabak", "Beef murtabak", "Murtabak daging", "stall_bazaar_murtabak", 4, 35),
+    dish("bz_kuih_raya", "Kuih raya", "Kuih raya", "stall_bazaar_kuih", 2, 12),
+    dish("bz_kuih_tart", "Pineapple tart", "Tart nanas", "stall_bazaar_kuih", 2, 12),
+    dish("bz_air_tebu", "Sugarcane juice", "Air tebu", "stall_bazaar_tebu", 2, 8, 6),
+    dish("bz_ayam_percik", "Ayam percik", "Ayam percik", "stall_bazaar_percik", 4, 35),
+    dish("bz_goreng_pisang", "Fried banana", "Goreng pisang", "stall_bazaar_pisang", 2, 18),
+    dish("bz_ais_kacang", "Ais kacang", "Ais kacang", "stall_bazaar_kacang", 3, 12, 6),
+    dish("mall_roti_kaya", "Roti kaya toast", "Roti kaya", "stall_mall_cafe", 3, 25),
+    dish("mall_teh_o", "Teh O ais", "Teh O ais", "stall_mall_cafe", 2, 8, 5),
+    dish("mall_kuih_talam", "Kuih talam", "Kuih talam", "stall_mall_kuih", 2, 12),
+    dish("mall_cendol", "Cendol", "Cendol", "stall_mall_kuih", 3, 15, 5),
   ];
 
   /** Build one mini-mart shelf item; halal by construction, hunger / energy only for food. */

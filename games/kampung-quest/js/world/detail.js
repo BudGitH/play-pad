@@ -64,30 +64,32 @@
   /** Tyre wear, patches, kerb grime, drains and manholes on the carriageways. */
   function roadWear(B, L) {
     const r = P.rng(404);
-    const h = L.half + 40;
     const H = Math.PI / 2;
-    for (let t = -h; t < h; t += 7) {
+    const b = L.bounds;
+    for (let t = b.x0 - 40; t < b.x1 + 12; t += 7) {
+      const ns = t < 112 && t > -112; // the N-S road is shorter than the E-W one
       [-2.2, -1.3, 1.3, 2.2].forEach((c) => {
         B.decal("grime", t + 3.5, 0.016, c, 7.4, 0.5, 0);
-        B.decal("grime", c, 0.017, t + 3.5, 7.4, 0.5, H);
+        if (ns) B.decal("grime", c, 0.017, t + 3.5, 7.4, 0.5, H);
       });
       const a = (r() - 0.5) * 5;
-      const b = t + r() * 6;
-      if (r() < 0.35) B.decal("grime", b, 0.018, a, 2 + r() * 2, 1 + r(), r(), 0x777777);
-      if (r() < 0.35) B.decal("grime", a, 0.018, b, 2 + r() * 2, 1 + r(), H + r(), 0x777777);
+      const bb = t + r() * 6;
+      if (r() < 0.35) B.decal("grime", bb, 0.018, a, 2 + r() * 2, 1 + r(), r(), 0x777777);
+      if (r() < 0.35 && ns) B.decal("grime", a, 0.018, bb, 2 + r() * 2, 1 + r(), H + r(), 0x777777);
     }
-    kerbGrime(B, L, h);
+    kerbGrime(B, b);
   }
   /**
    * Lay grime strips along both kerbs of the road, with storm drains and manhole covers along the
    * way.
    */
-  function kerbGrime(B, L, h) {
-    const e = L.road.half - 0.25;
-    for (let t = -h; t < h; t += 12) {
+  function kerbGrime(B, b) {
+    const e = 3.5 - 0.25;
+    for (let t = b.x0 - 40; t < b.x1 + 12; t += 12) {
+      const ns = t < 112 && t > -112;
       [-e, e].forEach((c) => {
         B.decal("grime", t + 6, 0.019, c, 12, 0.5, 0);
-        B.decal("grime", c, 0.019, t + 6, 12, 0.5, Math.PI / 2);
+        if (ns) B.decal("grime", c, 0.019, t + 6, 12, 0.5, Math.PI / 2);
         if (Math.abs(t) > 8) drain(B, t + 2, c + Math.sign(c) * 0.02);
       });
       if (Math.abs(t) > 8) B.cyl("metal", t + 9, 0.013, 1.75, 0.35, 0.012, 20, 0x4a4c4e);
@@ -134,22 +136,33 @@
   /** The cheerful HDB pastels (cream, mint, peach, lemon, sky blue, blush) for the far blocks. */
   const PASTEL = [0xfff6e6, 0xcdeedd, 0xffd9c2, 0xfff0a8, 0xcfe4fa, 0xf8d6e4];
 
-  /** Two rings of distant HDB slabs and point blocks, hazed towards the fog colour. */
+  /** A point `d` metres outside the playable rectangle, `u` (0..1) of the way round its perimeter, and the way it faces. */
+  function aroundBounds(b, u, d) {
+    const w = b.x1 - b.x0;
+    const h = b.z1 - b.z0;
+    const t = u * 2 * (w + h);
+    if (t < w) return { x: b.x0 + t, z: b.z0 - d, face: 0 };
+    if (t < w + h) return { x: b.x1 + d, z: b.z0 + (t - w), face: Math.PI / 2 };
+    if (t < 2 * w + h) return { x: b.x1 - (t - w - h), z: b.z1 + d, face: 0 };
+    return { x: b.x0 - d, z: b.z1 - (t - 2 * w - h), face: Math.PI / 2 };
+  }
+
+  /** Two rings of distant HDB slabs and point blocks round the whole town (rect, PLAY-018), hazed towards the fog colour. */
   function skyline(group, mats) {
     const r = P.rng(2024);
+    const b = P.LAYOUT.bounds;
     const list = [];
     const ring = (n, d0, d1, tone) => {
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + r() * 0.1;
-        const d = d0 + r() * (d1 - d0);
+        const at = aroundBounds(b, (i + r() * 0.8) / n, d0 + r() * (d1 - d0));
         const point = r() < 0.25;
         const hgt = (point ? 38 : 26) + r() * 24;
         const c = 0.72 + r() * 0.28;
         list.push({
-          x: Math.cos(a) * d,
+          x: at.x,
           y: hgt / 2,
-          z: Math.sin(a) * d,
-          ry: -a + Math.PI / 2 + (r() - 0.5) * 0.9,
+          z: at.z,
+          ry: at.face + (r() - 0.5) * 0.5,
           sx: point ? 16 + r() * 6 : 34 + r() * 26,
           sy: hgt,
           sz: point ? 16 + r() * 6 : 10 + r() * 3,
@@ -159,8 +172,8 @@
         });
       }
     };
-    ring(24, 200, 250, 0.95);
-    ring(36, 270, 340, 0.88);
+    ring(34, 60, 100, 0.95);
+    ring(54, 150, 230, 0.88);
     const mat = mats.skyline.userData.far ? hazeMaterial(mats.skyline) : mats.skyline;
     const im = P.instanced(
       P.cached("skyBox", () => new THREE.BoxGeometry(1, 1, 1)),

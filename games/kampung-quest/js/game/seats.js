@@ -59,6 +59,7 @@
       else if (c.kind === "bench") seats.push(...benchSeats(c, i % 2 ? 0 : Math.PI, BENCH_TOP));
       else if (c.kind === "bus-bench") seats.push(...benchSeats(c, Math.PI, BENCH_TOP));
     });
+    (world.seatSpots || []).forEach((s) => seats.push(Object.assign({}, s)));
     seats.forEach((s) => (s.taken = null));
     return seats;
   }

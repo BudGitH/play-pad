@@ -60,6 +60,31 @@
     hill: { label: "Hill", icon: "hill", color: "#c09a58", prio: 3, radar: true },
     hajj: { label: "Hajj place", icon: "tent", color: "#e0a458", prio: 5, radar: true },
     landmark: { label: "Landmark", icon: "clock", color: "#8a93a0", prio: 6, radar: true },
+    station: {
+      label: "MRT station",
+      icon: "gate",
+      color: "#6f6a9a",
+      prio: 2,
+      rim: true,
+      radar: true,
+    },
+    mall: {
+      label: "Shopping mall",
+      icon: "cart",
+      color: "#b455d6",
+      prio: 2,
+      rim: true,
+      radar: true,
+    },
+    bazaar: {
+      label: "Pasar Ramadan",
+      icon: "bowl",
+      color: "#e07a3a",
+      prio: 2,
+      rim: true,
+      radar: true,
+    },
+    plaza: { label: "Town plaza", icon: "tree", color: "#8fa86a", prio: 5, radar: true },
   });
 
   /**
@@ -91,6 +116,14 @@
       { id: "carpark", kind: "rides", at: "layout:carpark", label: "Car park" },
       { id: "recycling", kind: "recycling", poi: "recycling" },
       { id: "pony_ride", kind: "horse", poi: "pony_ride", label: "Pony ride" },
+      { id: "mrt_kampung", kind: "station", poi: "mrt_kampung", label: "Kampung MRT" },
+      { id: "mrt_town", kind: "station", poi: "mrt_town", label: "Town Centre MRT" },
+      { id: "mall", kind: "mall", poi: "mall", label: "Plaza Kampung mall" },
+      { id: "town_library", kind: "library", poi: "town_library", label: "Town library" },
+      { id: "bazaar", kind: "bazaar", poi: "bazaar", label: "Pasar Ramadan" },
+      { id: "town_plaza", kind: "plaza", poi: "town_plaza", label: "Town plaza" },
+      { id: "connector", kind: "park", poi: "connector", label: "Park connector" },
+      { id: "bus_town", kind: "bus", poi: "bus_town", label: "Town bus stop" },
     ],
     makkah: [
       { id: "kaaba", kind: "kaaba", at: "holy:makkah.kaaba" },

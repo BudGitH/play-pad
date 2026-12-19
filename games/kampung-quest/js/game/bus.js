@@ -24,8 +24,9 @@
   /** Lane centre off the road's middle (left-hand traffic: westbound on +z, eastbound on -z), and at the stop. */
   const LANE = 0.3;
   const KERB_LANE = 1.9;
-  /** Where it leaves and enters town (|x|), its cruising speed (m/s), how long it waits with the doors open (s). */
-  const END = 70;
+  /** Where it leaves and enters town (the west end x = -END_W, the east end x = END_E), its cruising speed (m/s), how long it waits with the doors open (s). */
+  const END_W = 70;
+  const END_E = 212;
   const CRUISE = 7;
   const DWELL = 8;
   /** The bus waits at most this long (s) beyond DWELL for people still walking up to it. */
@@ -59,7 +60,8 @@
     state: "away",
     dir: 1,
     t: 1,
-    served: false,
+    route: [],
+    next: 0,
     doors: 0,
     stops: 0,
     braked: 0,
@@ -80,11 +82,34 @@
     return t * t * (3 - 2 * t);
   };
 
-  /** The middle of the bus when its front door is at the shelter (westbound). */
+  /** The middle of the bus when its front door is at the kampung shelter (westbound). */
   function stopX() {
     const bs = KQ.WorldParts.LAYOUT.busStop;
     return (bs.x0 + bs.x1) / 2 + FRONT_DOOR;
   }
+
+  /**
+   * The stops of one run in driving order ([{ id, x }], x = the bus's middle when its front door is at the shelter):
+   * westbound the town centre stop (south side) then the kampung stop; eastbound the town centre stop on the north
+   * side (the bus's left doors face the pavement either way). PLAY-018.
+   */
+  function routeOf(dir) {
+    const c = KQ.WorldParts.LAYOUT.centre;
+    const mid = (s) => (s.x0 + s.x1) / 2;
+    if (dir > 0) return [{ id: "bus_town_n", x: mid(c.busStops[1]) - FRONT_DOOR }];
+    return [
+      { id: "bus_town", x: mid(c.busStops[0]) + FRONT_DOOR },
+      { id: "bus_stop", x: stopX() },
+    ];
+  }
+
+  /** Metres before `stop` along the bus's way (negative once past it). */
+  const before = (x, stop) => -B.dir * (x - stop.x);
+  /** The stop it is heading for (null once it has served them all) and the one it just left (null before the first). */
+  const target = () => B.route[B.next] || null;
+  const lastStop = () => (B.next > 0 ? B.route[B.next - 1] : null);
+  /** The x where this direction leaves town, and where the other direction enters. */
+  const exitX = (dir) => (dir > 0 ? END_E : -END_W);
 
   /** Build the bus once the kampung world exists. */
   function ensure() {
@@ -92,7 +117,9 @@
     if (B.ready || !s || !s.world || !s.scene || G.VehicleSpots.region() !== "kampung") return;
     if (!KQ.WorldParts || !KQ.WorldParts.LAYOUT) return;
     B.ready = true;
-    B.sim = SV().create("bus", END, -LANE, Math.PI / 2);
+    B.route = routeOf(-1);
+    B.next = 0;
+    B.sim = SV().create("bus", END_E, -LANE, Math.PI / 2);
     B.mesh = KQ.Figures.Vehicles.build("bus");
     B.mesh.group.visible = false;
     s.scene.add(B.mesh.group);
@@ -122,14 +149,14 @@
     Object.assign(B.col.obb, fresh.obb);
   }
 
-  /** The lane's z at x: westbound it eases to the kerb before the stop and back out after it; eastbound it keeps -LANE. */
+  /** The lane's z at x: it eases to the kerb before a stop and back out after it, on its own side of the road. */
   function laneZ(x) {
-    if (B.dir > 0) return -LANE;
-    const d = x - stopX();
-    const into = 1 - smoothstep(0, PULL, d);
-    const out = smoothstep(-PULL_OUT, 0, d);
-    const k = d >= 0 ? (B.served ? 1 : into) : out;
-    return LANE + (KERB_LANE - LANE) * k;
+    const t = target();
+    const l = lastStop();
+    const into = t ? 1 - smoothstep(0, PULL, before(x, t)) : 0;
+    const out = l ? smoothstep(-PULL_OUT, 0, before(x, l)) : 0;
+    const k = Math.max(into, out);
+    return (B.dir < 0 ? 1 : -1) * (LANE + (KERB_LANE - LANE) * k);
   }
 
   /** Everyone and everything the bus must not reach: people on foot, the hero, every drivable vehicle. */
@@ -165,7 +192,7 @@
     const sim = B.sim;
     const nose = sim.x + B.dir * sim.spec.halfLen;
     const out = [];
-    L.crossings.forEach(function (c) {
+    L.crossings.concat(L.centre ? L.centre.crossings : []).forEach(function (c) {
       const hold = c.at - B.dir * 2.6; // just before the stripes, on the side the bus comes from
       if (c.axis !== "x" || (nose - hold) * -B.dir < 0.3) return; // not a crossing over this road, or already past it
       const busy = people.some(
@@ -190,8 +217,8 @@
   /** The speed the bus wants now: cruising, easing to a halt at the stop, never past anyone ahead. */
   function wanted() {
     let want = CRUISE;
-    if (B.dir < 0 && !B.served)
-      want = Math.min(want, Math.sqrt(2 * STOP_RATE * Math.max(0, B.sim.x - stopX())));
+    if (target())
+      want = Math.min(want, Math.sqrt(2 * STOP_RATE * Math.max(0, before(B.sim.x, target()))));
     const all = obstacles();
     let cap = SV().speedCap(B.sim, all);
     if (cap < 0.5 && B.heldT > CREEP_AFTER) cap = creepCap(all);
@@ -223,8 +250,8 @@
     if (Math.abs(nx - sim.x) > 1e-5) sim.heading = Math.atan2(nx - sim.x, nz - sim.z);
     sim.x = nx;
     sim.z = nz;
-    if (B.dir < 0 && !B.served && sim.x - stopX() < 0.05 && sim.speed < 0.25) arrive();
-    if (B.dir * sim.x > END) leave();
+    if (target() && before(sim.x, target()) < 0.05 && sim.speed < 0.25) arrive();
+    if (B.dir * sim.x > exitX(B.dir) * B.dir) leave();
   }
 
   /** At the stop: stand still, kneel, open the doors and plan who gets off and on. */
@@ -250,7 +277,7 @@
     B.doors += Math.sign(open - B.doors) * Math.min(Math.abs(open - B.doors), dt * 1.6);
     if (was > 0.5 && B.doors <= 0.5) G.VehicleSound.cue("hiss", B.sim);
     if (B.t <= 0 && !wait && B.doors < 0.02) {
-      B.served = true;
+      B.next += 1;
       B.state = "drive";
     }
   }
@@ -271,10 +298,11 @@
   function enter() {
     const P = S().player.pos;
     const dir = -B.dir;
-    const x = -dir * END;
+    const x = exitX(-dir);
     if (Math.hypot(P.x - x, P.z) < ENTRY_CLEAR) return;
     B.dir = dir;
-    B.served = false;
+    B.route = routeOf(dir);
+    B.next = 0;
     B.state = "drive";
     Object.assign(B.sim, {
       x,
@@ -304,10 +332,11 @@
 
   /** The indicator the bus shows: left while pulling in to the kerb, right while pulling out into the road. */
   function indicator() {
-    if (B.dir > 0) return null;
-    const d = B.sim.x - stopX();
-    if (!B.served && B.state === "drive" && d > 0.5 && d < PULL) return "L";
-    return B.served && d < 0.5 && d > -PULL_OUT ? "R" : null;
+    const t = target();
+    const l = lastStop();
+    if (t && B.state === "drive" && before(B.sim.x, t) > 0.5 && before(B.sim.x, t) < PULL)
+      return "L";
+    return l && before(B.sim.x, l) < 0.5 && before(B.sim.x, l) > -PULL_OUT ? "R" : null;
   }
 
   /** Keep the lights, indicator and sound of the bus up to date. */
@@ -358,6 +387,8 @@
       braked: B.braked,
       blockedBy: blockedBy(),
       stopX: r(stopX()),
+      at: B.state === "stop" && B.route[B.next] ? B.route[B.next].id : null,
+      route: B.route.map((s) => s.id),
       visible: B.mesh.group.visible,
       aboard: B.car.occ.length,
       riders: G.Occupants.riders(B.car),

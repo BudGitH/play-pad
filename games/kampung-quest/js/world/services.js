@@ -78,16 +78,17 @@
     for (let x = x0; x <= x1; x += 4) B.box("concrete", x, h / 2, z1 + 2.3, 0.4, h, 0.4, 0xd8d4cc);
     const door = (x0 + x1) / 2;
     libFront(B, Lb, door, ctx);
-    const sub = "Kampung Library · Read & Play";
-    const uv = ctx.atlas.sign({
+    const sub = Lb.sub || "Kampung Library · Read & Play";
+    const uv = (Lb.csign ? ctx.atlas2 : ctx.atlas).sign({
+      ppm: Lb.csign ? 72 : undefined,
       w: 8,
       h: 1.0,
-      text: "PERPUSTAKAAN",
+      text: Lb.text || "PERPUSTAKAAN",
       sub,
       bg: "#3b4a8a",
       bg2: "#2f3b70",
     });
-    B.plane("sign", door, h + 0.3, z1 + 2.52, 7, 0.9, 0, uv);
+    B.plane(Lb.csign ? "csign" : "sign", door, h + 0.3, z1 + 2.52, 7, 0.9, 0, uv);
     libShelves(B, Lb, ctx);
     B.aabb("wood", door - 1.8, 0.14, z1 - 4.4, door + 1.8, 1.05, z1 - 3.6, 0x9a6a3e);
     P.collide(ctx.colliders, door - 1.9, door + 1.9, z1 - 4.5, z1 - 3.5, "lib-desk");

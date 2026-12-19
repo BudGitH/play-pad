@@ -8,6 +8,7 @@
   const N = Math.PI;
   const W = -Math.PI / 2;
   const SW = 4.75; // sidewalk centre line offset
+  let ROADS = [0]; // x of every N-S road (a walk line never runs straight across one)
 
   /**
    * Spurs: polylines that start ON a sidewalk centre line. A point may carry a POI id
@@ -126,11 +127,11 @@
 
   /** Straight sidewalk centre lines (each split at every node that lies on it). */
   function sidewalkLines(L) {
-    const h = L.half - 1.5;
+    const b = L.bounds;
     const lines = [];
     [-SW, SW].forEach((c) => {
-      lines.push({ axis: "x", c, from: -h, to: h });
-      lines.push({ axis: "z", c, from: -h, to: h });
+      lines.push({ axis: "x", c, from: b.x0 + 1.5, to: b.x1 - 1.5 });
+      lines.push({ axis: "z", c, from: b.z0 + 1.5, to: b.z1 - 1.5 });
     });
     return lines;
   }
@@ -172,9 +173,12 @@
       g.link(a, b);
     });
     [-SW, SW].forEach((a) => [-SW, SW].forEach((b) => g.node(a, b)));
-    [-L.half + 1.5, L.half - 1.5].forEach((e) =>
-      [-SW, SW].forEach((c) => (g.node(e, c), g.node(c, e))),
-    );
+    const b = L.bounds;
+    [-SW, SW].forEach((c) => {
+      [b.x0 + 1.5, b.x1 - 1.5].forEach((e) => g.node(e, c));
+      [b.z0 + 1.5, b.z1 - 1.5].forEach((e) => g.node(c, e));
+    });
+    ROADS = [0, L.centre.ns.x];
     SPURS.forEach((spur) => {
       let prev = -1;
       spur.forEach(([x, z, id, facing]) => {
@@ -185,6 +189,7 @@
           pois[id] = { pos: new THREE.Vector3(x, 0, z), facing: facing || 0, radius: 2.5, node: n };
       });
     });
+    if (P.CentreNav) P.CentreNav.add(g, pois, { chain, SW, N, L });
     sidewalkLines(L).forEach((ln) => chain(g, ln));
     return { graph: { nodes: g.nodes, edges: dedupe(g.edges) }, pois };
   }
@@ -199,7 +204,8 @@
       const a = on[i - 1];
       const b = on[i];
       const mid = ln.axis === "x" ? (a.x + b.x) / 2 : (a.z + b.z) / 2;
-      if (Math.abs(mid) < 3.5) continue; // never walk straight across the junction: use a zebra
+      const roads = ln.axis === "x" ? ROADS : [0];
+      if (roads.some((r) => Math.abs(mid - r) < 3.5)) continue; // never walk straight across a junction: use a zebra
       g.link(a.id, b.id);
     }
   }

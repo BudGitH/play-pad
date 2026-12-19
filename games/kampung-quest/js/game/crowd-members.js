@@ -50,11 +50,27 @@
     });
   }
 
+  /** A stall-holder's or cashier's outfit: an apron-coloured top and a cap for the bazaar, a uniform in the mall. */
+  function keeperOutfit(seed, slot) {
+    const o = SC().outfit(seed, "adult");
+    const u = slot.uniform || "#d9392b";
+    return Object.assign(o, {
+      top: u,
+      long: false,
+      legs: "#3b3f4a",
+      skirt: false,
+      shorts: false,
+      head: slot.cap ? "cap" : o.head,
+      headColour: u,
+    });
+  }
+
   /** The outfit for a slot's person (stable: the same slot and block always dresses the same). */
   function outfitFor(slot, block) {
     const seed = slot.id + "@" + block;
     if (slot.holy) return G.CrowdHoly.outfitFor(slot, seed);
     if (slot.kind === "sweep") return cleanerOutfit(seed);
+    if (slot.kind === "keeper") return keeperOutfit(seed, slot);
     return SC().outfit(seed, roleFor(slot, seed));
   }
 
@@ -120,6 +136,8 @@
   /** Pose of someone standing in a queue, at a lift or at the bus stop. */
   function waitingPose(m, clock) {
     if (m.kind === "queue" && m.slot.index === 0) return "order";
+    if (m.kind === "keeper")
+      return SC().hash01(m.id + ":" + Math.floor((clock + m.t) / 11)) > 0.6 ? "browse" : "wait";
     const k = SC().hash01(m.id + ":" + Math.floor((clock + m.t) / 14));
     if ((m.kind === "bus" || m.kind === "shop") && k > 0.8) return "browse";
     if (m.kind === "loiter" && k > 0.9) return "browse";

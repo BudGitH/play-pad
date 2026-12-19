@@ -1,0 +1,68 @@
+/* Kampung Quest — the town centre plan (KQ.WorldParts.LAYOUT.centre), PLAY-018. East of the kampung
+   (x 72..222, z -72..72) and joined to it by the same E-W road (Jalan Raya) and a second N-S road
+   (Jalan Pasar, x = 150). One place for every footprint so the builders, colliders, POIs, walk graph,
+   map, bus and traffic agree. Units: metres, Y up, north = -Z, east = +X.
+     north of the road: the MRT line on a viaduct (z -54..-49, deck 5 m up) with the Kampung station
+       (x 80..116) and the Town Centre station (x 158..194) each over an open concourse; the mall
+       (x 112..144); the public library (x 196..220)
+     south of the road: shophouses (x 106..144), the town plaza, the Pasar Ramadan bazaar street
+       (x 158..218, z 20..42), the park connector from the kampung park (70, 24) to the plaza.
+   Numbers are documented in features/kampung-quest-world/notes-sg.md. */
+(function (KQ) {
+  "use strict";
+  const P = (KQ.WorldParts = KQ.WorldParts || {});
+  const L = P.LAYOUT;
+
+  /** One station: the open concourse under the platform, the gate line, the covered walkway to the road. */
+  function station(id, name, cx) {
+    return {
+      id,
+      name,
+      platform: { x0: cx - 18, x1: cx + 18, z0: -49, z1: -37 },
+      hall: { x0: cx - 12, x1: cx + 12, z0: -48, z1: -37 },
+      gate: { x: cx, z: -43, stand: { x: cx, z: -40.8 } },
+      walkway: { x0: cx - 3, x1: cx + 3, z0: -37, z1: -6 },
+    };
+  }
+
+  L.centre = {
+    zone: { x0: 72, x1: 222, z0: -72, z1: 72 },
+    ns: { x: 150 }, // Jalan Pasar, the second N-S road
+    crossings: [
+      { axis: "x", at: 104 }, // zebra crossings over the E-W road (fixed x)
+      { axis: "x", at: 128 },
+      { axis: "x", at: 170 },
+      { axis: "x", at: 204 },
+      { axis: "z", at: -22, cx: 150 }, // over Jalan Pasar (fixed z)
+      { axis: "z", at: 22, cx: 150 },
+      { axis: "z", at: 48, cx: 150 },
+    ],
+    mrt: {
+      deckY: 5.0, // top of the viaduct deck
+      trackZ: -51, // the rails' centre line
+      z0: -54,
+      z1: -49, // the viaduct deck
+      x0: 72, // the buffer stop
+      x1: 330, // the line runs on out of town
+      stations: [station("mrt_kampung", "KAMPUNG", 98), station("mrt_town", "TOWN CENTRE", 176)],
+    },
+    mall: { x0: 112, x1: 144, z0: -34, z1: -12, h: 9, door: { x0: 123, x1: 133 } },
+    library: { x0: 196, x1: 220, z0: -34, z1: -12, h: 6.4 },
+    shophouses: { x0: 106, x1: 144, z0: 12, z1: 22, h: 8.6, alley: { x0: 122, x1: 130 } },
+    plaza: { x0: 106, x1: 144, z0: 22, z1: 66 },
+    bazaar: { x0: 156, x1: 220, z0: 20.5, z1: 41.5, laneZ0: 25, laneZ1: 37, arch: [157, 219] },
+    connector: [
+      [70, 24],
+      [88, 24],
+      [98, 35],
+      [106, 44],
+    ],
+    // Bus stops (the shelter rectangle as in LAYOUT.busStop): south side westbound, north side eastbound.
+    busStops: [
+      { id: "bus_town", side: "S", dir: -1, x0: 110, x1: 118, z0: 6.2, z1: 8.6 },
+      { id: "bus_town_n", side: "N", dir: 1, x0: 110, x1: 118, z0: -8.6, z1: -6.2 },
+    ],
+    // The tropical edge of the world: noise barrier + tree belt, with a road barrier where a road leaves.
+    edgeBelt: 6,
+  };
+})((window.KQ = window.KQ || {}));

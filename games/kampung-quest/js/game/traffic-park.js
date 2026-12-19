@@ -29,7 +29,7 @@
   function pavement(c, along) {
     const r = c.route;
     const R = G.TrafficRoutes;
-    return R.pointAt(r, c.bayU + along * c.dir, c.dir * PAVEMENT);
+    return R.pointAt(r, c.bayU + along * c.dir, (r.centre || 0) + c.dir * PAVEMENT);
   }
 
   /** The car has stopped in its bay: everybody gets out. */

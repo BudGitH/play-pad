@@ -56,26 +56,28 @@
 
   /** Paint both roads: a muted pavement band, a light carriageway with dark kerbs, a dashed centre line. */
   function paintRoads(ctx, lay) {
-    const h = lay.half;
+    const b = lay.bounds;
     const w = lay.road.walk;
     const r = lay.road.half;
+    const bw = b.x1 - b.x0;
+    const bh = b.z1 - b.z0;
     ctx.fillStyle = PAL.walk;
-    ctx.fillRect(-h, -w, h * 2, w * 2);
-    ctx.fillRect(-w, -h, w * 2, h * 2);
+    ctx.fillRect(b.x0, -w, bw, w * 2);
+    ctx.fillRect(-w, b.z0, w * 2, bh);
     ctx.fillStyle = PAL.edge;
-    ctx.fillRect(-h, -r - 0.5, h * 2, r * 2 + 1);
-    ctx.fillRect(-r - 0.5, -h, r * 2 + 1, h * 2);
+    ctx.fillRect(b.x0, -r - 0.5, bw, r * 2 + 1);
+    ctx.fillRect(-r - 0.5, b.z0, r * 2 + 1, bh);
     ctx.fillStyle = PAL.road;
-    ctx.fillRect(-h, -r, h * 2, r * 2);
-    ctx.fillRect(-r, -h, r * 2, h * 2);
+    ctx.fillRect(b.x0, -r, bw, r * 2);
+    ctx.fillRect(-r, b.z0, r * 2, bh);
     ctx.strokeStyle = PAL.dash;
     ctx.lineWidth = 0.45;
     ctx.setLineDash([2.4, 2.4]);
     ctx.beginPath();
-    ctx.moveTo(-h, 0);
-    ctx.lineTo(h, 0);
-    ctx.moveTo(0, -h);
-    ctx.lineTo(0, h);
+    ctx.moveTo(b.x0, 0);
+    ctx.lineTo(b.x1, 0);
+    ctx.moveTo(0, b.z0);
+    ctx.lineTo(0, b.z1);
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -83,13 +85,14 @@
   /** Paint the whole Kampung once per frame, in world units (x east, z south). */
   function paintTown(ctx) {
     const lay = L();
-    const h = lay.half;
+    const b = lay.bounds;
     ctx.fillStyle = PAL.grass;
-    ctx.fillRect(-h, -h, h * 2, h * 2);
+    ctx.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
     rect(ctx, lay.park, PAL.park);
     rect(ctx, lay.playground, PAL.play);
     lay.linkways.forEach((r) => rect(ctx, r, PAL.walk));
     paintRoads(ctx, lay);
+    if (G.MinimapCentre) G.MinimapCentre.paint(ctx, lay, PAL, rect);
     lay.blocks.forEach((b) => rect(ctx, b, PAL.block));
     rect(ctx, lay.hawker, PAL.hawker);
     rect(ctx, lay.shops, PAL.shop);

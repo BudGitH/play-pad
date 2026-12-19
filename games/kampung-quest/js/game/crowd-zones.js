@@ -63,7 +63,7 @@
     return seats
       .map(function (s, i) {
         const kind = seatKind(s);
-        const group = "seat:" + furnitureOf(world, s);
+        const group = s.group || "seat:" + furnitureOf(world, s);
         counts[group] = (counts[group] || 0) + 1;
         return {
           id: kind + ":s" + i,
@@ -85,7 +85,7 @@
   function queueSlots(world) {
     const out = [];
     Object.keys(world.pois)
-      .filter((k) => k.indexOf("stall_") === 0)
+      .filter((k) => k.indexOf("stall_") === 0 && !/^stall_(bazaar|mall)_/.test(k))
       .forEach(function (id) {
         const p = world.pois[id].pos;
         C()
@@ -332,6 +332,7 @@
       playSlots(world),
       sweepSlots(world),
       G.CrowdZonesMore.build(world, pathP),
+      G.CrowdZonesCentre ? G.CrowdZonesCentre.build(world) : [],
     );
     all.forEach(function (s) {
       if (s.y === undefined) s.y = world.heightAt(s.x, s.z);

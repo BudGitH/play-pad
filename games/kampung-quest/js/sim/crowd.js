@@ -101,6 +101,14 @@
         [20.5, 0.7, 0.5],
       ],
     },
+    // stall-holders, cashiers and the librarian: at their counters from morning to late evening (the town centre, PLAY-018)
+    keeper: {
+      base: 0,
+      peaks: [
+        [11, 3.6, 1],
+        [18.6, 2, 1],
+      ],
+    },
     // browsing and waiting outside the shops, clinic and library: busy mornings, lunch and the evening
     shop: {
       base: 0.1,

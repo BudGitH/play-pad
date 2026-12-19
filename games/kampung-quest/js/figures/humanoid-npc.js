@@ -24,7 +24,7 @@
 
   /** Swap a toy hair head spec for the humanoid hair and mark every piece `human` (fewer segments; hoods are cut for the humanoid face). */
   F.humanizeHead = function (head) {
-    if (!head) return head;
+    if (!head || head.human) return head;
     const out = Object.assign({}, head, { human: true }); // human: low-poly build, hoods cut for the face
     if (HAIR[head.type]) out.type = HAIR[head.type];
     return out;
@@ -32,7 +32,9 @@
 
   /** Make a cast spec humanoid, in place. */
   F.humanizeSpec = function (spec) {
-    if (!spec || spec.body === "human") return spec;
+    if (!spec) return spec;
+    spec.head = F.humanizeHead(spec.head); // a derived spec may have brought its own toy hair
+    if (spec.body === "human") return spec;
     spec.body = "human";
     spec.proportion = spec.kid ? "kid" : "adult";
     if (ELDERS[spec.id]) spec.scale = ELDERS[spec.id];
@@ -41,7 +43,6 @@
     spec.detail = NPC_DETAIL;
     spec.hands = null;
     spec.band = null;
-    spec.head = F.humanizeHead(spec.head);
     return spec;
   };
 

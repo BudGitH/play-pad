@@ -84,8 +84,8 @@
   const CROWD_PARTS = [
     [3, "shin"],
     [4, "shin"],
-    [3, "skShinL"],
-    [4, "skShinR"],
+    [3, "skShin"],
+    [4, "skShin"],
     [6, "head"],
     [7, "hat"],
     [12, "hand"],

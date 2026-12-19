@@ -17,8 +17,8 @@
     [1.0, 0.142],
     [1.5, 0.135],
     [1.9, 0.11],
-    [2.5, 0.075],
-    [Math.PI, 0.062],
+    [2.5, 0.066],
+    [Math.PI, 0.05],
   ];
 
   /** Height of the hairline at an angle. */
@@ -55,7 +55,9 @@
         const a = -Math.PI + (TAU * i) / cols;
         const y0 = hairline(a) + (lift || 0);
         const y = j === rows ? TOP + off : y0 + (TOP - 0.002 - y0) * Math.sin((j / rows) * 1.45);
-        const r = j === rows ? 0 : F.humanHeadRadius(Math.min(y, TOP)) + off;
+        const t = Math.min(1, (j / rows) * 3); // the rim at the hairline lies on the head, the crown stands off
+        const r =
+          j === rows ? 0 : F.humanHeadRadius(Math.min(y, TOP)) + 0.0008 + (off - 0.0008) * t;
         pos.push(r * Math.sin(a), y, r * Math.cos(a));
       }
     }

@@ -185,7 +185,11 @@
   function rigChecks(s, res) {
     const g = s.make();
     const r = g.userData.rig;
-    const piece = A.checkPiece(r.accessory.geometry, "cast", headType(r, s));
+    const piece = A.checkPiece(
+      r.accessory.geometry,
+      r.dims.human ? "human" : "cast",
+      headType(r, s),
+    );
     res.pieces.push(Object.assign({ cat: s.cat, who: s.name, type: headType(r, s) }, piece));
     RIG_POSES.forEach((p) =>
       res.poses.push(Object.assign({ cat: s.cat, who: s.name, pose: p }, A.checkRigPose(g, p))),

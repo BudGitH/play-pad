@@ -284,6 +284,29 @@
     return drapeCache[key];
   };
 
+  /** The humanoid head is a little narrower than the toy head the hats were drawn for. */
+  const HUMAN_FIT = 0.915;
+
+  /**
+   * Finish a humanoid neighbour's head piece: hats drawn for the toy head are drawn in a touch
+   * (hair and hoods are already cut for the humanoid head), and every uv goes to the white strip.
+   */
+  function fitHuman(g, hd) {
+    if (!/^(human_|tudung|hijab)/.test(hd.type))
+      g.applyMatrix4(new THREE.Matrix4().makeScale(HUMAN_FIT, 1, HUMAN_FIT));
+    whiteUv(g);
+  }
+
+  /**
+   * Point every uv of a humanoid neighbour's hat at the white strip of the human atlas, so the hat is
+   * drawn with the body's own material (one material, one draw call per merged figure).
+   */
+  function whiteUv(g) {
+    const b = F.HShape.uvBox("hwhite");
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i += 1) uv.setXY(i, 0.5, (b.v0 + b.v1) / 2);
+  }
+
   /** Geometry for a head-piece spec { type, colour, ... } (cached by its content). Origin = head origin. */
   F.headPieceGeometry = function (hd) {
     const key = JSON.stringify(hd);
@@ -292,6 +315,7 @@
     G.segScale = hd.human ? 0.5 : 1; // a humanoid neighbour's hat is built with fewer segments
     pieceCache[key] = G.merge(make(hd));
     G.segScale = 1;
+    if (hd.human) fitHuman(pieceCache[key], hd);
     return pieceCache[key];
   };
 })((window.KQ = window.KQ || {}));

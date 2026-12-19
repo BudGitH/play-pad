@@ -52,8 +52,8 @@
     adult: {
       scale: 0.98,
       limb: 1.3,
-      thigh: 0.22,
-      shin: 0.23,
+      thigh: 0.19,
+      shin: 0.2,
       legW: 0.11,
       legD: 0.08,
       legX: 0.068,

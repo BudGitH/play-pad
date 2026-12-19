@@ -39,6 +39,7 @@
     recycling_bins: ["Recycle", "Recycle"],
     playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
+    shuttle_: ["Shuttle", "Take the pilgrims' shuttle"],
   };
 
   /**
@@ -344,6 +345,7 @@
     const V = G.Services;
     if (id.indexOf("vehicle:") === 0) return G.Vehicles.press(id);
     if (id.indexOf("mount:") === 0) return G.Mounts.press(id);
+    if (id.indexOf("shuttle_") === 0) return G.Shuttle.press(id);
     if (id.indexOf("counter_") === 0) return V.stall(id);
     if (id.indexOf("wudu_tap_") === 0 || id === "home_wudu") return G.PrayerFlow.wudu();
     if (id.indexOf("prayer_spot") === 0) return G.PrayerFlow.next();

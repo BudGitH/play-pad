@@ -252,6 +252,7 @@
     goHome,
     homeAct: (id) => G.Interact.activate({ kind: "obj", id, enabled: true }),
     skipHome: () => G.HomeSeq.skip(),
+    shuttle: () => G.Shuttle.debug(),
     wardrobe: () => G.Wardrobe.debug(),
     mat: () => Object.assign(G.PrayerMat.debug(), { sheet: G.PrayerMatSheet.debug() }),
     openWardrobe: () => G.Wardrobe.open(),

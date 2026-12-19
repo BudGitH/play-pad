@@ -178,16 +178,17 @@
 
   /** Heading (yaw, 0 = facing +z) that faces the qibla from (x, z): the Kaaba in Makkah, south in Madinah. */
   function qiblaHeading(x, z) {
-    if (x > 300) return 0;
+    if (x > ((KQ.HOLY && KQ.HOLY.citySplit) || 300)) return 0;
     if (Math.hypot(x, z) < 0.5) return 0;
     return Math.atan2(-x, -z);
   }
 
   // ---------- outfits (the profiles are in crowd-pilgrim-dress.js) ----------
 
-  /** Which dress code a seed asks for: ihram at the tawaf and sa'i, thobes in Madinah, mixed elsewhere. */
+  /** Which dress code a seed asks for: ihram at the tawaf and sa'i, white at the Hajj sites (east road), thobes in Madinah, mixed elsewhere. */
   function codeOf(seed) {
     if (seed.indexOf("tawaf:") === 0 || seed.indexOf("sai:") === 0) return "ihram";
+    if (/^(dua:(arafah|muzdalifah)|hajjrest:|stroll:hajj:|shuttle:)/.test(seed)) return "hajj";
     if (seed.indexOf("nabawi") !== -1 || seed.indexOf("quba") !== -1) return "thobe";
     return "mix";
   }

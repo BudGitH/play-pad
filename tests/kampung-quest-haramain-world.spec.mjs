@@ -377,7 +377,7 @@ test("the Sa'i lane has walkers between Safa and Marwa; Arafah has people in dua
   const page = await shared(browser);
   const lane = await kq(page, visit, { x: 42, z: -30, minute: 660 });
   expect(lane.byKind.sai).toBeGreaterThan(3);
-  const dua = await kq(page, visit, { x: -252, z: 24, minute: 660 });
+  const dua = await kq(page, visit, { x: 262, z: 366, minute: 660 });
   expect(dua.byKind.dua).toBeGreaterThan(5);
 });
 

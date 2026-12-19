@@ -83,7 +83,8 @@
    * (with its hall). Falls back to a built-in copy when the layout is not loaded.
    */
   function rects(x) {
-    if (KQ.region === "haramain") return x > 300 ? HOLY_RECTS.madinah : HOLY_RECTS.makkah;
+    if (KQ.region === "haramain")
+      return x > KQ.HOLY.citySplit ? HOLY_RECTS.madinah : HOLY_RECTS.makkah;
     const L = KQ.WorldParts && KQ.WorldParts.LAYOUT;
     return L && L.hawker && L.park && L.mosque && L.mosque.hall ? L : FALLBACK_RECTS;
   }

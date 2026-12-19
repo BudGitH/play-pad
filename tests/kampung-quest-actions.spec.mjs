@@ -371,30 +371,31 @@ async function restRefusedWhile(pg, hold, release, pattern) {
   await kq(pg, release);
 }
 
-test("AC-P25.2 / .3 Pray from the status card: wudu, then the prayer, in one flow; no Sunat / Wudu / Show me the way", async () => {
+test("AC-P25.2 / .3 Pray from the status card at the taps: wudu there, then the prayer, in one flow; no Sunat / Show me the way", async () => {
   await kq(page, () => window.KQ.Game.UI.closeSheet("test"));
   await kq(page, () => window.__kq.teleport("mosque_wudu"));
   await step(page, 300);
-  await expect(talk(page)).toContainText("Pray");
+  await expect(talk(page)).toContainText("Wudu"); // at the taps the one word is Wudu
   await page.locator("#kqStatus").click();
   await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeVisible();
   const flow = (await state(page)).prayer.flow;
   expect(flow.kind).toMatch(/due|qada/);
   for (let i = 0; i < 60 && (await state(page)).prayer.flow?.phase === "wudu"; i += 1)
     await page.locator(".kq-wudu-act").click();
+  expect((await state(page)).prayer.flow.phase, "wudu done at the tap").toBe("pray");
+  await page.locator("#kqStatus").click(); // the same button now opens the prayer
   await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeVisible();
-  expect((await state(page)).prayer.flow.phase).toBe("pray");
   const labels = await kq(page, () =>
     [...document.querySelectorAll("button")]
       .filter((b) => b.offsetParent)
       .map((b) => b.textContent),
   );
-  expect(labels.join("|")).not.toMatch(/Sunat|Wudu|Show me the way/);
+  expect(labels.join("|")).not.toMatch(/Sunat|Show me the way/);
   await page.keyboard.press("Escape");
   await kq(page, () => window.KQ.Game.S.sim.prayer.cancelFlow());
 });
 
-test("AC-P25.2 Pray from far away: one tap draws the footprints, then Pray here prays on the spot", async () => {
+test("AC-P25.2 Pray from far away: one tap points to water (footprints + blue arrow); Pray here comes once wudu is done", async () => {
   await kq(page, () => window.KQ.Game.UI.closeSheet("test"));
   await kq(page, () => window.__kq.place(30, 30, 0));
   await kq(page, () => window.__kq.forcePrayer("asar"));
@@ -404,9 +405,16 @@ test("AC-P25.2 Pray from far away: one tap draws the footprints, then Pray here 
   const st = await state(page);
   expect(st.ui.guide, "the footprints are on").toBe(true);
   expect(st.ui.modal, "no dialog in the way").toBeNull();
+  await expect(talk(page), "wudu needs water first").not.toContainText("Pray here");
+  await kq(page, () => {
+    const prayer = window.KQ.Game.S.sim.prayer; // wudu done at a tap, made through the sim
+    prayer.startFlow("asar");
+    for (let w = prayer.nextWuduStep(); w; w = prayer.nextWuduStep()) prayer.wuduStep(w.id);
+  });
+  await step(page, 400);
   await expect(talk(page)).toContainText("Pray here");
   await talk(page).click();
-  await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeVisible();
   await kq(page, () => window.KQ.Game.UI.closeSheet("test"));
   await kq(page, () => window.KQ.Game.S.sim.prayer.cancelFlow());
 });

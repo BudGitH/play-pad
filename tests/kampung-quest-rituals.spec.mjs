@@ -554,15 +554,16 @@ async function prayByNext() {
   return seen;
 }
 
-test("wudu and Subuh complete by Next alone, right where the hero stands, with the right poses", async () => {
+test("wudu (at the tap) and Subuh complete by Next alone, with the right poses", async () => {
   await reset();
   await ev(() => window.__kq.forcePrayer("subuh"));
+  await ev(() => window.__kq.teleport("mosque_wudu")); // wudu is only taken at water
   await step(300);
   const before = await state();
-  await page.evaluate(() => window.__kq.action("pray")); // one tap: wudu starts right here
+  await page.evaluate(() => window.__kq.action("pray")); // one tap: wudu starts at the tap
   await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeVisible();
   await expect(page.locator(".kq-stepper .kq-sheet-title")).toHaveText(
-    "Wudu at the mosque taps · step 1 of 12",
+    "Wudu at the tap · step 1 of 12",
   );
   await expect(page.locator(".kq-stepbar .kq-sp")).toHaveCount(12);
   const wudu = await takeWuduByNext();
@@ -570,11 +571,12 @@ test("wudu and Subuh complete by Next alone, right where the hero stands, with t
   expect(wudu.cards).toEqual(WUDU_CARDS);
   expect(wudu.poses).toEqual(WUDU_POSES);
   expect(wudu.views.every((v) => ["close", "side", "behind"].includes(v))).toBe(true);
-  // started "right here": the prayer steps open at once, in the same place
+  // wudu is done at the tap; the prayer is in the hall
+  await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeHidden();
+  await ev(() => window.__kq.place(-43.5, -33, -Math.PI / 2));
+  await step(400);
+  await page.evaluate(() => window.__kq.action("pray"));
   await expect(page.getByRole("dialog", { name: "Prayer steps" })).toBeVisible();
-  const pos = (await state()).pos;
-  const walked = Math.hypot(pos.x - before.pos.x, pos.z - before.pos.z);
-  expect(walked, "the hero did not walk anywhere").toBeLessThan(0.5);
   const seen = await prayByNext();
   expect(seen, "Subuh: takbir + 2 x 6 postures + qunut + tasyahud + 2 salam").toHaveLength(17);
   expect(seen[0]).toBe("takbir");
@@ -646,22 +648,22 @@ async function postureViews() {
   return views;
 }
 
-test("Change view cycles the camera through three angles with smooth transitions; the hero stays clear of the panel", async () => {
+test("Change view cycles the camera with smooth transitions (at a tap: side and over-the-shoulder); the hero stays clear of the panel", async () => {
   await reset();
   await ev(() => window.__kq.forcePrayer("zohor"));
+  await ev(() => window.__kq.teleport("mosque_wudu")); // wudu is only taken at water
   await step(300);
-  await page.evaluate(() => window.__kq.action("pray")); // one tap: wudu starts right here
+  await page.evaluate(() => window.__kq.action("pray")); // one tap: wudu starts at the tap
   await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeVisible();
   await step(2600);
   const a = await cam();
-  expect(a.view).toBe("close");
-  expect(a.dist, "a close-up").toBeLessThan(1.8);
+  expect(a.view, "facing a wall, the shot opens from the side").toBe("side");
   expect(a.hx, "the hero is left of the side panel").toBeLessThan(a.panelLeft);
   const { names, yaws } = await cycleTwice(a);
-  expect(names).toEqual(["close", "side", "behind"]);
-  expect(new Set(yaws.map((y) => RW_wrap(y).toFixed(1))).size, "three different angles").toBe(3);
+  expect(names).toEqual(["side", "close", "side"]);
+  expect(new Set(yaws.map((y) => RW_wrap(y).toFixed(1))).size, "two different angles").toBe(2);
   await page.getByRole("button", { name: "Change view" }).click();
-  expect((await state()).ui.view, "the fourth press comes round to the first").toBe("close");
+  expect((await state()).ui.view, "the next press comes round again").toBe("close");
   // each prayer posture has its own best angle: front for qiyam, side for ruku and sujud
   const views = await postureViews();
   expect(views).toMatchObject({
@@ -677,10 +679,13 @@ test("the prayer card reads word by word, with the full Al-Fatihah and the short
   await reset();
   await ev(() => {
     window.__kq.forcePrayer("asar");
-    window.__kq.place(0, -95, 0);
+    window.__kq.teleport("mosque_wudu"); // wudu at the tap, then the prayer in the hall
   });
-  await page.evaluate(() => window.__kq.action("pray")); // one tap: wudu starts right here
+  await page.evaluate(() => window.__kq.action("pray"));
   while ((await state()).prayer.flow?.phase === "wudu") await page.locator(".kq-wudu-act").click();
+  await ev(() => window.__kq.place(-43.5, -33, -Math.PI / 2));
+  await step(400);
+  await page.evaluate(() => window.__kq.action("pray"));
   await next(); // takbir -> qiyam
   await expect(page.locator(".kq-stepper .kq-step-title")).toHaveText("Qiyam (stand)");
   await expect(page.locator(".kq-stepper .kq-sheet-title")).toHaveText("Asar · raka'at 1 of 4");

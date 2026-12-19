@@ -22,7 +22,8 @@
   const RANK = () => KQ.Sim.Actions.RANK;
   const LABELS = {
     counter_: ["Eat", "Order food"],
-    wudu_tap_: ["Pray", "Pray"],
+    wudu_tap_: ["Wudu", "Take wudu"],
+    home_wudu: ["Wudu", "Take wudu"],
     prayer_spot: ["Pray", "Pray"],
     minimart_till: ["Buy", "Pay at the till"],
     barber_chair: ["Haircut", "Sit for a haircut"],
@@ -104,7 +105,9 @@
   /** "Pray here": while the footprints lead to the mosque, a child far from it may pray where they stand. */
   function prayHereTarget(hero) {
     const pf = G.PrayerFlow;
-    if (!pf.state.guide || pf.inCompound() || pf.screenOpen()) return null;
+    const homeWudu = G.Home.state.inside && !pf.wuduNeeded() && !pf.isVoluntary(); // at home, wudu done, a prayer owed
+    if (!(pf.state.guide || homeWudu) || pf.inCompound() || pf.screenOpen()) return null;
+    if (pf.wuduNeeded()) return null; // wudu needs water first; "Pray here" is for a clean wudu
     return {
       kind: "obj",
       id: "pray_here",
@@ -137,12 +140,21 @@
     };
   }
 
+  /**
+   * Is this water point no use to the hero now: the other side's taps (men's and women's are apart),
+   * or a wudu that is already clean (nothing to wash)?
+   */
+  function idleWater(it) {
+    if (!it.water || !KQ.Sim.Water.isWaterId(it.id)) return false;
+    return !KQ.Sim.Water.usable(it.water, G.Water.side()) || !G.PrayerFlow.wuduNeeded();
+  }
+
   /** The nearest interactable within reach (ignoring the other hero's prayer spot) as a target, or null. */
   function nearestObject(hero) {
     let best = null;
     const other = G.Hero.isGirl() ? "prayer_spot" : "prayer_spot_women"; // each hero has one row
     S().world.interactables.forEach(function (it) {
-      if (it.id === other) return;
+      if (it.id === other || idleWater(it)) return;
       const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
       const t = d <= (it.range || OBJ_RANGE) && (!best || d < best.dist) ? objectOf(it, d) : null;
       if (t) best = t;
@@ -243,7 +255,11 @@
 
   /** Make an owed prayer's prompt rank above ordinary things (nothing owed: the extra prayer is ordinary). */
   function rankPrayer(t) {
-    const pray = t && (t.id.indexOf("prayer_spot") === 0 || t.id.indexOf("wudu_tap_") === 0);
+    const pray =
+      t &&
+      (t.id.indexOf("prayer_spot") === 0 ||
+        t.id.indexOf("wudu_tap_") === 0 ||
+        t.id === "home_wudu");
     if (pray && !G.PrayerFlow.isVoluntary()) t.rank = RANK().prayer;
     return t;
   }
@@ -329,8 +345,8 @@
     if (id.indexOf("vehicle:") === 0) return G.Vehicles.press(id);
     if (id.indexOf("mount:") === 0) return G.Mounts.press(id);
     if (id.indexOf("counter_") === 0) return V.stall(id);
-    if (id.indexOf("wudu_tap_") === 0 || id.indexOf("prayer_spot") === 0)
-      return G.PrayerFlow.next();
+    if (id.indexOf("wudu_tap_") === 0 || id === "home_wudu") return G.PrayerFlow.wudu();
+    if (id.indexOf("prayer_spot") === 0) return G.PrayerFlow.next();
     const table = {
       pray_here: G.PrayerFlow.startHere,
       minimart_till: V.minimart,

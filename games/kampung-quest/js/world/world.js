@@ -98,9 +98,12 @@
       const s = a.hawker.spots[id];
       add("counter_" + id.replace("stall_", ""), id, s.x, s.counterZ + 0.4, "Order food");
     });
-    a.mosque.taps.forEach((t, i) =>
-      add("wudu_tap_" + (i + 1), "mosque_wudu", t.x, t.z, "Take wudu"),
-    );
+    const water = (id, t) => {
+      add(id, "mosque_wudu", t.x, t.z, "Take wudu");
+      list[list.length - 1].water = { side: t.side, heading: t.heading, spout: t.spout };
+    };
+    a.mosque.taps.forEach((t, i) => water("wudu_tap_" + (i + 1), t));
+    a.mosque.womenTaps.forEach((t, i) => water("wudu_tap_w" + (i + 1), t));
     const m = a.mosque.hallSpot;
     add("prayer_spot", "mosque_hall", m.x, m.z, "Pray");
     add("prayer_spot_women", "mosque_hall", -38, -22.5, "Pray");

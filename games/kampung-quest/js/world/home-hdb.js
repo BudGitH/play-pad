@@ -31,6 +31,8 @@
       [5.2, 8.6, 0.9, 2.2],
       [10.8, 12.4, 0.9, 2.2],
     ],
+    bathWall: 0xdcecee,
+    bathFloor: 0xcfdadb,
   };
 
   /** A wooden flat door with a metal gate leaf and a unit-number plate, on the corridor wall at x. */
@@ -164,16 +166,15 @@
     F.table(K, 11.2, -6.6, 1.5, 0.9, 0.75, { top: 0xc79a62, leg: 0x6b4a2f });
     [10.5, 11.2, 11.9].forEach((x) => F.chair(K, x, -5.65, 0x6b4a2f, 0xd9b27a, 1));
     [10.7, 11.7].forEach((x) => F.chair(K, x, -7.55, 0x6b4a2f, 0xd9b27a, -1));
-    Furn().cabinet(K, 12.8, -8.6, 13.3, -7.3, 0.8, 0x8a5a34);
-    K.solid(12.8, 13.3, -8.6, -7.3, "prop");
-    F.frame(K, 13.28, 1.55, -7.95, 0.6, 0.45, -PI / 2, 0xe8c7a0);
+    Furn().cabinet(K, 12.8, -7.6, 13.3, -6.3, 0.8, 0x8a5a34);
+    K.solid(12.8, 13.3, -7.6, -6.3, "prop");
+    F.frame(K, 13.28, 1.55, -6.95, 0.6, 0.45, -PI / 2, 0xe8c7a0);
     K.box("paint", 2.9, 0.35, -5.4, 0.14, 0.7, 0.14, 0x2f7f55); // the rolled prayer mat
     K.box("gold", 2.9, 0.5, -5.4, 0.15, 0.03, 0.15, 0xd9b04a);
     F.fan(K, 7.5, -6.8, K.H);
     F.plant(K, 3.1, -9.6, 1.2);
-    F.plant(K, 12.9, -9.7, 1.0);
     laundry(K, 6.9);
-    K.plane("glass", 11.6, 1.55, -10.2, 1.6, 1.3, 0, 0xffffff);
+    K.plane("glass", 11.6, 1.55, -10.2, 1.6, 1.3, 0, 0xffffff); // the bathroom's window
     K.plane("railing", 11.6, 1.55, -10.1, 1.6, 1.3, 0, 0xf4f1ea);
   }
 
@@ -211,7 +212,7 @@
       bg: "#ffffff",
     };
     Kit.plateAt(G, K, cal, 4.0, 1.7, -10.09, 0.34, 0.42, 0);
-    [3.25, 8.5, 10.8, 12.45].forEach((x, i) =>
+    [3.25, 8.5].forEach((x, i) =>
       K.box("paint", x, 1.35, -10.0, 0.22, 1.9, 0.06 + (i % 2) * 0.01, 0xe8b4a0),
     );
   }

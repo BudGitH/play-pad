@@ -5,8 +5,8 @@
  *          game makes ({kind, id, label, ...}) is mapped to a row here; anything unknown falls back
  *          to the hand picture and its own label, so a new action slots in with no HUD change.
  * BUSINESS CONTEXT: playability round AC-P24.4 / AC-P24.5 (the same picture and word everywhere,
- *   spoken hints for children who cannot read yet). The words are plain: no "Sunat", "Wudu" or
- *   "Walk closer" on any button.
+ *   spoken hints for children who cannot read yet). The words are plain: no "Sunat" or "Walk
+ *   closer" on any button. "Wudu" shows only at a water point (a tap or a bathroom sink).
  * DEPENDENCIES: pictures.js (icons). Adds a few small icons to the shared icon set.
  * ========================================================================== */
 (function (KQ) {
@@ -36,6 +36,7 @@
     eat: { icon: "bowl", word: "Eat", say: "Tap the big button to pick some food." },
     buy: { icon: "bag", word: "Buy", say: "Tap the big button to buy something." },
     pray: { icon: "mosque", word: "Pray", say: "Tap Pray. I will help you with every step." },
+    wudu: { icon: "drop", word: "Wudu", say: "Tap Wudu to wash with water before you pray." },
     "pray-here": {
       icon: "mosque",
       word: "Pray here",
@@ -71,7 +72,8 @@
   /** Interactable id prefix -> table key (the world's objects). */
   const OBJECTS = {
     counter_: "eat",
-    wudu_tap_: "pray",
+    wudu_tap_: "wudu",
+    home_wudu: "wudu",
     prayer_spot: "pray",
     pray_here: "pray-here",
     minimart_till: "buy",

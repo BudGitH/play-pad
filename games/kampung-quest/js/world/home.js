@@ -30,6 +30,21 @@
       bedLie: Object.assign(w({ x: 3.5, z: S.bed.z }, 0.55), { heading: Math.PI / 2 }),
       liftCall: w(S.liftCall),
       leave: w(S.leave),
+      sink: sinkOf(K),
+    };
+  }
+
+  /** The bathroom sink's water point in world coordinates: where to stand, the facing, the spout. */
+  function sinkOf(K) {
+    const k = P.HomeBath.SINK;
+    const at = K.world(k.x, k.z);
+    const tip = K.world(k.spout.x, k.spout.z);
+    return {
+      x: at.x,
+      z: at.z,
+      y: 0,
+      heading: k.heading,
+      spout: { x: tip.x, y: k.spout.y, z: tip.z },
     };
   }
 
@@ -57,6 +72,14 @@
       { id: "home_bed", poi: "home", pos: at(sp.bedStand), label: "Sleep" },
       { id: "home_wardrobe", poi: "home", pos: at(sp.wardrobe), label: "Open your wardrobe" },
       { id: "home_eat", poi: "home", pos: at(sp.meal.table), label: "Eat", range: 2.9 },
+      {
+        id: "home_wudu",
+        poi: "home",
+        pos: at(sp.sink),
+        label: "Take wudu",
+        range: 1.5,
+        water: { side: "any", heading: sp.sink.heading, spout: sp.sink.spout },
+      },
     ];
   }
 

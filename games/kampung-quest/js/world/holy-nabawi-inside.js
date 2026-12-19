@@ -170,12 +170,9 @@
     K().solid(c.colliders, m.x0 - 0.1, m.z0 - 0.1, m.x1 + 0.1, m.z1 + 0.1, "screen");
   }
 
-  /** Madinah ablution taps on a marble trough in the courtyard, just north of the portico. */
+  /** Madinah ablution rows (men's and women's) in the courtyard, just north of the portico. */
   function wudu(c) {
-    const B = c.B;
-    B.aabb("wetTiles", 570, 0.1, -36.6, 586, 0.9, -35.2, 0xffffff);
-    [572.5, 576, 579.5, 583].forEach((x) => B.cyl("chrome", x, 1.1, -35.4, 0.07, 0.4, 8, 0xdfe3e8));
-    K().solid(c.colliders, 570, -36.6, 586, -35.2, "counter");
+    P.HolyWudu.build(c, "madinah");
   }
 
   /** Build the whole interior (and the courtyard wudu trough). */

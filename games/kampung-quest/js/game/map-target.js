@@ -21,11 +21,16 @@
   const is = (place) =>
     Boolean(T.place && place && T.place.id === place.id && T.place.city === place.city);
 
-  /** Make a place the go-here target (replacing the last one) and say so. */
-  function set(place) {
+  /** Make a place the go-here target (replacing the last one) and say so (`say` replaces the usual line). */
+  function set(place, say) {
     T.place = Object.assign({}, place);
     G.S.hudDirty = true;
-    G.UI.toast("Going to " + place.label + ". Follow the blue arrow!", "hint", 4200, "gohere");
+    G.UI.toast(
+      say || "Going to " + place.label + ". Follow the blue arrow!",
+      "hint",
+      4200,
+      "gohere",
+    );
   }
 
   /** Forget the target. */

@@ -45,6 +45,7 @@
       return hallNow().heading;
     },
   };
+  const W = () => G.Water;
   const NAMES = () => KQ.Sim.Prayer.DISPLAY;
   const SUNAT = () => KQ.Sim.Prayer.SUNAT;
   /** A sunat prayer the hero wandered away from (this far from the hall, no screen open) is dropped. */
@@ -68,6 +69,7 @@
     wui: null,
     pui: null,
     wudu: { taps: 0, tried: -1 },
+    tap: null,
     pray: { tried: null, cue: null, hint: "", seed: 0 },
     viewShift: 0,
     viewName: null,
@@ -365,10 +367,23 @@
     if (spot) F.shotSpot = spot;
     if (kind) F.shotKind = kind;
     if (!F.shotSpot) return;
-    const list = G.Shots.views(F.shotKind);
+    if (G.Home.state.inside) return G.RitualUI.fitShift(); // the dollhouse camera already cuts the walls away
+    const list = G.Shots.views(F.shotKind, Boolean(F.tap));
     F.viewName = list[F.viewShift % list.length];
-    G.Camera.shot(G.Shots.frame(F.viewName, F.shotSpot, F.shotKind));
+    G.Camera.shot(atTap(G.Shots.frame(F.viewName, F.shotSpot, F.shotKind)));
     G.RitualUI.fitShift();
+  }
+
+  /**
+   * At a tap the camera stands a bit further back and aims a little higher than for a prayer, so the
+   * hands, the stream and the tap are all in frame (the aim stays on the hero: the tap's wall is
+   * solid and would pull the camera's arm in).
+   */
+  function atTap(frame) {
+    if (!F.tap) return frame;
+    frame.dist = Math.max(frame.dist, 2.1);
+    frame.lift = 0.95;
+    return frame;
   }
 
   /** "Change view": the next of the three angles (close-up / front / side / behind), kept for the next steps too. */
@@ -409,7 +424,9 @@
     const step = S().sim.prayer.nextWuduStep();
     if (!step) return;
     S().player.forcedPose = step.pose;
-    shot(step.pose.indexOf("wudu_") === 0 ? step.pose : "wudu_idle");
+    const washing = step.pose.indexOf("wudu_") === 0;
+    F.tap && W().stream(F.tap.spout, washing);
+    shot(washing ? step.pose : "wudu_idle");
   }
 
   /**
@@ -434,39 +451,43 @@
   }
 
   /**
-   * Wudu is complete: close the screen and celebrate. Started "right here", the prayer steps open in
-   * the same place; otherwise the hero is guided on to the prayer hall.
+   * Wudu is complete: close the screen and celebrate. The prayer itself is in the hall (the mosque's
+   * footprints lead there); at a home it can be prayed right there ("Pray here").
    */
   function finishWudu() {
-    const here = F.lastHere;
     G.UI.closeSheet("done");
     G.Audio.play("good");
-    if (here) return openPray(here);
+    if (G.Home.state.inside) {
+      G.UI.toast("Wudu done. You can pray here, or ride the lift to the mosque.", "good", 5000);
+      return;
+    }
     G.UI.toast("Wudu done. Now walk into the prayer hall.", "good", 5000);
     F.guide = true;
     computeGuide();
   }
 
-  /** Where the hero stands for wudu: at the tap, or (`here`) right where they are. */
-  function wuduSpot(tap, here) {
-    if (here) return here;
+  /** Where the hero stands for wudu: at the tap (its stand spot), facing it. */
+  function wuduSpot(tap) {
     return {
-      x: tap.pos.x,
-      y: S().world.heightAt(tap.pos.x, tap.pos.z),
-      z: tap.pos.z + 0.9,
-      heading: Math.PI,
+      x: tap.x,
+      y: S().world.heightAt(tap.x, tap.z),
+      z: tap.z,
+      heading: tap.heading,
     };
   }
 
-  /** Lock the hero at the tap (or `here`), open the wudu stepper and frame the camera on them. */
-  function openWudu(tap, here) {
-    F.lastTap = tap;
-    F.lastHere = here || null;
-    const spot = wuduSpot(tap, here);
+  /**
+   * Lock the hero at the tap, facing it, open the wudu stepper and frame the camera on them. `tap` is a
+   * water point (KQ.Game.Water.points()); wudu is never opened anywhere else.
+   */
+  function openWudu(tap) {
+    F.tap = tap;
+    const spot = wuduSpot(tap);
     G.Player.lock(S().player, spot, "idle");
     F.wudu = { taps: 0, tried: -1, hint: "" };
     F.viewShift = 0;
-    F.shotSpot = { x: spot.x, y: spot.y, z: spot.z, heading: spot.heading };
+    // The tap is in front of the hero: frame from behind, over the shoulder (the wall is in front).
+    F.shotSpot = { x: spot.x, y: spot.y, z: spot.z, heading: spot.heading + Math.PI };
     F.wui = G.PrayerUI.wudu({ onAct: wuduAct, onView: changeView, onClose: closeWudu });
     refreshWudu();
   }
@@ -485,6 +506,8 @@
   /** The wudu screen closed: release the hero and the camera. */
   function closeWudu(reason) {
     F.wui = null;
+    F.tap = null;
+    W().stream(null, false);
     letSunatGo(reason);
     G.UI.announce("", "caption");
     G.Player.release(S().player);
@@ -581,7 +604,6 @@
     const spot = here || { x: HALL_SPOT.x, z: HALL_SPOT.z, heading: HALL_SPOT.heading };
     const y = S().world.heightAt(spot.x, spot.z);
     F.praySpot = { x: spot.x, z: spot.z, heading: spot.heading };
-    F.lastHere = here || null;
     G.Player.lock(P, { x: spot.x, y, z: spot.z, heading: spot.heading }, "idle");
     F.pray = { tried: null, cue: null, hint: "", seed: 0 };
     F.viewShift = 0;
@@ -713,19 +735,51 @@
     return { x: HALL_SPOT.x, y, z: HALL_SPOT.z, heading: HALL_SPOT.heading };
   }
 
+  /** Does the prayer ahead still need a wudu (not clean, and the flow is not already past it)? */
+  function wuduNeeded() {
+    const ps = S().sim.prayer.state();
+    return !ps.wuduClean && !(ps.flow && ps.flow.phase === "pray");
+  }
+
+  /**
+   * Wudu was wanted away from water: a short hint and a blue go-here target to the nearest tap
+   * (footprints too when it is the mosque's own men's taps), instead of starting the stepper here.
+   */
+  function findWater(at) {
+    W().refuse(at);
+    if (S().world.pois.mosque_wudu && at.target && !G.Home.state.inside) {
+      const p = S().world.pois.mosque_wudu.pos;
+      if (U.dist(at.target.x, at.target.z, p.x, p.z) < 8) {
+        F.guide = true;
+        F.guideT = 0;
+        F.wayTo = "mosque_wudu";
+        computeGuide();
+      }
+    }
+    G.Audio.play("tap");
+  }
+
   /**
    * Start the owed prayer (or the extra, voluntary one) and open its stepper at `spot` (where the
-   * hero stands by default): wudu first when it is not clean, and the prayer opens in the same
-   * place when the wudu is done. A fard prayer always replaces a sunat flow.
+   * hero stands by default). Wudu comes first when it is not clean, and only at a water point (the hero
+   * stands at the tap, facing it); anywhere else the hero is sent to water instead. A fard prayer
+   * always replaces a sunat flow.
    */
   function startHere(spot) {
+    const at = wuduNeeded() ? W().check() : null;
+    if (at && !at.ok) return findWater(at);
     const res = S().sim.prayer.startFlow(startable() || SUNAT());
     if (!res.ok) return notNow(res.hint);
     clearGuide();
     quietCard();
     const here = spot && Number.isFinite(spot.x) ? spot : heroHere();
-    if (res.phase === "wudu") openWudu(null, here);
-    else openPray(here);
+    if (res.phase !== "wudu") return openPray(here);
+    const water = at || W().check();
+    if (!water.ok) {
+      S().sim.prayer.cancelFlow();
+      return findWater(water);
+    }
+    openWudu(water.point);
   }
 
   /** Far from the mosque: draw the footprints and say so kindly ("Pray here" is offered meanwhile). */
@@ -737,13 +791,24 @@
 
   /**
    * The ONE prayer path behind every door (the status card, the azan card, the mosque taps and hall,
-   * the dock): wudu first, then the prayer, in the same flow; guided to the mosque with footprints
-   * when the hero is far away. Does nothing while a wudu or prayer screen is already open.
+   * the dock): wudu first (at water only), then the prayer, in the same flow; guided to the taps or the
+   * mosque when the hero is far away. Does nothing while a wudu or prayer screen is already open.
    */
   function next() {
     if (screenOpen()) return;
+    if (wuduNeeded()) return startHere();
     if (inCompound()) startHere(prayerSpot());
     else goToMosque();
+  }
+
+  /** The "Wudu" action at a tap or a bathroom sink: the same path (only works when the hero is at water). */
+  function wudu() {
+    if (screenOpen()) return;
+    if (!wuduNeeded()) {
+      G.UI.toast("Your wudu is still fresh. Now you can pray.", "good", 3600);
+      return;
+    }
+    startHere();
   }
 
   /** Is a fard prayer in the way of a rest: due, being prayed, or its azan playing? */
@@ -770,8 +835,11 @@
     if (!flow) return;
     const world = S().world;
     if (flow.phase === "wudu") {
-      const tap = world.interactables.find((i) => i.id === "wudu_tap_4");
-      G.Player.place(S().player, tap.pos.x, tap.pos.z + 0.9, Math.PI, world.heightAt);
+      const taps = W()
+        .points()
+        .filter((p) => KQ.Sim.Water.usable(p, W().side()));
+      const tap = taps.find((p) => p.id.indexOf("wudu_tap_") === 0) || taps[0];
+      G.Player.place(S().player, tap.x, tap.z, tap.heading, world.heightAt);
       openWudu(tap);
     } else {
       G.Player.place(S().player, HALL_SPOT.x, HALL_SPOT.z, HALL_SPOT.heading, world.heightAt);
@@ -847,6 +915,7 @@
    * the guidance trail.
    */
   function update(dt) {
+    W().update(dt);
     syncBarClass();
     if (F.azanLive) advanceCaptions(dt);
     else if (
@@ -901,6 +970,8 @@
       return true;
     },
     startHere,
+    wudu,
+    wuduNeeded,
     destination,
     isVoluntary,
     dueNow: () => Boolean(S().sim.prayer.due()),

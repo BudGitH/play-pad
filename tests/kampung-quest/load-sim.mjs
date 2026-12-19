@@ -31,6 +31,7 @@ export const SIM_FILES = [
   "hi",
   "home-life",
   "actions",
+  "water",
   "events",
   "ambience-mix",
   "recite",

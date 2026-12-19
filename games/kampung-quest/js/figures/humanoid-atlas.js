@@ -313,7 +313,8 @@
   F.setExpression = function (rig, name) {
     const spec = rig && rig.faceSpec;
     const map = rig && rig.head && rig.head.material && rig.head.material.map;
-    if (!spec || !map || !map.image || F.EXPRESSIONS.indexOf(name) === -1) return false;
+    if (!spec || !map || !map.image || (F.EXPRESSIONS.indexOf(name) === -1 && name !== "blink"))
+      return false;
     if (rig.expression === name) return false;
     F.drawHumanFace(map.image.getContext("2d"), spec, name);
     map.needsUpdate = true;

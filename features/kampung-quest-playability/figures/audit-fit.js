@@ -12,7 +12,11 @@
   // Coverage zones: where a piece is meant to hide the head. th = angle from the face (0..PI), y = height
   // in head units.
   const HOOD = (th, y) => (th / 0.98) ** 2 + ((y - 0.088) / 0.086) ** 2 > 1.4 && y > 0.012;
+  // a humanoid neighbour's hood: the face opening is cut lower (chin and mouth show)
+  const HOOD_HUMAN = (th, y) => (th / 0.95) ** 2 + ((y - 0.076) / 0.096) ** 2 > 1.4 && y > 0.024;
   const HAIR = (th, y) => y > 0.17 || (th > 1.9 && y > 0.07);
+  // a humanoid hair cap stops at the hairline (humanoid-hair.js): high on the forehead, low at the nape
+  const HAIR_HUMAN = (th, y) => y > (th < 1.5 ? 0.155 : 0.155 - 0.052 * (th - 1.5));
   const ZONES = {
     cap: (th, y) => y > 0.152,
     songkok: (th, y) => y > 0.158,
@@ -28,16 +32,22 @@
     wrap: (th, y) => y > 0.17,
     turban: (th, y) => y > 0.15,
     doppi: (th, y) => y > 0.165,
-    crowd_tudung: (th, y) => (th > 1.05 && y > 0.012) || y > 0.165,
-    crowd_tudung_kid: (th, y) => (th > 1.05 && y > 0.012) || y > 0.165,
+    crowd_tudung: (th, y) => (th > 1.05 && y > 0.044) || y > 0.165,
+    crowd_tudung_kid: (th, y) => (th > 1.05 && y > 0.044) || y > 0.165,
+    crowd_hair: (th, y) => y > 0.153 || (th > 1.9 && y > 0.082),
+    crowd_bun: (th, y) => y > 0.153 || (th > 1.9 && y > 0.082),
+    // the crowd head tapers to a cone above 0.152; the cloth's brow piece stands well off that cone
+    crowd_ghutra: (th, y) => y > 0.17 || (th > 1.5 && y > 0.07),
     crowd_cap: (th, y) => y > 0.148,
   };
 
   /** The coverage zone of a piece type (hair styles share one; a shave covers nothing). */
   function zoneOf(kind, type) {
-    if (type === "hair_bald" || type === "none") return null;
+    if (type === "hair_bald" || type === "human_bald" || type === "none") return null;
+    if (kind === "human" && /^(tudung|tudung_kid|hijab)/.test(type)) return HOOD_HUMAN;
     if (kind === "crowd" && ZONES["crowd_" + type]) return ZONES["crowd_" + type];
-    if (/^(hair_|girl_)/.test(type)) return HAIR;
+    if (kind === "human" && /^human_/.test(type)) return HAIR_HUMAN;
+    if (/^(hair_|human_|girl_)/.test(type)) return HAIR;
     return ZONES[type] || HAIR;
   }
 
@@ -65,15 +75,15 @@
     return f.kind === "crowd" ? pts.concat(earPoints()) : pts;
   }
 
-  /** The outer halves of the crowd head's two ear blobs (crowd-geo.js: size 0.014 x 0.024 x 0.02 at y 0.09). */
+  /** The outer halves of the crowd head's two ear blobs (crowd-geo.js: size 0.009 x 0.03 x 0.022 at y 0.085). */
   function earPoints() {
-    const R = window.KQ.Figures.CROWD_DIMS.headR;
+    const R = window.KQ.Figures.humanHeadRadius(0.085) + 0.0005;
     const pts = [];
     [-1, 1].forEach((s) => {
       for (let a = -1.2; a <= 1.2; a += 0.4)
         for (let b = -1.2; b <= 1.2; b += 0.4) {
           const n = [s * Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)];
-          pts.push([s * (R + 0.004) + n[0] * 0.014, 0.09 + n[1] * 0.024, n[2] * 0.02].concat(n));
+          pts.push([s * R + n[0] * 0.009, 0.085 + n[1] * 0.03, n[2] * 0.022].concat(n));
         }
     });
     return pts;
@@ -145,6 +155,8 @@
       if (hits(mesh, p, out, 0.0006, 0.04)) return; // covered by another shell of the piece: not seen
       maxGap = Math.max(maxGap, g);
       if (g > 0.003) floating += 1;
+      if (g > 0.003 && A.debugBare)
+        A.debugBare.push([...p.map((v) => Math.round(v * 1000)), Math.round(g * 1000)]);
     });
     return { maxGap, floating };
   }
@@ -167,7 +179,7 @@
   /**
    * Check one head piece geometry against a head.
    * @param {THREE.BufferGeometry} geo the piece (head space)
-   * @param {string} kind "cast" or "crowd"
+   * @param {string} kind "cast" (toy hero), "human" (humanoid neighbour) or "crowd"
    * @param {string} type the piece type (picks the coverage zone)
    * @returns {{zone, poke, bare, zfight, rimGap, floating}} head points / samples; rimGap in mm
    */

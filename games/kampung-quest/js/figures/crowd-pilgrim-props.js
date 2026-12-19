@@ -23,7 +23,7 @@
 
   /** A painted ellipsoid of size s at p. */
   function blob(s, p, hex) {
-    return G.place(G.paint(new THREE.SphereGeometry(1, 10, 7), hex || WHITE), p, null, s);
+    return G.place(G.paint(new THREE.SphereGeometry(1, 8, 5), hex || WHITE), p, null, s);
   }
 
   /** A walking stick hanging from the hand: a thin wooden cylinder with a bent grip. */
@@ -116,15 +116,16 @@
   /** Gulf head cloth: a dome with a drape down the back and sides (tinted white or red-checked red). */
   function hatGhutra() {
     const H = F.CrowdHood;
+    const HAT_FIT = F.CROWD_HAT_FIT;
     const TAU = Math.PI * 2;
-    const cloth = [0.136, -0.03, 0.13, 0.04, 0.128, 0.12, 0.12, 0.165, 0.1, 0.2, 0.06, 0.226];
-    cloth.push(0, 0.234);
-    const brow = [0.1035, 0.15, 0.119, 0.16, 0.112, 0.2, 0.06, 0.229, 0, 0.237];
-    const side = H.partial(cloth, 18, 1.05, TAU - 2.1);
-    const agal = new THREE.TorusGeometry(0.111, 0.008, 6, 20);
+    const cloth = [0.136, -0.03, 0.128, 0.12, 0.1, 0.2, 0.06, 0.226, 0, 0.234];
+    const brow = [0.0976, 0.15, 0.115, 0.17, 0.08, 0.224, 0, 0.237];
+    const q = Math.PI / 4; // the face opening runs along head corners (45 degree facets)
+    const side = H.partial(cloth, 12, q, TAU - 2 * q);
+    const agal = new THREE.TorusGeometry(0.111, 0.008, 4, 14);
     return [
-      G.paint(H.tuck(side, 1.05, TAU - 2.1, 0.3, 0.02, 0.1655), WHITE),
-      G.paint(H.tuck(H.partial(brow, 8, -1.05, 2.1), -1.05, 2.1, 0.26, 0.14, 0.18), WHITE),
+      G.paint(H.tuck(side, q, TAU - 2 * q, 0.3, 0.02, 0.1655, HAT_FIT), WHITE),
+      G.paint(H.tuck(H.partial(brow, 2, -q, 2 * q), -q, 2 * q, 0.26, 0.14, 0.18, HAT_FIT), WHITE),
       G.place(G.paint(agal, "#1f1b1b"), [0, 0.19, 0], [Math.PI / 2, 0, 0]), // the dark cord ring stays dark
     ];
   }
@@ -132,8 +133,8 @@
   /** An African head wrap (gele): a tall soft bundle on top with a flared knot. */
   function hatWrap() {
     return [
-      blob([0.14, 0.11, 0.15], [0, 0.2, -0.005], WHITE),
-      blob([0.07, 0.05, 0.06], [0.1, 0.25, 0.02], WHITE),
+      blob([0.14, 0.1, 0.15], [0, 0.185, -0.005], WHITE),
+      blob([0.07, 0.05, 0.06], [0.1, 0.24, 0.02], WHITE),
     ];
   }
 

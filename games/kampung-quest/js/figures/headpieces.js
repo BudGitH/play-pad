@@ -103,7 +103,12 @@
     const prof = [0, 0.146, 0.1095, 0.146, 0.1105, 0.198, 0.104, 0.214, 0.09, 0.222, 0, 0.222];
     const list = [G.paint(smoothLathe(prof, 48), hd.colour)];
     [0.163, 0.183, 0.201].forEach(function (y) {
-      const ring = new THREE.TorusGeometry(y > 0.2 ? 0.1085 : 0.1105, 0.0022, 4, 48);
+      const ring = new THREE.TorusGeometry(
+        y > 0.2 ? 0.1085 : 0.1105,
+        0.0022,
+        3,
+        Math.round(48 * G.segScale),
+      );
       list.push(G.place(G.paint(ring, hd.accent || hd.colour), [0, y, 0], [Math.PI / 2, 0, 0]));
     });
     return list;
@@ -139,7 +144,8 @@
       const r = Math.hypot(x, z);
       if (t <= 0 || r < 1e-5) continue;
       const k = t * t * (3 - 2 * t);
-      const f = (r + (rIn - r) * k) / r;
+      const ri = typeof rIn === "function" ? rIn(pos.getY(i)) : rIn;
+      const f = (r + (ri - r) * k) / r;
       pos.setX(i, x * f);
       pos.setZ(i, z * f);
     }
@@ -172,6 +178,12 @@
   const HOOD_PROFILE = [0.118, -0.03, 0.121, -0.016, 0.116, 0.012, 0.1135, 0.06, 0.115, 0.118];
   HOOD_PROFILE.push(0.1135, 0.162, 0.105, 0.196, 0.085, 0.219, 0.045, 0.231, 0, 0.234);
 
+  /** A humanoid's hood: a smooth dome that follows the skull (a centimetre of cloth off it) down to the neck. */
+  const HOOD_PROFILE_HUMAN = [
+    0.118, -0.03, 0.121, -0.016, 0.115, 0.012, 0.112, 0.06, 0.118, 0.1, 0.113, 0.13, 0.105, 0.15,
+    0.09, 0.17, 0.068, 0.185, 0.04, 0.197, 0, 0.206,
+  ];
+
   /** Squash the part of a hood or drape below the jaw front to back (the toy's shoulders are flat). */
   function squashLow(g, fall, hem) {
     const pos = g.attributes.position;
@@ -187,18 +199,26 @@
 
   /** The hood itself (moves with the head); its drape is F.headDrapeGeometry. */
   function hood(hd) {
-    const g = G.lathe(densify(HOOD_PROFILE, 0.012), 56);
-    carve(g, 0.9, 0.026, 0.17, 0.088); // a rounded face opening that frames the printed face
+    const g = G.lathe(
+      densify(hd.human ? HOOD_PROFILE_HUMAN : HOOD_PROFILE, hd.human ? 0.028 : 0.012),
+      56,
+    );
+    // a rounded face opening that frames the printed face (the humanoid face reaches lower: chin and mouth)
+    if (hd.human) carve(g, 0.95, -0.02, 0.172, (y) => F.humanHeadRadius(Math.max(0, y)) - 0.014);
+    else carve(g, 0.9, 0.026, 0.17, 0.088);
     const list = [G.paint(squashLow(g, 0, -1), hd.colour)];
     if (hd.accent) list.push(blob([0.011, 0.011, 0.006], [0, -0.002, 0.113], null, hd.accent));
-    if (hd.under) list.push(underScarf(hd.under));
+    if (hd.under) list.push(underScarf(hd.under, hd.human));
     return list;
   }
 
   /** The thin under-scarf line across the brow, inside the face opening. */
-  function underScarf(hex) {
-    const t = new THREE.TorusGeometry(0.1052, 0.0045, 6, 40, 1.7);
-    return G.place(G.paint(t, hex), [0, 0.166, 0], [Math.PI / 2, 0, Math.PI / 2 - 0.85]);
+  function underScarf(hex, human) {
+    // the humanoid head tapers above the brow: the line follows its surface
+    const y = human ? 0.15 : 0.166;
+    const r = human ? F.humanHeadRadius(y) + 0.0035 : 0.1052;
+    const t = new THREE.TorusGeometry(r, 0.0045, 6, 40, 1.7);
+    return G.place(G.paint(t, hex), [0, y, 0], [Math.PI / 2, 0, Math.PI / 2 - 0.85]);
   }
 
   /** The girl hero's plain hijab: a snug hood to the shoulders with a little pin at the chin. */
@@ -266,21 +286,49 @@
   F.headDrapeGeometry = function (hd) {
     const d = hd && DRAPES[hd.type];
     if (!d) return null;
-    const key = hd.type + "|" + hd.colour;
+    const key = hd.type + "|" + hd.colour + (hd.human ? "|h" : "");
     if (drapeCache[key]) return drapeCache[key];
     const hem = d[0];
     const prof = [0.15, hem, 0.163, hem + 0.012, 0.153, hem * 0.5, 0.13, -0.02, 0.117, 0.004];
-    const g = squashLow(G.lathe(densify(prof, 0.012), 56), d[1], hem);
+    G.segScale = hd.human ? 0.5 : 1;
+    const g = squashLow(G.lathe(densify(prof, hd.human ? 0.028 : 0.012), 56), d[1], hem);
+    G.segScale = 1;
     drapeCache[key] = G.merge([G.paint(g, hd.colour)]);
     return drapeCache[key];
   };
+
+  /** The humanoid head is a little narrower than the toy head the hats were drawn for. */
+  const HUMAN_FIT = 0.915;
+
+  /**
+   * Finish a humanoid neighbour's head piece: hats drawn for the toy head are drawn in a touch
+   * (hair and hoods are already cut for the humanoid head), and every uv goes to the white strip.
+   */
+  function fitHuman(g, hd) {
+    if (!/^(human_|tudung|hijab)/.test(hd.type))
+      g.applyMatrix4(new THREE.Matrix4().makeScale(HUMAN_FIT, 1, HUMAN_FIT));
+    whiteUv(g);
+  }
+
+  /**
+   * Point every uv of a humanoid neighbour's hat at the white strip of the human atlas, so the hat is
+   * drawn with the body's own material (one material, one draw call per merged figure).
+   */
+  function whiteUv(g) {
+    const b = F.HShape.uvBox("hwhite");
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i += 1) uv.setXY(i, 0.5, (b.v0 + b.v1) / 2);
+  }
 
   /** Geometry for a head-piece spec { type, colour, ... } (cached by its content). Origin = head origin. */
   F.headPieceGeometry = function (hd) {
     const key = JSON.stringify(hd);
     if (pieceCache[key]) return pieceCache[key];
     const make = PIECES[hd.type] || PIECES.hair_short;
+    G.segScale = hd.human ? 0.5 : 1; // a humanoid neighbour's hat is built with fewer segments
     pieceCache[key] = G.merge(make(hd));
+    G.segScale = 1;
+    if (hd.human) fitHuman(pieceCache[key], hd);
     return pieceCache[key];
   };
 })((window.KQ = window.KQ || {}));

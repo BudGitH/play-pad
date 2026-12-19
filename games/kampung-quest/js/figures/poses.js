@@ -35,7 +35,26 @@
     handL: [0, 0, 0.25],
     handR: [0, 0, -0.25],
   };
+  // A grown-up humanoid stands more naturally: arms hang closer to the body, elbows only slightly bent.
+  const NEUTRAL_HUMAN = {
+    armL: [-0.1, 0, 0.16],
+    armR: [-0.1, 0, -0.16],
+    foreL: [-0.36, -0.1, 0],
+    foreR: [-0.36, 0.1, 0],
+    handL: [0, 0, 0.15],
+    handR: [0, 0, -0.15],
+  };
   const ZERO = [0, 0, 0];
+
+  /** The resting stance for a body: the toy's (and the chibi heroes') or the grown-up humanoid's. */
+  function neutralFor(d) {
+    return d && d.human && d.proportion !== "chibi" ? NEUTRAL_HUMAN : NEUTRAL;
+  }
+
+  /** True for a grown-up or kid humanoid (soft, natural movement); the toy figures and the chibi heroes keep theirs. */
+  function natural(d) {
+    return Boolean(d && d.human && d.proportion !== "chibi");
+  }
 
   // ---------- sagittal-plane solvers ----------
   /** Rotate an (up, forward) offset by angle a about x: returns [y, z]. */
@@ -100,13 +119,35 @@
 
   // ---------- locomotion & daily life ----------
   /** Idle standing pose at phase p: a slow breath and a gentle look-around, arms relaxed at the sides. */
-  function idle(p) {
+  function idle(p, d) {
     const b = Math.sin(p * TAU);
+    const n = neutralFor(d);
+    if (natural(d)) return idleNatural(p, d, n);
     return {
       torso: [0.012 * b, 0, 0],
       head: [0.02 * b, 0.14 * Math.sin(p * TAU + 1), 0],
-      armL: [-0.16 + 0.02 * b, 0, 0.2],
-      armR: [-0.16 - 0.02 * b, 0, -0.2],
+      armL: [n.armL[0] + 0.02 * b, 0, n.armL[2]],
+      armR: [n.armR[0] - 0.02 * b, 0, n.armR[2]],
+    };
+  }
+  /**
+   * A relaxed grown-up: a slow breath that lifts the chest and shoulders, the weight shifting from one
+   * leg to the other, and the head turning to look around now and then.
+   */
+  function idleNatural(p, d, n) {
+    const b = Math.sin(p * TAU);
+    const shift = Math.sin(p * TAU + 0.6);
+    const look = Math.sin(p * TAU + 1) * Math.max(0, Math.sin(p * TAU * 0.5 + 0.4));
+    return {
+      hips: [0, 0.03 * shift, 0.035 + 0.025 * shift],
+      torso: [0.014 * b, -0.03 * shift, -0.02 * shift],
+      head: [0.02 * b - 0.01, 0.3 * look - 0.02 * shift, -0.05 + 0.015 * shift],
+      kneeR: [0.09, 0, 0],
+      armL: [n.armL[0] + 0.018 * b, 0, n.armL[2] + 0.02 * b],
+      armR: [n.armR[0] - 0.018 * b, 0, n.armR[2] - 0.02 * b],
+      legL: [0.015 * shift, 0, 0.012 * shift],
+      legR: [-0.015 * shift, 0, 0.012 * shift],
+      rootY: -0.003 * Math.abs(shift),
     };
   }
 
@@ -115,6 +156,7 @@
    * bounce at phase p (0..1).
    */
   function stride(p, amp, knee, arm, fore, lean, bob, d) {
+    if (natural(d)) return strideNatural(p, amp, knee, arm, fore, lean, bob, d);
     const s = Math.sin(p * TAU);
     const c = Math.cos(p * TAU);
     const kL = knee * Math.max(0, -c);
@@ -132,6 +174,34 @@
       foreR: [fore, 0, 0],
       torso: [lean, 0.06 * s, 0],
       head: [-lean * 0.6, -0.05 * s, 0],
+    };
+  }
+  /**
+   * The natural cycle: legs swing from the hips with a knee bend that peaks as the leg passes under
+   * the body, the arms swing opposite the legs with a soft elbow, the shoulders turn against the hips,
+   * the hips rock and the whole body rises over the standing leg and sinks at heel strike.
+   */
+  function strideNatural(p, amp, knee, arm, fore, lean, bob, d) {
+    const s = Math.sin(p * TAU);
+    const c = Math.cos(p * TAU);
+    const kL = knee * Math.max(0, -c) * 1.1 + 0.06 * Math.max(0, c);
+    const kR = knee * Math.max(0, c) * 1.1 + 0.06 * Math.max(0, -c);
+    const lift = Math.max(toeDip(d, amp * s, kL), toeDip(d, -amp * s, kR));
+    const swing = arm * 0.8;
+    const elbow = (x) => fore * 0.4 - 0.12 - 0.25 * Math.max(0, x);
+    return {
+      rootY: bob * 1.3 * Math.abs(c) + lift,
+      hips: [0, -0.1 * s, 0.04 * s],
+      legL: [amp * s, 0, 0.03],
+      legR: [-amp * s, 0, -0.03],
+      kneeL: [kL, 0, 0],
+      kneeR: [kR, 0, 0],
+      armL: [-swing * s, 0, 0.1 + 0.02 * c],
+      armR: [swing * s, 0, -0.1 - 0.02 * c],
+      foreL: [elbow(-s), 0, 0],
+      foreR: [elbow(s), 0, 0],
+      torso: [lean + 0.01 * Math.abs(c), 0.2 * s, -0.03 * s],
+      head: [-lean * 0.6, -0.1 * s, 0.015 * s],
     };
   }
   /**
@@ -186,7 +256,7 @@
     };
   }
   /** Idle sitting: hands in the lap and a slow head look-around. */
-  function sit(p) {
+  function sit(p, d) {
     const P = seated();
     const b = Math.sin(p * TAU);
     P.armL = [-0.35, 0, 0.12];
@@ -194,6 +264,19 @@
     P.foreL = [-0.9, -0.2, 0];
     P.foreR = [-0.9, 0.2, 0];
     P.head = [0.02 * b, 0.1 * Math.sin(p * TAU + 2), 0];
+    if (natural(d)) {
+      // a relaxed sit: a slight slouch, the hands resting on the lap, a slow breath
+      P.torso = [0.1 + 0.012 * b, 0, 0];
+      P.head = [
+        -0.04 + 0.02 * b,
+        0.16 * Math.sin(p * TAU + 2) * Math.max(0, Math.sin(p * PI + 0.3)),
+        0,
+      ];
+      P.armL = [-0.5 + 0.015 * b, 0, 0.1];
+      P.armR = [-0.5 + 0.015 * b, 0, -0.1];
+      P.foreL = [-1.05, -0.35, 0];
+      P.foreR = [-1.05, 0.35, 0];
+    }
     return P;
   }
   /** Eating while seated: the right hand lifts to the mouth and back in a loop. */
@@ -266,7 +349,7 @@
     };
   }
 
-  F.POSE_PARTS = { JOINTS: JOINTS, NEUTRAL: NEUTRAL, ZERO: ZERO };
+  F.POSE_PARTS = { JOINTS: JOINTS, NEUTRAL: NEUTRAL, ZERO: ZERO, neutralFor: neutralFor };
   F.PoseSolve = {
     rot: rot,
     kneelHipY: kneelHipY,

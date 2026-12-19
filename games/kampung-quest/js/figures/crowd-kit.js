@@ -9,8 +9,7 @@
   "use strict";
   const F = (KQ.Figures = KQ.Figures || {});
   const PARTS = 14;
-  const KID_THIGH = 0.08 / 0.13;
-  const KID_SHIN = 0.125 / 0.175;
+  const HEAD_SLOT = 6;
   /** Poses that cycle fast enough to need more phase buckets for a smooth stride. */
   const FAST = {
     walk: 1,
@@ -43,9 +42,9 @@
   }
 
   /** Joint triple for a pose, falling back to the neutral stance and then zero. */
-  function joint(P, name) {
+  function joint(P, name, d) {
     const parts = F.POSE_PARTS;
-    return P[name] || parts.NEUTRAL[name] || parts.ZERO;
+    return P[name] || (d ? parts.neutralFor(d) : parts.NEUTRAL)[name] || parts.ZERO;
   }
 
   /** World matrix of one child joint: parent x local(translation, rotation). */
@@ -56,9 +55,9 @@
   /** The joint chain of one arm (shoulder, elbow, wrist) hanging off the torso. */
   function armChain(torso, d, P, side) {
     const s = side === "L" ? 1 : -1;
-    const up = child(torso, [s * d.shoulderX, d.shoulderY, 0], joint(P, "arm" + side));
-    const fo = child(up, [0, -d.upperArm, 0], joint(P, "fore" + side), "YXZ");
-    const ha = child(fo, [0, -d.forearm - 0.004, 0], joint(P, "hand" + side));
+    const up = child(torso, [s * d.shoulderX, d.shoulderY, 0], joint(P, "arm" + side, d));
+    const fo = child(up, [0, -d.upperArm, 0], joint(P, "fore" + side, d), "YXZ");
+    const ha = child(fo, [0, -d.forearm - 0.004, 0], joint(P, "hand" + side, d));
     return [up, fo, ha];
   }
 
@@ -69,9 +68,27 @@
     return [lg, child(lg, [0, -d.thigh, 0], joint(P, "knee" + side))];
   }
 
-  /** A y-stretch matrix (kids' shorter leg parts use the adult leg geometry squashed). */
-  function squash(m, k) {
-    return new THREE.Matrix4().multiplyMatrices(m, tmp.s.makeScale(1, k, 1));
+  /** A scale matrix applied after m (kids use the adult part geometry resized to the kid proportions). */
+  function squash(m, x, y, z) {
+    return new THREE.Matrix4().multiplyMatrices(m, tmp.s.makeScale(x, y, z));
+  }
+
+  let kidFit = null;
+  /** How much smaller each kid body part is than the adult geometry it reuses (from the two dim sets). */
+  function kidRatios() {
+    if (kidFit) return kidFit;
+    const a = F.CROWD_DIMS;
+    const k = F.CROWD_KID_DIMS;
+    const limb = k.limb / a.limb;
+    kidFit = {
+      limb,
+      thigh: k.thigh / a.thigh,
+      shin: k.shin / a.shin,
+      upper: k.upperArm / a.upperArm,
+      fore: k.forearm / a.forearm,
+      torso: [k.torsoWB / a.torsoWB, k.torsoH / a.torsoH, k.torsoD / a.torsoD],
+    };
+    return kidFit;
   }
 
   const hatDims = new Map();
@@ -117,16 +134,38 @@
     const torso = child(hips, [0, d.hipBlockH, 0], joint(P, "torso"));
     const head = child(torso, [0, d.torsoH + d.neckH, 0], joint(P, "head"));
     head.multiply(tmp.s.makeScale(d.headScale, d.headScale, d.headScale));
-    const [upL, foL, haL] = armChain(torso, d, P, "L");
-    const [upR, foR, haR] = armChain(torso, d, P, "R");
-    const k1 = kid ? KID_THIGH : 1;
-    const k2 = kid ? KID_SHIN : 1;
-    const legs = [squash(lgL, k1), squash(lgR, k1), squash(knL, k2), squash(knR, k2)];
+    const aL = armChain(torso, d, P, "L");
+    const aR = armChain(torso, d, P, "R");
+    const arms = [aL[0], aR[0], aL[1], aR[1], aL[2], aR[2]]; // upper L/R, fore L/R, hand L/R
     const hatM = fn.capBack && hatOf(hat) === "cap" ? turned(head) : head;
-    const list = [hips].concat(legs, [torso, head, hatM, upL, upR, foL, foR, haL, haR]);
+    const body = [hips, lgL, lgR, knL, knR, torso];
+    const fitted = kid ? kidSized(body, arms) : { body, arms };
+    const list = fitted.body.concat([head, hatM], fitted.arms);
     const out = new Float32Array(PARTS * 16);
     list.forEach((m, i) => out.set(m.elements, i * 16));
     return out;
+  }
+
+  /**
+   * The kid's body parts: the adult geometry resized (leg and arm lengths, torso size, limb thickness)
+   * to the kid proportions. `body` = hips, legs (thigh L/R, shin L/R), torso; `arms` = upper L/R, fore L/R, hand L/R.
+   */
+  function kidSized(body, arms) {
+    const r = kidRatios();
+    const l = r.limb;
+    const [hips, lgL, lgR, knL, knR, torso] = body;
+    const t = r.torso;
+    const sized = [
+      hips,
+      squash(lgL, l, r.thigh, l),
+      squash(lgR, l, r.thigh, l),
+      squash(knL, l, r.shin, l),
+      squash(knR, l, r.shin, l),
+      squash(torso, t[0], t[1], t[2]),
+    ];
+    const ratio = [r.upper, r.fore, 1];
+    const sa = arms.map((m, i) => squash(m, l, ratio[Math.floor(i / 2)], l));
+    return { body: sized, arms: sa };
   }
 
   /** A head matrix turned half round (a cap worn peak-back). */
@@ -240,6 +279,17 @@
     return o._lin;
   }
 
+  /** Which of the shared faces (crowd-face.js) a person wears: a stable pick from their outfit. */
+  function faceOf(o) {
+    if (o._face === undefined) {
+      let h = 7;
+      const key = o.skin + o.top + o.legs;
+      for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) % 9973;
+      o._face = h % F.CROWD_FACES;
+    }
+    return o._face;
+  }
+
   /** Which mesh and colour each of the 14 part slots uses for an outfit (cached on the outfit). */
   function partTable(kit, o) {
     if (o._tbl && o._tblKit === kit) return o._tbl;
@@ -255,10 +305,10 @@
     const hat = o.head && o.head !== "none" ? "hat_" + o.head : null;
     return [
       ["hips", c.legs],
-      [sk ? "skThighL" : "thigh", c.legs],
-      [sk ? "skThighR" : "thigh", c.legs],
-      [sk ? "skShinL" : "shin", sk ? c.legs : c.shin],
-      [sk ? "skShinR" : "shin", sk ? c.legs : c.shin],
+      [sk ? "skThigh" : "thigh", c.legs],
+      [sk ? "skThigh" : "thigh", c.legs],
+      [sk ? "skShin" : "shin", sk ? c.legs : c.shin],
+      [sk ? "skShin" : "shin", sk ? c.legs : c.shin],
       ["torso", c.top],
       ["head", c.skin],
       [hat, c.head],
@@ -299,6 +349,15 @@
     return mesh;
   }
 
+  /** The head mesh: its own copy of the geometry with a per-instance face index (`aFace`). */
+  function makeHead(geo, mat, cap) {
+    const g = geo.clone();
+    const faces = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+    faces.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("aFace", faces);
+    return makeMesh("head", g, mat, cap);
+  }
+
   /** The ground blob shadow mesh: flat quads lying on the floor. */
   function makeBlobs(cap) {
     const g = new THREE.PlaneGeometry(1, 1);
@@ -325,6 +384,7 @@
     a[i * 3 + 1] = col[1];
     a[i * 3 + 2] = col[2];
     mesh.count = i + 1;
+    return i;
   }
 
   const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -413,9 +473,10 @@
       const group = new THREE.Group();
       group.name = "crowd";
       const meshes = {};
+      const headMat = F.crowdHeadMaterial(mat);
       Object.keys(geo).forEach((k) => {
         const cap = Math.max(people * 2, 4);
-        meshes[k] = makeMesh(k, geo[k], mat, cap);
+        meshes[k] = k === "head" ? makeHead(geo[k], headMat, cap) : makeMesh(k, geo[k], mat, cap);
         group.add(meshes[k]);
       });
       meshes.blobs = makeBlobs(people);
@@ -443,7 +504,9 @@
       const m = bankFor(p.pose, p.phase, p.kid, fitOf(p.outfit));
       const table = partTable(kit, p.outfit);
       for (let i = 0; i < PARTS; i += 1) {
-        if (table[i][0]) push(table[i][0], g, m, i * 16, table[i][1]);
+        if (!table[i][0]) continue;
+        const at = push(table[i][0], g, m, i * 16, table[i][1]);
+        if (i === HEAD_SLOT) table[i][0].geometry.attributes.aFace.array[at] = faceOf(p.outfit);
       }
       addProp(kit, p, g, m, colours(p.outfit));
       addBlob(kit, p);
@@ -461,6 +524,10 @@
         mesh.instanceColor.needsUpdate = used;
         mesh.instanceMatrix.updateRange.count = mesh.count * 16;
         mesh.instanceColor.updateRange.count = mesh.count * 3;
+        if (mesh.geometry.attributes.aFace) {
+          mesh.geometry.attributes.aFace.needsUpdate = used;
+          mesh.geometry.attributes.aFace.updateRange.count = mesh.count;
+        }
       });
     },
 

@@ -19,23 +19,64 @@
   }
   F.humanLegMode = legMode;
 
+  /** Torso rings of the toy-like chibi body: [height, width, depth] as fractions of the torso. */
+  const CHIBI_TORSO = [
+    [-0.12, 1.03, 1.02],
+    [0, 1.04, 1.03],
+    [0.12, 1.03, 1.02],
+    [0.42, 0.98, 0.98],
+    [0.68, 0.93, 0.94],
+    [0.84, 0.84, 0.88],
+    [0.94, 0.68, 0.78],
+    [1.0, 0.5, 0.62],
+    [1.03, 0.42, 0.5],
+    [1.05, 0, 0],
+  ];
+  /** A grown-up's torso from the waist up: a waist, a full chest, soft sloping shoulders into the neck. */
+  const NATURAL_TORSO = [
+    [0, 0.84, 0.88],
+    [0.2, 0.86, 0.92],
+    [0.5, 0.98, 1.0],
+    [0.74, 1.0, 0.98],
+    [0.88, 0.98, 0.92],
+    [0.95, 0.82, 0.8],
+    [1.0, 0.5, 0.58],
+    [1.03, 0.34, 0.44],
+    [1.05, 0, 0],
+  ];
+
+  /** Insert a Catmull-Rom ring between every pair of rings (y, rx, rz), so a body loft reads smooth. */
+  function smoothRings(f) {
+    const out = [];
+    const at = (i) => f[Math.max(0, Math.min(f.length - 1, i))];
+    for (let i = 0; i < f.length - 1; i += 1) {
+      out.push(f[i]);
+      const mid = [0, 1, 2].map((k) => {
+        const p0 = at(i - 1)[k];
+        const p1 = at(i)[k];
+        const p2 = at(i + 1)[k];
+        const p3 = at(i + 2)[k];
+        return (
+          0.5 *
+          (2 * p1 +
+            (p2 - p0) * 0.5 +
+            (2 * p0 - 5 * p1 + 4 * p2 - p3) * 0.25 +
+            (3 * (p1 - p2) + p3 - p0) * 0.125)
+        );
+      });
+      if (f[i + 1][1] > 0) out.push(mid);
+    }
+    out.push(f[f.length - 1]);
+    return out;
+  }
+
   /** Torso rings (origin = waist; the top ring is the pole above the shoulders). Shared with the atlas. */
   F.humanTorsoRings = function (d) {
     const wb = d.torsoWB / 2;
     const dz = d.torsoD / 2;
     const th = d.torsoH;
-    const f = [
-      [-0.12, 1.03, 1.02],
-      [0, 1.04, 1.03],
-      [0.12, 1.03, 1.02],
-      [0.42, 0.98, 0.98],
-      [0.68, 0.93, 0.94],
-      [0.84, 0.84, 0.88],
-      [0.94, 0.68, 0.78],
-      [1.0, 0.5, 0.62],
-      [1.03, 0.42, 0.5],
-      [1.05, 0, 0],
-    ];
+    const natural = d.proportion !== "chibi";
+    const f = natural ? smoothRings(NATURAL_TORSO) : CHIBI_TORSO;
     return f.map((r) => ({ y: th * r[0], rx: wb * r[1], rz: dz * r[2] }));
   };
 
@@ -49,42 +90,92 @@
     const mode = legMode(spec);
     const wb = d.torsoWB / 2;
     const dz = d.torsoD / 2;
-    const y0 = -d.thigh * 0.28;
-    const rings = [
-      { y: y0 - 0.004, rx: 0, rz: 0 },
-      { y: y0, rx: wb * 0.6, rz: dz * 0.62 },
-      { y: y0 * 0.4, rx: wb * 0.98, rz: dz * 0.97 },
-      { y: 0, rx: wb, rz: dz },
-      { y: d.hipBlockH, rx: wb * 0.97, rz: dz * 0.97 },
-    ];
-    if (spec.bare) return G.merge([H.tube(rings, 18, skinOf(spec))]);
-    if (mode === "shorts") return G.merge([H.tube(rings, 18, "#ffffff", "hthigh")]);
+    const nat = d.proportion !== "chibi";
+    const y0 = -d.thigh * (nat ? 0.1 : 0.28); // a grown-up's pelvis ends inside the tops of the thighs
+    // a grown-up's pelvis: round hips, narrowing into the waist where the torso starts
+    const rings = nat
+      ? [
+          { y: y0 - 0.004, rx: 0, rz: 0 },
+          { y: y0, rx: wb * 0.5, rz: dz * 0.6 },
+          { y: y0 * 0.5, rx: wb * 0.92, rz: dz * 0.94 },
+          { y: 0, rx: wb * 1.0, rz: dz * 1.0 },
+          { y: d.hipBlockH * 0.5, rx: wb * 0.93, rz: dz * 0.95 },
+          { y: d.hipBlockH, rx: wb * 0.84, rz: dz * 0.88 },
+        ]
+      : [
+          { y: y0 - 0.004, rx: 0, rz: 0 },
+          { y: y0, rx: wb * 0.45, rz: dz * 0.55 },
+          { y: y0 * 0.55, rx: wb * 0.86, rz: dz * 0.9 },
+          { y: 0, rx: wb * 0.98, rz: dz * 0.98 },
+          { y: d.hipBlockH, rx: wb * 0.92, rz: dz * 0.94 },
+        ];
+    if (spec.bare) return G.merge([H.tube(rings, 16, skinOf(spec))]);
+    if (mode === "shorts") return G.merge([H.tube(rings, 16, "#ffffff", "hthigh")]);
     const top = spec.skirt ? spec.skirt.top || spec.skirt.upper : spec.legs;
-    return G.merge([H.tube(rings, 18, top || spec.legs)]);
+    const list = [H.tube(rings, 16, top || spec.legs)].concat(satchel(spec, d));
+    if (spec.skirt) list.push(skirtBell(spec, d));
+    return G.merge(list);
+  }
+
+  /** A skirt / robe: a softly flared bell from the waist that closes the gap between the two legs. */
+  function skirtBell(spec, d) {
+    const wb = d.torsoWB / 2;
+    const dz = d.torsoD / 2;
+    const bottom = -d.thigh * 0.92;
+    const rings = [
+      { y: bottom, rx: wb * 1.18, rz: dz * 1.5 },
+      { y: bottom * 0.45, rx: wb * 1.1, rz: dz * 1.28 },
+      { y: 0, rx: wb * 1.02, rz: dz * 1.06 },
+      { y: d.hipBlockH * 0.6, rx: wb * 0.9, rz: dz * 0.92 },
+    ];
+    return H.tube(rings, 14, spec.skirt.top || spec.skirt.upper);
+  }
+
+  /** A satchel on the figure's left hip (the postman's bag): a soft block with a flap. */
+  function satchel(spec, d) {
+    if (!spec.bag) return [];
+    const x = d.torsoWB / 2 + 0.03;
+    return [
+      H.at(H.blob(0.03, 0.055, 0.065, 8, 5, spec.bag), [x, -0.03, 0.01]),
+      H.at(H.blob(0.032, 0.022, 0.067, 8, 4, spec.bagFlap || spec.bag), [x + 0.002, 0.02, 0.01]),
+    ];
   }
 
   /** The bare thigh: a tapered tube from the hip down to a rounded knee. */
   function skinThigh(d, hex) {
     const k = d.limb;
     const t = d.thigh;
+    const w = d.proportion === "chibi" ? [1, 1, 1, 1] : [1.3, 1.24, 1.02, 0.88];
     const rings = [
-      { y: 0.012, rx: 0.047 * k, rz: 0.047 * k },
-      { y: -0.03, rx: 0.048 * k, rz: 0.048 * k },
-      { y: -t * 0.62, rx: 0.045 * k, rz: 0.045 * k },
-      { y: -t, rx: 0.041 * k, rz: 0.041 * k },
+      { y: 0.012, rx: 0.047 * k * w[0], rz: 0.047 * k * w[0] },
+      { y: -0.03, rx: 0.048 * k * w[1], rz: 0.048 * k * w[1] },
+      { y: -t * 0.62, rx: 0.045 * k * w[2], rz: 0.045 * k * w[2] },
+      { y: -t, rx: 0.041 * k * w[3], rz: 0.041 * k * w[3] },
       { y: -t - 0.012, rx: 0, rz: 0 },
     ];
-    return H.tube(rings, 14, hex);
+    return H.tube(rings, 12, hex);
   }
 
   /** A flared, open-ended garment tube (shorts leg, tunic, robe) from y top to y bottom. */
   function garment(top, bottom, rTop, rBottom, hex, region) {
-    const rings = [
-      { y: top, rx: rTop, rz: rTop },
-      { y: (top + bottom) / 2, rx: (rTop + rBottom) / 2, rz: (rTop + rBottom) / 2 },
-      { y: bottom, rx: rBottom, rz: rBottom },
-    ];
-    return H.tube(rings, 14, hex, region);
+    const span = top - bottom;
+    const rings = [1, 0.65, 0.3, 0].map((t, i) => ({
+      y: top - span * t,
+      rx: rTop + (rBottom - rTop) * [1, 0.55, 0.2, 0][i],
+      rz: rTop + (rBottom - rTop) * [1, 0.55, 0.2, 0][i],
+    }));
+    return H.tube(rings, 16, hex, region);
+  }
+
+  /** Give the hem of a skirt garment a soft wave (lowest ring only). */
+  function waveHem(g, bottom, amp) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      if (Math.abs(pos.getY(i) - bottom) > 1e-5) continue;
+      const a = Math.atan2(pos.getX(i), pos.getZ(i));
+      pos.setY(i, bottom + amp * Math.sin(a * 4 + 0.6));
+    }
+    return g;
   }
 
   /** Thigh (hip pivot to knee): skin plus the leg garment. */
@@ -104,7 +195,7 @@
     } else {
       const lower = mode === "robe";
       list.push(
-        garment(0.012, -t + 0.004, 0.062 * k, (lower ? 0.085 : 0.074) * k, spec.skirt.upper),
+        garment(0.012, -t + 0.004, 0.066 * k, (lower ? 0.098 : 0.086) * k, spec.skirt.upper),
       );
     }
     return G.merge(list);
@@ -120,20 +211,22 @@
   function shinTube(spec, d, mode) {
     const k = d.limb;
     const yA = -d.shin + d.footH + 0.013;
+    const nat = d.proportion !== "chibi";
+    const top = nat ? 0.036 : 0.036;
     const rings = [
       { y: 0.012, rx: 0, rz: 0 },
-      { y: 0.004, rx: 0.036 * k, rz: 0.034 * k },
-      { y: -0.035, rx: 0.036 * k, rz: 0.034 * k },
-      { y: yA * 0.55, rx: 0.03 * k, rz: 0.029 * k },
+      { y: 0.004, rx: top * k, rz: (top - 0.002) * k },
+      { y: -0.035, rx: top * k, rz: (top - 0.002) * k },
+      { y: yA * 0.55, rx: (nat ? 0.033 : 0.03) * k, rz: (nat ? 0.032 : 0.029) * k },
       { y: yA, rx: 0.026 * k, rz: 0.025 * k },
       { y: yA - 0.006, rx: 0, rz: 0 },
     ];
-    return H.tube(rings, 14, shinHex(spec, mode));
+    return H.tube(rings, 12, shinHex(spec, mode));
   }
 
   /** Foot geometry numbers shared by the shoe builders. */
   function footBox(d) {
-    const len = d.legD + 0.03;
+    const len = d.legD + (d.footExtra || 0.03);
     return { rz: len / 2, z: len / 2 - d.legD / 2, rx: 0.03 * d.limb, floor: -d.shin };
   }
 
@@ -141,17 +234,17 @@
   function flipFlop(spec, d, list) {
     const b = footBox(d);
     const sole = spec.sole || "#1d3f8f";
-    const foot = H.blob(b.rx, 0.018, b.rz, 10, 5, skinOf(spec));
+    const foot = H.blob(b.rx, 0.018, b.rz, 8, 4, skinOf(spec));
     list.push(H.at(foot, [0, b.floor + 0.012 + 0.015, b.z]));
     list.push(
-      H.at(H.blob(b.rx + 0.007, 0.0065, b.rz + 0.008, 10, 4, sole), [0, b.floor + 0.0065, b.z]),
+      H.at(H.blob(b.rx + 0.007, 0.0065, b.rz + 0.008, 8, 3, sole), [0, b.floor + 0.0065, b.z]),
     );
     const top = b.floor + 0.012 + 0.026;
     const post = [0, top - 0.004, b.z + b.rz * 0.62];
-    list.push(H.rod([0, b.floor + 0.012, post[2]], post, 0.0045, 0.0045, 6, sole));
+    list.push(H.rod([0, b.floor + 0.012, post[2]], post, 0.0045, 0.0045, 5, sole));
     [-1, 1].forEach((s) =>
       list.push(
-        H.rod(post, [s * b.rx * 0.95, b.floor + 0.02, b.z - b.rz * 0.05], 0.004, 0.004, 6, sole),
+        H.rod(post, [s * b.rx * 0.95, b.floor + 0.02, b.z - b.rz * 0.05], 0.004, 0.004, 5, sole),
       ),
     );
   }
@@ -160,14 +253,14 @@
   function closedShoe(spec, d, list) {
     const b = footBox(d);
     list.push(
-      H.at(H.blob(b.rx + 0.003, 0.024, b.rz + 0.004, 12, 6, spec.shoes || "#3a2c26"), [
+      H.at(H.blob(b.rx + 0.003, 0.024, b.rz + 0.004, 10, 5, spec.shoes || "#3a2c26"), [
         0,
         b.floor + 0.032,
         b.z,
       ]),
     );
     list.push(
-      H.at(H.blob(b.rx + 0.006, 0.0075, b.rz + 0.008, 12, 4, "#f4f1e8"), [
+      H.at(H.blob(b.rx + 0.006, 0.0075, b.rz + 0.008, 10, 3, "#f4f1e8"), [
         0,
         b.floor + 0.0075,
         b.z,
@@ -181,7 +274,17 @@
     const list = [shinTube(spec, d, mode)];
     if (mode === "robe") {
       list.push(
-        garment(0.012, -d.shin + d.footH + 0.002, 0.085 * d.limb, 0.095 * d.limb, spec.skirt.lower),
+        waveHem(
+          garment(
+            0.012,
+            -d.shin + d.footH + 0.002,
+            0.098 * d.limb,
+            0.108 * d.limb,
+            spec.skirt.lower,
+          ),
+          -d.shin + d.footH + 0.002,
+          0.007,
+        ),
       );
     }
     if (spec.footwear === "shoe" && !spec.bare) closedShoe(spec, d, list);
@@ -198,7 +301,7 @@
         { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
         { y: th + d.neckH + 0.03, rx: 0.048 * k, rz: 0.048 * k },
       ],
-      12,
+      10,
       skinOf(spec),
     );
     return [neck].concat(spec.scarf ? scarf(spec.scarf, d) : []);
@@ -214,10 +317,10 @@
         { y: th - 0.005, rx: 0.07, rz: 0.062 },
         { y: th + 0.02, rx: 0.058, rz: 0.054 },
       ],
-      16,
+      12,
       hex,
     );
-    const list = [band, H.at(H.blob(0.03, 0.024, 0.02, 8, 5, hex), [0, th - 0.034, dz * 0.98])];
+    const list = [band, H.at(H.blob(0.03, 0.024, 0.02, 6, 4, hex), [0, th - 0.034, dz * 0.98])];
     [-1, 1].forEach((s) =>
       list.push(
         H.rod(
@@ -225,7 +328,7 @@
           [s * 0.034, th - 0.1, dz * 0.92],
           0.015,
           0.008,
-          6,
+          5,
           hex,
         ),
       ),
@@ -237,16 +340,31 @@
         { y: th - 0.05, rx: 0.065, rz: 0.005, z: -dz * 0.95 },
         { y: th + 0.005, rx: 0.075, rz: 0.005, z: -dz * 0.85 },
       ],
-      8,
+      6,
       hex,
     );
     list.push(back);
     return list;
   }
 
+  /**
+   * The torso print is laid out for rings from -0.12 to 1.05 of the torso height; a grown-up's torso
+   * starts at the waist, so the print is re-mapped to its height (no hem band showing at the hips).
+   */
+  function printFromWaist(g, d) {
+    const b = H.uvBox("htorso");
+    const pos = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i += 1) {
+      const t = (pos.getY(i) / d.torsoH + 0.12) / 1.17;
+      uv.setY(i, b.v0 + t * (b.v1 - b.v0));
+    }
+  }
+
   /** Torso: the vest (a print on a rounded body), neck, and the neckerchief. Origin = waist. */
   function partTorso(spec, d) {
-    const body = H.tube(F.humanTorsoRings(d), 24, "#ffffff", "htorso");
+    const body = H.tube(F.humanTorsoRings(d), 22, "#ffffff", "htorso");
+    if (d.proportion !== "chibi") printFromWaist(body, d);
     return G.merge([body].concat(neckParts(spec, d)));
   }
 
@@ -282,13 +400,19 @@
   /** The head: a front half-lathe with the face print, a back half in plain skin, ears and a nose. */
   function partHead(spec) {
     const skin = skinOf(spec);
-    const prof = headProfile(14);
-    const front = H.paint(planarFace(G.lathe(prof, 14, -Math.PI / 2, Math.PI)), "#ffffff", "hface");
-    const back = H.paint(G.lathe(prof, 14, Math.PI / 2, Math.PI), skin);
-    const list = [front, back];
-    const nose = H.blob(0.011, 0.009, 0.011, 8, 5, skin);
+    const prof = headProfile(10);
+    const front = H.paint(
+      planarFace(G.lathe(prof, H.n(11), -Math.PI / 2, Math.PI)),
+      "#ffffff",
+      "hface",
+    );
+    const back = H.paint(G.lathe(prof, H.n(11), Math.PI / 2, Math.PI), skin);
+    const hooded = spec.head && /^(tudung|tudung_kid|hijab)/.test(spec.head.type);
+    const list = hooded ? [front] : [front, back]; // the hood covers the back of the head and the ears
+    const nose = H.blob(0.011, 0.009, 0.011, 6, 4, skin);
     list.push(H.at(nose, [0, 0.06, F.humanHeadRadius(0.06) + 0.001]));
-    [-1, 1].forEach((s) => list.push.apply(list, ear(s, skin, spec.earInner || EAR_INNER)));
+    if (!hooded)
+      [-1, 1].forEach((s) => list.push.apply(list, ear(s, skin, spec.earInner || EAR_INNER)));
     return G.merge(list);
   }
 
@@ -297,12 +421,12 @@
     const y = 0.085;
     const x = F.humanHeadRadius(y) + 0.003;
     const outer = H.at(
-      H.blob(0.012, 0.034, 0.025, 10, 6, skin),
+      H.blob(0.012, 0.034, 0.025, 8, 5, skin),
       [s * x, y, -0.006],
       [0, s * 0.45, s * 0.12],
     );
     const hollow = H.at(
-      H.blob(0.006, 0.023, 0.016, 8, 5, inner),
+      H.blob(0.006, 0.023, 0.016, 6, 4, inner),
       [s * (x + 0.0105), y, -0.002],
       [0, s * 0.45, s * 0.12],
     );
@@ -322,13 +446,14 @@
     const k = d.limb;
     const u = d.upperArm;
     const rings = [
-      { y: -u, rx: 0.026 * k, rz: 0.026 * k },
-      { y: -u * 0.55, rx: 0.029 * k, rz: 0.029 * k },
-      { y: -0.005, rx: 0.032 * k, rz: 0.032 * k },
-      { y: 0.02, rx: 0.024 * k, rz: 0.024 * k },
-      { y: 0.03, rx: 0, rz: 0 },
+      { y: -u, rx: 0.025 * k, rz: 0.025 * k },
+      { y: -u * 0.55, rx: 0.03 * k, rz: 0.03 * k },
+      { y: -0.01, rx: 0.036 * k, rz: 0.035 * k },
+      { y: 0.012, rx: 0.038 * k, rz: 0.036 * k },
+      { y: 0.03, rx: 0.028 * k, rz: 0.026 * k },
+      { y: 0.04, rx: 0, rz: 0 },
     ];
-    return G.merge([H.tube(rings, 14, armHex(spec, "upper"))]);
+    return G.merge([H.tube(rings, 10, armHex(spec, "upper"))]);
   }
 
   /** Forearm: a round elbow and a tapering forearm to the wrist. Origin = elbow pivot. */
@@ -337,20 +462,37 @@
     const f = d.forearm;
     const rings = [
       { y: 0.014, rx: 0, rz: 0 },
-      { y: 0.006, rx: 0.026 * k, rz: 0.026 * k },
-      { y: -f * 0.45, rx: 0.025 * k, rz: 0.025 * k },
-      { y: -f, rx: 0.02 * k, rz: 0.02 * k },
+      { y: 0.006, rx: 0.025 * k, rz: 0.025 * k },
+      { y: -f * 0.4, rx: 0.025 * k, rz: 0.025 * k },
+      { y: -f, rx: 0.017 * k, rz: 0.017 * k },
       { y: -f - 0.004, rx: 0, rz: 0 },
     ];
-    return G.merge([H.tube(rings, 14, armHex(spec, "fore"))]);
+    return G.merge([H.tube(rings, 10, armHex(spec, "fore"))]);
   }
 
   /** A mitten hand with a thumb on the front; origin = wrist, hangs down. */
   function partHand(spec, d) {
     const hex = spec.hands || skinOf(spec);
+    if (d.proportion === "chibi") return mittenHand(hex, d.limb);
     const k = d.limb;
-    const palm = H.at(H.blob(0.029 * k, 0.037 * k, 0.019 * k, 10, 6, hex), [0, -0.028, 0]);
-    const thumb = H.blob(0.012 * k, 0.022 * k, 0.012 * k, 8, 5, hex);
+    const palm = H.at(H.blob(0.026 * k, 0.026 * k, 0.015 * k, 8, 4, hex), [0, -0.02 * k, 0]);
+    const fingers = H.at(
+      H.blob(0.024 * k, 0.03 * k, 0.0125 * k, 8, 4, hex),
+      [0, -0.05 * k, 0.003 * k],
+      [-0.22, 0, 0],
+    );
+    const thumb = H.at(
+      H.blob(0.01 * k, 0.02 * k, 0.01 * k, 6, 3, hex),
+      [0.0, -0.032 * k, 0.0155 * k],
+      [-0.5, 0, 0],
+    );
+    return G.merge([palm, fingers, thumb]);
+  }
+
+  /** The heroes' mitten hand: a palm and a thumb. */
+  function mittenHand(hex, k) {
+    const palm = H.at(H.blob(0.029 * k, 0.037 * k, 0.019 * k, 8, 5, hex), [0, -0.028, 0]);
+    const thumb = H.blob(0.012 * k, 0.022 * k, 0.012 * k, 6, 4, hex);
     H.at(thumb, [0, -0.026, 0.0165 * k], [-0.45, 0, 0]);
     return G.merge([palm, thumb]);
   }
@@ -361,6 +503,7 @@
    */
   F.humanParts = function (spec, d) {
     H.palette = {};
+    H.detail = spec.detail || 1;
     [
       [spec.legs, "hlegs"],
       [spec.arms, "harms"],
@@ -382,6 +525,7 @@
       hand: partHand(spec, d),
     };
     H.palette = {};
+    H.detail = 1;
     return parts;
   };
 })((window.KQ = window.KQ || {}));

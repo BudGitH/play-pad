@@ -131,7 +131,8 @@
     rig.torso = node("torso", rig.hips, 0, d.hipBlockH, 0, p.torso, mat);
     rig.head = node("head", rig.torso, 0, d.torsoH + d.neckH, 0, p.head, mat);
     rig.head.scale.setScalar(d.headScale);
-    const hatMat = rig.faceSpec ? F.humanHairMaterial() : mat;
+    // a neighbour's hat shares the body material (white-strip uvs): one material, one merged draw
+    const hatMat = rig.faceSpec && !(spec.head && spec.head.human) ? F.humanHairMaterial() : mat;
     rig.accessory = node("headPiece", rig.head, 0, 0, 0, F.headPieceGeometry(spec.head), hatMat);
     fitHead(rig, spec.head);
     buildArm(rig, "L", p, mat, d);

@@ -122,6 +122,7 @@ test("a real conversation: talking to Nenek speaks her line in her own voice", a
     const n = k.npc("nenek");
     k.place(n.x + 1.2, n.z, Math.PI / 2);
     k.step(200);
+    window.__spoken.length = 0; // a nearby mission helper may call out while the hero walks up
     k.interact();
     return document.querySelector(".kq-bubble-text").textContent;
   });

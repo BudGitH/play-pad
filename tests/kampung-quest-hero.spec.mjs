@@ -129,18 +129,23 @@ test("the tailor switches Boy / Girl and offers the girl's hair and hijab styles
   const before = await look(page);
   await kq(page, () => window.__kq.openWardrobe());
   await expect.poll(async () => (await wardrobe(page)).open).toBe(true);
-  await expect(page.locator(".kq-wd-tile")).toHaveCount(8);
-  await expect(page.locator(".kq-wd-style").first()).toBeHidden();
+  const tab = (id) => page.locator(`.kq-wd-tab[data-tab="${id}"]`).click();
+  await tab("outfit");
+  await expect(page.locator(".kq-wd-tile")).toHaveCount(14);
+  await tab("character");
   await page.locator('.kq-wd-gender[data-hero="girl"]').click();
-  await expect(page.locator(".kq-wd-tile")).toHaveCount(6);
-  await expect(page.locator(".kq-wd-style")).toHaveCount(7);
-  await expect(page.locator(".kq-wd-scarf")).toHaveCount(8);
+  await tab("outfit");
+  await expect(page.locator(".kq-wd-tile")).toHaveCount(9);
+  await tab("hair");
+  await expect(page.locator(".kq-wd-tile[data-style]")).toHaveCount(10);
+  await expect(page.locator(".kq-wd-scarf")).toHaveCount(12);
   expect((await look(page)).gender).toBe("girl"); // live preview
-  await page.locator('.kq-wd-style[data-style="ponytail"]').click();
+  await page.locator('.kq-wd-tile[data-style="ponytail"]').click();
+  await tab("outfit");
   await page.locator('.kq-wd-tile[data-outfit="tracksuit"]').click();
   const preview = await look(page);
   expect(preview.heads).not.toBe(before.heads); // a new head piece (hair, not the cap)
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(async () => (await wardrobe(page)).open).toBe(false);
   const s = await state(page);
   expect(s.hero).toMatchObject({ gender: "girl", style: "ponytail" });
@@ -148,8 +153,9 @@ test("the tailor switches Boy / Girl and offers the girl's hair and hijab styles
   // and back to the boy: his own default look returns
   await kq(page, () => window.__kq.openWardrobe());
   await expect.poll(async () => (await wardrobe(page)).open).toBe(true);
+  await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="boy"]').click();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(async () => (await state(page)).hero.gender).toBe("boy");
   expect((await state(page)).wardrobe).toEqual({ wear: "classic", tone: "royal" });
   expect(await look(page)).toMatchObject({ gender: "boy", dressed: false });

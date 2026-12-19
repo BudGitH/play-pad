@@ -323,3 +323,10 @@ test("the saved looks and the new look fields survive Save, every region slot, a
   assert.deepEqual(plain(loaded.wardrobe), { wear: "thobe", tone: "sand" });
   assert.deepEqual(plain(loaded.looks), [null, null, null]);
 });
+
+test("patch changes some fields of a choice and keeps the rest valid", () => {
+  const w = Wardrobe.patch({ wear: "batik", tone: "teal" }, { hat: "none", extras: ["watch"] });
+  assert.equal(w.wear, "batik");
+  assert.equal(w.hat, "none");
+  assert.deepEqual(plain(w.extras), ["watch"]);
+});

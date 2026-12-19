@@ -135,13 +135,15 @@ test("the tailor switches the hero to Iqbal and back to the toy boy", async ({ p
   await startGame(page);
   expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: false });
   await kq(page, () => window.__kq.openWardrobe());
+  await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="iqbal"]').click();
-  await page.getByRole("button", { name: /save/i }).first().click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await kq(page, () => window.__kq.step(300));
   expect(await rigInfo(page)).toMatchObject({ gender: "iqbal", human: true });
   await kq(page, () => window.__kq.openWardrobe());
+  await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="boy"]').click();
-  await page.getByRole("button", { name: /save/i }).first().click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await kq(page, () => window.__kq.step(300));
   expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: false });
   expect(errors).toEqual([]);

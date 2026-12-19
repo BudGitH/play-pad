@@ -19,7 +19,7 @@
   /** How many picture tiles the chooser shows at most. */
   const MAX_TILES = 3;
   /** Ranks: the lower comes first; the nearest wins inside a rank. */
-  const RANK = { business: 0, prayer: 1, near: 2, hi: 3, tired: 4 };
+  const RANK = { business: 0, prayer: 1, home: 1.5, near: 2, hi: 3, tired: 4 };
 
   /** The rank of a candidate: its own `rank` when the game layer set one, else by kind. */
   function rankOf(t) {

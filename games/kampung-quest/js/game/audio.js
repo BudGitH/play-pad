@@ -206,6 +206,10 @@
       tone(c, t, { f: 520, to: 300, d: 0.18, g: 0.05 });
     },
     hint: (c, t) => tone(c, t, { f: 330, d: 0.18, g: 0.07 }),
+    ding: (c, t) => {
+      tone(c, t, { f: 1175, d: 0.5, g: 0.06 });
+      tone(c, t + 0.02, { f: 1760, d: 0.4, g: 0.03 });
+    },
     // world events: a soft kompang beat and the patter of a rain shower
     drum: (c, t) => {
       tone(c, t, { f: 170, to: 95, d: 0.16, g: 0.12 });

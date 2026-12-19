@@ -101,6 +101,7 @@
       { id: "wudu", kind: "wudu", poi: "wudu" },
       { id: "tailor", kind: "tailor", poi: "tailor" },
       { id: "salon", kind: "barber", poi: "salon", label: "Hair salon" },
+      { id: "home", kind: "home", poi: "home", label: "Home" },
       { id: "hotel", kind: "hotel", poi: "forecourt", label: "Hotel" },
       { id: "clock", kind: "landmark", poi: "clock", label: "Clock tower" },
       { id: "miqat", kind: "bus", poi: "miqat", label: "Miqat bus stop" },

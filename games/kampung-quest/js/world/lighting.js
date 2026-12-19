@@ -177,5 +177,21 @@
     rig.envMinute = minute;
   }
 
-  P.Lighting = { create, apply, maybeBakeEnv, placeSun, applyShadowTier, TIERS };
+  /**
+   * Indoors (a home, js/world/home*.js): the lights are "on" whatever the hour. A fixed warm sun
+   * from above-left plus a bright sky fill, so a room is evenly lit at noon and at midnight; the
+   * home's meshes cast and receive no shadows (the ceiling must not shade its own room).
+   */
+  function indoor(rig) {
+    rig.dir.set(0.35, 0.85, 0.4).normalize();
+    rig.sun.color.setRGB(1, 0.93, 0.82);
+    rig.sun.intensity = 1.15;
+    rig.hemi.color.setRGB(1, 0.97, 0.92);
+    rig.hemi.groundColor.setRGB(0.62, 0.55, 0.48);
+    rig.hemi.intensity = 0.8;
+    rig.scene.fog.far = 340;
+    placeSun(rig);
+  }
+
+  P.Lighting = { create, apply, indoor, maybeBakeEnv, placeSun, applyShadowTier, TIERS };
 })((window.KQ = window.KQ || {}));

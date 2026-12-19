@@ -111,7 +111,90 @@
     return [blob(0.024, "#ecc27a", [0, -0.03, 0.006], [1, 0.7, 0.9])];
   }
 
-  const BUILD = { rice, bowl, prata, satay, kuih, cup, spoon, morsel };
+  /** The big shared platter of kabsa: a wide dish, a hill of spiced rice and golden chicken pieces on top. */
+  function kabsa() {
+    const list = dish(0.3, "#e9e2d2", "#f2ede0");
+    list.push(blob(0.2, "#e6bf6a", [0, 0.03, 0], [1, 0.45, 1]));
+    [0, 1, 2, 3, 4].forEach(function (i) {
+      const a = (i / 5) * Math.PI * 2;
+      list.push(
+        blob(0.05, "#b8702c", [Math.cos(a) * 0.1, 0.075, Math.sin(a) * 0.1], [1.3, 0.7, 1]),
+      );
+    });
+    list.push(blob(0.04, "#8a3d12", [0, 0.09, 0], [1.2, 0.8, 1.2]));
+    list.push(blob(0.02, "#5fa34a", [0.12, 0.05, 0.1], [1, 0.5, 1]));
+    return list;
+  }
+
+  /** A little bowl of dates. */
+  function dates() {
+    const list = [disc(0.07, 0.05, 0.035, "#e9e2d2", [0, 0.018, 0])];
+    [0, 1, 2, 3, 4, 5].forEach(function (i) {
+      const a = (i / 6) * Math.PI * 2;
+      list.push(
+        blob(0.019, "#4a2a16", [Math.cos(a) * 0.035, 0.045, Math.sin(a) * 0.035], [1.3, 0.8, 1]),
+      );
+    });
+    list.push(blob(0.02, "#5a331c", [0, 0.055, 0], [1.3, 0.8, 1]));
+    return list;
+  }
+
+  /** A small handle-less cup of Arabic coffee (a finjan): pale, with a thin dark drink. */
+  function coffee() {
+    return [
+      disc(0.03, 0.02, 0.045, "#f4efe2", [0, 0.026, 0]),
+      disc(0.027, 0.027, 0.004, "#b8863c", [0, 0.046, 0]),
+      disc(0.024, 0.024, 0.006, "#e8e0cc", [0, 0.003, 0]),
+    ];
+  }
+
+  /** A dallah (Arabic coffee pot): a brass bell body, a long curved spout and a lid. */
+  function dallah() {
+    const prof = [0, 0, 0.07, 0, 0.09, 0.05, 0.05, 0.15, 0.035, 0.2, 0, 0.2];
+    const body = G().lathe(prof, 14, 0, Math.PI * 2);
+    G().paint(body, "#c9a24a");
+    return [
+      body,
+      box(0.02, 0.02, 0.15, "#b98f3a", [0, 0.13, 0.12], [0.5, 0, 0]),
+      blob(0.022, "#d9b45a", [0, 0.215, 0], [1, 0.8, 1]),
+      box(0.012, 0.1, 0.02, "#b98f3a", [0, 0.11, -0.07]),
+    ];
+  }
+
+  /** The sufra: a cream floor cloth with a thin red band at each end. */
+  function sufra() {
+    return [
+      box(1.9, 0.008, 1.3, "#f1e6c8", [0, 0.004, 0]),
+      box(1.9, 0.009, 0.05, "#a83a2a", [0, 0.005, 0.6]),
+      box(1.9, 0.009, 0.05, "#a83a2a", [0, 0.005, -0.6]),
+    ];
+  }
+
+  /** A closed book (the Qur'an): a green cover with a gold band, lying flat. */
+  function book() {
+    return [
+      box(0.17, 0.035, 0.23, "#1f6b4a", [0, 0.018, 0]),
+      box(0.15, 0.03, 0.21, "#f6f1e4", [0.005, 0.018, 0]),
+      box(0.1, 0.037, 0.04, "#d9b04a", [-0.0, 0.019, 0.05]),
+    ];
+  }
+
+  const BUILD = {
+    rice,
+    bowl,
+    prata,
+    satay,
+    kuih,
+    cup,
+    spoon,
+    morsel,
+    kabsa,
+    dates,
+    coffee,
+    dallah,
+    sufra,
+    book,
+  };
   /** Menu item -> the dish on the table and whether it is eaten with a spoon, by hand or drunk. */
   const ITEMS = {
     roti_prata: ["prata", "hand"],
@@ -125,6 +208,8 @@
     choc_malt_ais: ["cup", "drink"],
     bottled_water: ["cup", "drink"],
     kuih_lapis: ["kuih", "hand"],
+    home_nasi: ["rice", "spoon"],
+    home_kabsa: ["rice", "hand"],
   };
 
   /** The shared vertex-colour material (soft, matt, no shadows). */

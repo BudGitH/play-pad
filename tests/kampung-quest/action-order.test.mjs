@@ -137,3 +137,9 @@ test("a home action (Lift, Sleep, Wardrobe, Leave) comes just after an owed pray
   const order = Actions.arrange([talk, lift, pray]).map((x) => x.id);
   assert.deepEqual(order, ["prayer_spot", "home_door", "nenek"]);
 });
+
+test("at home, Eat (a home object) comes before a family member's Say hi, whoever is nearer", () => {
+  const eat = t("home_eat", "obj", 2.4, { rank: Actions.RANK.home });
+  const hi = t("home_ibu", "hi", 0.8, { rank: Actions.RANK.hi });
+  assert.deepEqual(ids(Actions.arrange([hi, eat])), ["home_eat", "home_ibu"]);
+});

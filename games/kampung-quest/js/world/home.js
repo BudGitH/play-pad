@@ -33,6 +33,21 @@
     };
   }
 
+  /** The meal places of the style in world coordinates: every seat knows its table, the cook's spot, the cushions. */
+  function mealOf(K, m) {
+    const w = (s) => ({ x: s.x + K.ox, z: s.z + K.oz });
+    const table = Object.assign(w(m.table), { top: m.table.top });
+    const seat = (s) => Object.assign({}, s, w(s), { table });
+    return {
+      table,
+      seats: m.seats.map(seat),
+      sofa: m.sofa.map(seat),
+      cushion: m.cushion.map(seat),
+      kitchen: Object.assign({}, m.kitchen, w(m.kitchen)),
+      extras: m.extras,
+    };
+  }
+
   /** The interactables inside the home (ids understood by interact.js / action-words.js). */
   function interactablesOf(sp) {
     const at = (s) => new THREE.Vector3(s.x, 0, s.z);
@@ -41,6 +56,7 @@
       { id: "home_leave", poi: "home", pos: at(sp.leave), label: "Leave home" },
       { id: "home_bed", poi: "home", pos: at(sp.bedStand), label: "Sleep" },
       { id: "home_wardrobe", poi: "home", pos: at(sp.wardrobe), label: "Open your wardrobe" },
+      { id: "home_eat", poi: "home", pos: at(sp.meal.table), label: "Eat", range: 2.9 },
     ];
   }
 
@@ -143,6 +159,7 @@
       home.made.forEach((m) => (m.visible = !on));
     };
     home.spots = spotsOf(K);
+    home.spots.meal = mealOf(K, style.MEAL);
     home.inside = interactablesOf(home.spots);
     home.liftBlock = {
       minX: ox - 1.25,

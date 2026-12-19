@@ -3,7 +3,9 @@
 //     centred on the seat, no snap) and stands up again to a free hero (Lego boy and the humanoid Dani);
 //   - eating: a dish rests ON the table top within reach, a spoon is in the right hand, bites bring the hand to
 //     the mouth, and the props are freed at the end; a neighbour at the hawker eats the same way;
-//   - bicycle: both hands on the grips, feet on the pedals; car: both hands on the wheel rim.
+//   - bicycle: both hands on the grips, feet on the pedals; car: both hands on the wheel rim;
+//   - at home (kampung flat and Makkah majlis): the family sits on its own seats and eats with props at the meals,
+//     and the Eat action sits the hero at a free place for the same meal (food fills, props freed, stands up).
 // Run: npx playwright test tests/kampung-quest-interactions.spec.mjs
 import { test, expect } from "@playwright/test";
 
@@ -18,8 +20,8 @@ function watch(page) {
   return errors;
 }
 
-async function boot(page, hero) {
-  await page.goto(BASE + (hero ? "&hero=" + hero : ""));
+async function boot(page, hero, region) {
+  await page.goto(BASE + (hero ? "&hero=" + hero : "") + (region ? "&region=haramain" : ""));
   await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 120_000 }).toBe(true);
   await page.locator("#kqStart").click();
   await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
@@ -311,6 +313,197 @@ for (const hero of ["boy", "dani"]) {
     const turned = await handGaps(page, "car");
     expect(turned.handL, "still on the rim while the wheel turns").toBeLessThan(0.06);
     expect(turned.handR).toBeLessThan(0.06);
+    expect(errors).toEqual([]);
+  });
+}
+
+/* ------------------------------ eating at home ------------------------------ */
+
+/** Set the clock, go home (the whole lift trip at once) and let the family settle. */
+async function goHomeAt(page, minute) {
+  await kq(
+    page,
+    (m) => {
+      window.__kq.setMinute(m);
+      window.__kq.goHome({ instant: true });
+    },
+    minute,
+  );
+  for (let i = 0; i < 24; i += 1) await step(page, 250);
+}
+
+/** Where the family is and what they are doing. */
+const family = (page) => kq(page, () => window.KQ.Game.HomeFamily.debug().members);
+
+/** The props lying in the home's group (dishes, glasses, the Makkah sufra). */
+const homeProps = (page) =>
+  kq(page, () => {
+    const g = window.KQ.Game.Home.home().group;
+    return g.children.filter((c) => c.name.indexOf("prop-") === 0 && c.visible).map((c) => c.name);
+  });
+
+/** The closest the family member's right hand comes to their mouth over a while. */
+const handToMouth = (page, id) =>
+  kq(
+    page,
+    async (who) => {
+      const m = window.KQ.Game.HomeFamily.members().find((x) => x.id === who);
+      let best = 9;
+      for (let i = 0; i < 60; i += 1) {
+        window.__kq.step(150, true);
+        const mouth = new window.THREE.Vector3();
+        window.KQ.Figures.Reach.mouth(m.rig, mouth);
+        const hand = m.rig.holdR.getWorldPosition(new window.THREE.Vector3());
+        best = Math.min(best, hand.distanceTo(mouth));
+      }
+      return best;
+    },
+    id,
+  );
+
+/** Where the hero sits at the home table compared with the family's seats, and the food level. */
+const joinState = (page) =>
+  kq(page, () => {
+    const G = window.KQ.Game;
+    const P = G.S.player;
+    const seat = G.EatFlow.debug().seat;
+    const family = G.HomeFamily.debug().members.map((m) => m.seat && m.seat.x + "," + m.seat.z);
+    return {
+      seated: G.Sit.seated(),
+      off: Math.hypot(P.pos.x - seat.x, P.pos.z - seat.z),
+      mine: seat.x + "," + seat.z,
+      family,
+      food: G.S.sim.needs.hunger,
+      pose: P.forcedPose,
+    };
+  });
+
+/** Put a hungry hero by the home table; the action list there. */
+async function standByTable(page) {
+  await kq(page, () => {
+    const G = window.KQ.Game;
+    const t = G.Home.home().spots.meal.table;
+    G.Player.place(G.S.player, t.x - 2.0, t.z + 1.6, 0, () => 0);
+    G.S.sim.needs.restore({ hunger: 30, energy: 80 });
+  });
+  await step(page, 300);
+  return kq(page, () => window.__kq.state().targets.map((t) => t.id + ":" + t.label));
+}
+
+/** Press Eat and wait until the hero is seated. */
+async function pressEat(page) {
+  await kq(page, () => window.__kq.homeAct("home_eat"));
+  for (let i = 0; i < 40 && !(await kq(page, () => window.KQ.Game.Sit.seated())); i += 1)
+    await step(page, 250);
+}
+
+/** Is the hero free and no sit running? */
+const heroFree = (page) =>
+  kq(page, () => ({
+    locked: window.KQ.Game.S.player.locked,
+    mode: window.KQ.Game.Sit.debug().mode,
+  }));
+
+const HOMES = [
+  {
+    name: "kampung flat",
+    region: false,
+    ids: ["home_ibu", "home_ayah", "home_adik"],
+    floor: false,
+  },
+  { name: "Makkah majlis", region: true, ids: ["home_umm", "home_abu"], floor: true },
+];
+
+for (const h of HOMES) {
+  test(`${h.name}: at breakfast the family sits on its own seats and eats with props`, async ({
+    page,
+  }) => {
+    const errors = watch(page);
+    await boot(page, "boy", h.region);
+    await goHomeAt(page, 7 * 60 + 15);
+    const people = await family(page);
+    expect(people.map((p) => p.id)).toEqual(h.ids);
+    for (const p of people) {
+      expect(p.eating, p.id + " eats").toBe(true);
+      expect(p.seat, p.id + " has a seat").not.toBeNull();
+      expect(
+        Math.hypot(p.x - p.seat.x, p.z - p.seat.z),
+        p.id + " centred on the seat",
+      ).toBeLessThan(0.05);
+      expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeGreaterThan(-0.02);
+      expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeLessThan(h.floor ? 0.3 : 0.12);
+      expect(p.pose).toBe(h.floor ? "sit_cross" : "sit");
+    }
+    const props = await homeProps(page);
+    expect(
+      props.filter((n) => n !== "prop-spoon" && n !== "prop-morsel").length,
+    ).toBeGreaterThanOrEqual(h.ids.length * 2);
+    expect(await handToMouth(page, h.ids[0]), "the right hand reaches the mouth").toBeLessThan(
+      0.15,
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test(`${h.name}: Eat sits the hero at a free place beside the family, fills food, then stands up`, async ({
+    page,
+  }) => {
+    const errors = watch(page);
+    await boot(page, "boy", h.region);
+    await goHomeAt(page, 7 * 60 + 15);
+    const targets = await standByTable(page);
+    expect(targets[0]).toBe("home_eat:Eat");
+    await pressEat(page);
+    const at = await joinState(page);
+    expect(at.seated).toBe(true);
+    expect(at.off).toBeLessThan(0.05);
+    expect(at.family, "a free place, not a family seat").not.toContain(at.mine);
+    expect(at.food, "the home meal fills Food").toBeGreaterThan(60);
+    expect(at.pose).toBe(h.floor ? "sit_cross" : "sit");
+    if (h.region) expect((await homeProps(page)).sort()).toContain("prop-sufra");
+    await pressNext(page, 2);
+    await pressNext(page, 1);
+    await step(page, 600);
+    const dish = await homeProps(page);
+    expect(dish.length, "the dish and the side pieces are on the table").toBeGreaterThanOrEqual(3);
+    await pressNext(page, 4);
+    await step(page, 2200);
+    const after = await heroFree(page);
+    expect(after).toEqual({ locked: false, mode: "idle" });
+    const left = (await homeProps(page)).filter((n) => n !== "prop-spoon" && n !== "prop-morsel");
+    expect(left.length, "only the family's own meal is still laid").toBeLessThanOrEqual(
+      h.ids.length * 3 + (h.region ? 3 : 1),
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test(`${h.name}: the family walks to the table when a meal starts, and Say hi gets the salaam`, async ({
+    page,
+  }) => {
+    const errors = watch(page);
+    await boot(page, "boy", h.region);
+    await goHomeAt(page, 6 * 60 + 30);
+    expect((await family(page)).some((p) => p.eating)).toBe(false);
+    await kq(page, () => window.__kq.setMinute(7 * 60 + 5));
+    let walked = false;
+    for (let i = 0; i < 160; i += 1) {
+      await step(page, 250);
+      const ps = await family(page);
+      walked = walked || ps.some((p) => p.walking);
+      if (ps.every((p) => p.eating)) break;
+    }
+    expect(walked, "someone walked over").toBe(true);
+    expect(JSON.stringify(await family(page))).not.toContain('"eating":false');
+    await kq(page, () => {
+      const G = window.KQ.Game;
+      const m = G.HomeFamily.members()[0];
+      G.Player.place(G.S.player, m.x, m.z - 1.2, 0, () => 0);
+      window.__kq.step(200, true);
+      G.Interact.activate(G.Interact.find().find((t) => t.kind === "hi"));
+    });
+    await step(page, 400);
+    const hi = await kq(page, () => window.__kq.hi().last);
+    expect(hi && hi.id).toBe(h.ids[0]);
+    expect(hi.hero).toBe("Assalamualaikum!");
     expect(errors).toEqual([]);
   });
 }

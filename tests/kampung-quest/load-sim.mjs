@@ -27,6 +27,7 @@ export const SIM_FILES = [
   "schedule",
   "greet",
   "hi",
+  "home-life",
   "actions",
   "events",
   "ambience-mix",

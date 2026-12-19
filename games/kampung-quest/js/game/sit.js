@@ -36,6 +36,7 @@
 
   /** Where a person stands to step onto a seat: behind it, facing the way the seat faces. */
   function approach(seat) {
+    if (seat.approach) return seat.approach; // a sofa or a cushion is entered from the front
     return {
       x: seat.x - Math.sin(seat.heading) * BACK_OFF,
       z: seat.z - Math.cos(seat.heading) * BACK_OFF,
@@ -44,7 +45,9 @@
 
   /** The spot (figure origin) that puts the rig's thighs on a seat: the seat height less the rig's seat drop. */
   function spotFor(P, seat) {
-    return { x: seat.x, y: seat.y - KQ.Figures.seatDrop(P.rig), z: seat.z, heading: seat.heading };
+    const floor = seat.pose === "sit_cross"; // cross-legged on the floor: the pose itself lowers the hips
+    const drop = floor ? 0 : KQ.Figures.seatDrop(P.rig);
+    return { x: seat.x, y: seat.y - drop, z: seat.z, heading: seat.heading };
   }
 
   /** Is a sit-down or stand-up running for the hero (and not displaced by another flow)? */
@@ -78,7 +81,7 @@
     T.t = 0;
     T.from = { x: P.pos.x, y: P.pos.y, z: P.pos.z, heading: P.heading };
     T.to = spot;
-    P.forcedPose = "sit";
+    P.forcedPose = (T.seat && T.seat.pose) || "sit";
     T.puffed = false;
   }
 

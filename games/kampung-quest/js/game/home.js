@@ -75,6 +75,7 @@
   function enter(spot) {
     const s = S();
     const h = home().build();
+    G.HomeFamily.enter(h); // the people who live here (built once), before the actions are wired
     hideStreet(s.scene, [h.group, s.player.group]);
     H.bg = s.scene.background;
     s.scene.background = new THREE.Color(0xdde3e6); // a calm backdrop beyond the dollhouse
@@ -110,6 +111,7 @@
   /** Come out to the street: show it, turn the lights back, drop the colliders and actions. */
   function leave() {
     const s = S();
+    G.HomeFamily.leave();
     home().setVisible(false);
     wire(false);
     showStreet();
@@ -123,6 +125,7 @@
     s.root.classList.remove("kq-home");
     H.keptDist = null;
     H.inside = false;
+    G.HomeMeal.update(); // put the Makkah sufra away
     H.part = "street";
     G.Camera.clearShot();
     G.Npcs.snapAll(s.npcs);
@@ -145,6 +148,8 @@
     G.HomeSeq.update(dt);
     if (!H.inside) return;
     H.t += dt;
+    G.HomeFamily.update(dt);
+    G.HomeMeal.update();
     const h = home();
     h.update(H.t, G.Settings.reduced());
     h.setCut(!H.car);

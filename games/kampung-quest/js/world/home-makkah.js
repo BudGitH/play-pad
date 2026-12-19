@@ -222,5 +222,31 @@
     bedroom(K);
   }
 
-  P.HomeMakkah = { STYLE, dress };
+  /**
+   * Where the family eats and rests (local coordinates): four places round the sufra laid on the rug, sitting
+   * cross-legged (the floor of the rug is 0.02 m), the raised majlis cushions along the west wall for resting
+   * and reading, the cook's spot at the kitchen counter.
+   */
+  const RUG = 0.02;
+  const MEAL = {
+    table: { x: 8.0, z: -6.6, top: 0.03 },
+    seats: [
+      { x: 6.75, z: -6.6, y: RUG, heading: PI / 2, pose: "sit_cross" },
+      { x: 9.25, z: -6.6, y: RUG, heading: -PI / 2, pose: "sit_cross" },
+      { x: 8.0, z: -7.55, y: RUG, heading: 0, pose: "sit_cross" },
+      { x: 8.0, z: -5.65, y: RUG, heading: PI, pose: "sit_cross" },
+    ],
+    sofa: [],
+    cushion: [-8.3, -7.4, -5.6, -4.7].map((z) => ({
+      x: 3.55,
+      z,
+      y: 0.22,
+      heading: PI / 2,
+      pose: "sit_cross",
+    })),
+    kitchen: { x: 11.35, z: -1.4, heading: 0 },
+    extras: ["coffee", "dates"],
+  };
+
+  P.HomeMakkah = { STYLE, dress, MEAL };
 })((window.KQ = window.KQ || {}));

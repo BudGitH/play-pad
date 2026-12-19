@@ -34,6 +34,7 @@
     home_leave: ["Leave", "Leave the flat"],
     home_bed: ["Sleep", "Go to sleep"],
     home_wardrobe: ["Wardrobe", "Open the wardrobe"],
+    home_eat: ["Eat", "Sit down and eat"],
     recycling_bins: ["Recycle", "Recycle"],
     playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
@@ -268,6 +269,7 @@
       G.MissionSteps.stepTarget(hero), // a mission's "Photo"
       G.WorldEvents.target(hero), // an event's prompt (the ice-cream cart)
       G.Hi.target(hero), // a person to say hi to
+      G.HomeFamily.target(hero), // a person of the family at home
       tiredTarget(hero),
       prayHereTarget(hero),
     ]);
@@ -341,6 +343,7 @@
       home_leave: G.HomeTrip.leaveFlat,
       home_bed: G.HomeSleep.sleep,
       home_wardrobe: G.HomeSleep.wardrobe,
+      home_eat: G.HomeMeal.eat,
       recycling_bins: V.recycle,
       playground: V.play,
       bus_stop_bench: V.bench,

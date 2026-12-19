@@ -60,7 +60,7 @@
    * Start a meal on a rig.
    * @param {object} rig the figure's rig (group.userData.rig)
    * @param {object} o { item: menu id, seat?: a table seat from G.Seats (else the dish is held), auto?: loop
-   *   with pauses (a neighbour), onBite?: fn }
+   *   with pauses (a neighbour), onBite?: fn, extras?: prop kinds set beside the plate }
    * @returns {object|null} the meal handle (pass to `end`), or null when props are not available
    */
   function begin(rig, o) {
@@ -76,6 +76,7 @@
       dish: F().Props.acquire(info.kind),
       tool: toolFor(info.how),
       held: !(o.seat && o.seat.table),
+      extras: [],
       c: 1,
       w: 0,
       on: true,
@@ -85,6 +86,7 @@
       ate: false,
     };
     mount(d);
+    if (!d.held && o.extras) addExtras(d, o.extras);
     rig.post = (dt) => step(d, dt);
     live.add(d);
     return d;
@@ -101,6 +103,28 @@
     d.tool.visible = d.how !== "hand";
     if (d.how === "drink") d.tool.rotation.set(0, 0, 0);
     if (d.how === "spoon") d.tool.rotation.set(0.0, 0, 0);
+  }
+
+  /** Side pieces on the table beside the dish (a glass, dates, a coffee cup), to the right of the plate. */
+  function addExtras(d, kinds) {
+    const world = d.rig.group.parent;
+    if (!world || !plateSpot(d.seat, A.plate)) return;
+    const dx = d.seat.table.x - d.seat.x;
+    const dz = d.seat.table.z - d.seat.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const fx = dx / len;
+    const fz = dz / len;
+    kinds.forEach(function (kind, i) {
+      const m = F().Props.acquire(kind);
+      const side = 0.24 + 0.13 * i;
+      m.position.set(
+        A.plate.x - fz * side + fx * 0.04,
+        A.plate.y,
+        A.plate.z + fx * side + fz * 0.04,
+      );
+      world.add(m);
+      d.extras.push(m);
+    });
   }
 
   /** Rest a table dish on the table top (world position; its origin is the middle of its base). */
@@ -243,6 +267,8 @@
     if (d.rig.post) d.rig.post = null;
     F().Props.release(d.dish);
     F().Props.release(d.tool);
+    d.extras.forEach((m) => F().Props.release(m));
+    d.extras.length = 0;
     d.dead = true;
   }
 

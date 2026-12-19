@@ -83,6 +83,7 @@
     home_lift_down: "lift",
     home_bed: "sleep",
     home_wardrobe: "wardrobe",
+    home_eat: "eat",
     home_leave: "leave",
     recycling_bins: "recycle",
     playground: "play",

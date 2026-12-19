@@ -163,7 +163,7 @@
     F.table(K, 4.7, -6.9, 1.0, 0.55, 0.4, { top: 0xb88a5a, leg: 0x6b4a2f });
     F.table(K, 11.2, -6.6, 1.5, 0.9, 0.75, { top: 0xc79a62, leg: 0x6b4a2f });
     [10.5, 11.2, 11.9].forEach((x) => F.chair(K, x, -5.65, 0x6b4a2f, 0xd9b27a, 1));
-    [-0.5, 0.5].forEach((o) => F.stool(K, 11.2 + o * 2.2, -6.6, 0x6b4a2f, 0xd9b27a));
+    [10.7, 11.7].forEach((x) => F.chair(K, x, -7.55, 0x6b4a2f, 0xd9b27a, -1));
     Furn().cabinet(K, 12.8, -8.6, 13.3, -7.3, 0.8, 0x8a5a34);
     K.solid(12.8, 13.3, -8.6, -7.3, "prop");
     F.frame(K, 13.28, 1.55, -7.95, 0.6, 0.45, -PI / 2, 0xe8c7a0);
@@ -270,5 +270,26 @@
     bedroom(K);
   }
 
-  P.HomeHdb = { STYLE, dress };
+  /**
+   * Where the family eats and rests (local coordinates, see world/home.js `mealOf`): five dining chairs round
+   * the table (the three on the south side face north, the two on the north side face south), the sofa's
+   * three seats (it faces the TV on the west wall), the cook's spot at the kitchen counter.
+   */
+  const CHAIR = 0.5;
+  const MEAL = {
+    table: { x: 11.2, z: -6.6, top: 0.75 },
+    seats: [
+      { x: 10.7, z: -7.55, y: CHAIR, heading: 0 },
+      { x: 11.7, z: -7.55, y: CHAIR, heading: 0 },
+      { x: 11.9, z: -5.65, y: CHAIR, heading: PI },
+      { x: 11.2, z: -5.65, y: CHAIR, heading: PI },
+      { x: 10.5, z: -5.65, y: CHAIR, heading: PI },
+    ],
+    sofa: [-7.65, -6.9, -6.15].map((z) => ({ x: 6.95, z, y: 0.46, heading: -PI / 2 })),
+    cushion: [],
+    kitchen: { x: 11.35, z: -1.4, heading: 0 },
+    extras: ["cup"],
+  };
+
+  P.HomeHdb = { STYLE, dress, MEAL };
 })((window.KQ = window.KQ || {}));

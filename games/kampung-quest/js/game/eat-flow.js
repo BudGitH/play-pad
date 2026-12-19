@@ -12,7 +12,7 @@
   const G = (KQ.Game = KQ.Game || {});
   const S = () => G.S;
   const BITES = 3;
-  const E = { ctl: null, step: 0, bites: 0, item: null, seat: null, dine: null };
+  const E = { ctl: null, step: 0, bites: 0, item: null, seat: null, dine: null, onEnd: null };
   /** The pose of each step while sitting at a table (the standing poses would leave the legs straight). */
   const SEATED_POSE = { wash: "sit", bismillah: "sit_doa", eat: "sit", alhamdulillah: "sit_doa" };
 
@@ -88,10 +88,15 @@
   function pose() {
     if (!S().player.locked) return;
     if (E.seat) {
-      if (G.Sit.seated()) S().player.forcedPose = SEATED_POSE[STEPS[E.step].id];
+      if (G.Sit.seated()) S().player.forcedPose = seatedPose();
       return;
     }
     S().player.forcedPose = STEPS[E.step].pose;
+  }
+
+  /** The pose for the current step on the current seat (a floor cushion is cross-legged throughout). */
+  function seatedPose() {
+    return E.seat.pose === "sit_cross" ? "sit_cross" : SEATED_POSE[STEPS[E.step].id];
   }
 
   /** Redraw the card and the hero's pose. */
@@ -132,6 +137,9 @@
     if (E.seat) G.Sit.up();
     else G.Player.release(S().player);
     E.seat = null;
+    const end = E.onEnd;
+    E.onEnd = null;
+    if (end) end();
   }
 
   /** The hero is at the table (or standing with the dish): the plate and the spoon appear. */
@@ -139,6 +147,7 @@
     if (!E.ctl || E.dine) return;
     E.dine = G.Dine.begin(S().player.rig, {
       item: E.item && E.item.id,
+      extras: E.item && E.item.extras,
       seat: E.seat,
       onBite: () => G.Audio.play(E.how === "drink" ? "sip" : "bite"),
     });
@@ -153,9 +162,10 @@
    * Open the eating stepper for a food item ({ id, name }). The hero walks to the nearest free seat and sits
    * (a stool, a bench), the dish and a spoon appear; with no seat near they eat standing, dish in hand.
    */
-  function start(item) {
+  function start(item, opts) {
     Object.assign(E, { step: 0, bites: 0, item: item || null, dine: null, seat: null });
-    const seat = G.Sit.findSeat(SEAT_RANGE);
+    E.onEnd = (opts && opts.onEnd) || null;
+    const seat = (opts && opts.seat) || G.Sit.findSeat(SEAT_RANGE);
     const P = S().player;
     if (seat && G.Sit.go(seat, served)) E.seat = seat;
     else {

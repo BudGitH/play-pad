@@ -252,6 +252,7 @@
     homeAct: (id) => G.Interact.activate({ kind: "obj", id, enabled: true }),
     skipHome: () => G.HomeSeq.skip(),
     wardrobe: () => G.Wardrobe.debug(),
+    mat: () => Object.assign(G.PrayerMat.debug(), { sheet: G.PrayerMatSheet.debug() }),
     openWardrobe: () => G.Wardrobe.open(),
     freeze(on) {
       S().frozen = Boolean(on);

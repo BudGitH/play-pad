@@ -37,6 +37,7 @@
       wardrobe: Object.assign({}, state.wardrobe),
       hero: KQ.Sim.Hero.sanitize(state.hero),
       looks: KQ.Sim.Looks.sanitizePresets(state.looks),
+      mat: KQ.Sim.PrayerMat.sanitize(state.mat),
       pos: safePos(state.pos),
       settings: Object.assign({}, state.settings),
     };

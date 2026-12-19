@@ -45,6 +45,7 @@
   const HOLY_STREETS = [
     { at: 85, from: -125, to: 120, half: 7, name: "Makkah south street" },
     { at: -175, from: -125, to: 120, half: 6, name: "Makkah north street" },
+    { at: -106, from: 135, to: 300, half: 6, name: "Mina road" },
   ];
 
   /** The region this page runs. */

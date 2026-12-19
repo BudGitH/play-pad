@@ -57,7 +57,8 @@
   /** Is (x, z) on the floor where the congregation prays in rows (Haram courtyard arcs, Nabawi hall, Quba)? */
   function inPrayerRows(x, z) {
     const r = Math.hypot(x, z);
-    const haram = x < 300 && r > 31 && r < 44 && x > -46 && x < 37 && Math.abs(z) < 43;
+    const haram =
+      x < KQ.HOLY.citySplit && r > 31 && r < 44 && x > -46 && x < 37 && Math.abs(z) < 43;
     const nabawi = x > 568 && x < 633 && z > -27 && z < 28 && !(x > 599 && x < 602);
     const quba = x > 548 && x < 572 && z > 112 && z < 128;
     return haram || nabawi || quba;
@@ -83,7 +84,7 @@
       if (len < MIN_EDGE || !offPrayerRows(a, b, len)) return;
       if (!G.CrowdZones.segmentClear(world, a.x, a.z, b.x, b.z, 0.55)) return;
       const n = Math.min(MAX_PER_EDGE, Math.floor(len / PER_M));
-      const city = a.x > 300 ? "nabawi" : "makkah";
+      const city = cityOfEdge(a.x);
       for (let k = 0; k < n; k += 1) {
         const id = "stroll:" + city + ":" + i + ":" + k;
         const v = 0.95 + 0.5 * H(id, "v");
@@ -92,6 +93,12 @@
       }
     });
     return out;
+  }
+
+  /** The stroller group of a walk edge: the Prophet's Mosque, the Hajj road (east of x = 140; white dress), or Makkah. */
+  function cityOfEdge(x) {
+    if (x > KQ.HOLY.citySplit) return "nabawi";
+    return x > 140 ? "hajj" : "makkah";
   }
 
   // ---------- hotel doorways ----------
@@ -111,8 +118,8 @@
   function doorFace(c) {
     const cx = (c.minX + c.maxX) / 2;
     const cz = (c.minZ + c.maxZ) / 2;
-    const tx = cx > 300 ? 600 : 0;
-    const tz = cx > 300 ? -30 : 0;
+    const tx = cx > KQ.HOLY.citySplit ? 600 : 0;
+    const tz = cx > KQ.HOLY.citySplit ? -30 : 0;
     const alongZ = Math.abs(tz - cz) * (c.maxX - c.minX) > Math.abs(tx - cx) * (c.maxZ - c.minZ);
     if (alongZ) {
       const s = tz > cz ? 1 : -1;

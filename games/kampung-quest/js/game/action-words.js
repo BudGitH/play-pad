@@ -64,6 +64,7 @@
     pet: { icon: "paw", word: "Pet", say: "Tap Pet to stroke the cat." },
     icecream: { icon: "icecream", word: "Ice cream", say: "Tap Ice cream to buy a treat." },
     dates: { icon: "bowl", word: "Dates", say: "Tap Dates to get some." },
+    shuttle: { icon: "car", word: "Shuttle", say: "Tap Shuttle to ride the pilgrims' bus." },
     zamzam: { icon: "drop", word: "Zamzam", say: "Tap Zamzam to get a drink." },
   };
   const FALLBACK_ICON = "hand";
@@ -88,6 +89,7 @@
     recycling_bins: "recycle",
     playground: "play",
     bus_stop_bench: "sit",
+    shuttle_: "shuttle",
   };
   /** A target label (lower case) -> table key, for mission steps, events and quick verbs. */
   const LABELS = {

@@ -109,6 +109,7 @@
     ["hajj.mina", "#e8dcc0"],
     ["hajj.arafah", "#d9c7a0"],
     ["hajj.muzdalifah", "#d9c7a0"],
+    ["hajj.jamarat", "#d8cfb8"],
     ["madinah.umbrellas", "#f3efe4"],
     ["madinah.quba", "#e6efe9"],
     ["madinah.greenDome", PAL.dome],
@@ -128,7 +129,7 @@
   /** The sand under the Haramain world (the radar paints one big rectangle, the full map one per city). */
   function paintHolySand(ctx) {
     ctx.fillStyle = PAL.sand;
-    ctx.fillRect(-420, -420, 1400, 760);
+    ctx.fillRect(-420, -720, 1400, 1060);
   }
 
   /** The sa'i lane, the round and boxed sites (mataf, Zamzam, Safa and Marwa, Mina ..., the Prophet's Mosque). */

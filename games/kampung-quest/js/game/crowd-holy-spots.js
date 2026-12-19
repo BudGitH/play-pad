@@ -50,7 +50,8 @@
   function duaSlots(world) {
     const a = KQ.HOLY.hajj.arafah;
     return [].concat(
-      duaRing(world, "arafah", a.x, a.z, 46, 11, 20),
+      duaRing(world, "arafah", a.x, a.z, 50, 22, 34),
+      duaRing(world, "muzdalifah", 262, -296, 14, 5, 12),
       duaRing(world, "haram", 22, 31, 8, 1.5, 3.5),
       duaRing(world, "haramw", -34, -12, 7, 1.5, 3.2),
       duaRing(world, "nabawi", 600, -50, 9, 2, 4.5),
@@ -82,6 +83,19 @@
     [628.2, -70, 3],
     [563, 106, 3],
     [553, 117, 3],
+    // the Hajj road: Jamarat forecourt, Mina's aisles and promenade, Muzdalifah's gravel, Arafah's shade
+    [170, -126, 4],
+    [202, -126, 3],
+    [251.5, -70, 3],
+    [251.5, -30, 4],
+    [273.5, 10, 3],
+    [232, -92, 3],
+    [270, -250, 4],
+    [358, -262, 3],
+    [228, -300, 4],
+    [240, -380, 3],
+    [292, -440, 4],
+    [350, -350, 3],
   ];
 
   /** Groups sitting on the floor, facing each other: legs out, on heels, or with open hands. */
@@ -96,7 +110,16 @@
           const pose = r < 0.5 ? "sit_legs" : r < 0.8 ? "julus" : "doa";
           const role =
             H("restrole" + j, i) < 0.22 ? "elder" : H("restrole" + j, i) < 0.4 ? "kid" : "adult";
-          out.push(slot("rest:" + j + ":" + i, "rest", q.x, q.z, q.heading, { pose, role }));
+          out.push(
+            slot(
+              (c[0] > 140 && c[0] < 440 ? "hajjrest:" : "rest:") + j + ":" + i,
+              "rest",
+              q.x,
+              q.z,
+              q.heading,
+              { pose, role },
+            ),
+          );
         });
     });
     return out;
@@ -113,6 +136,8 @@
     [623, -62, Math.PI, 4],
     [600, -185, 0, 4],
     [-60, -142, 0, 3],
+    [186, -124, 0, 4],
+    [262, -96, 0, 4],
   ];
 
   /** One photo group: people in a row facing the photographer, some children in front. */

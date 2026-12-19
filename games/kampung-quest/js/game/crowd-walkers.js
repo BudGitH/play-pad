@@ -275,6 +275,7 @@
    */
   function adopt(C, outfit, x, z) {
     if (C.members.length >= C.kit.people - 12) return null;
+    if (C.members.length >= KQ.Sim.Crowd.capFor(C.tier)) return null; // the headcount cap holds for people stepping out of cars too
     const id = "walker:" + C.serial++;
     const type = outfit.kid ? "kid" : outfit.age === "elder" ? "elder" : "commuter";
     const m = makeWalker(C, type, id, C.rng() < 0.5 ? LANE : -LANE, 0);

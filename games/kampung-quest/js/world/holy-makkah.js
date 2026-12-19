@@ -3,8 +3,9 @@
  * PURPOSE: Makkah outside the Haram (KQ.WorldParts.HolyMakkah): the photo desert sand, streets
  *          (holy-ground.js), the gate plaza and hotel forecourt, the clock-tower hotel and the
  *          hotel skyline, the filled city blocks and backdrop skyline (holy-city.js), palms, the
- *          miqat bus stop, the Hajj zones (Mina tents, Arafah with Jabal Rahmah, Muzdalifah, the
- *          three Jamarat pillars), camel yard (holy-camels.js), desert scrub and a hill ring.
+ *          miqat bus stop, the Hajj road east (holy-hajj.js / holy-mina.js / holy-arafah.js: Jamarat,
+ *          Mina, Muzdalifah, Arafah), the western desert outskirts (holy-outskirts.js), camel yard
+ *          (holy-camels.js), desert scrub and the hills.
  * BUSINESS CONTEXT: AC-H1 (scenery), AC-H4 (Hajj highlights places). Simplified, play-scale.
  * DEPENDENCIES: holy-kit.js, geo.js (Batch, instanced), KQ.HOLY anchors.
  * ========================================================================== */
@@ -12,8 +13,8 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.HolyKit;
-  /** Play bounds of the Makkah half of the world (invisible edge walls sit just outside). */
-  const BOUNDS = { x0: -310, x1: 125, z0: -225, z1: 135 };
+  /** The box round Makkah's play area (an L: the old city, the east strip, the south leg; see holy-hajj.js). */
+  const BOUNDS = { x0: -310, x1: 410, z0: -480, z1: 150 };
   /** Streets: centre line, width, extent. axis "x" runs east-west at z = at. */
   const ROADS = [
     { axis: "x", at: -106, from: -310, to: 125, w: 12 },
@@ -24,6 +25,8 @@
     { axis: "z", at: 80, from: -215, to: 125, w: 14 },
     { axis: "z", at: -85, from: -106, to: 85, w: 12 },
     { axis: "z", at: -120, from: -106, to: 10, w: 10 },
+    { axis: "x", at: -106, from: 125, to: 321, w: 12 }, // the Hajj road, east (Jamarat, Mina)
+    { axis: "z", at: 315, from: -470, to: -106, w: 12 }, // ... and south (Muzdalifah, Arafah)
   ];
 
   /** One street (see holy-ground.js); kept here because Madinah builds its streets through it. */
@@ -34,7 +37,7 @@
   /** The sand under everything, the zebra crossings on the main street and the paved plazas. */
   function ground(c) {
     const B = c.B;
-    P.HolyGround.sand(c, { x0: -560, z0: -430, x1: 330, z1: 320 });
+    P.HolyGround.sand(c, { x0: -560, z0: -700, x1: 470, z1: 320 });
     ROADS.slice(0, 1).forEach((r) =>
       [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, r, t)),
     );
@@ -200,91 +203,7 @@
     free.addBuilt(cx - 12, 96, cx + 12, z1 + 17);
   }
 
-  /** Mina: a grid of white tents with a gravel yard and aisles. */
-  function mina(c) {
-    const B = c.B;
-    const m = KQ.HOLY.hajj.mina;
-    B.cyl("dirt", m.x, 0.04, m.z, 26, 0.1, 40, 0xe6d6b4);
-    for (let i = -3; i <= 3; i += 1) {
-      for (let j = -3; j <= 3; j += 1) {
-        if (i === 0 || j === 0) continue;
-        const x = m.x + i * 6 + Math.sign(i) * 1;
-        const z = m.z + j * 6 + Math.sign(j) * 1;
-        B.aabb("plastic", x - 2, 0, z - 2, x + 2, 2.4, z + 2, 0xf6f3ea);
-        B.geo(
-          "plastic",
-          new THREE.ConeGeometry(3.1, 1.8, 4),
-          P.compose(x, 3.3, z, Math.PI / 4, 1, 1, 1),
-          0xefe9d8,
-        );
-        K().solid(c.colliders, x - 2, z - 2, x + 2, z + 2, "tent");
-      }
-    }
-  }
-
-  /** Arafah: open ground with Jabal Rahmah (a rocky hill with steps and a white marker pillar). */
-  function arafah(c, hills) {
-    const a = KQ.HOLY.hajj.arafah;
-    c.B.cyl("dirt", a.x, 0.04, a.z, 30, 0.1, 40, 0xe6d6b4);
-    hills.push({ x: a.x, z: a.z, w: 12, h: 10, seed: 2 });
-    for (let i = 0; i < 6; i += 1) {
-      c.B.aabb(
-        "marble",
-        a.x - 1.2,
-        i * 0.5,
-        a.z + 8 - i * 1.0,
-        a.x + 1.2,
-        i * 0.5 + 0.5,
-        a.z + 9 - i * 1.0,
-        0xe8e2d2,
-      );
-    }
-    c.B.box("marble", a.x, 11.5, a.z, 1.6, 4.8, 1.6, 0xf6f2e6);
-    c.B.box("marble", a.x, 14.2, a.z, 1.0, 0.6, 1.0, 0xe2bd62);
-    K().solid(c.colliders, a.x - 6, a.z - 6, a.x + 6, a.z + 6, "rock");
-  }
-
-  /** Muzdalifah: an open pebbly plain under floodlights. */
-  function muzdalifah(c) {
-    const m = KQ.HOLY.hajj.muzdalifah;
-    c.B.cyl("dirt", m.x, 0.05, m.z, 20, 0.12, 36, 0xd9c7a2);
-    for (let i = 0; i < 6; i += 1) {
-      const a = (i / 6) * Math.PI * 2;
-      K().lamp(c.B, c, m.x + Math.cos(a) * 13, m.z + Math.sin(a) * 13, 10);
-    }
-  }
-
-  /** The three Jamarat pillars, each in a low oval basin. */
-  function jamarat(c) {
-    const j = KQ.HOLY.hajj.jamarat;
-    [-12, 0, 12].forEach((dx) => {
-      const x = j.x + dx;
-      c.B.aabb("sandstone", x - 4.2, 0, j.z - 6.4, x + 4.2, 0.9, j.z + 6.4, 0xf0e4c8);
-      c.B.aabb("tiles", x - 3.4, 0.9, j.z - 5.6, x + 3.4, 0.95, j.z + 5.6, 0xb9ad94);
-      c.B.box("concrete", x, 3.4, j.z, 1.5, 6, 5.4, 0xcbbd9f);
-      c.B.box("concrete", x, 6.6, j.z, 1.9, 0.4, 5.8, 0xb9ad94);
-      K().solid(c.colliders, x - 4.2, j.z - 6.4, x + 4.2, j.z + 6.4, "basin");
-    });
-  }
-
-  /** A ring of rocky hills outside the play bounds. */
-  function hillRing(hills) {
-    const r = P.rng(77);
-    for (let i = 0; i < 22; i += 1) {
-      const a = (i / 22) * Math.PI * 2;
-      const cx = -90 + Math.cos(a) * 340;
-      const cz = -50 + Math.sin(a) * 250;
-      hills.push({
-        x: cx + r() * 20,
-        z: cz + r() * 20,
-        w: 70 + r() * 60,
-        h: 38 + r() * 40,
-        seed: 1 + (i % 3),
-      });
-    }
-  }
-
-  /** The inner city (inside the play bounds) and the backdrop ring of taller blocks outside them. */
+  /** The inner city (west and around the Haram, out to x = 215) and the backdrop ring of taller blocks outside the play area. */
   function cityFill(c, free) {
     const cfg = {
       seed: 311,
@@ -297,12 +216,11 @@
       solid: true,
       pads: true,
     };
-    const inner = P.HolyCity.fill(c, cfg, free, {
-      x0: BOUNDS.x0,
-      z0: BOUNDS.z0,
-      x1: BOUNDS.x1,
-      z1: BOUNDS.z1,
-    });
+    const west = { x0: -310, z0: -225, x1: 125, z1: 135 };
+    const east = { x0: 125, z0: -225, x1: 215, z1: 150 }; // the first blocks along the Hajj road
+    const inner =
+      P.HolyCity.fill(c, cfg, free, west) +
+      P.HolyCity.fill(c, Object.assign({}, cfg, { seed: 313 }), free, east);
     const ring = Object.assign({}, cfg, {
       seed: 312,
       solid: false,
@@ -311,14 +229,13 @@
       cell: [48, 44],
       hBase: 125,
     });
-    const inEllipse = (x, z) => ((x + 90) / 285) ** 2 + ((z + 50) / 205) ** 2 < 1;
-    const outside = (x, z) => x < BOUNDS.x0 || x > BOUNDS.x1 || z < BOUNDS.z0 || z > BOUNDS.z1;
+    const inEllipse = (x, z) => ((x + 70) / 310) ** 2 + ((z + 55) / 215) ** 2 < 1;
     const back = P.HolyCity.fill(
       c,
       ring,
       free,
-      { x0: -380, z0: -280, x1: 200, z1: 190 },
-      (x, z) => outside(x, z) && inEllipse(x, z),
+      { x0: -380, z0: -280, x1: 260, z1: 190 },
+      (x, z) => !P.HolyHajj.playable(x, z) && inEllipse(x, z),
     );
     P.HolyCity.stats = { inner, back };
     return { inner, back };
@@ -336,18 +253,26 @@
     homeBlock(c, free);
     salon(c);
     tailor(c);
-    mina(c);
-    arafah(c, hills);
-    muzdalifah(c);
-    jamarat(c);
-    hillRing(hills);
+    const mina = P.HolyMina.build(c);
+    const araf = P.HolyArafah.build(c, hills);
+    P.HolyHajj.promenade(c);
+    P.HolyHajj.hillRing().forEach((h) => hills.push(h));
+    const outskirts = P.HolyOutskirts.build(c);
+    P.HolyShuttle.build(c);
+    P.HolyWater.basins(c);
     P.HolyCamels.yard(c);
     P.HolyCamels.AREAS.forEach((a) => free.addBuilt(a[0], a[1], a[2], a[3]));
     if (P.Stables) P.Stables.makkah.build(c, free); // camel & horse rides (AC-P5, AC-P6)
     cityFill(c, free);
     for (let x = -100; x <= 110; x += 30) K().lamp(c.B, c, x, -96, 8);
     const palms = palmSpots().concat(oasisPalms());
-    return { palms, hills, free };
+    return {
+      palms: palms.concat(araf.palms, outskirts.palms),
+      hills,
+      free,
+      tents: mina.tents.concat(araf.tents),
+      pebbles: araf.pebbles,
+    };
   }
 
   /** A ring of date palms round the oasis pond (the camels rest in their shade). */

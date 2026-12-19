@@ -29,12 +29,20 @@
       clockTower: p(0, -130, 12),
       miqat: p(-60, -150, 5), // bus stop "Miqat (Masjid Aisyah, Tan'im)"
     }),
+    /**
+     * The Hajj road runs EAST of the Haram along the street z = -106 (true order Haram -> Jamarat / Mina ->
+     * Muzdalifah -> Arafah, scaled for play: Mina about 210 m, Muzdalifah about 400 m, Arafah about 600 m from the
+     * Haram's edge). It turns south at x = 315. js/world/holy-hajj.js builds them; STAND spots are in holy-nav.js.
+     */
     hajj: Object.freeze({
-      mina: p(-180, -40, 20),
-      arafah: p(-260, 40, 25), // Jabal Rahmah at its centre
-      muzdalifah: p(-220, -10, 15),
-      jamarat: p(-150, -70, 12), // three pillars along x
+      road: Object.freeze({ z: -106, x0: 125, x1: 315, south: -470 }), // the east leg, then the south leg at x = 315
+      jamarat: p(186, -148, 36), // the three walls, on the Makkah-side end of Mina
+      mina: p(270, -106, 48), // the tent city on both sides of the road
+      muzdalifah: p(315, -270, 55), // open pebbly ground on both sides of the south leg
+      arafah: p(265, -410, 45), // Jabal Rahmah at its centre (the plain around it)
     }),
+    /** x where Makkah's ground ends and Madinah's begins (the two cities share one scene, 70 m of hills apart). */
+    citySplit: 445,
     madinah: Object.freeze({
       origin: p(600, 0, 0),
       nabawi: Object.freeze({ x: 600, z: 0, w: 70, d: 60 }), // prayer hall footprint

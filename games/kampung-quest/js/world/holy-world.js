@@ -61,9 +61,11 @@
   /** Pigeons, lamp halos and the invisible edge walls (added after the static batch is built). */
   function extras(group, ctx, mats) {
     const pigeons = P.HolyPigeons.build(group, mats);
+    P.HolyWater.build(group); // fountains, the oasis pond and the Zamzam streams: 3 draw calls
     const hl = halos(ctx);
     if (hl) group.add(hl);
-    [P.HolyMakkah.BOUNDS, P.HolyMadinah.BOUNDS].forEach((b) => edges(ctx.colliders, b));
+    edges(ctx.colliders, P.HolyMadinah.BOUNDS);
+    P.HolyHajj.edgeWalls().forEach((w) => ctx.colliders.push(w)); // Makkah's L, no wall at the old east edge
     return { pigeons, hl };
   }
 
@@ -88,7 +90,11 @@
   function instanced(group, mats, out, colliders) {
     const palms = out.palms.concat(out.mad.palms);
     P.HolyPalms.build(group, palms, colliders);
-    P.HolyRocks.mountains(group, mats, out.hills.concat(out.mad.hills));
+    // Madinah's west hill ring would sit on Makkah's east ground (x ~ 300): the hills between the cities are Makkah's.
+    const madHills = out.mad.hills.filter((h) => h.x > 470);
+    P.HolyRocks.mountains(group, mats, out.hills.concat(madHills));
+    P.HolyMina.tentMesh(group, mats, out.tents);
+    P.HolyArafah.pebbleMesh(group, mats, out.pebbles);
     const ctx = { colliders };
     const mk = P.HolyMakkah.BOUNDS;
     const md = P.HolyMadinah.BOUNDS;
@@ -99,7 +105,7 @@
     P.HolyGround.dust(
       group,
       mats.dust,
-      P.HolyGround.patches(mk, 71, 110).concat(P.HolyGround.patches(md, 72, 70)),
+      P.HolyGround.patches(mk, 71, 200).concat(P.HolyGround.patches(md, 72, 70)),
     );
     out.herd = P.CamelHerd.create(group, colliders);
   }
@@ -218,6 +224,7 @@
         s.minute = clock && typeof clock.minute === "number" ? clock.minute : s.minute;
         applyTime(s, s.minute);
         s.pigeons.update(dt || 0, s.hero);
+        P.HolyWater.update(dt || 0, s.rig.night);
         P.CamelHerd.update(s.herd, dt || 0, s.hero);
       },
       setQuality: (tier) => setQuality(s, tier),

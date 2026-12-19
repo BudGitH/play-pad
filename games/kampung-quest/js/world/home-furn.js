@@ -330,6 +330,7 @@
 
   /** A potted plant (pot + leaf ball) at (x, z). */
   F.plant = function (K, x, z, s) {
+    if (K.plants) K.plants.push({ x: x + K.ox, z: z + K.oz });
     K.cyl("plastic", x, 0.18 * s, z, 0.16 * s, 0.36 * s, 10, 0xb0603a);
     K.aabb(
       "hedge",

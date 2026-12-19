@@ -33,13 +33,15 @@
     zr: -5.0,
     w: 2.45,
     roof: 3.05,
-    r: 0.48,
+    r: 0.5,
     axF: 2.7,
     axR: -2.4,
     floor: 0.36,
     m: 1.0,
-    bot: 0.32,
+    bot: 0.3,
   };
+  /** The wheel arch's radius (the tyre is 0.5 m), and the dual rear wheels' spacing. */
+  const ARCH = 0.57;
   const DOORS = [
     { z: 3.95, w: 1.15, kind: "fold" },
     { z: 0.2, w: 1.2, kind: "slide" },
@@ -56,17 +58,12 @@
     return -Math.asin(Math.pow(Math.min(1, (BUS.m - y) / (BUS.m - BUS.bot)), N_LO / 2));
   }
 
-  /** The bus's section: square-ish with rounded roof edges, round arches over the axles. */
-  function sec(z) {
-    let b = BUS.bot;
-    [BUS.axF, BUS.axR].forEach(function (ax) {
-      const dz = Math.abs(z - ax);
-      if (dz < 0.6) b = Math.max(b, BUS.r + Math.sqrt(0.36 - dz * dz));
-    });
+  /** The bus's section: square-ish with rounded roof edges and a flat skirt (the arches are holes, see owner). */
+  function sec() {
     return {
-      b,
+      b: BUS.bot,
       t: BUS.roof,
-      m: Math.max(BUS.m, b + 0.08),
+      m: BUS.m,
       hwLo: BUS.w / 2,
       hwUp: BUS.w / 2,
       nLo: N_LO,
@@ -86,14 +83,29 @@
     return Math.pow(1 - Math.pow(u, m), 1 / m);
   }
 
-  const BODY = { zf: BUS.zf, zr: BUS.zr, sec: (st) => sec(st.z), plan };
+  const BODY = { zf: BUS.zf, zr: BUS.zr, sec, plan };
 
   /** Is z in left door k's opening? */
   const inDoor = (z) => DOORS.some((d) => Math.abs(z - d.z) < d.w / 2);
 
-  /** The layer of a body quad: door holes (left), windscreen and windows (glass), frames and sign band (trim). */
+  /** The height of the mid-body section at ring angle a (the inverse of ringAt). */
+  function yOf(a) {
+    if (a >= 0) return BUS.m + (BUS.roof - BUS.m) * Math.pow(Math.sin(a), 2 / N_UP);
+    return BUS.m - (BUS.m - BUS.bot) * Math.pow(-Math.sin(a), 2 / N_LO);
+  }
+
+  /** Is the quad at (z, ring angle a) inside a wheel arch (a circle round each axle, just bigger than the tyre)? */
+  function inArch(zc, a) {
+    const y = yOf(a);
+    return [BUS.axF, BUS.axR].some(
+      (ax) => (zc - ax) * (zc - ax) + (y - BUS.r) * (y - BUS.r) < ARCH * ARCH,
+    );
+  }
+
+  /** The layer of a body quad: door and arch holes, windscreen and windows (glass), frames and sign band (trim). */
   function owner(zc, a, sx) {
     const y = (lo) => ringAt(lo);
+    if (inArch(zc, a)) return "hole:body";
     if (sx > 0 && inDoor(zc) && a < y(WIN.frameHi)) return "hole:body";
     const frontFace = zc > BUS.zf - 0.45;
     if (frontFace)
@@ -116,35 +128,19 @@
     return f < 0.09;
   }
 
-  /** The livery as vertex colours: dark skirt, a green stripe under the windows and one along the roof edge. */
+  /** The livery as vertex colours: a dark skirt, a green lower body, a white belt, a green line at the roof edge. */
   function livery(st, rg, y) {
     if (rg.a <= -1.45) return "#141517";
-    if (y < 0.46) return "#3b3f46";
-    if (y > 0.88 && y < 1.1) return GREEN;
+    if (y < 0.46) return "#2b2e34";
+    if (y < 1.05) return GREEN;
     if (y > 2.72 && y < 2.78) return GREEN;
     return null;
   }
 
   /** The body skin as layer pieces (door openings left out: the doors are their own meshes). */
   function skin(low) {
-    const ys = [
-      0.42,
-      0.46,
-      0.7,
-      0.88,
-      0.98,
-      1.1,
-      WIN.frameLo,
-      WIN.lo,
-      1.9,
-      WIN.hi,
-      2.62,
-      WIN.frameHi,
-      2.72,
-      2.78,
-      2.86,
-      2.98,
-    ];
+    const ys = [0.345, 0.405, 0.455, 0.465, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94, 1.0, 1.045, 1.055];
+    ys.push(1.12, WIN.frameLo, WIN.lo, 1.9, WIN.hi, 2.62, WIN.frameHi, 2.72, 2.78, 2.86, 2.98);
     const ring = [
       { a: -PI / 2, tag: "" },
       { a: -1.45, tag: "" },
@@ -155,10 +151,13 @@
     ring.sort((p, q) => p.a - q.a);
     const extra = [BUS.zf - 0.45, BUS.zr + 0.15];
     DOORS.forEach((d) => extra.push(d.z - d.w / 2, d.z + d.w / 2));
-    [BUS.axF, BUS.axR].forEach((ax) => extra.push(ax - 0.6, ax + 0.6, ax - 0.3, ax + 0.3, ax));
+    const step = low ? 0.19 : 0.1425;
+    [BUS.axF, BUS.axR].forEach((ax) => {
+      for (let k = -4; k <= 4; k += 1) extra.push(ax + k * step);
+    });
     for (let z = 0.95 - 1.3 * 4; z < 3.4; z += 1.3) extra.push(z, z + 0.09);
     extra.push(4.54, 4.66);
-    const st = L().stations(BUS.zr, BUS.zf, low ? 20 : 34, extra, 6);
+    const st = L().stations(BUS.zr, BUS.zf, low ? 12 : 16, extra, 6);
     const out = L().loft(Object.assign({ owner }, BODY), st, ring, livery);
     delete out["hole:body"];
     return out;
@@ -177,6 +176,10 @@
     G: ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
     2: ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
     1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    W: ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+    "~": ["00000", "00000", "01010", "11111", "01010", "00000", "00000"],
     " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
   };
 
@@ -206,13 +209,17 @@
     return F.Geo.merge(parts).rotateY(yaw).translate(at[0], at[1], at[2]);
   }
 
-  /** The three signs: front (route + name), left side by the front door, back (route number). */
+  /**
+   * The three signs: the front's route and destination in a header box standing a little proud of the raked
+   * windscreen top (the hull's nose is a rounded wedge, a flat panel would be half buried in it), the left
+   * side by the front door (route, destination, an arrow, the other end) and the back's route number.
+   */
   function signs() {
-    const test = (x, y, z) => L().inside(BODY, x, y, z);
-    const t = L().hit(test, [0, 2.8, BUS.zf + 1], [0, 0, -1], 3) || 1;
+    const front = T(P().box(1.62, 0.3, 0.3, [0, 2.8, BUS.zf - 0.13], "#0c0c0d"), C().gloss);
     return [
-      ledSign("KAMPUNG 21", [0, 2.8, BUS.zf + 1 - t + 0.02], 0, 0.026),
-      ledSign("KAMPUNG 21", [BUS.w / 2 + 0.012, 2.44, 2.2], PI / 2, 0.02),
+      front,
+      ledSign("21 KAMPUNG", [0, 2.8, BUS.zf + 0.024], 0, 0.024),
+      ledSign("21 KAMPUNG ~ TOWN", [BUS.w / 2 + 0.012, 2.44, 2.2], PI / 2, 0.0155),
       ledSign("21", [0, 2.62, BUS.zr - 0.012], PI, 0.03),
     ];
   }
@@ -301,6 +308,8 @@
       plate(BUS.zf + 0.06),
       plate(BUS.zr - 0.06),
       T(p.block(1.5, 0.28, 2.6, [0, BUS.roof + 0.1, -2.9], "#d9dcdf"), C().satin),
+      ...wheelWells(),
+      ...archTrims(),
       T(p.drum("z", 0.05, 0.2, [-0.9, 0.3, BUS.zr + 0.05], "#6b6f76", 10), C().satin),
     ];
     [-0.5, 0.45].forEach((x) =>
@@ -314,8 +323,16 @@
 
   /* ------------------------------ inside ------------------------------ */
 
-  /** The seat layout: [x, z, heading] of each seat (forward rows both sides, a bench at the back). */
+  /** How far a seat at z stands up on its wheelhouse (a seat over an axle sits on the housing's top). */
+  const lift = (z) => ([BUS.axF, BUS.axR].some((ax) => Math.abs(z - ax) < 0.62) ? 0.3 : 0);
+
+  /** The seat layout: [x, z, heading, lift] of each seat (forward rows both sides, a bench at the back). */
   function seatSpots() {
+    return seatGrid().map((s) => [s[0], s[1], s[2], lift(s[1])]);
+  }
+
+  /** The seats' x, z and heading (forward rows both sides, a bench at the back). */
+  function seatGrid() {
     const out = [];
     for (let z = 2.9; z > -4.3; z -= 0.82) [-0.95, -0.55].forEach((x) => out.push([x, z, 0]));
     for (let z = -0.95; z > -4.3; z -= 0.82) [0.55, 0.95].forEach((x) => out.push([x, z, 0]));
@@ -324,16 +341,120 @@
     return out;
   }
 
-  /** One bus seat (box shell, cushion, back, grab handle) at a spot. */
+  /** One bus seat (box shell, cushion, back, grab handle) at a spot, stood up by its lift over a wheelhouse. */
   function seat(s) {
     const p = P();
-    const g = F.Geo.merge([
-      p.box(0.4, 0.08, 0.42, [0, 0.8, 0], "#2d6f8f"),
-      p.box(0.4, 0.5, 0.07, [0, 1.06, -0.2], "#2d6f8f"),
-      T(p.box(0.36, 0.05, 0.04, [0, 1.33, -0.21], "#c9ccd2"), C().chrome),
-      p.box(0.3, 0.38, 0.3, [0, 0.56, 0], "#3a3d44"),
-    ]);
+    const up = s[3];
+    const parts = [
+      p.box(0.4, 0.08, 0.42, [0, 0.8 + up, 0], "#2d6f8f"),
+      p.box(0.4, 0.5, 0.07, [0, 1.06 + up, -0.2], "#2d6f8f"),
+      T(p.box(0.36, 0.05, 0.04, [0, 1.33 + up, -0.21], "#c9ccd2"), C().chrome),
+    ];
+    // a seat over a wheelhouse stands on the housing's top; elsewhere it has its own base
+    if (!up) parts.push(p.box(0.3, 0.38, 0.3, [0, 0.56, 0], "#3a3d44"));
+    const g = F.Geo.merge(parts);
     return g.rotateY(s[2]).translate(s[0], 0, s[1]);
+  }
+
+  /**
+   * The inner wall under the windows on one side, as pieces that leave the wheel wells open: a whole
+   * wall hid the upper half of every wheel behind the arch (the owner saw a bus with no wheels).
+   */
+  function sideWall(x, len) {
+    const gap = ARCH + 0.1;
+    const cuts = [BUS.axR, BUS.axF].map((a) => [a - gap, a + gap]);
+    const out = [];
+    let from = -len / 2;
+    cuts.concat([[len / 2, len / 2]]).forEach(function (c) {
+      if (c[0] - from > 0.05)
+        out.push(P().box(0.03, 0.85, c[0] - from, [x, 0.8, (from + c[0]) / 2], "#c9ccd0"));
+      from = c[1];
+    });
+    return out;
+  }
+
+  /**
+   * The dark wheel wells: over each wheel a housing of thin slabs (top, front, back, inner wall) that lifts the
+   * cabin floor there, so through an arch you see a black well behind the tyre and never the cabin, plus a
+   * rubber mudflap hanging behind each pair of wheels.
+   */
+  function wheelWells() {
+    const p = P();
+    const out = [];
+    const well = "#17181c";
+    const track = BUS.w / 2 - 0.24;
+    const h = 1.12 - 0.38;
+    const x0 = 0.43;
+    const xe = BUS.w / 2 - 0.1;
+    const wide = xe - x0;
+    const xc = (x0 + xe) / 2;
+    [BUS.axF, BUS.axR].forEach(function (ax) {
+      [-1, 1].forEach(function (k) {
+        out.push(p.box(wide, 0.03, 1.24, [k * xc, 1.12, ax], well));
+        [-1, 1].forEach((e) =>
+          out.push(p.box(wide, h, 0.03, [k * xc, 0.38 + h / 2, ax + e * 0.6], well)),
+        );
+        out.push(p.box(0.03, h, 1.24, [k * x0, 0.38 + h / 2, ax], well));
+        const flap = p.box(0.5, 0.3, 0.025, [k * track, 0.3, ax - ARCH - 0.04], "#0e0e10");
+        out.push(T(flap, C().rubber));
+      });
+    });
+    return out;
+  }
+
+  /** The dark moulding round each wheel arch, shot onto the skin so it hides the cut's stepped edge. */
+  function archTrims() {
+    const out = [];
+    const t0 = Math.asin((BUS.r - BUS.bot) / ARCH);
+    const test = (x, y, z) => L().inside(BODY, x, y, z);
+    [BUS.axF, BUS.axR].forEach((ax) =>
+      [-1, 1].forEach(function (k) {
+        const d = L().decal(
+          test,
+          24,
+          2,
+          (u, v) => {
+            const a = -t0 + (PI + 2 * t0) * u;
+            const rr = ARCH - 0.012 + 0.1 * v;
+            return [
+              [k * 3, BUS.r + rr * Math.sin(a), ax + rr * Math.cos(a)],
+              [-k, 0, 0],
+            ];
+          },
+          0.004,
+          "#15161a",
+          C().rubber,
+        );
+        if (d) out.push(d);
+      }),
+    );
+    return out;
+  }
+
+  /** The cabin floor: a middle strip the whole way and, each side, pieces between the wheelhouses. */
+  function floor(len) {
+    const p = P();
+    const hw = BUS.w / 2 - 0.1;
+    const x0 = 0.43;
+    const out = [p.box(2 * x0, 0.03, len, [0, BUS.floor, 0], "#5b5f66")];
+    const cuts = [BUS.axR, BUS.axF].map((a) => [a - 0.6, a + 0.6]);
+    let from = -len / 2;
+    cuts.concat([[len / 2, len / 2]]).forEach(function (c) {
+      if (c[0] - from > 0.05)
+        [-1, 1].forEach((k) =>
+          out.push(
+            p.box(
+              hw - x0,
+              0.03,
+              c[0] - from,
+              [(k * (hw + x0)) / 2, BUS.floor, (from + c[0]) / 2],
+              "#5b5f66",
+            ),
+          ),
+        );
+      from = c[1];
+    });
+    return out;
   }
 
   /** Floor, walls under the windows, ceiling, seats, yellow poles and rails, the driver's cab. */
@@ -341,10 +462,10 @@
     const p = P();
     const len = BUS.zf - BUS.zr - 0.6;
     const parts = [
-      p.box(BUS.w - 0.2, 0.03, len, [0, BUS.floor, 0], "#5b5f66"),
+      ...floor(len),
       p.box(BUS.w - 0.24, 0.02, len, [0, BUS.roof - 0.16, 0], "#e6e7e3"),
-      p.box(0.03, 0.85, len, [BUS.w / 2 - 0.1, 0.8, 0], "#c9ccd0"),
-      p.box(0.03, 0.85, len, [-BUS.w / 2 + 0.1, 0.8, 0], "#c9ccd0"),
+      ...sideWall(BUS.w / 2 - 0.1, len),
+      ...sideWall(-BUS.w / 2 + 0.1, len),
       p.box(0.06, 1.2, 0.5, [-0.45, 1.0, 3.55], "#3a3d44"),
       p.lens(1.0, 0.3, 0.5, [-0.7, 1.05, 4.6], "#25272c", null, 10),
       p.box(0.45, 0.1, 0.45, [-0.75, 0.9, 3.95], "#2a2c31"),
@@ -367,7 +488,9 @@
   /** Bus seats as rig seats (the seated figure's origin: cushion top 0.84 minus the drop). */
   function rigSeats() {
     const out = [{ pos: [-0.75, 0.68, 3.95], heading: 0, kind: "driver" }];
-    seatSpots().forEach((s) => out.push({ pos: [s[0], 0.57, s[1]], heading: s[2], kind: "bus" }));
+    seatSpots().forEach((s) =>
+      out.push({ pos: [s[0], 0.57 + s[3], s[1]], heading: s[2], kind: "bus" }),
+    );
     return out;
   }
 
@@ -472,7 +595,7 @@
       length: BUS.zf - BUS.zr,
       mid: (BUS.zf + BUS.zr) / 2,
       wheelR: BUS.r,
-      inset: 0.3,
+      inset: 0.24,
       driverX: -0.75,
       steerAt: [1.25, 4.35],
       noBlob: true,

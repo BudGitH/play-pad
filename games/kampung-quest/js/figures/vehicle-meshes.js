@@ -66,6 +66,18 @@
     return cache.axles[key] || (cache.axles[key] = F.VehicleParts.carWheel(r, width, s));
   }
 
+  /** One steering wheel of the bus, its show face toward side s (cached per detail level). */
+  function busWheel(r, s) {
+    const key = ["bw", r, s, F.VehicleParts.detail()].join();
+    return cache.axles[key] || (cache.axles[key] = F.BusWheel.single(r, s));
+  }
+
+  /** The bus's rear axle: dual wheels on both sides, one mesh (cached per detail level). */
+  function busAxle(r, track) {
+    const key = ["ba", r, track, F.VehicleParts.detail()].join();
+    return cache.axles[key] || (cache.axles[key] = F.BusWheel.axle(r, track, 0.3));
+  }
+
   /** A fresh vehicle record around a group. */
   function record(kind, group, style) {
     const v = { group, kind, style, wheels: [], pivots: [], steering: null, rolled: 0, seatX: 0 };
@@ -110,10 +122,13 @@
     const [front, rear] = geo.axles;
     v.wheelR = r;
     v.track = x;
-    if (v.kind === "bus")
-      v.front = addWheel(v, group, axleGeo(x, r, tw), [0, r, front], false, [-x, x]);
-    else [-1, 1].forEach((s) => addWheel(v, group, wheelGeo(r, tw, s), [s * x, r, front], true));
-    v.axle = addWheel(v, group, axleGeo(x, r, tw), [0, r, rear], false, [-x, x]);
+    const bus = v.kind === "bus";
+    const wheel = (s) => (bus ? busWheel(r, s) : wheelGeo(r, tw, s));
+    [-1, 1].forEach((s) => addWheel(v, group, wheel(s), [s * x, r, front], true));
+    v.axle = addWheel(v, group, bus ? busAxle(r, x) : axleGeo(x, r, tw), [0, r, rear], false, [
+      -x,
+      x,
+    ]);
     v.contacts = [front, rear].flatMap((z) => [-1, 1].map((s) => ({ fwd: z, lat: s * x })));
   }
 

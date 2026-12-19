@@ -90,7 +90,6 @@
       [19.8, "07-316"],
     ].forEach((d) => neighbourDoor(K, G, d[0], d[1]));
     [-3.0, 7.0, 17.9].forEach((x) => shoeRack(K, x));
-    Furn().plant(K, 12.4, 0.5, 1.1);
     Furn().plant(K, 21.3, 0.5, 1.2);
     Furn().plant(K, -5.9, 1.5, 1.0);
     K.box("metal", -6.4, 1.05, 0.95, 0.06, 2.1, 0.9, 0x7a8a82);
@@ -252,7 +251,7 @@
       cover2: 0xf6d66a,
     });
     F.wardrobe(K, 7.4, -2.9, -0.9, { body: 0xb88a5a, door: 0xd2a26a });
-    F.desk(K, 5.0, 6.3, -0.72, { top: 0xc79a62, leg: 0x6b4a2f, seat: 0x4a7ab8, chairDz: -0.5 });
+    F.desk(K, 5.6, 6.9, -0.72, { top: 0xc79a62, leg: 0x6b4a2f, seat: 0x4a7ab8, chairDz: -0.5 });
     F.rug(K, 4.3, -2.9, 1.9, 0.8, 0x4a86c5, "paint");
     K.aabb("paint", 4.9, 0.025, -3.3, 5.3, 0.045, -2.5, 0x2f7f55); // prayer mat
     Furn().cabinet(K, 2.75, -0.9, 3.2, -0.45, 0.45, 0x8a5a34);

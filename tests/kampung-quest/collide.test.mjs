@@ -122,3 +122,35 @@ test("armLength never goes below the minimum, even with the hero pressed to the 
   const len = C.armLength([tall], 0, -0.2, 0, 1, 4, 0.28, 0.35);
   assert.equal(len, 0.35);
 });
+
+/** Four walls round a 3 m square room, with a doorway gap of `gap` metres in the south wall. */
+function room(gap) {
+  const mid = 1.5;
+  return [
+    { minX: -0.2, maxX: 0, minZ: 0, maxZ: 3, kind: "shop-wall" },
+    { minX: 3, maxX: 3.2, minZ: 0, maxZ: 3, kind: "shop-wall" },
+    { minX: 0, maxX: 3, minZ: -0.2, maxZ: 0, kind: "shop-wall" },
+    { minX: 0, maxX: mid - gap / 2, minZ: 3, maxZ: 3.2, kind: "shop-wall" },
+    { minX: mid + gap / 2, maxX: 3, minZ: 3, maxZ: 3.2, kind: "shop-wall" },
+  ];
+}
+
+test("trapped: a closed pocket is trapped, the same room with a doorway wider than the body is not", () => {
+  assert.equal(C.trapped(room(0), 1.5, 1.5, R), true, "a sealed room");
+  assert.equal(C.trapped(room(0.5), 1.5, 1.5, R), true, "a doorway narrower than the body (0.6 m)");
+  assert.equal(C.trapped(room(1.0), 1.5, 1.5, R), false, "a 1 m doorway lets the body out");
+});
+
+test("trapped: open ground and leaning on a wall are not trapped", () => {
+  assert.equal(C.trapped([], 0, 0, R), false);
+  assert.equal(C.trapped([wall], 0, -R - 0.01, R), false);
+});
+
+test("escape: a body in a sealed room is put on open ground outside it, clear of every wall", () => {
+  const cols = room(0.5);
+  const out = C.escape(cols, 1.5, 1.5, R);
+  assert.equal(C.blockedAt(cols, out.x, out.z, R), null);
+  assert.equal(C.trapped(cols, out.x, out.z, R), false);
+  const inside = out.x > 0 && out.x < 3 && out.z > 0 && out.z < 3;
+  assert.equal(inside, false, "outside the room");
+});

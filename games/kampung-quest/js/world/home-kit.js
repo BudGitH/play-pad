@@ -26,7 +26,7 @@
     const B = new P.Batch(P.Materials.UV_SCALES, null);
     const ox = origin.x;
     const oz = origin.z;
-    const K = { B, col, ox, oz, H, T };
+    const K = { B, col, ox, oz, H, T, plants: [] };
     K.box = (key, x, y, z, sx, sy, sz, color, rot) =>
       B.box(key, x + ox, y, z + oz, sx, sy, sz, color, rot);
     K.aabb = (key, x0, y0, z0, x1, y1, z1, color) =>

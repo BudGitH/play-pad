@@ -311,6 +311,7 @@
 
   /** Build (or reuse) the printed atlas texture for one cast spec. */
   F.makeAtlas = function (spec) {
+    if (spec.body === "human") return F.makeHumanAtlas(spec); // humanoid-atlas.js
     if (atlasCache[spec.id]) return atlasCache[spec.id];
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = SIZE;

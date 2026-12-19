@@ -1,5 +1,5 @@
-// Kampung Quest — low-poly part geometry for the instanced crowd. The same toy proportions as the cast
-// (F.dims), but about a quarter of the triangles, and every part is painted WHITE so one instance colour
+// Kampung Quest — low-poly part geometry for the instanced crowd. The same humanoid proportions as the cast
+// (F.humanDims), but about a quarter of the triangles, and every part is painted WHITE so one instance colour
 // tints it (skin, shirt, trousers, hat). Dark details (shoes, eyes, mouth) are painted dark and stay dark.
 // Each builder returns a merged BufferGeometry whose origin is the joint pivot, like the cast parts.
 (function (KQ) {
@@ -9,11 +9,9 @@
   const TAU = Math.PI * 2;
   const WHITE = "#ffffff";
   const SHOE = "#2a2420";
-  const EYE = "#3a2418";
-  const MOUTH = "#5b1f1a";
   /** The adult proportions every crowd part is built to (kids scale the leg parts at pose time). */
-  F.CROWD_DIMS = F.dims({ id: "crowd", kid: false });
-  F.CROWD_KID_DIMS = F.dims({ id: "crowd_kid", kid: true });
+  F.CROWD_DIMS = F.humanDims({ id: "crowd", proportion: "adult" });
+  F.CROWD_KID_DIMS = F.humanDims({ id: "crowd_kid", proportion: "kid" });
   const D = F.CROWD_DIMS;
 
   /** A bevelled painted box with one segment of rounding. */
@@ -21,110 +19,128 @@
     return G.paint(G.roundedBox(w, h, d, r, 1), hex || WHITE);
   }
 
-  /** A painted ellipsoid of size s at p. */
+  /** A painted ellipsoid of size s at p (a low-poly sphere). */
   function blob(s, p, hex, segs) {
-    const g = new THREE.SphereGeometry(1, segs || 8, 6);
+    const g = new THREE.SphereGeometry(1, segs || 6, 3);
     return G.place(G.paint(g, hex || WHITE), p, null, s);
   }
 
-  /** Hip block with its bar: origin = hip pivot. */
+  // ---- the humanoid body: smooth organic parts (the humanoid kit's tubes), a fraction of the cast's
+  // triangles, painted WHITE so one instance colour tints each part. Same joints as the cast rig.
+  const H = F.HShape;
+  const K = D.limb;
+  /** Segments round for the limbs / the trunk (low: a crowd figure is small on screen). */
+  const LIMB_SEGS = 5;
+  const TRUNK_SEGS = 7;
+  const HEAD_SEGS = 8;
+  /** The humanoid head is a little narrower than the toy head the hats were drawn for. */
+  const HAT_FIT = 0.96;
+
+  /** An elliptical tube through rings, painted white. */
+  const tube = (rings, segs) => H.tube(rings, segs, WHITE, null, true);
+
+  const L = F.HBodyLOD.crowd;
+
+  /** Pelvis: origin = hip pivot. */
   function hips() {
-    return G.merge([
-      G.place(box(D.torsoWB, D.hipBlockH, D.torsoD, 0.012), [0, D.hipBlockH / 2, 0]),
-    ]);
+    return G.merge([tube(H.pelvisRings(D, false, L), L.pelvis)]);
   }
 
-  /** Trouser thigh (hip -> knee). */
+  /** The thigh (hip -> knee): a tapered capsule ending in a round knee. */
   function thigh() {
-    return G.merge([
-      G.place(box(D.legW, D.thigh + 0.004, D.legD, 0.014), [0, -D.thigh / 2 + 0.002, 0]),
-    ]);
+    return G.merge([H.thighTube(D, L, false, WHITE)]);
   }
 
-  /** Trouser shin (knee -> sole) with a dark shoe. */
+  /** A closed shoe: a dark rounded blob under the ankle. */
+  function shoe() {
+    const len = D.legD + 0.03;
+    const b = H.blob(0.031 * K, 0.024, len / 2 + 0.004, 5, 2, SHOE);
+    return H.at(b, [0, -D.shin + 0.03, len / 2 - D.legD / 2]);
+  }
+
+  /** The shin (knee -> sole) with a dark shoe. */
   function shin() {
-    const legH = D.shin - D.footH;
+    return G.merge([H.shinTube(D, L, false, WHITE), shoe()]);
+  }
+
+  /** The upper half of a skirt / robe (hip -> knee): one flared tube round the leg. */
+  function skirtThigh() {
+    const t = D.thigh;
     return G.merge([
-      G.place(box(D.legW, legH + 0.002, D.legD, 0.012), [0, -legH / 2, 0]),
-      G.place(box(D.legW, D.footH, D.legD + 0.03, 0.019, SHOE), [0, -D.shin + D.footH / 2, 0.015]),
+      tube(
+        [
+          { y: 0.012, rx: 0.064 * K, rz: 0.064 * K },
+          { y: -t * 0.5, rx: 0.074 * K, rz: 0.074 * K },
+          { y: -t + 0.004, rx: 0.084 * K, rz: 0.084 * K },
+        ],
+        LIMB_SEGS + 1,
+      ),
     ]);
   }
 
-  /** One flared skirt half; the inner edge stays on the centre line so the two halves never overlap. */
-  function skirtHalf(side, h, wt, wb, dt, db, y0) {
-    const g = G.roundedBox(wb, h, db, 0.014, 1);
-    G.taper(g, 1, wt / wb, 1, dt / db, h);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i += 1) {
-      const t = (pos.getY(i) + h / 2) / h;
-      pos.setX(i, pos.getX(i) + side * ((wb + (wt - wb) * t) / 2 - D.legX));
-    }
-    return G.place(G.paint(g, WHITE), [0, y0 - h / 2, 0.004]);
-  }
-
-  /** The upper half of a split skirt (hip -> knee) for the left (+1) or right (-1) leg. */
-  function skirtThigh(side) {
-    return G.merge([skirtHalf(side, D.thigh + 0.012, 0.125, 0.142, 0.13, 0.148, 0.01)]);
-  }
-
-  /** The lower half of a split skirt (knee -> hem) plus the shoe. */
-  function skirtShin(side) {
-    const len = D.shin - D.footH + 0.006;
+  /** The lower half of a skirt / robe (knee -> hem) plus the shoe peeping out. */
+  function skirtShin() {
+    const hem = -D.shin + D.footH + 0.002;
     return G.merge([
-      skirtHalf(side, len, 0.142, 0.172, 0.148, 0.176, 0),
-      G.place(box(D.legW, D.footH, D.legD + 0.03, 0.019, SHOE), [0, -D.shin + D.footH / 2, 0.015]),
+      tube(
+        [
+          { y: 0.012, rx: 0.084 * K, rz: 0.084 * K },
+          { y: hem / 2, rx: 0.09 * K, rz: 0.09 * K },
+          { y: hem, rx: 0.098 * K, rz: 0.098 * K },
+        ],
+        LIMB_SEGS + 1,
+      ),
+      shoe(),
     ]);
   }
 
-  /** Trapezoid torso: origin = waist. */
+  /** Rounded torso with shoulders: origin = waist. */
   function torso() {
-    const g = G.roundedBox(D.torsoWB, D.torsoH, D.torsoD, 0.016, 1);
-    G.taper(g, 1, D.torsoWT / D.torsoWB, 1, 0.96, D.torsoH);
-    return G.merge([G.place(G.paint(g, WHITE), [0, D.torsoH / 2, 0])]);
+    return G.merge([tube(H.torsoRings(D, false, L), L.torso)]);
   }
 
   /** The crowd head's lathe profile [r, y, ...] and segment count (shared with the head-fit checks). */
   F.crowdHeadProfile = function () {
-    const R = D.headR;
-    const H = D.headH;
-    const prof = [
-      0,
-      0,
-      0.08,
-      0,
-      0.098,
-      0.006,
-      R,
-      0.03,
-      R,
-      H - 0.03,
-      0.098,
-      H - 0.006,
-      0.07,
-      H,
-      0,
-      H,
-    ];
-    return { pairs: prof, segs: 14 };
+    const rows = 5;
+    const pairs = [];
+    for (let j = 0; j <= rows; j += 1) {
+      const y = (D.headH * j) / rows;
+      pairs.push(j === 0 || j === rows ? 0 : F.humanHeadRadius(y), y);
+    }
+    return { pairs: pairs, segs: HEAD_SEGS };
   };
+  /**
+   * Point the head's uvs at the crowd face atlas cell: the front of the head gets a planar projection of
+   * the face (u from x, v from y), everything behind the ears a white skin corner (crowd-face.js).
+   */
+  function faceUvs(g) {
+    const pos = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i += 1) {
+      const front = pos.getZ(i) > -0.2 * D.headR;
+      const u = Math.min(0.98, Math.max(0.02, (pos.getX(i) / D.headR) * 0.5 + 0.5));
+      const v = Math.min(0.98, Math.max(0.02, pos.getY(i) / D.headH));
+      uv.setXY(i, front ? u : 0.02, front ? v : 0.98);
+    }
+    return g;
+  }
 
-  /** Head with a neck, two ears and a printed-on look (dark eyes and mouth). Origin = top of the neck. */
+  /** Head with a neck and two ears; the face is a texture (crowd-face.js). Origin = top of the neck. */
   function head() {
     const R = D.headR;
     const hp = F.crowdHeadProfile();
-    const list = [G.paint(G.lathe(hp.pairs, hp.segs), WHITE)];
+    const skull = faceUvs(G.paint(G.lathe(hp.pairs, hp.segs), WHITE));
+    const list = [skull];
     list.push(
-      G.place(G.paint(new THREE.CylinderGeometry(0.044, 0.046, D.neckH + 0.012, 8, 1), WHITE), [
-        0,
-        -D.neckH / 2 - 0.002,
-        0,
-      ]),
+      G.place(
+        G.paint(new THREE.CylinderGeometry(0.044, 0.046, D.neckH + 0.034, 5, 1, true), WHITE),
+        [0, -D.neckH / 2 - 0.012, 0],
+      ),
     );
     [-1, 1].forEach((s) => {
-      list.push(blob([0.014, 0.024, 0.02], [s * (R + 0.004), 0.09, 0], WHITE, 6));
-      list.push(blob([0.013, 0.019, 0.006], [s * 0.034, 0.106, R - 0.008], EYE, 6));
+      const x = F.humanHeadRadius(0.085) + 0.0005;
+      list.push(H.at(H.blob(0.009, 0.03, 0.022, 5, 2, WHITE), [s * x, 0.085, -0.006]));
     });
-    list.push(G.place(box(0.046, 0.009, 0.008, 0.003, MOUTH), [0, 0.056, R - 0.002]));
     return G.merge(list);
   }
 
@@ -132,6 +148,16 @@
   // tests/kampung-quest-figures.spec.mjs): the crowd head is a 14-sided lathe of radius 0.105 (top 0.19).
   // Full-turn hats use the same 14 segments and seam, so their facets run parallel to the head's; every
   // open rim is tucked just inside the head (r 0.1035) so no edge stands off it and nothing pokes through.
+
+  /** The crowd head's radius at a height (its coarse profile, linear between the rows). */
+  function headRAt(y) {
+    const p = F.crowdHeadProfile().pairs;
+    for (let i = 2; i < p.length; i += 2) {
+      if (y <= p[i + 1])
+        return p[i - 2] + ((p[i] - p[i - 2]) * (y - p[i - 1])) / (p[i + 1] - p[i - 1]);
+    }
+    return 0;
+  }
 
   /** A white lathe over part of a turn (phi from the face, +z), with smooth normals. */
   function partial(prof, segs, phiStart, phiLength) {
@@ -144,7 +170,7 @@
    * Roll the open side edges of a partial lathe into the head (radius rIn) over `width` radians, for
    * heights y0..y1, so the face opening of a hood hugs the cheeks instead of standing off them.
    */
-  function tuck(g, phiStart, phiLength, width, y0, y1) {
+  function tuck(g, phiStart, phiLength, width, y0, y1, fit) {
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
       const y = pos.getY(i);
@@ -154,7 +180,8 @@
       const edge = Math.min(off, TAU - off, Math.abs(phiLength - off));
       if (edge >= width) continue;
       const r = Math.hypot(pos.getX(i), pos.getZ(i));
-      const k = (0.1035 + (r - 0.1035) * (edge / width)) / r;
+      const rIn = (headRAt(y) + 0.001) / (fit || 1);
+      const k = (rIn + (r - rIn) * (edge / width)) / r;
       pos.setX(i, pos.getX(i) * k);
       pos.setZ(i, pos.getZ(i) * k);
     }
@@ -162,23 +189,22 @@
     return g;
   }
   F.CrowdHood = { partial, tuck };
+  F.CROWD_HAT_FIT = HAT_FIT;
 
   /**
    * Short hair: a crown cap whose front rim tucks into the brow, the back and sides of the head
    * (edges tucked in front of the ears), and a fringe.
    */
   function hairPieces() {
-    const crown = [0.1035, 0.152, 0.113, 0.164, 0.113, 0.176, 0.104, 0.198, 0.08, 0.214];
-    crown.push(0.04, 0.224, 0, 0.226);
-    const back = [0.1035, 0.06, 0.1125, 0.075, 0.1135, 0.12, 0.113, 0.168];
-    const start = Math.PI / 2 + 0.3;
+    const crown = [
+      0.1025, 0.12, 0.1015, 0.13, 0.1, 0.15, 0.085, 0.166, 0.06, 0.18, 0.03, 0.192, 0, 0.198,
+    ];
+    const back = [0.1025, 0.076, 0.1115, 0.092, 0.111, 0.115, 0.103, 0.125];
+    const start = Math.PI / 2; // the side edges sit on head corners (45 degree facets)
     return [
       G.paint(partial(crown, 14), WHITE),
-      G.paint(
-        tuck(partial(back, 12, start, Math.PI - 0.6), start, Math.PI - 0.6, 0.3, 0, 0.17),
-        WHITE,
-      ),
-      blob([0.085, 0.03, 0.045], [0, 0.178, 0.07], WHITE),
+      G.paint(tuck(partial(back, 4, start, Math.PI), start, Math.PI, 0.3, 0, 0.125), WHITE),
+      blob([0.075, 0.026, 0.04], [0, 0.17, 0.07], WHITE),
     ];
   }
 
@@ -187,16 +213,22 @@
    * whose edges hug the cheeks, with a covered brow and a cloth under the chin.
    */
   function tudung() {
-    const hood = [0.13, -0.06, 0.126, 0.0, 0.127, 0.06, 0.127, 0.12, 0.119, 0.162, 0.1, 0.2];
-    hood.push(0.06, 0.226, 0, 0.234);
-    const brow = [0.1035, 0.148, 0.118, 0.158, 0.112, 0.2, 0.06, 0.229, 0, 0.237];
-    const chin = [0.13, -0.06, 0.122, -0.02, 0.112, 0.012, 0.102, 0.024];
-    const side = partial(hood, 18, 0.95, TAU - 1.9);
-    return [
-      G.paint(tuck(side, 0.95, TAU - 1.9, 0.32, 0.016, 0.1625), WHITE),
-      G.paint(tuck(partial(brow, 8, -0.95, 1.9), -0.95, 1.9, 0.24, 0.14, 0.18), WHITE),
-      G.paint(partial(chin, 8, -1.0, 2.0), WHITE),
+    const hood = [0.13, -0.06, 0.127, 0.06, 0.12, 0.15, 0.1, 0.2, 0.06, 0.226, 0, 0.234];
+    const brow = [0.0976, 0.148, 0.115, 0.17, 0.08, 0.222, 0, 0.237];
+    const chin = [0.13, -0.06, 0.11, 0.0, 0.1, 0.02, 0.09, 0.04];
+    const q = Math.PI / 4; // the face opening runs along head corners (the head has 45 degree facets)
+    const keep = G.segScale;
+    G.segScale = 1; // exact 22.5 degree steps so the cut edges meet the head's corners
+    const parts = [
+      G.paint(
+        tuck(partial(hood, 12, q, TAU - 2 * q), q, TAU - 2 * q, 0.32, 0.016, 0.1625, HAT_FIT),
+        WHITE,
+      ),
+      G.paint(tuck(partial(brow, 2, -q, 2 * q), -q, 2 * q, 0.24, 0.14, 0.18, HAT_FIT), WHITE),
+      G.paint(partial(chin, 2, -q, 2 * q), WHITE),
     ];
+    G.segScale = keep;
+    return parts;
   }
 
   /** A small book (a Quran) held at the chest. */
@@ -206,11 +238,10 @@
 
   /** A baseball cap with a short peak: a snug crown whose rim tucks into the head. */
   function cap() {
-    const prof = [0.1035, 0.142, 0.112, 0.156, 0.111, 0.172, 0.1, 0.2, 0.075, 0.222, 0.04, 0.231];
-    prof.push(0, 0.233);
+    const prof = [0.1005, 0.142, 0.112, 0.16, 0.1, 0.2, 0.06, 0.226, 0, 0.233];
     return [
       G.paint(partial(prof, 14), WHITE),
-      G.place(box(0.15, 0.012, 0.085, 0.004), [0, 0.15, 0.125]),
+      G.place(G.paint(new THREE.BoxGeometry(0.15, 0.012, 0.085), WHITE), [0, 0.15, 0.125]),
     ];
   }
 
@@ -222,14 +253,21 @@
 
   /** A white kopiah: a close round cap. */
   function kopiah() {
-    const prof = [0.1035, 0.148, 0.1095, 0.156, 0.1095, 0.174, 0.102, 0.198, 0.084, 0.214];
+    const prof = [0.0976, 0.148, 0.1095, 0.156, 0.1095, 0.174, 0.102, 0.198, 0.084, 0.214];
     prof.push(0.045, 0.226, 0, 0.229);
     return [G.paint(partial(prof, 14), WHITE)];
   }
 
+  const HAT_SEG_SCALE = 0.572; // 14 -> 8 segments: the same facets as the 8-sided head
+
+  /** Draw a hat in towards the humanoid head (x and z only; heights stay). */
+  function fitHat(g) {
+    return g.applyMatrix4(new THREE.Matrix4().makeScale(HAT_FIT, 1, HAT_FIT));
+  }
+
   const HATS = {
     hair: hairPieces,
-    bun: () => hairPieces().concat([blob([0.05, 0.048, 0.05], [0, 0.205, -0.085], WHITE)]),
+    bun: () => hairPieces().concat([blob([0.05, 0.048, 0.05], [0, 0.2, -0.08], WHITE)]),
     tudung: tudung,
     tudung_kid: tudung,
     cap: cap,
@@ -238,24 +276,19 @@
   };
   F.CROWD_HATS = Object.keys(HATS);
 
-  /** Upper arm: origin = shoulder pivot, hangs down. */
+  /** Upper arm: a rounded shoulder cap down to the elbow; origin = shoulder pivot. */
   function upper() {
-    const h = D.upperArm + 0.046;
-    const g = G.roundedBox(0.074, h, 0.078, 0.033, 1);
-    G.taper(g, 0.9, 1, 0.9, 1, h);
-    return G.merge([G.place(G.paint(g, WHITE), [0, 0.036 - h / 2, 0])]);
+    return G.merge(H.upperArm(D, L, false, WHITE));
   }
 
-  /** Forearm: origin = elbow. */
+  /** Forearm: a round elbow tapering to the wrist; origin = elbow. */
   function fore() {
-    const g = G.roundedBox(0.064, D.forearm + 0.012, 0.07, 0.02, 1);
-    G.taper(g, 0.9, 1, 0.9, 1, D.forearm);
-    return G.merge([G.place(G.paint(g, WHITE), [0, -D.forearm / 2, 0])]);
+    return G.merge([H.foreArm(D, L, false, WHITE)]);
   }
 
   /** A mitten hand: origin = wrist. */
   function hand() {
-    return G.merge([G.place(box(0.06, 0.075, 0.042, 0.016), [0, -0.04, 0])]);
+    return G.merge([H.at(H.blob(0.026 * K, 0.034 * K, 0.017 * K, 5, 2, WHITE), [0, -0.027, 0])]);
   }
 
   /** A carrier bag held at the grip: origin = the hand's grip point, the bag hangs below. */
@@ -312,10 +345,8 @@
       hips: hips(),
       thigh: thigh(),
       shin: shin(),
-      skThighL: skirtThigh(1),
-      skThighR: skirtThigh(-1),
-      skShinL: skirtShin(1),
-      skShinR: skirtShin(-1),
+      skThigh: skirtThigh(),
+      skShin: skirtShin(),
       torso: torso(),
       head: head(),
       upper: upper(),
@@ -327,8 +358,11 @@
       bikeFrame: bikeFrame(),
       bikeWheel: bikeWheel(),
     };
+    G.segScale = HAT_SEG_SCALE; // low-poly hats: the same fewer segments as the head
     Object.keys(HATS).forEach((k) => (geo["hat_" + k] = G.merge(HATS[k]())));
+    G.segScale = 1;
     if (F.crowdExtraGeometries) Object.assign(geo, F.crowdExtraGeometries());
+    Object.keys(geo).forEach((k) => /^hat_(?!hair|bun)/.test(k) && fitHat(geo[k]));
     F._crowdGeo = geo;
     return geo;
   };

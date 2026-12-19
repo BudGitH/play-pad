@@ -24,6 +24,7 @@
     blocks: [
       {
         id: "block_a",
+        home: true, // the hero's home: its lift has real doors (home.js)
         num: "118",
         x0: -56,
         x1: -24,

@@ -11,10 +11,13 @@
     "walk",
     "run",
     "sit",
+    "sit_doa",
+    "sit_cross",
     "eat",
     "wave",
     "talk",
     "carry",
+    "lie",
     "wudu_hands",
     "wudu_face",
     "wudu_feet",
@@ -41,6 +44,7 @@
     wave: 0.9,
     talk: 0.55,
     eat: 0.4,
+    lie: 0.12,
     wudu_hands: 0.7,
     wudu_face: 0.5,
     wudu_feet: 0.6,
@@ -86,8 +90,9 @@
       typeof found === "function" ? found(phase01 || 0, rig.dims) : IDLE(phase01 || 0, rig.dims);
     const w = weight === undefined ? 1 : Math.max(0, Math.min(1, weight));
     const parts = F.POSE_PARTS;
+    const neutral = parts.neutralFor(rig.dims);
     parts.JOINTS.forEach(function (k) {
-      blendJoint(rig[k], P[k] || parts.NEUTRAL[k] || parts.ZERO, w);
+      blendJoint(rig[k], P[k] || neutral[k] || parts.ZERO, w);
     });
     const s = rig.dims.scale;
     rig.root.position.y += ((P.rootY || 0) * s - rig.root.position.y) * w;
@@ -135,6 +140,29 @@
     rig.root.position.z = snap.rootZ;
   }
 
+  /**
+   * A neighbour blinks every 3 to 6 seconds (a random offset per figure): the eyes shut for about a
+   * tenth of a second by repainting the face region, then go back to the face they had.
+   */
+  function blink(rig, dt) {
+    const spec = rig.faceSpec;
+    if (!spec || spec.proportion === "chibi" || rig.blinkWait === null) return;
+    if (rig.blinkWait === undefined) rig.blinkWait = 1 + Math.random() * 5;
+    rig.blinkWait -= dt;
+    if (rig.blinkWait > 0) return;
+    if (rig.blinkShut) {
+      rig.blinkShut = false;
+      if (rig.expression === "blink") F.setExpression(rig, rig.blinkBack || "happy");
+      rig.blinkWait = 3 + Math.random() * 3;
+      return;
+    }
+    rig.blinkBack = rig.expression || "happy";
+    if (F.setExpression(rig, "blink")) {
+      rig.blinkShut = true;
+      rig.blinkWait = 0.12;
+    } else rig.blinkWait = 3 + Math.random() * 3;
+  }
+
   /** Smoothstep easing for 0..1, so pose fades start and end gently. */
   function smooth(x) {
     return x * x * (3 - 2 * x);
@@ -175,15 +203,18 @@
        * is running.
        */
       update: function (dt) {
+        blink(rig, dt);
         cur.phase = (cur.phase + dt * cur.rate * rateScale) % 1;
         fade += dt;
         if (from && fade < fadeDur) {
           applySnapshot(rig, from);
           F.pose(rig, cur.name, cur.phase, smooth(fade / fadeDur));
-          return;
+        } else {
+          from = null;
+          F.pose(rig, cur.name, cur.phase, 1);
         }
-        from = null;
-        F.pose(rig, cur.name, cur.phase, 1);
+        // a game-side hand / foot fitter (eating, steering, pedalling) runs on top of the pose, every frame
+        if (rig.post) rig.post(dt);
       },
       /** Name of the pose or cycle being played. */
       current: function () {

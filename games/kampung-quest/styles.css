@@ -926,57 +926,16 @@ kbd {
 }
 
 /* the azan card */
-.kq-azan {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--kq-bot) + var(--kq-dock-h) + 8px);
-  transform: translateX(-50%);
-  width: min(560px, calc(100% - 24px));
-  max-height: calc(100% - 140px);
-  overflow: auto;
-  padding: 12px 16px 14px;
-  border: 2px solid var(--kq-green);
-  background: var(--kq-hud-strong);
-  z-index: 7;
-}
+
 @media (pointer: coarse) {
   /* the azan card stays clear of the joystick and Jump */
-  .kq-azan {
-    width: min(560px, calc(100% - 2 * var(--kq-joy-x)));
-  }
 }
 /* :where() keeps this at the specificity of the pointer rule above: a plain `.kq-root.kq-touch-ui .kq-azan` (0,3,0)
    beat the pill's `width: auto` and the portrait phone's full width, squeezing the card into a 76 px sliver
    (or, on a portrait iPad, stretching the pill over the top-right buttons) */
-:where(.kq-root.kq-touch-ui) .kq-azan {
-  width: min(560px, calc(100% - 2 * var(--kq-joy-x)));
-}
-.kq-azan-title {
-  margin: 0 0 2px;
-  font-size: 18px;
-}
-.kq-azan .kq-big {
-  width: 100%;
-  margin-top: 8px;
-}
+
 /* the pill: captions only, in the top lane (beside the status card and the minimap) */
-.kq-azan.is-bar {
-  bottom: auto;
-  top: var(--kq-top);
-  left: calc(var(--kq-pad) + var(--kq-tl-w) + 12px);
-  right: calc(var(--kq-padr) + var(--kq-right-w) + 12px);
-  width: auto;
-  transform: none;
-  padding: 6px 12px;
-}
-.kq-azan.is-bar .kq-azan-title,
-.kq-azan.is-bar .kq-small,
-.kq-azan.is-bar .kq-big {
-  display: none;
-}
-.kq-azan.is-bar .kq-ar {
-  font-size: 18px;
-}
+
 .kq-ar {
   margin: 4px 0;
   font-size: 22px;
@@ -992,56 +951,10 @@ kbd {
   margin: 0;
   color: var(--md-sys-color-on-surface-variant);
 }
-.kq-azan.is-large .kq-en,
-.kq-azan.is-large .kq-tr {
-  font-size: 17px;
-}
-.kq-azan.is-large .kq-ar {
-  font-size: 26px;
-}
-.kq-azan.is-bar.is-large .kq-ar {
-  font-size: 22px;
-}
 
 /* toasts */
 /* The toast lane is reserved: a fixed box in the free band beside the top HUD, so a toast never
    lands on the prayer strip, the Talk button, the dock or the controls (hud-talk.js keeps Talk out of it). */
-.kq-toasts {
-  position: absolute;
-  left: calc(var(--kq-pad) + var(--kq-tl-w) + 12px);
-  right: calc(var(--kq-padr) + var(--kq-right-w) + 12px);
-  top: var(--kq-lane-top);
-  height: var(--kq-lane-h);
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  pointer-events: none;
-  overflow: hidden;
-}
-.kq-toast {
-  max-width: 560px;
-  padding: 10px 16px;
-  border-radius: 14px;
-  background: var(--kq-hud-strong);
-  border: 2px solid var(--md-sys-color-outline-variant);
-  font-weight: 700;
-  text-align: center;
-  animation: kq-toast-in 0.25s ease-out;
-  flex-shrink: 0;
-}
-.kq-toast.good {
-  border-color: #1f9d4a;
-}
-.kq-toast.gold {
-  border-color: var(--kq-gold);
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-.kq-toast.hint {
-  border-style: dashed;
-}
 
 /* ---------- sheets ---------- */
 .kq-sheet-layer {
@@ -1681,221 +1594,168 @@ kbd {
 .kq-modal .kq-touch,
 .kq-modal .kq-keys,
 .kq-modal .kq-action,
-.kq-modal .kq-pointer,
-.kq-modal .kq-azan {
+.kq-modal .kq-pointer {
   visibility: hidden;
 }
-.kq-modal-clear .kq-azan.is-bar {
-  visibility: visible;
-}
+
 /* a sheet with a dimmed backdrop hides the toast lane (ui-core.js queues the message; A11Y2-05) */
-.kq-modal:not(.kq-modal-clear) .kq-toasts {
-  visibility: hidden;
-}
 
 /* ---------- phone "lite" HUD (landscape and portrait) ----------
    While exploring, a phone shows as little HUD as it can (A11Y2-04): the status card is the clock row
    plus an icon-only prayer strip (only a prayer that is due carries its name), the mission card is a
    one-line chip with the step to do now. A tap on either opens it for a few seconds (hud-layout.js
-   toggle / peek); `.is-open` is that state. Wider screens (tablet, desktop) keep the full cards. */
-@media (max-height: 520px), (orientation: portrait) and (max-width: 700px) {
-  .kq-status {
-    padding: 5px 8px 4px;
-    cursor: pointer;
-  }
-  .kq-clockrow {
-    min-height: 30px;
-    gap: 8px;
-  }
-  .kq-clock {
-    min-height: 30px;
-    padding: 0 10px;
-    font-size: 15px;
-  }
-  .kq-nextp {
-    font-size: 12px;
-  }
-  .kq-prayers {
-    align-items: center;
-    gap: 4px;
-    margin-top: 3px;
-  }
-  .kq-prayer {
-    position: relative;
-    flex: 0 0 auto;
-    flex-direction: row;
-    gap: 4px;
-  }
-  .kq-pi-ic {
-    width: 26px;
-    height: 26px;
-  }
-  .kq-pi-ic .kq-ic {
-    width: 18px;
-    height: 18px;
-  }
-  /* the name stays for screen readers; it is drawn only for a due prayer */
-  .kq-prayer .kq-pl {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .kq-prayer.is-due .kq-pl {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-  /* the Pray chip is only an arrow on a phone, at the end of the prayer strip; a glowing due card says it already */
-  .kq-pray-go {
-    position: absolute;
-    right: 8px;
-    bottom: 4px;
-    width: 28px;
-    min-height: 28px;
-    margin: 0;
-  }
-  .kq-pray-go .kq-ic:first-child,
-  .kq-pray-go b {
-    display: none;
-  }
-  .kq-status.is-due .kq-pray-go {
-    display: none;
-  }
+   toggle / peek); `.is-open` is that state. Every screen size now uses it (the quest tracker, PLAY-017). */
 
-  /* mission: the chip (step icon + the step in words) until it is opened */
-  .kq-mission {
-    padding: 0;
-    cursor: pointer;
-  }
-  .kq-mission-head {
-    justify-content: flex-start;
-    gap: 4px;
-  }
-  .kq-mtoggle {
-    display: flex;
-    align-items: center;
-    flex: 1 1 auto;
-    gap: 8px;
-    min-width: 0;
-    min-height: 48px;
-    padding: 0 6px 0 10px;
-    border-radius: 18px;
-  }
-  .kq-mchip-ic {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-    outline: 2px solid var(--md-sys-color-primary);
-  }
-  .kq-mission.is-paused .kq-mchip-ic {
-    outline-style: dashed;
-  }
-  .kq-mchip-ic .kq-ic {
-    width: 20px;
-    height: 20px;
-  }
-  .kq-mchip-text {
-    display: block;
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.15;
-  }
-  .kq-caret {
-    display: block;
-    flex: none;
-    width: 8px;
-    height: 8px;
-    margin: -3px 4px 0 0;
-    border-right: 2px solid var(--md-sys-color-on-surface-variant);
-    border-bottom: 2px solid var(--md-sys-color-on-surface-variant);
-    transform: rotate(45deg);
-  }
-  .kq-mission.is-open .kq-caret {
-    margin-top: 3px;
-    transform: rotate(-135deg);
-  }
-  .kq-mtitle,
-  .kq-mission.is-open .kq-mchip-ic,
-  .kq-mission.is-open .kq-mchip-text {
-    display: none;
-  }
-  .kq-mission.is-open .kq-mtitle {
-    display: block;
-    flex: 1 1 auto;
-  }
-  .kq-mission:not(.is-open) .kq-mission-body,
-  .kq-mission:not(.is-open) .kq-read {
-    display: none;
-  }
-  .kq-mission.is-open {
-    padding: 0 6px 8px 0;
-  }
-  .kq-mission.is-open .kq-mission-body {
-    padding: 0 0 0 10px;
-  }
-  .kq-toast {
-    padding: 8px 12px;
-    font-size: 13px;
-  }
-  /* compact azan card: the title and the button share a row, the captions sit below */
-  .kq-azan {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 10px;
-    padding: 8px 12px 10px;
-  }
-  .kq-azan .kq-azan-title {
-    grid-column: 1;
-    grid-row: 1;
-    margin: 0;
-    font-size: 16px;
-  }
-  .kq-azan .kq-big {
-    grid-column: 2;
-    grid-row: 1;
-    width: auto;
-    margin: 0;
-    min-height: 48px;
-    padding: 0 16px;
-    font-size: 14px;
-  }
-  .kq-azan .kq-azan-cues {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .kq-azan .kq-azan-sub {
-    display: none;
-  }
-  .kq-azan .kq-ar {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.5;
-  }
-  .kq-azan .kq-tr,
-  .kq-azan .kq-en {
-    font-size: 14px;
-  }
-  /* the pill keeps the Arabic and the meaning; the transliteration is in the expanded card */
-  .kq-azan.is-bar {
-    display: block;
-  }
-  .kq-azan.is-bar .kq-tr {
-    display: none;
-  }
+.kq-status {
+  padding: 5px 8px 4px;
+  cursor: pointer;
 }
+.kq-clockrow {
+  min-height: 30px;
+  gap: 8px;
+}
+.kq-clock {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+.kq-nextp {
+  font-size: 12px;
+}
+.kq-prayers {
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+.kq-prayer {
+  position: relative;
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 4px;
+}
+.kq-pi-ic {
+  width: 26px;
+  height: 26px;
+}
+.kq-pi-ic .kq-ic {
+  width: 18px;
+  height: 18px;
+}
+/* the name stays for screen readers; it is drawn only for a due prayer */
+.kq-prayer .kq-pl {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.kq-prayer.is-due .kq-pl {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+/* the Pray chip is only an arrow on a phone, at the end of the prayer strip; a glowing due card says it already */
+.kq-pray-go {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  width: 28px;
+  min-height: 28px;
+  margin: 0;
+}
+.kq-pray-go .kq-ic:first-child,
+.kq-pray-go b {
+  display: none;
+}
+.kq-status.is-due .kq-pray-go {
+  display: none;
+}
+
+/* mission: the chip (step icon + the step in words) until it is opened */
+.kq-mission {
+  padding: 0;
+  cursor: pointer;
+}
+.kq-mission-head {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.kq-mtoggle {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px 0 10px;
+  border-radius: 18px;
+}
+.kq-mchip-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  outline: 2px solid var(--md-sys-color-primary);
+}
+.kq-mission.is-paused .kq-mchip-ic {
+  outline-style: dashed;
+}
+.kq-mchip-ic .kq-ic {
+  width: 20px;
+  height: 20px;
+}
+.kq-mchip-text {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.kq-caret {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -3px 4px 0 0;
+  border-right: 2px solid var(--md-sys-color-on-surface-variant);
+  border-bottom: 2px solid var(--md-sys-color-on-surface-variant);
+  transform: rotate(45deg);
+}
+.kq-mission.is-open .kq-caret {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+.kq-mtitle,
+.kq-mission.is-open .kq-mchip-ic,
+.kq-mission.is-open .kq-mchip-text {
+  display: none;
+}
+.kq-mission.is-open .kq-mtitle {
+  display: block;
+  flex: 1 1 auto;
+}
+.kq-mission:not(.is-open) .kq-mission-body,
+.kq-mission:not(.is-open) .kq-read {
+  display: none;
+}
+.kq-mission.is-open {
+  padding: 0 6px 8px 0;
+}
+.kq-mission.is-open .kq-mission-body {
+  padding: 0 0 0 10px;
+}
+
+/* compact azan card: the title and the button share a row, the captions sit below */
+
+/* the pill keeps the Arabic and the meaning; the transliteration is in the expanded card */
 
 /* ---------- phone landscape ----------
    Status card + chip (top left), coins / mute / minimap (top right), the toast lane between them,
@@ -1987,33 +1847,7 @@ kbd {
     margin-top: 4px;
     padding: 2px 8px;
   }
-  .kq-azan,
-  .kq-azan.is-bar,
-  .kq-root.kq-touch-ui .kq-azan {
-    top: auto;
-    bottom: calc(var(--kq-bot) + var(--kq-dock-h) + 6px);
-    left: 50%;
-    right: auto;
-    width: min(560px, calc(100% - 2 * var(--kq-azan-side)));
-    max-height: none;
-    transform: translateX(-50%);
-    padding: 6px 10px 8px;
-  }
-  .kq-azan .kq-big {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    max-width: 120px;
-    white-space: normal;
-    line-height: 1.15;
-    padding: 0 12px;
-  }
-  .kq-azan .kq-azan-cues {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .kq-azan.is-bar .kq-azan-cues {
-    grid-column: 1 / -1;
-  }
+
   .kq-sheet-title {
     font-size: 16px;
   }
@@ -2060,18 +1894,6 @@ kbd {
    cover the folded mission chip, so the captions take the full card width under the title row (A11Y3-01) */
 @media (max-height: 520px) and (min-width: 641px) and (max-width: 700px) {
   /* the card is a little narrower here (it leaves room for the Action control): trim its padding to keep its height */
-  .kq-root .kq-azan:not(.is-bar),
-  .kq-root.kq-touch-ui .kq-azan:not(.is-bar) {
-    padding: 3px 10px 5px;
-    bottom: calc(var(--kq-bot) + var(--kq-dock-h) + 2px);
-  }
-  .kq-azan:not(.is-bar) .kq-big {
-    grid-row: 1;
-  }
-  .kq-azan:not(.is-bar) .kq-azan-cues {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
 }
 @media (max-height: 520px) and (max-width: 759px) {
   .kq-root {
@@ -2083,13 +1905,6 @@ kbd {
   /* a narrow lane: a toast may take three 12 px lines (the longest copy), and is never clipped (A11Y2-06) */
   .kq-root {
     --kq-lane-h: 68px;
-  }
-  .kq-toasts {
-    overflow: visible;
-  }
-  .kq-toast {
-    padding: 5px 10px;
-    font-size: 12px;
   }
 }
 /* very short phones: the azan card is the pill (Arabic + meaning, no title / button), so the Talk button,
@@ -2103,29 +1918,7 @@ kbd {
   .kq-need-word {
     min-width: 44px;
   }
-  .kq-azan .kq-azan-title,
-  .kq-azan .kq-tr,
-  .kq-azan .kq-big {
-    display: none;
-  }
-  .kq-azan .kq-azan-cues {
-    grid-column: 1 / -1;
-  }
-  .kq-azan,
-  .kq-azan.is-bar {
-    display: block;
-    padding: 5px 10px 6px;
-  }
-  .kq-azan .kq-ar,
-  .kq-azan.is-large .kq-ar {
-    font-size: 20px;
-    line-height: 1.4;
-  }
-  .kq-azan .kq-en,
-  .kq-azan.is-large .kq-en {
-    font-size: 14px;
-    line-height: 1.25;
-  }
+
   .kq-root {
     --kq-act-h: 60px;
   }
@@ -2139,9 +1932,7 @@ kbd {
   .kq-root {
     --kq-map: 72px;
   }
-  .kq-azan .kq-ar {
-    display: none;
-  }
+
   .kq-mission.is-open {
     padding-bottom: 4px;
   }
@@ -2177,14 +1968,7 @@ kbd {
   }
   /* the azan takes the hint's room: hide the hint so the toast lane stays
      clear of the joystick and the azan card */
-  .kq-root.kq-azan-bar,
-  .kq-root.kq-azan-full {
-    --kq-turn-h: 0px;
-  }
-  .kq-root.kq-azan-bar .kq-portrait,
-  .kq-root.kq-azan-full .kq-portrait {
-    display: none;
-  }
+
   /* right-aligned, so the hole under the needs bars on the left stays free for the Talk button */
   .kq-portrait {
     display: block;
@@ -2222,27 +2006,11 @@ kbd {
   .kq-jumpbtn {
     bottom: var(--kq-ctl-bot);
   }
-  .kq-toasts {
-    left: var(--kq-pad);
-    right: var(--kq-padr);
-    top: calc(var(--kq-top-end) + 8px + var(--kq-turn-h));
-  }
+
   /* the azan card / pill: above the joystick, and never taller than the room under the minimap (A11Y2-08) */
-  .kq-azan,
-  .kq-azan.is-bar {
-    top: auto;
-    bottom: var(--kq-azan-bot);
-    left: 50%;
-    right: auto;
-    width: calc(100% - 24px);
-    max-height: calc(100% - var(--kq-top-end) - var(--kq-azan-bot) - 12px);
-    transform: translateX(-50%);
-    padding: 8px 12px 10px;
-  }
+
   /* the open azan card needs the room under the minimap: toasts wait until it folds (ui-core.js, A11Y2-08) */
-  .kq-azan-full .kq-toasts {
-    visibility: hidden;
-  }
+
   .kq-mapbody,
   .kq-pause-grid {
     grid-template-columns: 1fr;
@@ -2250,24 +2018,7 @@ kbd {
 }
 /* a portrait phone under 700 px high (e.g. 360 x 640, 320 x 568) has no room for the full card above the Action
    control: it is the pill, with the meaning only (the toast lane above it stays clear) */
-@media (orientation: portrait) and (max-width: 700px) and (max-height: 700px) {
-  .kq-azan .kq-azan-title,
-  .kq-azan .kq-tr,
-  .kq-azan .kq-ar,
-  .kq-azan .kq-big {
-    display: none;
-  }
-  .kq-azan,
-  .kq-azan.is-bar {
-    display: block;
-    padding: 5px 10px 6px;
-  }
-  .kq-azan .kq-en,
-  .kq-azan.is-large .kq-en {
-    font-size: 14px;
-    line-height: 1.25;
-  }
-}
+
 /* a short portrait phone (e.g. 320 x 568): the Action control moves down beside Jump (see the Action rules),
    so the azan slot drops to just above the joystick */
 @media (orientation: portrait) and (max-width: 700px) and (max-height: 600px) {
@@ -2923,12 +2674,64 @@ kbd {
   }
 }
 
-/* the tailor's wardrobe: outfit tiles, colour swatches, Save / Cancel (all targets >= 48 px) */
+/* the tailor's wardrobe: tabs, picture tiles, colour discs, the saved looks and Save / Cancel (all targets >= 48 px) */
 .kq-wd {
   gap: 8px;
 }
 .kq-wd .kq-h3 {
   margin: 4px 0 0;
+}
+.kq-wd-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: none;
+}
+.kq-wd-tabs::-webkit-scrollbar {
+  display: none;
+}
+.kq-wd-tab {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid var(--md-sys-color-outline);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+}
+.kq-wd-tab.is-on {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+/* the panel is the scroll area (header, tabs and footer stay put), so no row hides behind the footer */
+.kq-sheet-box:has(.kq-wd) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.kq-sheet-box > .kq-wd {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kq-wd-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 14px;
+  scrollbar-width: thin;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 .kq-wd-outfits {
   display: grid;
@@ -2941,13 +2744,30 @@ kbd {
   gap: 2px;
   justify-content: center;
 }
+.kq-wd-tile:disabled {
+  opacity: 0.45;
+}
 .kq-wd-tile b {
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.15;
 }
 .kq-wd-pic {
   width: 44px;
   height: 44px;
+  border-radius: 10px;
+}
+.kq-wd-headpic,
+.kq-wd-patpic {
+  width: 52px;
+  height: 52px;
+}
+.kq-wd-extra {
+  color: var(--md-sys-color-primary);
+}
+.kq-wd-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .kq-wd-swatches {
   display: grid;
@@ -2979,10 +2799,59 @@ kbd {
   height: 24px;
   filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
 }
+/* the footer stays in view while the panel scrolls: saved looks on one row, Turn / Save / Cancel on the next */
+.kq-wd-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 -4px -4px;
+  padding: 8px 4px 4px;
+  background: var(--kq-hud-strong);
+  border-top: 1px solid var(--md-sys-color-outline-variant, rgba(128, 128, 128, 0.3));
+}
+.kq-wd-looks {
+  display: flex;
+  gap: 6px;
+}
+.kq-wd-looks .kq-btn {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 4px 10px;
+  gap: 6px;
+}
+.kq-wd-surprise {
+  flex: 1 1 auto;
+}
+.kq-wd-store.is-on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+.kq-wd-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sw);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
 .kq-wd-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.kq-wd-actions .kq-btn {
+  min-height: 48px;
+}
+.kq-wd-turn {
+  flex: 0 0 48px;
+  min-width: 48px;
+  padding: 0;
+  font-size: 22px;
+}
+.kq-wd-actions > :not(.kq-wd-turn) {
+  flex: 1 1 0;
+  min-width: 0;
 }
 @media (max-height: 520px) {
   .kq-wd-tile {
@@ -2991,6 +2860,11 @@ kbd {
   .kq-wd-pic {
     width: 30px;
     height: 30px;
+  }
+  .kq-wd-headpic,
+  .kq-wd-patpic {
+    width: 38px;
+    height: 38px;
   }
   .kq-wd .kq-h3 {
     display: none;
@@ -3343,9 +3217,6 @@ kbd {
   }
 }
 /* beside a side panel the toast lane ends at the panel, so a toast never lands on the card's title */
-.kq-modal-side .kq-toasts {
-  right: calc(min(440px, 42vw) + 12px + 8px);
-}
 
 /* "Who are you?" on the title card (AC-P8): two big picture cards, Boy and Girl (>= 48 px) */
 .kq-hero-pick {
@@ -3403,6 +3274,11 @@ kbd {
   .kq-hero-pic {
     width: 44px;
     height: 44px;
+  }
+}
+@media (min-width: 520px) {
+  .kq-hero-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 /* the tailor's Boy / Girl switch and the girl's hair / hijab styles */
@@ -3546,4 +3422,24 @@ kbd {
 .kq-needs.is-rest {
   cursor: pointer;
   min-height: 48px;
+}
+
+/* at home the radar has nothing to show: a plain "Home" disc (still opens the map) */
+.kq-home .kq-radar canvas {
+  visibility: hidden;
+}
+.kq-home .kq-radar::before {
+  content: "Home";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff6e0;
+  font:
+    800 1.05rem/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.kq-home .kq-greet {
+  display: none !important;
 }

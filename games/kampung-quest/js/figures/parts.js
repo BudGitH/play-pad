@@ -12,6 +12,7 @@
    * @param {object} spec cast spec
    */
   F.dims = function (spec) {
+    if (spec.body === "human") return F.humanDims(spec); // the humanoid kit (humanoid-dims.js)
     const kid = !!spec.kid;
     const d = {
       scale: spec.scale || (kid ? 1.0 : 1.1),

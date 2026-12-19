@@ -331,6 +331,11 @@ function overlapsOf(boxes) {
     for (let j = i + 1; j < boxes.length; j += 1) {
       const a = boxes[i];
       const b = boxes[j];
+      // the top-edge message pill (PLAY-017) may pass over the status card on a portrait phone; a tap throws it away
+      const pillOnStatus =
+        [a.name, b.name].some((n) => n.includes("kq-pill")) &&
+        [a.name, b.name].includes("kqStatus");
+      if (pillOnStatus) continue;
       const ox = Math.min(a.r, b.r) - Math.max(a.x, b.x);
       const oy = Math.min(a.b, b.b) - Math.max(a.y, b.y);
       if (ox > 1 && oy > 1) out.push(`${a.name} x ${b.name} (${Math.round(ox)}x${Math.round(oy)})`);

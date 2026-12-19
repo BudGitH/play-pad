@@ -184,6 +184,17 @@
     return true;
   }
 
+  /** Walk the hero to the lift lobby and take the lift home; `instant` plays the whole trip at once. */
+  function goHome(opts) {
+    if (!G.Home.available()) return false;
+    const st = G.Home.home().street.stand;
+    G.Player.place(S().player, st.x, st.z, st.heading || 0, S().world.heightAt);
+    G.Loop.step(100, true);
+    G.HomeTrip.up();
+    if (opts && opts.instant) G.HomeSeq.skip();
+    return true;
+  }
+
   window.__kq = {
     get ready() {
       return started();
@@ -223,6 +234,12 @@
       G.Camera.snapBehind(heading || 0);
       G.Loop.step(100, quiet);
     },
+    /** The hero's face now; with a name, show that face for 3 s first (Dani / Iqbal only). */
+    expression(name) {
+      if (name) G.Expr.flash(name, 3);
+      if (name) G.Loop.step(50, true);
+      return G.Expr.debug();
+    },
     interact: () => G.Actions.handle("interact"),
     action: (name) => G.Actions.handle(name),
     input: (action, on) => G.Input.virtual(action, on),
@@ -230,6 +247,10 @@
     ritual: () => G.RitualFlow.debug(),
     card: () => G.RitualUI.debug(),
     openRite: (rite) => G.RitualFlow.open(rite),
+    home: () => G.Home.debug(),
+    goHome,
+    homeAct: (id) => G.Interact.activate({ kind: "obj", id, enabled: true }),
+    skipHome: () => G.HomeSeq.skip(),
     wardrobe: () => G.Wardrobe.debug(),
     openWardrobe: () => G.Wardrobe.open(),
     freeze(on) {

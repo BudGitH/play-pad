@@ -144,11 +144,17 @@
     return U.el("span", { cls: "kq-step is-" + st }, ic, U.el("span", { text }));
   }
 
-  /** The one-line chip a phone shows while the mission card is folded: the step to do now. */
-  function setChip(iconEl, text) {
+  /** The quest tracker's one-line chip (the mission card folded): the step to do now, and a pip per step. */
+  function setChip(iconEl, text, pips) {
     const R = H().refs;
     R.chipText.textContent = text;
     U.clear(R.chipIc).appendChild(iconEl);
+    U.clear(R.chipPips);
+    if (!pips || pips.total < 2) return;
+    for (let i = 0; i < pips.total; i += 1)
+      R.chipPips.appendChild(
+        U.el("i", { cls: i < pips.done ? "is-done" : i === pips.done ? "is-now" : "" }),
+      );
   }
 
   const CHIP_VERB = {
@@ -165,7 +171,10 @@
     const step = mission.steps[prog.stepIndex];
     let text = (CHIP_VERB[step.type] || "") + G.Names.stepLabel(step, prog.stepIndex, mission);
     if (step.count > 1) text += " " + prog.count + "/" + step.count;
-    setChip(G.Pictures.stepIcon(step.type), prog.paused ? "Waiting while we pray" : text);
+    setChip(G.Pictures.stepIcon(step.type), prog.paused ? "Waiting while we pray" : text, {
+      total: mission.steps.length,
+      done: prog.stepIndex,
+    });
   }
 
   /**
@@ -224,6 +233,9 @@
     R.missionText = R.missionTitle.textContent + ". " + msg;
     R.missionBody.appendChild(U.el("p", { cls: "kq-small kq-ritual-line", text: msg }));
     setChip(G.Pictures.icon("mosque"), rite || "Tap Umrah to begin");
+    // no rite under way: this card is the only guidance on screen, so it stays open with the words
+    // ("Tap Umrah below to begin"); a rite under way folds it back to its chip, peeking once
+    G.HudLayout.pin("mission", !rite);
     if (rite) G.HudLayout.peek("mission");
     nameMissionToggle();
   }
@@ -315,6 +327,46 @@
     }
   }
 
+  /** Coins earned fly from the middle of the screen to the counter (skipped under reduced motion). */
+  function flyCoins(now) {
+    const R = H().refs;
+    const before = R.lastCoins;
+    R.lastCoins = now;
+    if (before === undefined || now <= before || !R.coins.animate) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = R.coins.getBoundingClientRect();
+    if (!to.width) return;
+    const n = Math.min(3, now - before);
+    for (let i = 0; i < n; i += 1) {
+      const dot = U.el("i", { cls: "kq-coin-fly", "aria-hidden": "true" });
+      document.body.appendChild(dot);
+      const a = dot.animate(
+        [
+          {
+            transform:
+              "translate(" +
+              (innerWidth / 2 - 11 + i * 14) +
+              "px," +
+              innerHeight * 0.45 +
+              "px) scale(0.6)",
+            opacity: 1,
+          },
+          {
+            transform: "translate(" + (to.left + 10) + "px," + (to.top + 7) + "px) scale(1)",
+            opacity: 0.9,
+          },
+        ],
+        { duration: 650 + i * 120, easing: "cubic-bezier(.4,0,.2,1)" },
+      );
+      a.onfinish = () => {
+        dot.remove();
+        R.coins.classList.remove("is-bump");
+        void R.coins.offsetWidth;
+        R.coins.classList.add("is-bump");
+      };
+    }
+  }
+
   /** Per-frame HUD refresh. `sim` is the KQ.Sim bundle; `muted` the sound state. */
   function update(sim, muted) {
     const R = H().refs;
@@ -324,6 +376,7 @@
     const spoken = "Clock " + sim.clock.hhmm() + ". " + nextNote(ps) + " " + prayerSummary(ps);
     R.status.setAttribute("aria-label", spoken + " Opens today's prayers.");
     updatePrayers(ps);
+    flyCoins(sim.economy.coins);
     H().setText("coins", R.coinNum, String(sim.economy.coins));
     R.coins.setAttribute("aria-label", sim.economy.coins + " coins");
     updateNeeds(sim.needs);

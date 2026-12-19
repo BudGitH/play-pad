@@ -94,8 +94,25 @@
   const fields = {};
   /** The head field of the cast ("cast") or the crowd ("crowd"). */
   function fieldFor(kind) {
-    if (!fields[kind]) fields[kind] = headField(kind === "crowd" ? crowdProfile() : castProfile());
+    if (!fields[kind]) fields[kind] = headField(profileFor(kind));
     return fields[kind];
+  }
+
+  /** The head profile of a kind: "crowd", "human" (a humanoid neighbour: the egg head) or "cast" (the toy hero). */
+  function profileFor(kind) {
+    if (kind === "crowd") return crowdProfile();
+    if (kind === "human" && F().humanHeadRadius) return humanProfile();
+    return castProfile();
+  }
+
+  /** The humanoid head lathe (humanoid-parts.js: an egg, 0.19 tall) at the resolution the audit samples. */
+  function humanProfile() {
+    const pairs = [];
+    for (let j = 0; j <= 24; j += 1) {
+      const y = (0.19 * j) / 24;
+      pairs.push(j === 0 || j === 24 ? 0 : F().humanHeadRadius(y), y);
+    }
+    return { pairs, segs: 24 };
   }
 
   // The head lathes as they were before KQ.Figures exported them (so the audit can also measure the

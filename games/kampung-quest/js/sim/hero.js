@@ -19,8 +19,10 @@
   const W = KQ.Sim.Wardrobe;
   const sw = W.sw;
 
-  const GENDERS = Object.freeze(["boy", "girl"]);
-  const HAIR = "#2e1c12";
+  /** The hero choices: the toy boy and girl, and the humanoid Dani and Iqbal (they follow the boy's rules). */
+  const GENDERS = Object.freeze(["boy", "girl", "dani", "iqbal"]);
+  /** The humanoid heroes (their wardrobe, ihram, prayer pictures and cuts are the boy's). */
+  const HUMANOIDS = Object.freeze(["dani", "iqbal"]);
   const SHOE = "#7a4a3a";
   const CREAM = "#f2efe6";
 
@@ -34,6 +36,10 @@
     sw("sunny", "Sunny yellow", "#f0bf2a", "#fff1bf"),
     sw("teal", "Teal", "#1f8f8a", "#c9ece9"),
     sw("white", "White", "#f6f4ee", "#e46f9c"),
+    sw("maroon", "Maroon", "#8a2f4a", "#e9c2cf"),
+    sw("navy", "Navy", "#2c3e6b", "#c9d3ea"),
+    sw("cream", "Cream", "#efe3c4", "#c9a24a"),
+    sw("black", "Black", "#2b2b30", "#9a9ca6"),
   ]);
 
   /** Hair or hijab styles: id, name, and whether the hair is covered. */
@@ -41,6 +47,9 @@
     Object.freeze({ id: "hijab", name: "Plain hijab", covered: true }),
     Object.freeze({ id: "hijab_sport", name: "Sporty hijab", covered: true }),
     Object.freeze({ id: "hijab_flower", name: "Flower hijab", covered: true }),
+    Object.freeze({ id: "hijab_bawal", name: "Bawal (square)", covered: true }),
+    Object.freeze({ id: "hijab_instant", name: "Instant hijab", covered: true }),
+    Object.freeze({ id: "hijab_shawl", name: "Shawl drape", covered: true }),
     Object.freeze({ id: "ponytail", name: "Ponytail", covered: false }),
     Object.freeze({ id: "braids", name: "Two braids", covered: false }),
     Object.freeze({ id: "bun", name: "Bun", covered: false }),
@@ -107,46 +116,99 @@
     });
   }
 
+  /** Kebaya: a fitted long-sleeved top with a lace neckline to the hip, over a long skirt. */
+  function kebaya(c) {
+    const lower = W.shade(c.hex, -0.3);
+    return Object.assign(top(c, { style: "kebaya", accent: c.alt }), {
+      legs: lower,
+      skirt: { top: c.hex, upper: lower, lower },
+      shoes: SHOE,
+    });
+  }
+
+  /** School pinafore: a white long-sleeved blouse under a pinafore, over a long skirt. */
+  function pinafore(c) {
+    const white = "#f6f5f0";
+    return Object.assign(top({ hex: white, alt: c.hex }, { style: "pinafore", accent: c.hex }), {
+      torso: c.hex,
+      arms: white,
+      legs: c.hex,
+      skirt: { top: c.hex, upper: c.hex, lower: c.hex },
+      shoes: "#2a2420",
+    });
+  }
+
+  /** Hari Raya baju kurung: a satin kurung with gold trim (songket is its cloth pattern). */
+  function raya(c) {
+    const lower = W.shade(c.hex, -0.1);
+    return Object.assign(top(c, { style: "kurung", accent: c.alt, accent2: "#fff4cf" }), {
+      legs: lower,
+      skirt: { top: c.hex, upper: c.hex, lower },
+      shoes: "#a8794b",
+    });
+  }
+
   /** No head of its own: the girl's head is her hair / hijab choice (see headFor). */
   const NO_HEAD = () => null;
 
   /** One girl outfit entry. */
-  function outfit(id, name, blurb, dressFn, palette) {
-    return Object.freeze({ id, name, blurb, dress: dressFn, head: NO_HEAD, palette });
+  function outfit(id, patterns, name, blurb, dressFn, palette) {
+    return Object.freeze({ id, patterns, name, blurb, dress: dressFn, head: NO_HEAD, palette });
   }
 
   const GIRL_OUTFITS = Object.freeze([
-    outfit("kurung", "Baju kurung", "A flowery top and a long skirt.", kurung, [
-      sw("teal", "Teal", "#2f9a8a", "#f7a8c4"),
-      sw("pink", "Pink", "#e0669a", "#fff1a8"),
-      sw("lilac", "Lilac", "#8f6cc8", "#f7d3e4"),
-      sw("sky", "Sky blue", "#4a9fd6", "#fff1a8"),
-      sw("mint", "Mint", "#5cbf9c", "#f7a8c4"),
-      sw("sunny", "Sunny yellow", "#e8b62a", "#e0669a"),
-      sw("maroon", "Maroon", "#8a2f4a", "#f2c94c"),
-      sw("cream", "Cream", "#efe3c4", "#e0669a"),
-    ]),
-    outfit("dress", "Long dress", "A long dress with a bow, over leggings.", dress, [
-      sw("rose", "Rose", "#e46f9c", "#ffffff"),
-      sw("purple", "Purple", "#7a4fc2", "#f7d3e4"),
-      sw("sky", "Sky blue", "#3f95d6", "#ffffff"),
-      sw("green", "Leaf green", "#3a9a5a", "#fff1a8"),
-      sw("orange", "Orange", "#ee7b2d", "#fff1a8"),
-      sw("red", "Red", "#d8403a", "#ffffff"),
-      sw("navy", "Navy", "#2c3e6b", "#f2c94c"),
-      sw("yellow", "Yellow", "#f0c419", "#e46f9c"),
-    ]),
-    outfit("tunic", "Tunic & trousers", "A tunic to the knee over cream trousers.", tunic, [
-      sw("coral", "Coral", "#e8705a", "#f2c94c"),
-      sw("teal", "Teal", "#1f7a7a", "#f2c94c"),
-      sw("plum", "Plum", "#7a3a7a", "#f7d3e4"),
-      sw("sky", "Sky blue", "#5aa5d8", "#ffffff"),
-      sw("mustard", "Mustard", "#d9a21b", "#8a2f4a"),
-      sw("green", "Forest green", "#2f6a4a", "#f2c94c"),
-      sw("pink", "Pink", "#f07aa8", "#ffffff"),
-      sw("navy", "Navy", "#2c3e6b", "#e8dcc0"),
-    ]),
-    outfit("abaya", "Abaya", "A long, flowing robe.", abaya, [
+    outfit(
+      "kurung",
+      ["solid", "songket", "batik", "polka", "stripes"],
+      "Baju kurung",
+      "A flowery top and a long skirt.",
+      kurung,
+      [
+        sw("teal", "Teal", "#2f9a8a", "#f7a8c4"),
+        sw("pink", "Pink", "#e0669a", "#fff1a8"),
+        sw("lilac", "Lilac", "#8f6cc8", "#f7d3e4"),
+        sw("sky", "Sky blue", "#4a9fd6", "#fff1a8"),
+        sw("mint", "Mint", "#5cbf9c", "#f7a8c4"),
+        sw("sunny", "Sunny yellow", "#e8b62a", "#e0669a"),
+        sw("maroon", "Maroon", "#8a2f4a", "#f2c94c"),
+        sw("cream", "Cream", "#efe3c4", "#e0669a"),
+      ],
+    ),
+    outfit(
+      "dress",
+      ["solid", "floral", "polka", "check", "stripes"],
+      "Long dress",
+      "A long dress with a bow, over leggings.",
+      dress,
+      [
+        sw("rose", "Rose", "#e46f9c", "#ffffff"),
+        sw("purple", "Purple", "#7a4fc2", "#f7d3e4"),
+        sw("sky", "Sky blue", "#3f95d6", "#ffffff"),
+        sw("green", "Leaf green", "#3a9a5a", "#fff1a8"),
+        sw("orange", "Orange", "#ee7b2d", "#fff1a8"),
+        sw("red", "Red", "#d8403a", "#ffffff"),
+        sw("navy", "Navy", "#2c3e6b", "#f2c94c"),
+        sw("yellow", "Yellow", "#f0c419", "#e46f9c"),
+      ],
+    ),
+    outfit(
+      "tunic",
+      ["solid", "batik", "floral", "songket"],
+      "Tunic & trousers",
+      "A tunic to the knee over cream trousers.",
+      tunic,
+      [
+        sw("coral", "Coral", "#e8705a", "#f2c94c"),
+        sw("teal", "Teal", "#1f7a7a", "#f2c94c"),
+        sw("plum", "Plum", "#7a3a7a", "#f7d3e4"),
+        sw("sky", "Sky blue", "#5aa5d8", "#ffffff"),
+        sw("mustard", "Mustard", "#d9a21b", "#8a2f4a"),
+        sw("green", "Forest green", "#2f6a4a", "#f2c94c"),
+        sw("pink", "Pink", "#f07aa8", "#ffffff"),
+        sw("navy", "Navy", "#2c3e6b", "#e8dcc0"),
+      ],
+    ),
+    outfit("abaya", ["solid", "songket"], "Abaya", "A long, flowing robe.", abaya, [
       sw("black", "Black", "#25262b", "#c9a24a"),
       sw("navy", "Navy", "#23396b", "#e8dcc0"),
       sw("plum", "Plum", "#5e3470", "#e8dcc0"),
@@ -156,17 +218,24 @@
       sw("maroon", "Maroon", "#6e2438", "#e2c46a"),
       sw("cream", "Cream", "#e6dcc4", "#8a5a2b"),
     ]),
-    outfit("tracksuit", "Tracksuit", "Sporty and comfy, for running about.", tracksuit, [
-      sw("purple", "Purple", "#7a4fc2", "#f0c419"),
-      sw("pink", "Pink", "#e0558f", "#ffffff"),
-      sw("sky", "Sky blue", "#2f8fe0", "#ffffff"),
-      sw("teal", "Teal", "#14958a", "#ffffff"),
-      sw("red", "Red", "#d8403a", "#ffffff"),
-      sw("green", "Green", "#2f9a55", "#ffffff"),
-      sw("navy", "Navy", "#23396b", "#f0c419"),
-      sw("orange", "Orange", "#ee7b2d", "#2b3548"),
-    ]),
-    outfit("raincoat", "Raincoat", "Splash in puddles, stay dry.", raincoat, [
+    outfit(
+      "tracksuit",
+      ["solid", "stripes"],
+      "Tracksuit",
+      "Sporty and comfy, for running about.",
+      tracksuit,
+      [
+        sw("purple", "Purple", "#7a4fc2", "#f0c419"),
+        sw("pink", "Pink", "#e0558f", "#ffffff"),
+        sw("sky", "Sky blue", "#2f8fe0", "#ffffff"),
+        sw("teal", "Teal", "#14958a", "#ffffff"),
+        sw("red", "Red", "#d8403a", "#ffffff"),
+        sw("green", "Green", "#2f9a55", "#ffffff"),
+        sw("navy", "Navy", "#23396b", "#f0c419"),
+        sw("orange", "Orange", "#ee7b2d", "#2b3548"),
+      ],
+    ),
+    outfit("raincoat", ["solid", "polka"], "Raincoat", "Splash in puddles, stay dry.", raincoat, [
       sw("yellow", "Yellow", "#f2c230", "#d9a41a"),
       sw("pink", "Pink", "#ee6fa0", "#c9507f"),
       sw("purple", "Purple", "#8a5ac8", "#6b3fa8"),
@@ -176,11 +245,60 @@
       sw("orange", "Orange", "#ee7b2d", "#c95f18"),
       sw("teal", "Teal", "#1fa39a", "#16807a"),
     ]),
+    outfit(
+      "kebaya",
+      ["solid", "floral", "songket", "batik"],
+      "Kebaya",
+      "A lacy long top and a long skirt.",
+      kebaya,
+      [
+        sw("rose", "Rose", "#d85a8a", "#fbe3ec"),
+        sw("sage", "Sage green", "#7aa58a", "#eef5ee"),
+        sw("plum", "Plum", "#7a3a6a", "#f1d7e8"),
+        sw("sky", "Sky blue", "#5aa5d8", "#e6f2fb"),
+        sw("coral", "Coral", "#e8705a", "#fde3dc"),
+        sw("navy", "Navy", "#2c3e6b", "#dfe6f5"),
+        sw("cream", "Cream", "#efe3c4", "#a8791c"),
+        sw("teal", "Teal", "#1f7a7a", "#d8efee"),
+      ],
+    ),
+    outfit(
+      "pinafore",
+      ["solid", "check"],
+      "School pinafore",
+      "A white blouse and a pinafore.",
+      pinafore,
+      [
+        sw("navy", "Navy", "#26335a", "#26335a"),
+        sw("green", "Green", "#2f6a4a", "#2f6a4a"),
+        sw("maroon", "Maroon", "#7a1f35", "#7a1f35"),
+        sw("sky", "Blue", "#3f6fb0", "#3f6fb0"),
+        sw("grey", "Grey", "#5a5d66", "#5a5d66"),
+        sw("purple", "Purple", "#5e3f9a", "#5e3f9a"),
+      ],
+    ),
+    outfit(
+      "raya",
+      ["songket", "solid", "floral"],
+      "Hari Raya set",
+      "A shiny baju kurung with gold trim.",
+      raya,
+      [
+        sw("emerald", "Emerald", "#1f7a55", "#e2b13c"),
+        sw("maroon", "Maroon", "#7a1f35", "#e2b13c"),
+        sw("gold", "Gold", "#d9b04a", "#7a4a1c"),
+        sw("royal", "Royal blue", "#24449a", "#e2b13c"),
+        sw("plum", "Plum", "#6a3a7a", "#e2b13c"),
+        sw("peach", "Peach", "#f0956a", "#8a2338"),
+        sw("mint", "Mint", "#4bb39a", "#8a5a2b"),
+        sw("lilac", "Lilac", "#9a7fd0", "#e2b13c"),
+      ],
+    ),
   ]);
 
   /** The girl as shipped: a teal baju kurung (her rose hijab comes from DEFAULT). */
   const GIRL_WARDROBE = Object.freeze({ wear: "kurung", tone: "teal" });
-  const GIRL = W.make(GIRL_OUTFITS, GIRL_WARDROBE);
+  const GIRL = W.make(GIRL_OUTFITS, GIRL_WARDROBE, true);
 
   /** A new game: a boy, and the girl's style / scarf ready for when she is chosen. */
   const DEFAULT = Object.freeze({ gender: "boy", style: "hijab", scarf: "rose" });
@@ -218,13 +336,26 @@
     return { hero, wardrobe: { wear: rules.DEFAULT.wear, tone: rules.DEFAULT.tone } };
   }
 
-  /** The girl's head piece for her style: a hijab in the scarf colour, or hair with a scarf-coloured tie. */
-  function headFor(hero) {
+  /**
+   * The girl's head piece for her style: a hijab in the scarf colour, or hair (in the chosen natural
+   * colour) with a scarf-coloured tie; over her own hair she may wear a cap or a sun hat. `w` is her
+   * wardrobe choice (hat, hair colour); without it she has the default look.
+   */
+  function headFor(hero, w) {
     const h = sanitize(hero);
     const c = byId(SCARVES, h.scarf);
     const style = byId(STYLES, h.style);
+    const f = GIRL.fill(w || GIRL_WARDROBE);
     if (style.covered) return { type: h.style, colour: c.hex, accent: c.alt };
-    return { type: "girl_" + h.style, colour: HAIR, accent: c.hex };
+    const hair = KQ.Sim.Catalog.byId(KQ.Sim.Catalog.HAIR_TONES, f.hairTone).hex;
+    if (f.hat === "cap" || f.hat === "sunhat") {
+      const hat =
+        f.hat === "cap"
+          ? { type: "cap", colour: c.hex, peak: c.alt, hair }
+          : { type: "sunhat", colour: "#e7cf94", accent: c.hex, hair };
+      return hat;
+    }
+    return { type: "girl_" + h.style, colour: hair, accent: c.hex };
   }
 
   /** The girl's ihram: ordinary modest clothes, here plain white, face and hands uncovered. */
@@ -251,6 +382,9 @@
     return Boolean(spec && spec.sleeves === "long" && !spec.bareShins && (spec.legs || spec.skirt));
   }
 
+  /** Is the girl's hair covered by the hijab style she chose? */
+  const isCovered = (hero) => byId(STYLES, sanitize(hero).style).covered;
+
   /** "Rose pink plain hijab" / "Ponytail": what the screen reader says. */
   function styleName(hero) {
     const h = sanitize(hero);
@@ -260,6 +394,8 @@
 
   KQ.Sim.Hero = {
     GENDERS,
+    HUMANOIDS,
+    isHumanoid: (g) => HUMANOIDS.indexOf(g) !== -1,
     STYLES,
     SCARVES,
     GIRL_OUTFITS,
@@ -272,6 +408,7 @@
     ihramSpec,
     ihramHead,
     isModest,
+    isCovered,
     styleName,
   };
 })(

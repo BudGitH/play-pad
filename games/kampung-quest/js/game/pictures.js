@@ -112,6 +112,8 @@
     murtabak: "murtabak",
     nasi_lemak: "rice",
     nasi_goreng: "rice",
+    home_nasi: "rice",
+    home_kabsa: "rice",
     mee_soto: "mee",
     mee_rebus: "mee",
     satay_ayam: "satay",

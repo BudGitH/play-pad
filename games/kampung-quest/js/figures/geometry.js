@@ -68,8 +68,11 @@
     const pts = [];
     for (let i = 0; i < pairs.length; i += 2) pts.push(new THREE.Vector2(pairs[i], pairs[i + 1]));
     const start = phiStart === undefined ? Math.PI : phiStart;
-    return new THREE.LatheGeometry(pts, segs || 32, start, phiLength || Math.PI * 2);
+    const n = Math.max(Math.min(8, segs || 32), Math.round((segs || 32) * G.segScale));
+    return new THREE.LatheGeometry(pts, n, start, phiLength || Math.PI * 2);
   };
+  /** Segment multiplier for lathes: 1 normally, lower while a low-poly (humanoid neighbour) hat is built. */
+  G.segScale = 1;
 
   /** Translate / rotate / scale a geometry in place. Returns it for chaining. */
   G.place = function (g, p, r, s) {

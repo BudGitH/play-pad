@@ -307,6 +307,7 @@
       if (hit && (hit.vehicle || hit.traffic)) out.vehicle = true;
       const before = { x: c.x, z: c.z };
       G.Collide.settle(cols, c, r.r);
+      if (v === V.mounted) G.Collide.settle(S().world.vehicleColliders || [], c, r.r);
       v.sim.x += c.x - before.x;
       v.sim.z += c.z - before.z;
       out.px += c.x - before.x;
@@ -400,8 +401,10 @@
     if (!V.posed) {
       P.anim.play(POSE[v.kind], 0.2, v.kind === "bike" ? 1.5 : 0.3);
       V.posed = true;
+      G.RideFit.install(P, v);
     }
     P.anim.setRate(v.kind === "bike" ? U.clamp(P.speed / 3.5, 0, 2.4) : 1);
+    G.Player.sync(P); // before the pose, so the rider's after-pose fit reads this frame's seat
     P.anim.update(dt);
     G.Player.sync(P);
   }
@@ -505,6 +508,7 @@
   function finishExit(placeHero, spot) {
     const v = V.mounted;
     const s = S();
+    G.RideFit.remove(s.player);
     V.mounted = null;
     V.exiting = false;
     V.leaving = false;
@@ -595,6 +599,7 @@
     if (!sceneOn()) return finishExit(true);
     V.away = pickExit(v);
     V.leaving = true;
+    G.RideFit.remove(S().player); // the hands leave the wheel / grips for the walk out
     G.VehicleSound.stop();
     G.VehicleEnter.start(sceneOf(v, "out"));
     return undefined;

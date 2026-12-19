@@ -13,6 +13,8 @@
   const U = G.U;
   const STOOL_TOP = 0.6;
   const BENCH_TOP = 0.5;
+  /** Table top height (a table is drawn 0.86 m up with a 0.035 m thick top, world/trees.js). */
+  const TABLE_TOP = 0.895;
 
   /** The middle point of a collider box. */
   function centre(c) {
@@ -20,38 +22,42 @@
   }
 
   /** Four stool seats around a table, each facing the table. */
-  function stools(c, base) {
+  function stools(c) {
     const m = centre(c);
     const out = [];
     for (let k = 0; k < 4; k += 1) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
       const x = m.x + Math.cos(a) * 0.95;
       const z = m.z + Math.sin(a) * 0.95;
-      out.push({ x, z, y: base(x, z) + STOOL_TOP, heading: Math.atan2(m.x - x, m.z - z) });
+      out.push({
+        x,
+        z,
+        y: STOOL_TOP, // the stool meshes sit at absolute heights (world/trees.js), not on the terrain
+        heading: Math.atan2(m.x - x, m.z - z),
+        table: { x: m.x, z: m.z, top: TABLE_TOP },
+      });
     }
     return out;
   }
 
   /** Two seats side by side on a bench, facing the given heading. */
-  function benchSeats(c, base, heading, top) {
+  function benchSeats(c, heading, top) {
     const m = centre(c);
     return [-0.45, 0.45].map((dx) => ({
       x: m.x + dx,
       z: m.z,
-      y: base(m.x + dx, m.z) + top,
+      y: top,
       heading,
     }));
   }
 
   /** All seats in the world: [{ x, z, y, heading, taken }]. */
   function build(world) {
-    const base = world.heightAt;
     const seats = [];
     world.colliders.forEach(function (c, i) {
-      if (c.kind === "table") seats.push(...stools(c, base));
-      else if (c.kind === "bench")
-        seats.push(...benchSeats(c, base, i % 2 ? 0 : Math.PI, BENCH_TOP));
-      else if (c.kind === "bus-bench") seats.push(...benchSeats(c, base, Math.PI, BENCH_TOP));
+      if (c.kind === "table") seats.push(...stools(c));
+      else if (c.kind === "bench") seats.push(...benchSeats(c, i % 2 ? 0 : Math.PI, BENCH_TOP));
+      else if (c.kind === "bus-bench") seats.push(...benchSeats(c, Math.PI, BENCH_TOP));
     });
     seats.forEach((s) => (s.taken = null));
     return seats;

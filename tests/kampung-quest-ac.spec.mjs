@@ -128,7 +128,7 @@ async function checkCast(page) {
       npcs: s.npcs.agents.length,
       distinct: new Set(s.npcs.agents.map((a) => a.id)).size,
       heroClear: s.player.rig.material.clearcoat,
-      npcClear: s.npcs.agents.every((a) => a.rig.material.clearcoat > 0),
+      npcClear: s.npcs.agents.every((a) => !!a.rig.material && !!a.rig.material.map), // humanoid atlas material
       parts: s.player.group.children.length > 0,
       heroText: text,
     };
@@ -334,7 +334,7 @@ test.describe.serial("world and play (one shared page, forward in game time)", (
     checkMovement(shared.page, shared.problems));
   test("AC-3 the world has every required place, 8 crossings and trees", () =>
     checkWorld(shared.page, shared.problems));
-  test("AC-4 at least 12 distinct NPC figures plus a hero built from the toy build", () =>
+  test("AC-4 at least 12 distinct NPC figures plus a hero built from the toy build (the neighbours are humanoid)", () =>
     checkCast(shared.page, shared.problems));
   test("AC-12 a Talk prompt within 2 m, none far away; dialogue greets politely", () =>
     checkPrompt(shared.page, shared.problems));
@@ -1163,7 +1163,7 @@ async function checkNenekToast(page) {
   await kq(page, () =>
     window.KQ.Game.UI.toast("Nenek is waiting by your block.", "good", 60_000, "nenek"),
   );
-  await expect(toast).toHaveCount(2);
+  await expect(toast).toHaveCount(1); // one pill at a time: a repeat with the same tag replaces the first (PLAY-017)
   await acceptNenek(page);
   expect((await state(page)).mission?.id).toBe("prata_for_nenek");
   await expect(toast).toHaveCount(0);
@@ -1171,14 +1171,27 @@ async function checkNenekToast(page) {
 }
 
 async function checkWayFocus(page) {
+  // record every caption line: on a slow machine the azan's own lines replace the announcement within the
+  // same half second, so reading the caption afterwards can miss it
+  await kq(page, () => {
+    const el = document.getElementById("kqLiveCaption");
+    window.__captions = [];
+    new MutationObserver(() => window.__captions.push(el.textContent)).observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
   await kq(page, () => window.__kq.forcePrayer("zohor"));
   await step(page, 500);
   const way = page.locator("#kqAzan").getByRole("button", { name: "Pray", exact: true });
   await expect(way).toBeVisible();
   await expectNoUnnamedButtons(page);
   // the spoken sentence has one full stop, not two ("pray.. Call to prayer")
-  await expect(page.locator("#kqLiveCaption")).toContainText("Call to prayer");
-  expect(await page.locator("#kqLiveCaption").textContent()).not.toContain("..");
+  const said = () =>
+    kq(page, () => window.__captions.find((t) => t.includes("Call to prayer")) || "");
+  await expect.poll(said).toContain("Call to prayer");
+  expect(await said()).not.toContain("..");
   await way.focus();
   await page.keyboard.press("Enter");
   await step(page, 300);

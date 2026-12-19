@@ -304,6 +304,7 @@
     ctx.clip();
     ctx.fillStyle = spec.torso;
     ctx.fillRect(0, 0, r[2], r[3]);
+    if (F.paintPattern) F.paintPattern(ctx, spec, front);
     const style = TORSO_STYLES[spec.print && spec.print.style];
     if (style) style(ctx, spec, front);
     ctx.restore();
@@ -311,6 +312,7 @@
 
   /** Build (or reuse) the printed atlas texture for one cast spec. */
   F.makeAtlas = function (spec) {
+    if (spec.body === "human") return F.makeHumanAtlas(spec); // humanoid-atlas.js
     if (atlasCache[spec.id]) return atlasCache[spec.id];
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = SIZE;

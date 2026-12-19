@@ -102,7 +102,7 @@
     node.addEventListener("keydown", function (e) {
       if (e.target !== node || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault();
-      go();
+      go(e);
     });
   }
 
@@ -126,11 +126,13 @@
     R.missionTitle = U.el("b", { cls: "kq-mtitle", text: "" });
     R.chipIc = U.el("span", { cls: "kq-mchip-ic" });
     R.chipText = U.el("span", { cls: "kq-mchip-text", text: "" });
+    R.chipPips = U.el("span", { cls: "kq-pips", "aria-hidden": "true" });
     R.missionToggle = U.el(
       "div",
       { cls: "kq-mtoggle" },
       R.chipIc,
       R.chipText,
+      R.chipPips,
       R.missionTitle,
       U.el("i", { cls: "kq-caret", "aria-hidden": "true" }),
     );
@@ -244,7 +246,10 @@
       needRow("food", "bowl", "Food"),
       needRow("energy", "bolt", "Energy"),
     );
-    bindPress(R.needs, () => R.needs.classList.contains("is-rest") && on("rest"));
+    bindPress(R.needs, (e) => {
+      if (e) e.stopPropagation(); // inside the status card on a portrait phone: a tap here is Rest, not Pray
+      if (R.needs.classList.contains("is-rest")) on("rest");
+    });
     return R.needs;
   }
 
@@ -316,7 +321,7 @@
   /** Build the keyboard hint strip (WASD, Shift, Space, E, drag) shown to keyboard players. */
   function buildHints() {
     const k = (t) => U.el("kbd", { text: t });
-    return U.el(
+    R.keys = U.el(
       "div",
       { cls: "kq-glass kq-keys", "aria-hidden": "true" },
       U.el("span", {}, k("W"), k("A"), k("S"), k("D"), " move"),
@@ -324,7 +329,9 @@
       U.el("span", {}, k("Space"), " jump"),
       U.el("span", {}, k("E"), " interact"),
       U.el("span", {}, k("Drag"), " look"),
+      U.el("span", {}, k("?"), " this help"),
     );
+    return R.keys;
   }
 
   /** Build the HUD into `host`. on(action) receives dock / button actions. */

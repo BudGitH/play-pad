@@ -57,7 +57,11 @@ function everyoneElse() {
     .filter((id) => id !== "hero")
     .map((id) => ({
       who: id,
-      ...A.checkPiece(F.headPieceGeometry(F.CAST[id].head), "cast", F.CAST[id].head.type),
+      ...A.checkPiece(
+        F.headPieceGeometry(F.CAST[id].head),
+        F.CAST[id].head.human ? "human" : "cast",
+        F.CAST[id].head.type,
+      ),
     }));
   const geo = F.crowdGeometries();
   Object.keys(geo)

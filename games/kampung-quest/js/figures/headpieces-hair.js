@@ -15,6 +15,7 @@
   const G = F.Geo;
   const K = F.HeadKit;
   const blob = K.blob;
+  const TAU = Math.PI * 2;
 
   /** A carved lathe shell with smooth normals (the shared hair cap). */
   function shell(prof, segs, ang, rIn) {
@@ -42,6 +43,103 @@
     if (hd.type === "hair_quiff")
       list.push(blob([0.075, 0.03, 0.062], [0.012, 0.214, 0.058], [-0.32, 0, -0.18], hd.colour));
     if (hd.accent) list.push(blob([0.01, 0.01, 0.03], [0, 0.205, -0.104], null, hd.accent)); // hair pin
+    return list;
+  }
+
+  /** The carved hair cap shared by the boys' haircuts. */
+  function hairCap(hd) {
+    const prof = [0.097, 0.044, 0.113, 0.066, 0.116, 0.12, 0.115, 0.16, 0.106, 0.2, 0.082, 0.226];
+    prof.push(0.04, 0.238, 0, 0.24);
+    return G.paint(shell(prof, 48, 1.3, 0.086), hd.colour);
+  }
+
+  /** A crop: the cap with a short, flat tuft at the front. */
+  function crop(hd) {
+    return [hairCap(hd), blob([0.07, 0.016, 0.036], [0, 0.17, 0.092], [0.28, 0, 0], hd.colour)];
+  }
+
+  /** A side part: a swept fringe over one brow and a soft parting ridge on the other side. */
+  function sidePart(hd) {
+    const list = [hairCap(hd)];
+    list.push(blob([0.092, 0.028, 0.05], [0.03, 0.16, 0.08], [0.25, 0, -0.3], hd.colour));
+    list.push(blob([0.07, 0.014, 0.04], [-0.05, 0.215, 0.05], [0.1, 0, 0.5], hd.colour));
+    return list;
+  }
+
+  /** Curly hair: the cap under a cloud of little curls. */
+  function curly(hd) {
+    const list = [hairCap(hd)];
+    for (let i = 0; i < 7; i += 1) {
+      const a = (i / 7) * TAU;
+      list.push(
+        blob(
+          [0.031, 0.027, 0.031],
+          [Math.sin(a) * 0.068, 0.222, Math.cos(a) * 0.066],
+          null,
+          hd.colour,
+        ),
+      );
+    }
+    for (let i = 0; i < 9; i += 1) {
+      const a = 0.75 + (i / 8) * (TAU - 1.5);
+      list.push(
+        blob(
+          [0.03, 0.03, 0.03],
+          [Math.sin(a) * 0.112, 0.165, Math.cos(a) * 0.108],
+          null,
+          hd.colour,
+        ),
+      );
+    }
+    for (let i = -1; i <= 1; i += 1)
+      list.push(blob([0.027, 0.024, 0.027], [i * 0.05, 0.19, 0.098], null, hd.colour));
+    return list;
+  }
+
+  /** Spiky hair: soft little tufts standing up and out from the cap (rounded, never sharp). */
+  function spiky(hd) {
+    const list = [hairCap(hd)];
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * TAU;
+      const rx = Math.sin(a);
+      const rz = Math.cos(a);
+      list.push(
+        blob(
+          [0.02, 0.05, 0.02],
+          [rx * 0.062, 0.238, rz * 0.06],
+          [rz * 0.55, 0, -rx * 0.55],
+          hd.colour,
+        ),
+      );
+    }
+    list.push(blob([0.022, 0.048, 0.022], [0, 0.254, 0], null, hd.colour));
+    list.push(blob([0.02, 0.042, 0.02], [0.03, 0.18, 0.1], [0.9, 0, -0.3], hd.colour));
+    list.push(blob([0.02, 0.042, 0.02], [-0.03, 0.18, 0.1], [0.9, 0, 0.3], hd.colour));
+    return list;
+  }
+
+  /** A full fringe: a row of overlapping locks across the forehead. */
+  function fringe(hd) {
+    const list = [hairCap(hd)];
+    for (let i = -2; i <= 2; i += 1) {
+      const z = 0.088 - Math.abs(i) * 0.012;
+      list.push(
+        blob(
+          [0.03, 0.034, 0.016],
+          [i * 0.037, 0.158 - Math.abs(i) * 0.004, z],
+          [0.35, i * -0.25, 0],
+          hd.colour,
+        ),
+      );
+    }
+    return list;
+  }
+
+  /** Slicked back: a smooth cap with a swept-up wave at the front and a tidy nape. */
+  function slick(hd) {
+    const list = [hairCap(hd)];
+    list.push(blob([0.085, 0.032, 0.05], [0, 0.222, 0.044], [-0.38, 0, 0], hd.colour));
+    list.push(blob([0.07, 0.022, 0.04], [0, 0.212, -0.02], [-0.2, 0, 0], hd.colour));
     return list;
   }
 
@@ -126,6 +224,12 @@
     hair_short: hair,
     hair_bun: hair,
     hair_quiff: hair,
+    hair_crop: crop,
+    hair_side: sidePart,
+    hair_curly: curly,
+    hair_spiky: spiky,
+    hair_fringe: fringe,
+    hair_slick: slick,
     girl_ponytail: girlPonytail,
     girl_braids: girlBraids,
     girl_bun: girlBun,

@@ -98,4 +98,5 @@
   };
   Object.keys(EXTRA).forEach((id) => (C[id] = EXTRA[id]));
   F.LIFE_CAST = Object.keys(EXTRA);
+  F.humanizeCast(); // the event actors and guides are humanoid too (idempotent)
 })((window.KQ = window.KQ || {}));

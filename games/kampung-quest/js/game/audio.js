@@ -206,6 +206,10 @@
       tone(c, t, { f: 520, to: 300, d: 0.18, g: 0.05 });
     },
     hint: (c, t) => tone(c, t, { f: 330, d: 0.18, g: 0.07 }),
+    ding: (c, t) => {
+      tone(c, t, { f: 1175, d: 0.5, g: 0.06 });
+      tone(c, t + 0.02, { f: 1760, d: 0.4, g: 0.03 });
+    },
     // world events: a soft kompang beat and the patter of a rain shower
     drum: (c, t) => {
       tone(c, t, { f: 170, to: 95, d: 0.16, g: 0.12 });
@@ -219,6 +223,16 @@
       });
     },
     pose: (c, t) => noise(c, t, { type: "bandpass", f: 500, d: 0.18, g: 0.04 }),
+    // sitting down: a soft low "fwump" with a tiny wooden creak; eating: a quiet clink, a slurp for a drink
+    sit: (c, t) => {
+      noise(c, t, { type: "lowpass", f: 380, d: 0.16, g: 0.07 });
+      tone(c, t + 0.05, { f: 210, to: 170, d: 0.14, g: 0.018, type: "triangle" });
+    },
+    bite: (c, t) => {
+      tone(c, t, { f: 1500, to: 1200, d: 0.05, g: 0.025 });
+      noise(c, t + 0.02, { type: "bandpass", f: 900, d: 0.06, g: 0.02 });
+    },
+    sip: (c, t) => noise(c, t, { type: "bandpass", f: 1800, d: 0.22, g: 0.03 }),
     step: (c, t) => footfall(c, t, "walk"),
     run: (c, t) => footfall(c, t, "run"),
     jump: (c, t) => {

@@ -1,0 +1,690 @@
+/* ============================================================================
+ * FILE: hud-ui.css  (PLAY-017: a lighter, more game-like HUD)
+ * PURPOSE: The message and card layer, kept out of the player's way:
+ *   - ONE slim message pill at the top edge (ui-core.js queue), tap or swipe to throw it away
+ *   - the azan / prayer-due card: a small corner card under the status card, folds into the status card's
+ *     glowing Pray icon; the full stepper only opens when the player taps Pray
+ *   - the quest tracker (one line, a pip per step) and the keyboard hints (shown once, then faded)
+ *   - the dialogue strip (portrait + choices; bottom-left on wide screens, bottom on phones)
+ *   - sheets: a side panel on wide screens and landscape phones, a bottom sheet (<= 62 % high, grab handle) on
+ *     portrait phones; the hero stays visible
+ * Loaded after styles.css. Uses the design tokens; text >= 14 px, touch targets >= 48 px.
+ * ========================================================================== */
+
+/* ---------- motion helpers (all of it stops under prefers-reduced-motion, see the end) ---------- */
+@keyframes kq-pop {
+  0% {
+    transform: scale(0.82, 0.72);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.05, 1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes kq-pill-out {
+  to {
+    transform: translateY(-8px) scale(0.94);
+    opacity: 0;
+  }
+}
+@keyframes kq-beckon {
+  0%,
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 0 rgba(255, 107, 133, 0.55);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 7px rgba(255, 107, 133, 0);
+  }
+}
+@keyframes kq-pip-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- the message pill ---------- */
+/* The lane is the free band at the top between the status column and the radar column (on a portrait
+   phone: under the top HUD). It only ever holds ONE pill. */
+#kq .kq-toasts {
+  position: absolute;
+  left: calc(var(--kq-pad) + var(--kq-tl-w) + 12px);
+  right: calc(var(--kq-padr) + var(--kq-right-w) + 12px);
+  top: var(--kq-lane-top);
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+#kq .kq-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, 100%);
+  min-height: 40px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: var(--kq-hud-strong);
+  border: 2px solid var(--md-sys-color-outline-variant);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: pointer;
+  animation: kq-pop 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+}
+/* a bigger invisible tap target: the pill is slim, the touch floor is 48 px */
+#kq .kq-pill::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+#kq .kq-pill.is-out {
+  animation: kq-pill-out 0.16s ease-in forwards;
+  pointer-events: none;
+}
+#kq .kq-pill-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+#kq .kq-pill-ic .kq-ic {
+  width: 16px;
+  height: 16px;
+}
+#kq .kq-pill-text {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#kq .kq-pill.good {
+  border-color: #1f9d4a;
+}
+#kq .kq-pill.good .kq-pill-ic {
+  background: #0f4d2a;
+  color: #c9f7d8;
+}
+#kq .kq-pill.gold {
+  border-color: var(--kq-gold);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+#kq .kq-pill.gold .kq-pill-ic {
+  background: var(--kq-gold);
+  color: var(--md-sys-color-on-tertiary);
+}
+#kq .kq-pill.hint {
+  border-style: dashed;
+}
+/* a sheet with a dimmed backdrop hides the lane; the pill waits (ui-core.js) and shows when it closes */
+.kq-modal:not(.kq-modal-clear) .kq-toasts {
+  visibility: hidden;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-toasts {
+    left: var(--kq-pad);
+    right: var(--kq-padr);
+    top: var(--kq-top);
+  }
+  #kq .kq-toasts .kq-pill {
+    max-width: 86%;
+  }
+  #kq .kq-pray-go {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  #kq .kq-pill {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+}
+
+/* ---------- the azan / prayer-due card ---------- */
+/* A card in the status column (under the status card, so it can never land on the hero, the Action control or the
+   dock). While it is up the mission chip steps aside (a due prayer pauses the mission anyway). */
+#kq .kq-azan {
+  position: relative;
+  display: block;
+  padding: 6px 8px 8px 10px;
+  border: 2px solid var(--kq-green);
+  background: var(--kq-hud-strong);
+  animation: kq-pop 0.36s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+  transform: none;
+  max-height: none;
+  overflow: visible;
+}
+#kq .kq-azan[hidden],
+#kq .kq-azan.is-bar {
+  display: none;
+}
+#kq.kq-azan-full .kq-mission {
+  display: none;
+}
+#kq .kq-azan-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+#kq .kq-azan-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.15;
+}
+#kq .kq-azan-ic {
+  display: none;
+}
+#kq .kq-azan-go {
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 15px;
+  animation: kq-beckon 2s ease-in-out infinite;
+}
+/* the whole title is the "hide" control: a tap folds the card into the status card's glowing Pray icon */
+#kq .kq-azan-hide {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc(100% - 118px);
+  height: 48px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  opacity: 0;
+}
+#kq .kq-azan-title::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 3px 8px;
+  border-right: 2px solid var(--md-sys-color-on-surface-variant);
+  border-bottom: 2px solid var(--md-sys-color-on-surface-variant);
+  transform: rotate(-135deg);
+}
+#kq .kq-azan-hide:focus-visible {
+  opacity: 1;
+  outline: 3px solid var(--md-sys-color-primary);
+}
+#kq .kq-azan-cues {
+  padding-top: 2px;
+}
+#kq .kq-azan .kq-ar {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#kq .kq-azan .kq-tr {
+  display: none;
+  font-size: 14px;
+}
+#kq .kq-azan .kq-en {
+  font-size: 14px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* more room (a desktop or tablet): the transliteration is shown too */
+@media (min-height: 521px) and (min-width: 701px) {
+  #kq .kq-azan .kq-tr {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #kq .kq-azan .kq-en {
+    -webkit-line-clamp: 1;
+  }
+}
+#kq .kq-azan.is-large .kq-ar {
+  font-size: 24px;
+}
+#kq .kq-azan.is-large .kq-tr,
+#kq .kq-azan.is-large .kq-en {
+  font-size: 16px;
+}
+.kq-modal .kq-azan {
+  visibility: hidden;
+}
+/* a folded card leaves the status card calling: a glowing Pray icon (the whole card is the Pray button) */
+#kq .kq-status.is-due .kq-pray-go {
+  display: flex;
+  right: 6px;
+  bottom: 3px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  background: var(--kq-gold);
+  color: var(--md-sys-color-on-tertiary);
+  animation: kq-beckon 1.8s ease-in-out infinite;
+}
+#kq .kq-status.is-due .kq-pray-go .kq-ic:first-child {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+#kq .kq-status.is-due .kq-pray-go .kq-ic:last-child {
+  display: none;
+}
+#kq.kq-azan-full .kq-status.is-due .kq-pray-go {
+  display: none;
+}
+#kq .kq-prayer.is-due .kq-pl {
+  font-size: 14px;
+}
+
+/* ---------- the quest tracker ---------- */
+#kq .kq-mchip-text {
+  font-size: 14px;
+}
+#kq .kq-pips {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-right: 2px;
+}
+#kq .kq-pips i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface-container-highest);
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-outline);
+}
+#kq .kq-pips i.is-done {
+  background: var(--kq-green);
+  box-shadow: none;
+}
+#kq .kq-pips i.is-now {
+  background: var(--md-sys-color-primary-container);
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  animation: kq-pip-pop 0.5s ease-out;
+}
+#kq .kq-mission.is-open .kq-pips {
+  display: none;
+}
+
+/* ---------- the keyboard hints: shown once, then they fade away ---------- */
+#kq .kq-keys {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+#kq .kq-keys.is-shown {
+  opacity: 1;
+}
+#kq .kq-keys {
+  font-size: 14px;
+}
+
+/* ---------- the dialogue strip ---------- */
+.kq-sheet-bubble {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 var(--kq-padr) var(--kq-bot) var(--kq-pad);
+}
+.kq-sheet-bubble .kq-sheet-box {
+  width: min(460px, 42vw);
+  margin: 0;
+  padding: 10px 12px 12px;
+  border-width: 2px;
+  border-radius: 22px;
+  animation: kq-pop 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+}
+.kq-strip {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-areas:
+    "face head"
+    "face text"
+    "acts acts";
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: start;
+}
+.kq-bubble-face {
+  grid-area: face;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--md-sys-color-tertiary);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.kq-strip .kq-bubble-head {
+  grid-area: head;
+  justify-content: flex-start;
+  gap: 4px;
+  font-size: 15px;
+}
+.kq-strip .kq-bubble-head .kq-read {
+  margin-left: auto;
+}
+.kq-strip .kq-bubble-text {
+  grid-area: text;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.kq-strip .kq-bubble-actions {
+  grid-area: acts;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.kq-strip .kq-bubble-actions .kq-btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 14px;
+}
+/* phones: a full-width strip along the bottom, at most about 30 % of the height */
+@media (orientation: portrait) and (max-width: 700px) {
+  .kq-sheet-bubble .kq-sheet-box {
+    width: 100%;
+  }
+}
+@media (max-height: 520px) {
+  .kq-sheet-bubble .kq-sheet-box {
+    width: min(760px, 100%);
+    padding: 8px 10px 10px;
+  }
+  .kq-strip {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "face head acts"
+      "face text acts";
+    align-items: center;
+  }
+  .kq-bubble-face {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  .kq-strip .kq-bubble-actions {
+    margin: 0;
+    flex-direction: row;
+  }
+  .kq-strip .kq-bubble-text {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}
+
+/* ---------- sheets: a side panel on wide screens, a bottom sheet on portrait phones ---------- */
+.kq-grab {
+  display: none;
+}
+@media (min-width: 701px) and (min-height: 521px) and (orientation: landscape) {
+  .kq-sheet-center {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: var(--kq-top) var(--kq-padr) var(--kq-bot) var(--kq-pad);
+  }
+  .kq-sheet-center .kq-sheet-box {
+    align-self: center;
+    width: min(500px, 44vw);
+    max-height: 100%;
+  }
+}
+@media (max-height: 520px) and (min-height: 361px) and (min-width: 560px) {
+  .kq-sheet-center {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: 6px var(--kq-padr) 6px var(--kq-pad);
+  }
+  .kq-sheet-center .kq-sheet-box {
+    align-self: stretch;
+    width: min(440px, 52vw);
+    max-height: 100%;
+  }
+  /* the Pause sheet is two columns (buttons, settings): on a short phone landscape the box is wider and the
+     columns share it, so the settings never shrink to a strip and the sheet does not scroll sideways (A11Y2-09) */
+  .kq-sheet-center .kq-sheet-box:has(.kq-pausebox) {
+    width: min(600px, 92vw);
+  }
+  .kq-pause-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+}
+@media (orientation: portrait) {
+  .kq-sheet-center,
+  .kq-sheet-bottom {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .kq-sheet-center .kq-sheet-box,
+  .kq-sheet-bottom .kq-sheet-box {
+    width: min(100%, 760px);
+    max-width: 100%;
+    max-height: calc(var(--pp-app-h, 100vh) * 0.62);
+    border-radius: 22px 22px 0 0;
+    padding-top: 22px;
+    animation: kq-sheet-up 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  .kq-grab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    display: block;
+    height: 22px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .kq-grab::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--md-sys-color-outline);
+    transform: translateX(-50%);
+  }
+  .kq-menu > .kq-sheet-head {
+    top: calc(-1 * var(--kq-sbox-pt) - 8px);
+  }
+}
+@keyframes kq-sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* the panel and the sheets hide the radar column (as the prayer side panel always did) */
+.kq-modal-panel .kq-topright {
+  visibility: hidden;
+}
+
+/* ---------- coins that fly to the counter ---------- */
+.kq-coin-fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--kq-gold);
+  box-shadow: 0 0 0 3px rgba(244, 194, 107, 0.4);
+  pointer-events: none;
+}
+#kq .kq-chip.kq-coins.is-bump {
+  animation: kq-pop 0.4s ease-out;
+}
+
+/* ---------- speech bubbles over the neighbours' heads ---------- */
+.kq-greet {
+  border: 2px solid #15151c;
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #kq .kq-pill,
+  #kq .kq-azan,
+  #kq .kq-azan-go,
+  .kq-sheet-bubble .kq-sheet-box,
+  #kq .kq-status.is-due .kq-pray-go {
+    animation: none;
+  }
+  #kq .kq-keys {
+    transition: none;
+  }
+}
+
+/* ---------- portrait phone: the azan card stays beside the radar; the needs are two thin bars in the status card ---------- */
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-azan {
+    width: calc(100% - var(--kq-right-w) - 8px);
+    min-width: 0;
+  }
+  #kq .kq-status > .kq-needs {
+    display: flex;
+    gap: 12px;
+    width: auto;
+    margin-top: 4px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  #kq .kq-status > .kq-needs .kq-need {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+    padding: 0;
+  }
+  #kq .kq-status > .kq-needs .kq-need-bar {
+    height: 8px;
+  }
+  #kq .kq-status > .kq-needs .kq-need-word {
+    display: none;
+    min-width: 0;
+    font-size: 14px;
+  }
+  #kq .kq-status > .kq-needs .kq-need.is-low .kq-need-word {
+    display: inline;
+  }
+}
+@media (max-height: 520px), (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-azan .kq-en {
+    -webkit-line-clamp: 1;
+  }
+}
+/* beside a side panel the message lane ends at the panel, so a pill never lands on its title */
+@media (min-width: 701px) and (min-height: 521px) {
+  #kq.kq-modal-side .kq-toasts {
+    right: calc(var(--kq-padr) + min(440px, 42vw) + 12px);
+  }
+}
+@media (min-width: 701px) and (min-height: 521px) and (orientation: landscape) {
+  #kq.kq-modal-panel .kq-toasts {
+    right: calc(var(--kq-padr) + min(500px, 44vw) + 12px);
+  }
+}
+
+/* the portrait card stays above the middle band: the Arabic line only (the meaning is read out to screen readers) */
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-azan .kq-en {
+    display: none;
+  }
+  #kq .kq-azan .kq-ar {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  #kq .kq-azan {
+    padding-block: 3px 4px;
+  }
+  #kq .kq-azan-cues {
+    padding-top: 0;
+  }
+}
+
+/* a short landscape phone: the card is the title row and one Arabic line, so it never reaches the joystick */
+@media (max-height: 360px) {
+  #kq .kq-azan .kq-en,
+  #kq .kq-azan .kq-tr {
+    display: none;
+  }
+  #kq .kq-azan .kq-ar {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  #kq .kq-azan {
+    padding-block: 3px 4px;
+  }
+  #kq .kq-azan-cues {
+    padding-top: 0;
+  }
+}
+
+/* a very short phone (<= 300 px high): the title row and Pray only; the captions are still read out */
+@media (max-height: 300px) {
+  #kq .kq-azan-cues {
+    display: none;
+  }
+}
+
+/* ---------- the tailor's wardrobe on a phone: the hero needs the picture above the bottom sheet ----------
+   While the wardrobe is open as a bottom sheet the top cards (status, needs, radar, buttons) step aside and
+   the sheet is a little shorter, so the whole hero shows above it and can be turned. */
+#kq.kq-wd-open:not(.kq-modal-side) .kq-tl,
+#kq.kq-wd-open:not(.kq-modal-side) .kq-topright,
+#kq.kq-wd-open:not(.kq-modal-side) #kqNeeds,
+#kq.kq-wd-open:not(.kq-modal-side) .kq-toasts {
+  visibility: hidden;
+}
+@media (orientation: portrait) {
+  #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd) {
+    max-height: calc(var(--pp-app-h, 100vh) * 0.6);
+  }
+}
+@media (orientation: portrait) {
+  #kq .kq-wd > .kq-note {
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}

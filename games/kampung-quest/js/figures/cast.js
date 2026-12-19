@@ -8,8 +8,8 @@
   const SKIN = {
     light: "#f0c7a0",
     tan: "#e3a97c",
-    warm: "#d49a6c",
-    brown: "#b87a52",
+    warm: "#d8a278",
+    brown: "#b98159",
     deep: "#8a5537",
   };
   const BROW_GREY = "#8d8a86";

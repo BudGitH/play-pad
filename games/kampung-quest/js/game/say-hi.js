@@ -174,6 +174,7 @@
     G.Greetings.say(id, words.reply, 1, 3);
     wave();
     heroWave(at);
+    G.Expr.flash("laugh", 1.8);
     H.seen[id] = H.now + PERSON_COOLDOWN;
     H.lastAt = H.now;
     H.last = { id, hero: words.hero, reply: words.reply, band: words.band };
@@ -224,8 +225,20 @@
     return exchange(A.id, who, A, () => G.Npcs.hold(A, WAVE_SECONDS));
   }
 
+  /** May the hero greet this person at home now (not just greeted, nothing else going on)? */
+  function homeReady(id) {
+    ensure();
+    return !busy() && (H.seen[id] || -1e9) <= H.now && H.now - H.lastAt >= GLOBAL_GAP;
+  }
+
+  /** Say hi to someone in the hero's home (a family member `m` with an id, a kid flag and a position). */
+  function sayHiHome(m, wave) {
+    return exchange(m.id, { kid: m.kid, age: "adult", muslim: true }, m, wave);
+  }
+
   /** Run a "Say hi" target: a cast neighbour or a crowd extra. */
   function press(t) {
+    if (t.family) return G.HomeFamily.sayHi(t.family);
     return t.agent ? sayHiCast(t.agent) : sayHi(t.member);
   }
 
@@ -293,6 +306,8 @@
     press,
     sayHi,
     sayHiCast,
+    sayHiHome,
+    homeReady,
     noteTalk,
     update,
     hold,

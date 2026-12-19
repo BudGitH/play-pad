@@ -75,24 +75,32 @@
         audio: G.Audio,
       });
     }
-    G.Npcs.update(s.npcs, dt, P.pos);
-    G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS);
+    G.Expr.update(P, dt, s.sim.needs.hunger < 25); // Dani / Iqbal's face (a no-op for the toy hero)
+    G.Home.update(dt); // the lift trips and the sleep scene (their steps move the hero)
+    const out = !G.Home.state.inside;
+    if (out) G.Npcs.update(s.npcs, dt, P.pos);
+    if (!G.Sit.holding()) G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS); // a seat is inside the table's push-out circle
     G.Player.sync(P);
-    G.Collectibles.updateCat(s.collect, dt, P, s.t);
+    if (out) G.Collectibles.updateCat(s.collect, dt, P, s.t);
     G.Camera.update(dt, {
       pos: P.pos,
       heading: P.heading,
       move,
       groundY: P.pos.y,
-      colliders: s.world.colliders,
+      colliders: out ? s.world.colliders : [], // the dollhouse view looks over the walls
     });
+    if (out) streetLife(s, dt, P);
+    G.Voice.update(dt);
+    return move;
+  }
+
+  /** The street's own life (crowd, greetings, Say hi, events, mission steps); paused while the hero is at home. */
+  function streetLife(s, dt, P) {
     G.Crowd.update(s.crowd, dt, { x: P.pos.x, z: P.pos.z }, crowdContext(s));
     G.Greetings.update(s, dt, P);
     G.Hi.update(dt, P.pos);
     G.WorldEvents.update(dt);
     G.MissionSteps.update(dt);
-    G.Voice.update(dt);
-    return move;
   }
 
   /** Refresh the interaction target, HUD and prayer guide on a slower cadence than the frame. */
@@ -168,12 +176,15 @@
       m.envMap = env;
       m.needsUpdate = true;
     });
+    KQ.Figures.humanEnv = env; // Dani / Iqbal's satin material takes the same reflection
+    KQ.Figures.eachHumanMaterial((m) => (m.envMap = env));
   }
 
   /** Scale the figures' studio reflection down at night (to 40 %) so the toy plastic does not glow in the dark. */
   function shineFor(s) {
     const k = 0.9 * (1 - 0.6 * s.world.night());
     s.figureMats.forEach((m) => (m.envMapIntensity = k));
+    KQ.Figures.eachHumanMaterial((m) => (m.envMapIntensity = k * 0.9));
   }
 
   /** Every mesh under a figure, remembered with its current castShadow state. */
@@ -398,7 +409,8 @@
   function save() {
     const s = S();
     if (!s.started || !s.storage) return false;
-    const state = G.Sim.capture(s.sim, { x: s.player.pos.x, z: s.player.pos.z });
+    const at = G.Home.savePos(s.player.pos);
+    const state = G.Sim.capture(s.sim, { x: at.x, z: at.z });
     const res = KQ.Sim.Save.save(s.storage, state);
     if (!res.ok && res.reason === "unavailable" && !s.saveWarned) {
       s.saveWarned = true;

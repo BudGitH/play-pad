@@ -235,14 +235,16 @@
     return G.PrayerFlow.restBlocked() ? "prayer" : "";
   }
 
-  /** Where the hero sits to rest: on the nearest seat (a bench) within 3 m, else on the ground where they stand. */
+  /**
+   * Where the hero sits to rest: on the nearest seat (a bench) within 3 m, else cross-legged on the ground where
+   * they stand. Returns { x, y, z, heading, pose } (y is the figure's origin).
+   */
   function restSpot() {
     const P = S().player;
     const seat = G.Seats.claim(S().npcs.seats, P.pos.x, P.pos.z, 3, "hero");
-    const drop = KQ.Figures.seatDrop(P.rig);
-    if (seat) return { x: seat.x, y: seat.y - drop, z: seat.z, heading: seat.heading };
-    const y = S().world.heightAt(P.pos.x, P.pos.z) + 0.12 - drop;
-    return { x: P.pos.x, y, z: P.pos.z, heading: P.heading };
+    if (seat) return Object.assign(G.Sit.spotFor(P, seat), { pose: "sit" });
+    const y = S().world.heightAt(P.pos.x, P.pos.z) + 0.02;
+    return { x: P.pos.x, y, z: P.pos.z, heading: P.heading, pose: "sit_cross" };
   }
 
   /** The soft "Zzz" on the fade-out screen, built on first use (text only). */
@@ -264,6 +266,7 @@
     G.Say("rest-done", "Energy is back!");
     const P = S().player;
     G.Seats.release(S().npcs.seats, "hero");
+    G.Sit.cancel(); // the black screen hides the move: stand where they started
     G.Player.release(P);
     G.Player.place(P, spot.x, spot.z, spot.heading, S().world.heightAt);
     setTimeout(() => S().root.classList.remove("kq-fading"), 350);
@@ -300,7 +303,8 @@
     resting = true;
     const P = S().player;
     const here = { x: P.pos.x, z: P.pos.z, heading: P.heading };
-    G.Player.lock(P, restSpot(), "sit");
+    const spot = restSpot();
+    if (!G.Sit.down(spot, spot.pose)) G.Player.lock(P, spot, spot.pose);
     zzzEl();
     S().root.classList.add("kq-resting");
     G.Audio.play("tap");
@@ -345,19 +349,16 @@
     const hero = S().player.pos;
     const seat = G.Seats.claim(seats, hero.x, hero.z, 3, "hero");
     if (!seat) return G.UI.toast("Nice place to wait!", "hint");
-    const spot = {
-      x: seat.x,
-      y: seat.y - KQ.Figures.seatDrop(S().player.rig),
-      z: seat.z,
-      heading: seat.heading,
-    };
-    G.Player.lock(S().player, spot, "sit");
+    if (!G.Sit.down(Object.assign(G.Sit.spotFor(S().player, seat), {}), "sit")) {
+      G.Seats.release(seats, "hero");
+      return undefined;
+    }
     G.UI.toast("Resting for a moment...", "hint", 2400);
     S().after(3, function () {
       G.Seats.release(seats, "hero");
-      G.Player.release(S().player);
-      G.Player.place(S().player, hero.x, hero.z, seat.heading, S().world.heightAt);
+      G.Sit.up();
     });
+    return undefined;
   }
 
   G.Services = {
@@ -370,6 +371,8 @@
     play,
     bench,
     restHere,
+    restRefusal,
+    zzz: zzzEl,
     tiredRest,
   };
 })((window.KQ = window.KQ || {}));

@@ -171,15 +171,15 @@
   }
 
   /** Settle into the goal once the path is walked: snap to seat / slot / cook spot. */
-  function arrive(A, env) {
+  function arrive(A, env, dt) {
     const g = A.goal;
     A.speed = 0;
     if (!g) return;
     if (g.kind === "sit") {
-      A.x = g.x;
-      A.z = g.z;
-      A.heading = g.heading;
-      A.y = g.y - KQ.Figures.seatDrop(A.rig);
+      // ease onto the seat (a snap read as teleporting); the height follows in pose() with the sit-down blend
+      A.x = U.damp(A.x, g.x, 8, dt);
+      A.z = U.damp(A.z, g.z, 8, dt);
+      A.heading = U.dampAngle(A.heading, g.heading, 8, dt);
       return;
     }
     if (g.kind === "wander") {
@@ -204,7 +204,10 @@
    * goal; then pose it.
    */
   function update(A, dt, env) {
-    if (A.hidden) return;
+    if (A.hidden) {
+      if (A.dine) mealFor(A, { hero: null });
+      return;
+    }
     A.speed = 0;
     if (A.greetT > 0) A.greetT -= dt;
     if (A.holdT > 0 && !A.talking) return holdStill(A, dt, env);
@@ -217,7 +220,7 @@
     } else if (A.goal && A.goal.kind === "wander") {
       wander(A, dt, env);
     } else {
-      arrive(A, env);
+      arrive(A, env, dt);
     }
     if (A.path.length === 0 && A.goal && A.goal.kind === "pray") settlePray(A, dt);
     if (A.goal && A.goal.cookSpot && A.path.length === 0) cookSnap(A);
@@ -276,15 +279,49 @@
   function pose(A, dt, env) {
     const moving = A.speed > 0.1 && A.path.length > 0;
     A.pose = moving ? "walk" : restPose(A);
+    A.y = U.damp(A.y, groundFor(A, env), 11, dt);
+    A.show = U.damp(A.show, 1, 7, dt);
+    A.group.position.set(A.x, A.y, A.z); // before the animator: hand / foot fitters read the figure's world matrix
+    A.group.rotation.y = A.heading;
+    A.group.scale.setScalar(Math.max(0.01, A.show));
+    mealFor(A, env);
     A.anim.play(A.pose, 0.3);
     if (moving) A.anim.setRate(U.clamp(A.speed / 2.2, 0.5, 1.2));
     else A.anim.setRate(1);
     A.anim.update(dt);
-    A.y = U.damp(A.y, groundFor(A, env), 14, dt);
-    A.show = U.damp(A.show, 1, 7, dt);
-    A.group.position.set(A.x, A.y, A.z);
-    A.group.rotation.y = A.heading;
-    A.group.scale.setScalar(Math.max(0.01, A.show));
+  }
+
+  /** The dishes neighbours eat, by who they are (every one halal). */
+  const MEALS = [
+    "nasi_lemak",
+    "mee_soto",
+    "roti_prata",
+    "teh_tarik",
+    "kuih_lapis",
+    "nasi_goreng",
+    "satay_ayam",
+  ];
+
+  /**
+   * A neighbour who sits with food near the hero gets a real meal: a dish on the table, a spoon or a pinch in the
+   * right hand and a slow bite cycle (at most four at once, freed when they leave or the hero is far away).
+   */
+  function mealFor(A, env) {
+    const eating =
+      A.pose === "eat" &&
+      A.path.length === 0 &&
+      A.goal &&
+      A.goal.kind === "sit" &&
+      A.show > 0.9 &&
+      A.seat;
+    const near = env.hero && U.dist(A.x, A.z, env.hero.x, env.hero.z) < 16;
+    if (A.dine && !(eating && near)) {
+      G.Dine.end(A.dine, true);
+      A.dine = null;
+    } else if (!A.dine && eating && near && G.Dine.room() && A.seat.table) {
+      const item = MEALS[U.hash(A.id) % MEALS.length];
+      A.dine = G.Dine.begin(A.rig, { item, seat: A.seat, auto: true });
+    }
   }
 
   /**

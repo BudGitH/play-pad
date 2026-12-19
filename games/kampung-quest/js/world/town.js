@@ -139,11 +139,22 @@
     [11.8, 28.5, 28.8, 30],
   ];
 
+  /** Solid boxes for the shrub rows (only wheeled vehicles are stopped by them; people step through the mulch). */
+  function shrubBoxes() {
+    return BEDS.map(([x0, z0, x1, z1]) => ({
+      minX: x0,
+      maxX: x1,
+      minZ: z0,
+      maxZ: z1,
+      kind: "shrub",
+    }));
+  }
+
   /** Bare-soil mulch (the CC0 soil photo) in a ring round every tree and in strips under the shrub rows. */
   function treeBeds(B) {
     treeList().forEach((t) => B.cyl("soil", t.x, 0.02, t.z, 0.8 * t.s + 0.45, 0.04, 16, 0xffffff));
     BEDS.forEach(([x0, z0, x1, z1]) => B.aabb("soil", x0, 0, z0, x1, 0.04, z1, 0xffffff));
   }
 
-  P.Town = { plazas, carpark, park, treeList, shrubSpots, treeBeds, PLAZAS };
+  P.Town = { plazas, carpark, park, treeList, shrubSpots, shrubBoxes, treeBeds, PLAZAS };
 })((window.KQ = window.KQ || {}));

@@ -27,7 +27,7 @@
     ["torso", "torso"],
     ["armL", "upper"],
     ["armR", "upper"],
-    ["foreL", "fore"],
+    ["foreL", "foreL"],
     ["foreR", "fore"],
     ["handL", "hand"],
     ["handR", "hand"],
@@ -54,7 +54,7 @@
     c.fillStyle = a;
     c.textAlign = "center";
     c.font = front ? "bold 46px sans-serif" : "bold 130px sans-serif";
-    c.fillText("7", front ? 186 : 128, front ? 110 : 190);
+    c.fillText((s.print && s.print.number) || "7", front ? 186 : 128, front ? 110 : 190);
   }
 
   /** The girl's long dress: a round white collar, a bow at the waist and a scatter of little dots. */
@@ -87,6 +87,13 @@
     F.TORSO_STYLES.dress = dress;
     F.TORSO_STYLES.tunic = tunic;
   }
+
+  /** Glasses are printed on the face: a spec that wears them gets the face flag (and a fresh atlas id). */
+  F.withGlasses = function (spec) {
+    if (spec.extras && spec.extras.indexOf("glasses") !== -1)
+      spec.face = Object.assign({}, spec.face, { glasses: true, glassesColour: "#2a2b30" });
+    return spec;
+  };
 
   /** Remember the hero's own geometry once, so undressHero can put it back. */
   function rememberOwn(rig) {
@@ -129,8 +136,9 @@
     if (!over) return F.undressHero(rig);
     rememberOwn(rig);
     const id = rig.dressId === IDS[0] ? IDS[1] : IDS[0];
-    const spec = Object.assign({}, base || F.CAST.hero, over, { id });
+    const spec = F.withGlasses(Object.assign({}, base || F.CAST.hero, over, { id }));
     const parts = F.partsFor(spec, rig.dims);
+    parts.foreL = parts.foreL || parts.fore;
     F.fitLegs(rig.dims, spec);
     const mat = dressMaterial(F.makeAtlas(spec));
     SLOTS.forEach((s) => (rig[s[0]].geometry = parts[s[1]]));

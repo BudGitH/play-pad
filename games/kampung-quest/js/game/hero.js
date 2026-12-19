@@ -36,7 +36,24 @@
       '<circle cx="9.4" cy="12" r=".7" fill="#f4a0a0" opacity=".7"/><circle cx="14.6" cy="12" r=".7" fill="#f4a0a0" opacity=".7"/>' +
       '<path fill="none" stroke="#6a2420" stroke-width=".7" stroke-linecap="round" d="M10.8 12.6q1.2 1 2.4 0"/>',
   };
-  const LABELS = { boy: "Boy", girl: "Girl" };
+  const FACE_FEATURES =
+    '<ellipse cx="5.7" cy="10" rx="1.3" ry="1.7" fill="#efbd96"/><ellipse cx="18.3" cy="10" rx="1.3" ry="1.7" fill="#efbd96"/>' +
+    '<circle cx="12" cy="9.6" r="6.2" fill="#efbd96"/><path fill="#1c1511" d="M5.9 8.6a6.1 6.1 0 0 1 12.2 0c-2-1.5-4.3-2-6.1-2s-4.1.5-6.1 2z"/>' +
+    '<ellipse cx="9.6" cy="10.6" rx="1.15" ry="1.45" fill="#34190d"/><ellipse cx="14.4" cy="10.6" rx="1.15" ry="1.45" fill="#34190d"/>' +
+    '<circle cx="9.2" cy="10" r=".45" fill="#fff"/><circle cx="14" cy="10" r=".45" fill="#fff"/>' +
+    '<path fill="#6a241e" d="M9.6 12.9q2.4 2 4.800 0z"/>';
+  PICTURES.dani =
+    '<path fill="#f7d633" d="M5.6 24v-5.2C5.6 16.800 7.400 15.600 9.600 15.600h4.800c2.200 0 4 1.200 4 3.200V24z"/>' +
+    '<path fill="none" stroke="#2c58b8" stroke-width=".8" d="M9.600 15.600q2.400 2.200 4.800 0"/>' +
+    '<path fill="#fff" d="M7 24v-2.400h10V24z"/>' +
+    FACE_FEATURES;
+  PICTURES.iqbal =
+    '<path fill="#5fb2ec" d="M5.6 24v-5.2C5.6 16.800 7.400 15.600 9.600 15.600h4.800c2.200 0 4 1.200 4 3.200V24z"/>' +
+    '<path fill="#d8323a" d="M8.400 15.400h7.200l-3.600 3.400z"/>' +
+    '<path fill="#fff" d="M7 24v-2.400h10V24z"/>' +
+    FACE_FEATURES;
+  const LABELS = { boy: "Boy", girl: "Girl", dani: "Dani", iqbal: "Iqbal" };
+  const CHOICES = ["boy", "girl", "dani", "iqbal"];
   const P = { choice: "boy", host: null, cards: {} };
 
   /** The hero choice now (the live game's, else a boy). */
@@ -44,6 +61,9 @@
     const sim = G.S && G.S.sim;
     return (sim && sim.hero) || Rules().DEFAULT;
   }
+
+  /** Is the hero Dani or Iqbal (the humanoid heroes) right now? */
+  const isHumanoid = () => Rules().isHumanoid(current().gender);
 
   /** Is the hero a girl right now? */
   const isGirl = () => current().gender === "girl";
@@ -72,22 +92,28 @@
   }
 
   /**
-   * Arrow keys move the choice between the two cards (a radio group), focus follows; Home picks the
-   * first card (Boy) and End the last (Girl).
+   * Arrow keys move the choice between the cards (a radio group), focus follows; Home picks the
+   * first card (Boy) and End the last (Iqbal).
    */
   function onKey(e) {
     const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
     if (keys.indexOf(e.key) === -1) return;
     e.preventDefault();
+    const step = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1;
+    const at = CHOICES.indexOf(P.choice);
     const next =
-      e.key === "Home" ? "boy" : e.key === "End" ? "girl" : P.choice === "boy" ? "girl" : "boy";
+      e.key === "Home"
+        ? CHOICES[0]
+        : e.key === "End"
+          ? CHOICES[CHOICES.length - 1]
+          : CHOICES[(at + step + CHOICES.length) % CHOICES.length];
     pick(next);
     P.cards[next].focus();
   }
 
   /** Choose a card: mark it, keep only it in the Tab order, say it. */
   function pick(gender) {
-    P.choice = gender === "girl" ? "girl" : "boy";
+    P.choice = CHOICES.indexOf(gender) !== -1 ? gender : "boy";
     Object.keys(P.cards).forEach((g) => {
       const on = g === P.choice;
       P.cards[g].setAttribute("aria-checked", String(on));
@@ -100,7 +126,7 @@
   /** The card picked by the URL (?hero=girl / ?hero=boy), or null. */
   function fromUrl() {
     const v = new URLSearchParams(location.search).get("hero");
-    return v === "girl" || v === "boy" ? v : null;
+    return CHOICES.indexOf(v) !== -1 ? v : null;
   }
 
   /**
@@ -115,8 +141,7 @@
     const group = U.el(
       "div",
       { cls: "kq-hero-cards", role: "radiogroup", "aria-labelledby": "kqHeroH" },
-      card("boy"),
-      card("girl"),
+      ...CHOICES.map(card),
     );
     host.append(
       U.el("h2", { id: "kqHeroH", cls: "kq-hero-h", text: "Who are you?" }),
@@ -152,6 +177,8 @@
   G.Hero = {
     current,
     isGirl,
+    isHumanoid,
+    CHOICES,
     rules,
     initPicker,
     reveal,

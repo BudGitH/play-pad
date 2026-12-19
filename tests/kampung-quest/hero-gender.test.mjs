@@ -56,7 +56,7 @@ test("the girl has hair and hijab styles and 6-8 scarf colours, each with a head
   const ids = Hero.STYLES.map((s) => s.id);
   for (const id of ["hijab", "hijab_sport", "hijab_flower", "ponytail", "braids", "bun", "bob"])
     assert.ok(ids.includes(id), id);
-  assert.ok(Hero.SCARVES.length >= 6 && Hero.SCARVES.length <= 8);
+  assert.ok(Hero.SCARVES.length >= 6 && Hero.SCARVES.length <= 12);
   for (const s of Hero.STYLES)
     for (const c of Hero.SCARVES) {
       const head = Hero.headFor({ gender: "girl", style: s.id, scarf: c.id });

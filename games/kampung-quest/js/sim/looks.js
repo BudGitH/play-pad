@@ -57,7 +57,10 @@
   function sanitizePresets(raw) {
     const list = Array.isArray(raw) ? raw : [];
     const out = [];
-    for (let i = 0; i < SLOTS; i += 1) out.push(list[i] ? clean(list[i]) : null);
+    for (let i = 0; i < SLOTS; i += 1)
+      out.push(
+        list[i] && typeof list[i] === "object" && !Array.isArray(list[i]) ? clean(list[i]) : null,
+      );
     return out;
   }
 

@@ -13,7 +13,7 @@
 
   /** Eye geometry of a face: centre x, centre y, half width, half height (kids: a little bigger). */
   function geo(kid) {
-    return kid ? { x: 42, y: 84, w: 22, h: 15, k: 1.25 } : { x: 41, y: 90, w: 21, h: 13, k: 1.1 };
+    return kid ? { x: 35, y: 84, w: 15, h: 10, k: 0.78 } : { x: 33, y: 90, w: 12.5, h: 8, k: 0.64 };
   }
   F.adultEyeGeo = geo;
 
@@ -37,7 +37,7 @@
     c.quadraticCurveTo(x - s * 2, Y(e.y + 2.5 + e.h * 1.7 * open), x + s * e.w, Y(e.y + 2.5));
     c.lineTo(x + s * (e.w + (lash ? 7 : 4)), Y(e.y + (lash ? 8 : 5.5)));
     c.strokeStyle = INK;
-    c.lineWidth = lash ? 4.4 : 3.4;
+    c.lineWidth = lash ? 3 : 2.4;
     c.lineCap = "round";
     c.lineJoin = "round";
     c.stroke();
@@ -80,11 +80,11 @@
     c.fillStyle = "#120a07";
     c.fill();
     c.beginPath();
-    c.arc(ix - 3.6, Y(iy + 4.2), 2.9 * e.k, 0, Math.PI * 2);
+    c.arc(ix - 2.2 * e.k, Y(iy + 3 * e.k), 2.2 * e.k, 0, Math.PI * 2);
     c.fillStyle = "#ffffff";
     c.fill();
     c.beginPath();
-    c.arc(ix + 4, Y(iy - 4), 1.4 * e.k, 0, Math.PI * 2);
+    c.arc(ix + 2.6 * e.k, Y(iy - 2.6 * e.k), 0.9 * e.k, 0, Math.PI * 2);
     c.fillStyle = "rgba(255,255,255,0.8)";
     c.fill();
     c.restore();
@@ -119,7 +119,7 @@
     if (happy) c.quadraticCurveTo(x, Y(e.y + 17), x + s * e.w, Y(e.y));
     else c.quadraticCurveTo(x, Y(e.y - 8), x + s * e.w, Y(e.y + 1));
     c.strokeStyle = INK;
-    c.lineWidth = f.lashes ? 4.4 : 3.6;
+    c.lineWidth = f.lashes ? 3 : 2.6;
     c.lineCap = "round";
     c.stroke();
     if (f.lashes && !happy) lashes(c, Object.assign({}, e, { y: e.y - 7 }), s);
@@ -128,12 +128,12 @@
   /** A natural brow: a tapered arch from the inner end to a thin outer tail. */
   function brow(c, e, s, f, lift, tilt) {
     const x = s * (e.x + 1);
-    const by = e.y + 25 + lift;
+    const by = e.y + 19 + lift;
     const t = f.thickBrows ? 3.4 : 2.1;
     c.beginPath();
-    c.moveTo(x - s * 21, Y(by - 1 + tilt));
-    c.quadraticCurveTo(x - s * 4, Y(by + 8 + t), x + s * 22, Y(by - 5 - tilt * 0.4));
-    c.quadraticCurveTo(x, Y(by + 4), x - s * 21, Y(by - 1 - t + tilt));
+    c.moveTo(x - s * 15, Y(by - 1 + tilt));
+    c.quadraticCurveTo(x - s * 3, Y(by + 6 + t), x + s * 16, Y(by - 5 - tilt * 0.4));
+    c.quadraticCurveTo(x, Y(by + 4), x - s * 15, Y(by - 1 - t + tilt));
     c.closePath();
     c.fillStyle = f.browColour || INK;
     c.fill();

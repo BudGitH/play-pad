@@ -1,7 +1,7 @@
 // Kampung Quest — humanoid faces. The face is painted into the head's face region of the human atlas
 // (512 x 256 px wrapped over the front half of the head). Drawing units are head-surface
-// millimetres: x across (0 = centre of the face, + = the figure's left), y up from the chin. Large
-// dark-brown eyes with white highlights, thick arched brows, a small nose and a wide smile; five
+// millimetres: x across (0 = centre of the face, + = the figure's left), y up from the chin. Small
+// dark-brown almond eyes with one catch-light, thin arched brows, a small nose and a wide smile; five
 // expressions (happy, laugh, surprised, wink, sad) swap by repainting just this region
 // (F.setExpression), never by rebuilding geometry.
 (function (KQ) {
@@ -11,9 +11,9 @@
   /** Face region in the human atlas (px). */
   const REGION = [0, 256, 512, 256];
   const HEAD_H = 190;
-  const EYE_X = 50;
+  const EYE_X = 34;
   const EYE_Y = 80;
-  const BROW_Y = 124;
+  const BROW_Y = 110;
   const INK = "#2b1a12";
   const EYE = "#34190d";
   const MOUTH = "#6a241e";
@@ -34,29 +34,47 @@
     c.fill();
   }
 
-  /** A round open eye: a white of the eye, a big dark-brown iris and two catch-lights. */
-  function openEye(c, x, big) {
-    const k = big ? 1.12 : 1;
-    ell(c, x, EYE_Y, 24 * k, 28 * k, "#fbf8f2");
-    ell(c, x, EYE_Y - 0.5, 21 * k, 26 * k, EYE);
-    ell(c, x, EYE_Y - 9, 17 * k, 11 * k, "rgba(120,68,34,0.55)");
-    ell(c, x - 6.5, EYE_Y + 9.5, 7.5 * k, 8 * k, "#ffffff");
-    ell(c, x + 6.5, EYE_Y - 9, 3.4 * k, 3.5 * k, "rgba(255,255,255,0.85)");
+  /** The small almond outline of an open eye (half width 16 mm, k scales it). */
+  function almondPath(c, x, k, lift) {
+    const w = 16 * k;
+    const h = 14.5 * k;
     c.beginPath();
-    c.ellipse(x, Y(EYE_Y), 24 * k, 28 * k, 0, 1.08 * Math.PI, 1.92 * Math.PI);
+    c.moveTo(x - w, Y(EYE_Y - 1));
+    c.quadraticCurveTo(x, Y(EYE_Y + h * 1.75 + lift), x + w, Y(EYE_Y + 1.5));
+    c.quadraticCurveTo(x + 1, Y(EYE_Y - h * 1.15), x - w, Y(EYE_Y - 1));
+    c.closePath();
+  }
+
+  /** A small open eye: a thin sliver of white, a dark-brown iris, one catch-light, a thin upper lash line. */
+  function openEye(c, x, big) {
+    const k = big ? 1.18 : 1;
+    c.save();
+    almondPath(c, x, k, 0);
+    c.fillStyle = "#fbf8f2";
+    c.fill();
+    c.clip();
+    ell(c, x, EYE_Y + 1, 12.2 * k, 13.6 * k, EYE);
+    ell(c, x, EYE_Y - 4.5, 9 * k, 6 * k, "rgba(120,68,34,0.45)");
+    ell(c, x + 3.8 * k, EYE_Y + 6 * k, 2.7 * k, 2.8 * k, "#ffffff");
+    c.restore();
+    c.beginPath();
+    c.moveTo(x - 16 * k, Y(EYE_Y - 1));
+    c.quadraticCurveTo(x, Y(EYE_Y + 25 * k), x + 16 * k, Y(EYE_Y + 1.5));
+    c.lineTo(x + 18.5 * k, Y(EYE_Y + 3.5));
     c.strokeStyle = INK;
-    c.lineWidth = 4.4;
+    c.lineWidth = 2.4;
     c.lineCap = "round";
+    c.lineJoin = "round";
     c.stroke();
   }
 
-  /** A happy closed eye: an upward arc. */
+  /** A happy closed eye: a small upward arc. */
   function closedEye(c, x, lift) {
     c.beginPath();
-    c.moveTo(x - 21, Y(EYE_Y - 2));
-    c.quadraticCurveTo(x, Y(EYE_Y + 20 + (lift || 0)), x + 21, Y(EYE_Y - 2));
+    c.moveTo(x - 16, Y(EYE_Y - 2));
+    c.quadraticCurveTo(x, Y(EYE_Y + 16 + (lift || 0)), x + 16, Y(EYE_Y - 2));
     c.strokeStyle = INK;
-    c.lineWidth = 5.5;
+    c.lineWidth = 3;
     c.lineCap = "round";
     c.stroke();
   }
@@ -67,9 +85,9 @@
     const yi = BROW_Y + lift + tilt;
     const yo = BROW_Y + lift - 3 - tilt * 0.5;
     c.beginPath();
-    c.moveTo(x - s * 26, Y(yi - 1));
-    c.quadraticCurveTo(x, Y(BROW_Y + lift + 15), x + s * 26, Y(yo));
-    c.quadraticCurveTo(x, Y(BROW_Y + lift + 3), x - s * 26, Y(yi - 1));
+    c.moveTo(x - s * 20, Y(yi - 1));
+    c.quadraticCurveTo(x, Y(BROW_Y + lift + 10), x + s * 20, Y(yo));
+    c.quadraticCurveTo(x, Y(BROW_Y + lift + 4), x - s * 20, Y(yi - 1));
     c.closePath();
     c.fillStyle = style.brow;
     c.fill();
@@ -141,7 +159,7 @@
   function restMouth(c, kind) {
     if (kind === "smile") lineMouth(c, 27, -15, 0);
     else if (kind === "calm") lineMouth(c, 17, -6, 0);
-    else openMouth(c, 42, 27, 0);
+    else openMouth(c, 35, 23, 0);
   }
 
   /** The five expressions: what each draws (eyes, brows, mouth). */
@@ -158,7 +176,7 @@
       closedEye(c, EYE_X, 0);
       brow(c, -1, 5, 1);
       brow(c, 1, 5, 1);
-      openMouth(c, 44, 31, 0);
+      openMouth(c, 36, 26, 0);
     },
     surprised(c) {
       openEye(c, -EYE_X, true);
@@ -173,7 +191,7 @@
       closedEye(c, EYE_X, -2);
       brow(c, -1, 1, 0);
       brow(c, 1, -4, -3);
-      openMouth(c, 30, 15, 2);
+      openMouth(c, 26, 13, 2);
     },
     sad(c) {
       openEye(c, -EYE_X);
@@ -201,7 +219,7 @@
     ctx.scale(REGION[2] / 210, REGION[3] / HEAD_H);
     const f = spec.face || {};
     const grown = spec.proportion === "adult" || spec.proportion === "kid";
-    style = { brow: f.browColour || INK, width: f.thickBrows ? 9 : 4, mouth: f.mouth };
+    style = { brow: f.browColour || INK, width: f.thickBrows ? 7 : 2.4, mouth: f.mouth };
     if (grown) {
       const kid = spec.proportion === "kid";
       F.adultFaceBase(ctx, f, kid);

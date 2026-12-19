@@ -24,29 +24,29 @@
     c.fill();
   }
 
-  /** A big dark eye with a highlight, or (closed) a happy arc. */
+  /** A small dark eye with a highlight, or (closed) a happy arc. */
   function eye(c, x, closed) {
     if (closed) {
       c.beginPath();
-      c.moveTo(px(x - 18), py(78));
-      c.quadraticCurveTo(px(x), py(100), px(x + 18), py(78));
+      c.moveTo(px(x - 12), py(78));
+      c.quadraticCurveTo(px(x), py(92), px(x + 12), py(78));
       c.strokeStyle = INK;
-      c.lineWidth = 3.4;
+      c.lineWidth = 2.6;
       c.lineCap = "round";
       c.stroke();
       return;
     }
-    ell(c, x, 80, 11.5, 15, INK);
-    ell(c, x - 6, 88, 4, 5, "#ffffff");
+    ell(c, x, 80, 7, 7.4, INK);
+    ell(c, x + 2, 84, 1.8, 1.9, "#ffffff");
   }
 
   /** A thick brow arch over an eye. */
   function brow(c, x, lift) {
     c.beginPath();
-    c.moveTo(px(x - 22), py(118 + lift));
-    c.quadraticCurveTo(px(x), py(136 + lift), px(x + 22), py(120 + lift));
+    c.moveTo(px(x - 15), py(106 + lift));
+    c.quadraticCurveTo(px(x), py(118 + lift), px(x + 15), py(107 + lift));
     c.strokeStyle = INK;
-    c.lineWidth = 4;
+    c.lineWidth = 2.8;
     c.lineCap = "round";
     c.stroke();
   }
@@ -78,8 +78,8 @@
     c.clip();
     [-1, 1].forEach((s) => {
       ell(c, s * 74, 48, 11, 7, "rgba(255,140,120,0.32)");
-      eye(c, s * 50, k === 3);
-      brow(c, s * 50, k === 1 ? -3 : 0);
+      eye(c, s * 34, k === 3);
+      brow(c, s * 34, k === 1 ? -3 : 0);
     });
     c.beginPath();
     c.moveTo(px(-5), py(66));

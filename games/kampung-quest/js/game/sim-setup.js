@@ -30,6 +30,7 @@
       economy: S.Economy.create(),
       missions: S.Missions.create({
         isPaused: () => prayer.isBlockingMissions(),
+        today: () => (G.S && G.S.sim && G.S.sim.clock ? G.S.sim.clock.day : 1),
         // a mission that needs a place this world does not have (a pony ride, a camel yard) is not offered
         hasPoi: (id) => !G.S || !G.S.world || Boolean(G.S.world.pois && G.S.world.pois[id]),
       }),

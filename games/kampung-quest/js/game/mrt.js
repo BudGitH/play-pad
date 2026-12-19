@@ -250,6 +250,7 @@
     riding = false;
     info = { phase: "idle", aboard: false, from: null, to: st.id, skipped: false };
     G.UI.toast("Welcome to " + st.name + "!", "hint", 2600);
+    G.MissionFlow.notify({ type: "take", target: st.id });
     if (done) done();
   }
 

@@ -301,7 +301,7 @@
    */
   F.HERO_GIRL = {
     id: "hero_girl",
-    name: "Hana",
+    name: "Aina",
     scale: 1.0,
     skin: SKIN.tan,
     torso: "#2f9a8a",

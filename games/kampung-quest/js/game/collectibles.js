@@ -34,6 +34,36 @@
     [34.5, 27.5],
   ];
 
+  /** Seven pebbles near Muzdalifah (offsets from the place, in metres). */
+  const PEBBLE_OFFSETS = [
+    [-3, 2],
+    [-1.5, 3.5],
+    [0.5, 2.5],
+    [2.5, 3.2],
+    [-2.5, -0.5],
+    [1.5, -0.8],
+    [3.5, 0.8],
+  ];
+
+  /** A small grey pebble. */
+  function pebbleMesh(i) {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085 + (i % 3) * 0.012, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.95 }),
+    );
+    m.scale.y = 0.7;
+    m.position.y = 0.04;
+    const wrap = new THREE.Group();
+    wrap.add(m);
+    return wrap;
+  }
+
+  /** Pebble spots round Muzdalifah (empty when this world has no such place). */
+  function pebbleSpots(world) {
+    const poi = world.pois && world.pois.muzdalifah;
+    return poi ? PEBBLE_OFFSETS.map((o) => [poi.pos.x + o[0], poi.pos.z + o[1]]) : [];
+  }
+
   /** A rambutan: a small red fuzzy ball with a green stem (its "hair" is a few tiny cones). */
   function rambutanMesh(i) {
     const g = new THREE.Group();
@@ -140,6 +170,8 @@
       cans: holy ? [] : spawn(scene, world, CAN_SPOTS, canMesh, "can"),
       litter: holy ? [] : spawn(scene, world, LITTER_SPOTS, litterMesh, "litter"),
       rambutans: holy ? [] : spawn(scene, world, RAMBUTAN_SPOTS, rambutanMesh, "rambutan"),
+      pebbles: spawn(scene, world, pebbleSpots(world), pebbleMesh, "pebble"),
+      hideAt: null,
       cat: catMesh(),
       catFollow: false,
     };
@@ -157,14 +189,37 @@
     C.rambutans.forEach(
       (c) => (c.mesh.visible = !c.taken && want === "park" && item === "rambutan"),
     );
-    const catOut = Boolean(prog && prog.id === "lost_cat" && prog.stepIndex >= 2);
-    C.catFollow = catOut;
-    C.cat.visible = catOut;
+    C.pebbles.forEach(
+      (c) => (c.mesh.visible = !c.taken && want === "muzdalifah" && item === "pebble"),
+    );
+    syncCat(C, prog, paused);
+  }
+
+  /** Mimi follows in the old mission; Coco hides at today's spot, then follows once found. */
+  function syncCat(C, prog, paused) {
+    const old = Boolean(prog && prog.id === "lost_cat" && prog.stepIndex >= 2);
+    const follow = Boolean(prog && !paused && prog.follow === "cat");
+    const hidden = Boolean(prog && !paused && prog.type === "find" && prog.spot);
+    if (hidden && C.hideAt !== prog.spot) placeCat(C, prog.spot);
+    if (!hidden) C.hideAt = null;
+    C.catFollow = old || follow;
+    C.cat.visible = old || follow || hidden;
+  }
+
+  /** Put the cat at a place (a hiding spot a little off its centre). */
+  function placeCat(C, poiId) {
+    const poi = C.world.pois[poiId];
+    if (!poi) return;
+    C.hideAt = poiId;
+    const free = G.Collide.freeSpot(C.world.colliders, poi.pos.x + 1.6, poi.pos.z + 1.2, 0.4);
+    C.cat.position.set(free.x, C.world.heightAt(free.x, free.z), free.z);
   }
 
   /** Items the hero can pick up right now (visible and not yet taken). */
   function available(C) {
-    return C.cans.concat(C.litter, C.rambutans).filter((c) => c.mesh.visible && !c.taken);
+    return C.cans
+      .concat(C.litter, C.rambutans, C.pebbles)
+      .filter((c) => c.mesh.visible && !c.taken);
   }
 
   /** Mark a collectible as picked up and hide it. */
@@ -175,7 +230,7 @@
 
   /** Make every can and litter piece collectable again (a new day). */
   function resetAll(C) {
-    C.cans.concat(C.litter, C.rambutans).forEach((c) => (c.taken = false));
+    C.cans.concat(C.litter, C.rambutans, C.pebbles).forEach((c) => (c.taken = false));
   }
 
   /** Mimi trots behind the hero; her tail swishes. */

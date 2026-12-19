@@ -14,6 +14,8 @@
   const U = G.U;
   const S = () => G.S;
   const chat = {};
+  /** Where each kind of pick-up counts as "collected" (everything else is the park). */
+  const COLLECT_AT = { litter: "playground", pebble: "muzdalifah" };
 
   /** Shortcut to the pure sim on the shared game state. */
   function sim() {
@@ -27,12 +29,18 @@
     return prog && mission ? mission.steps[prog.stepIndex] : null;
   }
 
-  /** What the hero is carrying for the current step (or null). */
-  function carrying() {
-    const step = activeStep();
+  /** The item id the hero carries for the current step (a deliver option), or null. */
+  function carryItem() {
     const prog = sim().missions.progress();
-    if (!step || !prog || prog.stepIndex === 0) return null;
-    return step.type === "deliver" ? G.Names.itemName(step.item) : null;
+    if (!prog || prog.stepIndex === 0 || prog.paused) return null;
+    const opt = prog.options.find((o) => o.type === "deliver" && o.item);
+    return opt ? opt.item : null;
+  }
+
+  /** What the hero is carrying for the current step, as words (or null). */
+  function carrying() {
+    const item = carryItem();
+    return item ? G.Names.itemName(item) : null;
   }
 
   /** The profile (name, muslim) of a neighbour or guide agent. */
@@ -54,8 +62,34 @@
     );
   }
 
+  /** Feedback for the small results: a side bonus, one option of a group, a gentle miss. */
+  function applySmall(res) {
+    if (res.side) {
+      G.Audio.play("coin");
+      G.UI.toast("Bonus done! A little extra at the end.", "gold", 2600);
+    } else if (res.optionDone) {
+      const p = sim().missions.progress();
+      G.Audio.play("good");
+      G.UI.toast("Got one! " + p.count + " of " + p.need + ". Any order is fine.", "good", 2600);
+    } else {
+      G.Audio.play("coin");
+      const p = sim().missions.progress();
+      G.UI.toast("Got it! " + p.count + " of " + p.need, "good", 2000);
+    }
+  }
+
+  /** A mission ended without a talk: the giver's thanks come up as a small card. */
+  function thanksCard(res) {
+    G.Menus.card({
+      title: res.mission.title,
+      paragraphs: res.lines,
+      buttons: [{ label: "Yay!", primary: true, icon: "check" }],
+    });
+  }
+
   /** Show feedback for a notify() result. Returns the result unchanged. */
-  function applyResult(res) {
+  function applyResult(res, quiet) {
+    if (res && res.miss) G.UI.toast("Not here... keep looking around!", "hint", 2400);
     if (!res || !res.changed) return res;
     S().hudDirty = true;
     if (res.completed) {
@@ -63,14 +97,11 @@
       G.Audio.play("good");
       setTimeout(() => G.Audio.play("coin"), 350);
       G.UI.toast(rewardText(res), "gold", 5600);
+      if (!quiet) thanksCard(res);
     } else if (res.stepDone) {
       G.Audio.play("good");
       G.UI.toast("Step done! Next: " + sim().missions.progress().label, "good");
-    } else {
-      G.Audio.play("coin");
-      const p = sim().missions.progress();
-      G.UI.toast("Got it! " + p.count + " of " + p.need, "good", 2000);
-    }
+    } else applySmall(res);
     return res;
   }
 
@@ -78,8 +109,8 @@
    * Report a world event (talk, goto, buy, collect) to the mission machine and apply its result;
    * returns the result.
    */
-  function notify(event) {
-    return applyResult(sim().missions.notify(event));
+  function notify(event, quiet) {
+    return applyResult(sim().missions.notify(event), quiet);
   }
 
   /**
@@ -93,7 +124,7 @@
       muslim: profileOf(A).muslim,
       lines: m.intro,
       choices: [
-        { label: "Waalaikumsalam! Yes", primary: true, onPick: () => accept(m) },
+        { label: "Waalaikumsalam! Yes", primary: true, onPick: () => accept(m, A) },
         { label: "Later" },
       ],
       onClose: () => G.Npcs.endTalk(A),
@@ -104,7 +135,7 @@
    * Accept a mission in the sim, with a toast and sound (or the sim's gentle hint if it refuses,
    * e.g. during prayer).
    */
-  function accept(m) {
+  function accept(m, A) {
     const res = sim().missions.accept(m.id);
     if (!res.ok) {
       G.UI.toast(res.hint, "hint");
@@ -115,6 +146,7 @@
     G.UI.toast("New mission: " + m.title, "gold", 4200);
     if (m.beat) G.UI.toast("Beat the bubble for a bonus. No rush, though!", "hint", 4200);
     S().hudDirty = true;
+    if (A) G.Moves.pointWay(A);
   }
 
   /** Open a plain dialogue with an NPC and release them from the talk when it closes. */
@@ -140,8 +172,9 @@
   /**
    * Talk to an NPC for the active step: notify the sim, and say its reply or the completion lines.
    */
-  function stepTalk(A, prog, step) {
-    const res = notify({ type: prog.type, target: A.id, item: step.item });
+  function stepTalk(A, opt) {
+    const res = notify({ type: opt.type, target: A.id, item: opt.item }, true);
+    if (opt.type === "deliver") G.Moves.handOver(A, opt.item);
     const lines = res.completed
       ? KQ.Sim.Missions.completionLines(res.mission, A.id)
       : [KQ.Sim.Missions.stepReply(A.id, res.line)];
@@ -158,6 +191,11 @@
     if (res.stepDone) G.Greetings.say(A.id, "Hooray! It's moving!", 1.2, 2.4);
   }
 
+  /** Is this option a talk or a delivery to this person? */
+  function isStepFor(opt, npcId) {
+    return (opt.type === "talk" || opt.type === "deliver") && opt.target === npcId;
+  }
+
   /** Start a conversation with an NPC agent. */
   function talk(A) {
     const m = sim().missions;
@@ -166,39 +204,40 @@
     if (prog && prog.quick && prog.target === A.id && prog.type === "talk" && !paused) {
       return quickStep(A, prog);
     }
+    const opt = prog ? prog.options.find((o) => isStepFor(o, A.id)) : null;
     G.Npcs.startTalk(A);
     const P = S().player;
     P.heading = Math.atan2(A.x - P.pos.x, A.z - P.pos.z);
     G.Player.sync(P);
-    const step = activeStep();
-    const isStepTarget =
-      prog && (prog.type === "talk" || prog.type === "deliver") && prog.target === A.id;
-    if (isStepTarget && !paused) return stepTalk(A, prog, step);
-    const giver = m.available().find((x) => x.giver === A.id);
+    const isStepTarget = Boolean(opt);
+    if (isStepTarget && !paused) return stepTalk(A, opt);
+    const giver = m.offerFor(A.id);
     if (paused && (giver || isStepTarget)) {
       return say(A, ["It's prayer time. Let's pray first, then carry on, InsyaAllah!"]);
     }
     if (!prog && giver) return offer(A, giver);
     const active = m.active();
-    if (active && active.giver === A.id) return say(A, active.reminder);
+    if (active && KQ.Sim.Flex.giversOf(active).indexOf(A.id) !== -1) return say(A, active.reminder);
     smallTalk(A);
   }
 
   /** Proximity "goto" steps (and the world-bound verbs: ride and escort are checked by MissionSteps). */
   function checkGoto() {
     const prog = sim().missions.progress();
-    if (!prog || prog.paused || prog.type !== "goto") return;
-    const poi = S().world.pois[prog.target];
+    if (!prog || prog.paused) return;
     const hero = S().player.pos;
-    if (poi && U.dist(hero.x, hero.z, poi.pos.x, poi.pos.z) <= Math.max(poi.radius, 3)) {
-      notify({ type: "goto", target: prog.target });
-    }
+    prog.options.forEach(function (o) {
+      const poi = o.type === "goto" ? S().world.pois[o.target] : null;
+      if (poi && U.dist(hero.x, hero.z, poi.pos.x, poi.pos.z) <= Math.max(poi.radius, 3)) {
+        notify({ type: "goto", target: o.target });
+      }
+    });
   }
 
   /** The hero picked up a collectible (can or litter): remove it and notify the collect step. */
   function pickup(item) {
     G.Collectibles.take(S().collect, item);
-    const target = item.kind === "litter" ? "playground" : "park";
+    const target = COLLECT_AT[item.kind] || "park";
     G.Audio.play("tap");
     notify({ type: "collect", target, item: item.kind });
   }
@@ -207,7 +246,7 @@
   function syncStars() {
     const m = sim().missions;
     const free = !m.active() && !m.isPausedNow();
-    const givers = free ? m.available().map((x) => x.giver) : [];
+    const givers = free ? m.available().flatMap((x) => KQ.Sim.Flex.giversOf(x)) : [];
     S().npcs.agents.forEach(function (A) {
       const praying = Boolean(A.goal && A.goal.kind === "pray");
       G.Markers.starFor(S().markers, A).visible =
@@ -215,11 +254,45 @@
     });
   }
 
+  /** The nearest of the live options that point at a place or a person: { x, z } or null. */
+  function nearestOption(prog) {
+    const hero = S().player.pos;
+    let best = null;
+    prog.options.forEach(function (o) {
+      const at = optionPos(o, prog);
+      const d = at ? U.dist(hero.x, hero.z, at.x, at.z) : Infinity;
+      if (at && (!best || d < best.d)) best = { x: at.x, z: at.z, d };
+    });
+    return best;
+  }
+
+  /** Where one option is: a neighbour, a place, today's hidden spot (once hinted) or the nearest pick-up. */
+  function optionPos(o, prog) {
+    const world = S().world;
+    if (o.type === "find")
+      return prog.pick && world.pois[prog.pick] ? poiPos(world.pois[prog.pick]) : null;
+    if (o.markerKind === "npc") return npcPos(o.target);
+    return world.pois[o.target] ? poiPos(world.pois[o.target]) : null;
+  }
+
+  /** A place's { x, z }. */
+  function poiPos(poi) {
+    return { x: poi.pos.x, z: poi.pos.z };
+  }
+
+  /** Where a neighbour is, or the door of the place they are indoors at. */
+  function npcPos(id) {
+    const A = S().npcs.byId[id];
+    if (A && !A.hidden) return { x: A.x, z: A.z };
+    const home = A && A.goal && A.goal.home ? S().world.pois[A.goal.home] : null;
+    if (home) return poiPos(home);
+    return A ? { x: A.x, z: A.z } : null;
+  }
+
   /** World position of the active mission target ({x, z, y}) or null. */
   function targetPos() {
     const prog = sim().missions.progress();
     if (!prog || prog.paused) return null;
-    const world = S().world;
     if (prog.type === "collect") {
       const hero = S().player.pos;
       const items = G.Collectibles.available(S().collect).sort(
@@ -227,15 +300,8 @@
       );
       if (items[0]) return { x: items[0].x, z: items[0].z };
     }
-    if (prog.markerKind === "npc") {
-      const A = S().npcs.byId[prog.target];
-      if (A && !A.hidden) return { x: A.x, z: A.z };
-      const home = A && A.goal && A.goal.home ? world.pois[A.goal.home] : null;
-      if (home) return { x: home.pos.x, z: home.pos.z };
-      return A ? { x: A.x, z: A.z } : null;
-    }
-    const poi = world.pois[prog.target];
-    return poi ? { x: poi.pos.x, z: poi.pos.z } : null;
+    const best = nearestOption(prog);
+    return best ? { x: best.x, z: best.z } : null;
   }
 
   G.MissionFlow = {
@@ -246,6 +312,7 @@
     syncStars,
     targetPos,
     carrying,
+    carryItem,
     applyResult,
     activeStep,
     stepTarget: (hero) => G.MissionSteps.stepTarget(hero),

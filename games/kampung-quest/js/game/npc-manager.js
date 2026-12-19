@@ -49,24 +49,44 @@
       lastMinute: -1,
       dirty: true,
     };
-    (holy ? Object.keys(KQ.Sim.GUIDES) : KQ.Sim.NPC_IDS).forEach(function (id) {
+    const ids = holy ? Object.keys(KQ.Sim.GUIDES) : KQ.Sim.NPC_IDS;
+    ids.concat(KQ.Sim.helpersOf(holy ? "haramain" : "kampung")).forEach(function (id) {
       const A = G.NpcAgent.create(scene, id, KQ.Sim.NPC_PROFILE[id].name);
       A.group.visible = false;
       M.agents.push(A);
       M.byId[id] = A;
-      if (holy) placeGuide(M, A);
+      if (holy || KQ.Sim.HELPERS[id]) placeGuide(M, A);
     });
     return M;
   }
 
-  /** A Makkah / Madinah guide stands at its place all day, facing the way people come from (never on a routine). */
+  /** Where a guide or helper stands: its place plus an offset, and the way it faces. */
+  function standingSpot(id) {
+    const g = KQ.Sim.GUIDES[id];
+    const h = KQ.Sim.HELPERS[id];
+    return g ? { poi: g.poi, dx: 2.2, dz: 1.5, heading: Math.PI } : h;
+  }
+
+  /**
+   * A Makkah / Madinah guide or a mission helper stands at its place all day, facing the way people
+   * come from (never on a routine). A helper whose place is in the other city stays hidden there.
+   */
   function placeGuide(M, A) {
-    const poi = M.world.pois[KQ.Sim.GUIDES[A.id].poi];
-    if (!poi) return;
+    const at = standingSpot(A.id);
+    const poi = M.world.pois[at.poi];
     A.guide = true;
+    A.homeSpot = { poi: at.poi, dx: at.dx, dz: at.dz, heading: at.heading };
+    if (!poi) return;
     A.hidden = false;
     A.show = 1;
-    placeAt(A, poi.pos.x + 2.2, poi.pos.z + 1.5, Math.PI, M.world);
+    placeAt(A, poi.pos.x + at.dx, poi.pos.z + at.dz, at.heading, M.world);
+    A.home = { x: A.x, z: A.z, heading: A.heading };
+  }
+
+  /** Put a helper back where it stands (after it was walked somewhere), when the hero is not looking. */
+  function sendHome(M, A) {
+    if (!A.home || A.escort) return;
+    placeAt(A, A.home.x, A.home.z, A.home.heading, M.world, true);
   }
 
   /**
@@ -353,6 +373,8 @@
     wave(A, seconds) {
       A.greetT = seconds;
     },
+    sendHome,
+    placeGuide,
     /** Stop, face the hero and wave for a few seconds (Say hi); the walk then carries on. */
     hold(A, seconds) {
       A.holdT = seconds;

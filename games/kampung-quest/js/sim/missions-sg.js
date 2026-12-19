@@ -178,24 +178,24 @@
     ),
     m(
       "sg_lost_child",
-      "Take Hana to her mother",
-      "Hantar Hana kepada ibunya",
+      "Take Aina to her mother",
+      "Hantar Aina kepada ibunya",
       "mr_tan",
       [
         [
-          "Good day! A little girl called Hana cannot find her mother.",
-          "Hana is near the plaza. Please walk her to the town bus stop, where her mother is waiting.",
+          "Good day! A little girl called Aina cannot find her mother.",
+          "Aina is near the plaza. Please walk her to the town bus stop, where her mother is waiting.",
         ],
-        ["Hana will follow you. Her mother is at the town bus stop."],
+        ["Aina will follow you. Her mother is at the town bus stop."],
         ["Thank you for looking after her. Well done!"],
       ],
       [
-        step("talk", "kid_hana", "Ask Hana to come with you", {
+        step("talk", "kid_aina", "Ask Aina to come with you", {
           line: "Assalamualaikum! Okay, I will hold on to you. Let us find Mummy!",
         }),
-        step("escort", "bus_town", "Walk Hana to the town bus stop", { who: "kid_hana" }),
-        step("talk", "puan_zainab", "Say hello to Hana's mother", {
-          line: "Hana! Alhamdulillah! Thank you so much, nak, may Allah reward you.",
+        step("escort", "bus_town", "Walk Aina to the town bus stop", { who: "kid_aina" }),
+        step("talk", "puan_zainab", "Say hello to Aina's mother", {
+          line: "Aina! Alhamdulillah! Thank you so much, nak, may Allah reward you.",
         }),
       ],
       { coins: 9, stickers: ["sticker_hana"] },
@@ -365,7 +365,7 @@
     ["sticker_restock", "Restock"],
     ["sticker_coco", "Coco the cat"],
     ["sticker_fountain", "Fountain"],
-    ["sticker_hana", "Hana"],
+    ["sticker_hana", "Aina"],
     ["sticker_bench", "Bench"],
     ["sticker_cattreats", "Cat treats"],
     ["sticker_picnic", "Picnic"],

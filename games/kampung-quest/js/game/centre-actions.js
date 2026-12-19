@@ -26,12 +26,12 @@
     mall_kiosk_till: {
       label: ["Buy", "Pay at the kiosk"],
       key: "buy",
-      run: () => G.Services.minimart(),
+      run: () => G.Services.minimart("mall_kiosk"),
     },
     town_library_desk: {
       label: ["Story", "Borrow a story"],
       key: "story",
-      run: () => G.Services.library(),
+      run: () => G.Services.library("town_library"),
     },
     bus_town_bench: { label: ["Sit", "Sit and wait"], key: "sit", run: () => G.Services.bench() },
   };

@@ -73,6 +73,10 @@
     zamzam: { icon: "drop", word: "Zamzam", say: "Tap Zamzam to get a drink." },
     bus: { icon: "bus", word: "Bus", say: "Tap Bus to ride bus 21." },
     mrt: { icon: "train", word: "MRT", say: "Tap MRT to ride the train." },
+    wave: { icon: "hand", word: "Wave", say: "Tap Wave to wave back." },
+    sip: { icon: "drop", word: "Sip", say: "Tap Sip to take a drink." },
+    feed: { icon: "paw", word: "Feed", say: "Tap Feed to give the cat a treat." },
+    dua: { icon: "hand", word: "Du'a", say: "Tap Du'a for a quiet moment to ask Allah." },
   };
   const FALLBACK_ICON = "hand";
 
@@ -130,6 +134,7 @@
   /** The table key for a target (the game's {kind, id, label}); null when the table has no row for it. */
   function keyOf(t) {
     if (!t) return null;
+    if (t.kind === "move" && t.move) return t.move;
     const kinds = { hi: "say-hi", item: "pickup", rest: "rest" };
     if (kinds[t.kind]) return kinds[t.kind];
     const ride = rideKey(t);

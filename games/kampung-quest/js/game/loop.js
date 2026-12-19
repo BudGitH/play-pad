@@ -121,6 +121,7 @@
     G.Hi.update(dt, P.pos);
     G.WorldEvents.update(dt);
     G.MissionSteps.update(dt);
+    G.Moves.update(dt);
   }
 
   /** Refresh the interaction target, HUD and prayer guide on a slower cadence than the frame. */

@@ -162,7 +162,7 @@
     const ids = KQ.Sim.NPC_IDS || [];
     return (
       ids.find((id) => KQ.Sim.NPC_PROFILE[id].name === key) ||
-      (key === "Adam" || key === "Hana" ? "hero" : null)
+      (key === "Adam" || key === "Aina" ? "hero" : null)
     );
   }
 

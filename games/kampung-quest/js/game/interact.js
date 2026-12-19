@@ -292,7 +292,7 @@
   /** Every candidate in reach, before they are ordered. */
   function candidates(hero) {
     const near = neighbour(hero);
-    return placeTargets(hero).concat([
+    return placeTargets(hero).concat(G.Moves.targets(hero), [
       near,
       G.Hi.castTarget(near), // "Say hi" beside that neighbour's Talk
       G.MissionSteps.stepTarget(hero), // a mission's "Photo"
@@ -336,6 +336,7 @@
     else if (t.kind === "step") G.MissionFlow.pressStep(t);
     else if (t.kind === "item") G.MissionFlow.pickup(t.item);
     else if (t.kind === "rest") G.Services.restHere();
+    else if (t.kind === "move") G.Moves.press(t);
     else dispatchObject(t.id);
     return true;
   }

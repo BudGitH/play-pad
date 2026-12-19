@@ -35,7 +35,7 @@
       PI,
       "bazaar friend",
     ),
-    kid_hana: helper("Hana", true, false, "kampung", "town_plaza", 3, 2.5, PI, "lost child"),
+    kid_aina: helper("Aina", true, false, "kampung", "town_plaza", 3, 2.5, PI, "lost child"),
     puan_zainab: helper(
       "Puan Zainab",
       true,
@@ -45,7 +45,7 @@
       2.5,
       2,
       PI,
-      "Hana's mother",
+      "Aina's mother",
     ),
     pakcik_hamzah: helper(
       "Pakcik Hamzah",
@@ -90,9 +90,9 @@
     aunty_rose: ["Hello, dear! Have you seen my Coco?", "Cats make a house a home."],
     mr_tan: ["Good day! Mind the gap at the platform.", "Tap in, tap out, and smile."],
     pakcik_ghani: ["Assalamualaikum! The bazaar smells so good.", "Atuk and I are old friends."],
-    kid_hana: ["Assalamualaikum! I cannot find my mummy.", "Please stay with me, ya?"],
+    kid_aina: ["Assalamualaikum! I cannot find my mummy.", "Please stay with me, ya?"],
     puan_zainab: [
-      "Assalamualaikum! Hana wanders off so fast.",
+      "Assalamualaikum! Aina wanders off so fast.",
       "Thank you for looking out for us.",
     ],
     pakcik_hamzah: [

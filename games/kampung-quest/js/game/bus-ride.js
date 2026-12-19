@@ -241,6 +241,7 @@
     G.RideUI.skip(false);
     Object.assign(R, idle());
     G.UI.toast("Welcome to " + NAMES[to] + "!", "hint", 2600);
+    G.MissionFlow.notify({ type: "take", target: String(to).replace(/_n$/, "") });
   }
 
   /** Called every frame (from the loop). */

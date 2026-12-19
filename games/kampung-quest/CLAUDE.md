@@ -49,6 +49,11 @@
 
 State lives in one object, `KQ.Game.S` (created in `boot.js`). The pure sim objects are `S.sim.{clock, prayer, needs, hints, economy, missions}`.
 
+## Missions and moves (PLAY-019)
+
+- **Engine (pure, `js/sim`):** `missions-flex.js` (`KQ.Sim.Flex`: seeded daily picks, `any` groups, `find` spots, `giversOf`), `missions.js` (tracker: `options[]`, `side`, `tick` nudge 90 s / park 600 s, replay by game day, `board()`, `offerFor(npcId)`, `setAllDay`), data in `missions-sg.js` (14) and `missions-hajj.js` (17: 11 Makkah / Hajj road, 6 Madinah) pushed to `MISSIONS_FLEX`, 12 helpers in `helpers.js` (cast copies in `figures/helper-cast.js`, placed by `npm-manager.js placeGuide`). Events: goto, talk, buy, deliver, collect, greet, photo, ride, escort, take (MRT / bus / shuttle arrival), find, feed, sip, sit, story, dua.
+- **Glue (`js/game`):** `mission-flow.js` (options-aware notify, thanks card, point the way), `mission-steps.js` (photo / ride / escort over options, calls `MissionOffers`), `mission-offers.js` (call-outs, find proximity, helpers home, nudge toasts), `moves.js` (`G.Moves`: carry prop, hand over, wave back, Sip, Feed, Du'a, Dates; its own cat spots, not `world.interactables`), pebbles and Coco in `collectibles.js`. Hooks `__kq.offers()`, `allMissions(on)`, `notify(event)`, `callOut(id)`, `moves()`, `missionOffers()`. Spec `tests/kampung-quest-missions.spec.mjs` (leg play6), unit `tests/kampung-quest/missions-flex.test.mjs`.
+
 ## Town centre and rides (PLAY-018, Singapore)
 
 - **The world is a rect.** `LAYOUT.bounds` (x -72..222, z -72..72, 2.04x the old square; `LAYOUT.kampung` keeps the hand-placed estate). The new ground east of x 72 is `LAYOUT.centre`, planned in `js/world/layout-centre.js` (Jalan Pasar, the MRT line, mall, library, bazaar, shophouses, plaza, park connector, bus stops, edge belt). The old square's wall is gone; `world-build.js boundary()` puts colliders only on the outer edge, dressed by `js/world/edge.js` (noise barrier, tree belt, road barriers).

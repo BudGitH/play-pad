@@ -275,6 +275,37 @@
     });
   }
 
+  /** The stables' places (camel_yard, horse_stable, camel_oasis) and the souq places. */
+  function addExtraPois(nav) {
+    if (P.Stables) P.Stables.makkah.addPois(nav.pois.makkah, nav.graph);
+    addSouqPois(nav);
+  }
+
+  /** A place of interest at each city's dates kiosk (missions: "buy dates at the souq"), at its door. */
+  function addSouqPois(nav) {
+    ["makkah", "madinah"].forEach(function (city) {
+      const st = KQ.Stores && KQ.Stores.get("souq_" + city + "_dates");
+      if (!st) return;
+      const cx = (st.rect.x0 + st.rect.x1) / 2;
+      const cz = (st.rect.z0 + st.rect.z1) / 2;
+      let near = 0;
+      let best = Infinity;
+      nav.graph.nodes.forEach(function (n, i) {
+        const d = (n.x - st.door.x) * (n.x - st.door.x) + (n.z - st.door.z) * (n.z - st.door.z);
+        if (d < best) {
+          best = d;
+          near = i;
+        }
+      });
+      nav.pois[city]["souq_" + city + "_dates"] = {
+        pos: new THREE.Vector3(st.door.x, 0, st.door.z),
+        facing: Math.atan2(cx - st.door.x, cz - st.door.z),
+        radius: 2.5,
+        node: near,
+      };
+    });
+  }
+
   /** The hero's flat in Makkah (js/world/home.js): the lobby lift at Al-Noor Residence, the set built on first visit. */
   function makeHome(scene, kit, nav) {
     const spec = Object.assign({}, P.HolyMakkah.HOME, {
@@ -355,7 +386,7 @@
     scene.add(group);
     const rig = makeRig(scene, opts, kit.mats);
     const nav = P.HolyNav.build();
-    if (P.Stables) P.Stables.makkah.addPois(nav.pois.makkah, nav.graph); // camel_yard, horse_stable, camel_oasis
+    addExtraPois(nav);
     const s = makeState({
       scene,
       group,

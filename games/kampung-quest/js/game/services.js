@@ -52,15 +52,8 @@
   /** Does the active step want exactly this item bought at this place? */
   function wantedByMission(placeId, itemId) {
     const prog = sim().missions.progress();
-    const step = G.MissionFlow.activeStep();
-    return Boolean(
-      prog &&
-        !prog.paused &&
-        prog.type === "buy" &&
-        prog.target === placeId &&
-        step &&
-        step.item === itemId,
-    );
+    if (!prog || prog.paused) return false;
+    return prog.options.some((o) => o.type === "buy" && o.target === placeId && o.item === itemId);
   }
 
   /**
@@ -143,14 +136,28 @@
   }
 
   /** Open the mini-mart (kedai runcit) sheet of halal shop items. */
-  function minimart() {
+  function minimart(placeId) {
+    const at = typeof placeId === "string" ? placeId : "minimart";
     G.Menus.itemSheet({
-      title: "Mini-mart (Kedai runcit)",
+      title: at === "mall_kiosk" ? "Mall kiosk" : "Mini-mart (Kedai runcit)",
       halal: true,
       items: KQ.Sim.SHOP,
       coins: () => sim().economy.coins,
-      tagFor: tagFor("minimart"),
-      onBuy: (item) => buyAt("minimart", item),
+      tagFor: tagFor(at),
+      onBuy: (item) => buyAt(at, item),
+    });
+  }
+
+  /** Open a souq kiosk's sheet: dates to carry home or to share (PLAY-019). */
+  function souq(placeId) {
+    G.Menus.itemSheet({
+      title: "Souq kiosk",
+      halal: true,
+      items: KQ.Sim.SOUQ,
+      coins: () => sim().economy.coins,
+      tagFor: tagFor(placeId),
+      onBuy: (item) => buyAt(placeId, item),
+      intro: "Dates are sweet and good for you. Tap a picture to buy.",
     });
   }
 
@@ -219,13 +226,20 @@
   }
 
   /** Open the library card with the next story, cycling through the stories in turn. */
-  function library() {
+  function library(placeId) {
     const story = STORIES[storyIdx % STORIES.length];
     storyIdx += 1;
     G.Menus.card({
       title: story[0],
       paragraphs: story[1],
-      buttons: [{ label: "The end", primary: true, icon: "book" }],
+      buttons: [
+        {
+          label: "The end",
+          primary: true,
+          icon: "book",
+          onClick: () => G.MissionFlow.notify({ type: "story", target: placeId || "library" }),
+        },
+      ],
     });
   }
 
@@ -342,6 +356,22 @@
     happy("wave", 2);
   }
 
+  /** The bus stop a bench belongs to (the nearer one), as a place id. */
+  function nearestStop(hero) {
+    const pois = S().world.pois;
+    const ids = ["bus_town", "bus_town_n", "bus_stop", "bus_stop_n"].filter((id) => pois[id]);
+    ids.sort(
+      (a, b) =>
+        G.U.dist(hero.x, hero.z, pois[a].pos.x, pois[a].pos.z) -
+        G.U.dist(hero.x, hero.z, pois[b].pos.x, pois[b].pos.z),
+    );
+    return ids[0] === "bus_town_n"
+      ? "bus_town"
+      : ids[0] === "bus_stop_n"
+        ? "bus_stop"
+        : ids[0] || "bus_stop";
+  }
+
   /** A bench: a tired hero rests there (one tap); otherwise a short, cosmetic sit for a few seconds. */
   function bench() {
     if (!restRefusal()) return void restHere();
@@ -354,6 +384,7 @@
       return undefined;
     }
     G.UI.toast("Resting for a moment...", "hint", 2400);
+    G.MissionFlow.notify({ type: "sit", target: nearestStop(hero) });
     S().after(3, function () {
       G.Seats.release(seats, "hero");
       G.Sit.up();
@@ -364,6 +395,7 @@
   G.Services = {
     stall,
     minimart,
+    souq,
     barber,
     clinic,
     library,

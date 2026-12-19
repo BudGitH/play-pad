@@ -394,6 +394,8 @@
       options: opts,
       hinted,
       pick: hinted ? M.active.pick : null,
+      spot: M.active.pick || null,
+      follow: step.follow || null,
       side: mission.side ? { label: mission.side.label, done: M.active.side } : null,
     };
   }

@@ -390,6 +390,7 @@
     T.riding = false;
     showSkip(false);
     S().root.classList.remove("kq-fading");
+    G.MissionFlow.notify({ type: "take", target: st.id });
   }
 
   /** Ride from one stop to another (ids). Does nothing when a scene is already running. */

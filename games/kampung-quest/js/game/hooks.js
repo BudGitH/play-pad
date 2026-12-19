@@ -222,6 +222,12 @@
     return true;
   }
 
+  /** The ids on today's board and who gives each (test aid). */
+  function missionOffers() {
+    const m = S().sim.missions;
+    return m.board().map((x) => ({ id: x.id, giver: x.giver, givers: KQ.Sim.Flex.giversOf(x) }));
+  }
+
   window.__kq = {
     get ready() {
       return started();
@@ -251,6 +257,16 @@
     stopEvent: () => G.WorldEvents.stop(),
     lifeChip: () => G.LifeChip.debug(),
     steps: () => G.MissionSteps.debug(),
+    /** PLAY-019: missions on offer today, with their givers (for tests). */
+    offers: () => (started() ? missionOffers() : null),
+    /** Offer every mission (QA), or back to the daily picks. */
+    allMissions: (on) => (started() ? S().sim.missions.setAllDay(on !== false) : undefined),
+    moves: () => G.Moves.debug(),
+    missionOffers: () => G.MissionOffers.debug(),
+    /** Say a mission event straight to the tracker (tests drive steps this way). */
+    notify: (e) => (started() ? G.MissionFlow.notify(e, true) : null),
+    callOut: (id) =>
+      started() && S().npcs.byId[id] ? G.MissionOffers.callOut(S().npcs.byId[id]) : null,
     actors: () => ({ onStage: G.Actors.count(), built: G.Actors.built() }),
     crowdPeople: () => (S() && S().crowd ? G.Crowd.positions(S().crowd) : []),
     step: (ms, quiet) => (started() ? G.Loop.step(ms, quiet) : 0),

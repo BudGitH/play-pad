@@ -137,7 +137,8 @@
   function stepChip(step, i, now, mission, count) {
     const st = i < now ? "done" : i === now ? "now" : "todo";
     let text = G.Names.stepLabel(step, i, mission);
-    if (st === "now" && step.count > 1) text += " " + count + "/" + step.count;
+    const need = step.need || step.count;
+    if (st === "now" && need > 1) text += " " + count + "/" + need;
     const ic = U.el("span", { cls: "kq-step-ic" }, G.Pictures.stepIcon(step.type));
     if (st === "done")
       ic.appendChild(U.el("i", { cls: "kq-step-check" }, G.Pictures.icon("check")));
@@ -170,7 +171,8 @@
   function chipFor(mission, prog) {
     const step = mission.steps[prog.stepIndex];
     let text = (CHIP_VERB[step.type] || "") + G.Names.stepLabel(step, prog.stepIndex, mission);
-    if (step.count > 1) text += " " + prog.count + "/" + step.count;
+    const need = step.need || step.count;
+    if (need > 1) text += " " + prog.count + "/" + need;
     setChip(G.Pictures.stepIcon(step.type), prog.paused ? "Waiting while we pray" : text, {
       total: mission.steps.length,
       done: prog.stepIndex,

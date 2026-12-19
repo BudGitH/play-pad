@@ -134,7 +134,7 @@ jobs:
             slug: kq-play5
             timeout: 30
           - name: Kampung Quest (playability 6)
-            # the bigger world: Singapore town centre (MRT and bus rides, the new edge)
+            # the bigger world: Singapore town centre (MRT and bus rides, the new edge) and the PLAY-019 missions
             run: npm run smoke:kq:play6
             slug: kq-play6
             timeout: 30

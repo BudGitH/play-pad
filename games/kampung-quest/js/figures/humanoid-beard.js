@@ -17,27 +17,27 @@
   const SIDE = 1.38; // the sideburn ends in front of the ear (the ear sits at 90 degrees)
   /** Cheek line (top edge of the beard) by angle from the front: [|a|, y]. Clear of the mouth and the nose. */
   const CHEEK = [
-    [0, 0.024],
-    [0.3, 0.028],
-    [0.55, 0.04],
-    [0.75, 0.064],
+    [0, 0.031],
+    [0.3, 0.035],
+    [0.55, 0.045],
+    [0.75, 0.066],
     [0.95, 0.083],
-    [1.2, 0.094],
-    [SIDE, 0.098],
+    [1.2, 0.091],
+    [SIDE, 0.088],
   ];
   /** Jaw line (bottom edge on the skull) by angle: [|a|, y]. */
   const JAW = [
     [0, 0.0],
-    [0.5, 0.005],
-    [0.9, 0.02],
-    [1.2, 0.045],
-    [SIDE, 0.07],
+    [0.5, 0.0],
+    [0.9, 0.003],
+    [1.2, 0.011],
+    [SIDE, 0.05],
   ];
   const STYLES = {
-    full: { hang: 0.009, thick: 0.0052, cheek: 0, fade: 0.12 },
+    full: { hang: 0.006, thick: 0.0052, cheek: 0, fade: 0.12 },
     short: { hang: 0.005, thick: 0.003, cheek: -0.005, fade: 0.2 },
     stubble: { hang: 0, thick: 0.0014, cheek: -0.008, fade: 0.55, flat: true },
-    goatee: { hang: 0.009, thick: 0.0045, cheek: 0, fade: 0.14, narrow: true },
+    goatee: { hang: 0.006, thick: 0.0045, cheek: 0, fade: 0.14, narrow: true },
   };
 
   /** Smooth step 0..1. */
@@ -67,8 +67,8 @@
   /** Strand ridges (-1..1): they run down the beard and bunch up a little on the chin. */
   function strand(a, u) {
     return (
-      0.6 * Math.sin(38 * a + 2.2 * Math.sin(3 * a + u * 2.6) + u * 3) +
-      0.4 * Math.sin(71 * a + 1.6 * Math.sin(5 * a - u * 2) + u * 5)
+      0.6 * Math.sin(30 * a + 0.9 * Math.sin(3 * a + u * 2.6)) +
+      0.4 * Math.sin(57 * a + 0.7 * Math.sin(5 * a - u * 2))
     );
   }
 
@@ -77,36 +77,52 @@
     const c = F.lin(o.colour);
     const s = F.lin(o.skin);
     const drift = 0.06 * Math.sin(a * 3.1 + u * 2.4) + 0.04 * Math.sin(a * 9 - u * 5);
-    const k = 0.62 + 0.55 * (r * 0.5 + 0.5) + drift + 0.2 * u;
+    const light = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.25; // grey / white hair: gentle strands
+    const k = light
+      ? 0.9 + 0.1 * (r * 0.5 + 0.5) + drift + 0.1 * u
+      : 0.62 + 0.5 * (r * 0.5 + 0.5) + drift + 0.2 * u;
     const lift = 0.05 * Math.exp(-Math.pow((u - 0.55) / 0.25, 2));
-    const f = edge * 0.62;
+    const f = o.flat ? 0.72 : edge * 0.28;
     const mix = (v, sv) => v * k + lift + (sv - v * k) * f;
-    return [mix(c.r, s.r * 0.6), mix(c.g, s.g * 0.5), mix(c.b, s.b * 0.45)];
+    const sk = o.flat ? [0.82, 0.74, 0.68] : [0.6, 0.5, 0.45]; // stubble is a light shadow on the skin
+    return [mix(c.r, s.r * sk[0]), mix(c.g, s.g * sk[1]), mix(c.b, s.b * sk[2])];
   }
 
   /** Top and bottom edge (y) of the beard at angle a, for a style. */
   function edges(st, a) {
     const x = Math.abs(a);
     const wob =
-      (0.0022 * Math.sin(a * 17 + 1) + 0.0014 * Math.sin(a * 41)) * (st.coarse ? 0.35 : 1);
+      (0.0012 * Math.sin(a * 17 + 1) + 0.0007 * Math.sin(a * 41)) * (st.coarse ? 0.35 : 1);
     const jaw = look(JAW, x);
     const hang = st.hang * (1 - sstep(0.12, 0.95, x));
     const bot = jaw - hang;
-    let top = look(CHEEK, x) + st.cheek * sstep(0.45, 1.1, x) + wob;
-    if (st.narrow) top = bot + (top - bot) * (1 - sstep(0.3, 0.62, x));
+    const top = look(CHEEK, x) + st.cheek * sstep(0.45, 1.1, x) + wob;
+    if (st.narrow) return goateeEdges(st, x);
     return { top: Math.max(top, bot + 0.0004), bot: bot };
+  }
+
+  /** A goatee: a rounded chin tuft (x < 0.3) joined to the moustache by a thin line at each mouth corner. */
+  function goateeEdges(st, x) {
+    const q = Math.min(1, x / 0.3);
+    if (x < 0.3) return { top: 0.026 + 0.006 * q * q, bot: -st.hang * Math.sqrt(1 - q * q) };
+    const t = sstep(0.3, 0.4, x);
+    return { top: 0.032 + 0.012 * t, bot: 0.032 * 0 + 0.038 * t };
   }
 
   /** The radius at row fraction u of a column: the head surface plus the hair's thickness, tucked in at the ends. */
   function radiusAt(o, st, a, u, y, yEnd, ridgeV) {
     const x = Math.abs(a);
     const base = surface(y, a, o);
-    const mask = st.narrow ? 1 - sstep(0.3, 0.62, x) : 1;
-    const grow = (0.18 + 0.82 * sstep(0, 0.28, u)) * (1 - 0.82 * sstep(SIDE - 0.3, SIDE, x)) * mask;
+    const mask = st.narrow ? 1 - sstep(0.42, 0.48, x) : 1;
+    const chin = st.narrow
+      ? 1 - 0.65 * sstep(0.28, 0.36, x)
+      : 0.75 + 0.5 * (1 - sstep(0.15, 1.0, x));
+    const grow =
+      (0.18 + 0.82 * sstep(0, 0.28, u)) * (1 - 0.82 * sstep(SIDE - 0.3, SIDE, x)) * mask * chin;
     const off =
       (mask < 0.05 ? -0.004 : 0.0012 * mask) +
       st.thick * grow +
-      (st.flat ? 0.0004 : 0.0016) * ridgeV * mask * Math.sin(Math.PI * Math.min(1, u * 1.1));
+      (st.flat ? 0.0003 : 0.0008) * ridgeV * mask * Math.sin(Math.PI * Math.min(1, u * 1.1));
     if (y >= JAW_Y) return base + off;
     const k = Math.min(1, (JAW_Y - y) / Math.max(0.006, JAW_Y - yEnd));
     return (base + off * (1 - 0.4 * k)) * (1 - 0.14 * k) - (base - NECK_R) * 0.5 * k;
@@ -181,7 +197,7 @@
     return {
       top:
         0.052 + 0.01 * sstep(0, 0.2, x) * (1 - sstep(0.3, 0.46, x)) - 0.004 * sstep(0.3, 0.46, x),
-      bot: 0.046 - 0.004 * sstep(0.1, 0.42, x) + 0 * mid,
+      bot: 0.042 - 0.004 * sstep(0.1, 0.42, x) + 0 * mid,
     };
   }
 

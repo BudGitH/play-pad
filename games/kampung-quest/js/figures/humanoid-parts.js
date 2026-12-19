@@ -400,20 +400,24 @@
     const pos = g.attributes.position;
     const uv = g.attributes.uv;
     for (let i = 0; i < pos.count; i += 1)
-      uv.setXY(i, (pos.getX(i) / 0.105) * 0.5 + 0.5, pos.getY(i) / 0.19);
+      uv.setXY(
+        i,
+        Math.min(0.985, Math.max(0.015, (pos.getX(i) / 0.105) * 0.5 + 0.5)),
+        Math.min(0.985, Math.max(0.015, pos.getY(i) / 0.19)),
+      );
     return g;
   }
 
   /** The head: a front half-lathe with the face print, a back half in plain skin, ears and a nose. */
   function partHead(spec) {
     const skin = skinOf(spec);
-    const prof = headProfile(10);
+    const prof = headProfile(18);
     const front = H.paint(
-      planarFace(G.lathe(prof, H.n(11), -Math.PI / 2, Math.PI)),
+      planarFace(G.lathe(prof, H.n(16), -Math.PI / 2, Math.PI)),
       "#ffffff",
       "hface",
     );
-    const back = H.paint(G.lathe(prof, H.n(11), Math.PI / 2, Math.PI), skin);
+    const back = H.paint(G.lathe(prof, H.n(16), Math.PI / 2, Math.PI), skin);
     const hooded = spec.head && /^(tudung|tudung_kid|hijab)/.test(spec.head.type);
     const list = hooded ? [front] : [front, back]; // the hood covers the back of the head and the ears
     const nose = H.blob(0.011, 0.009, 0.011, 6, 4, skin);

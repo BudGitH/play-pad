@@ -11,6 +11,7 @@
 ## Acceptance criteria
 
 ### Homes (H)
+
 - **H1 Kampung:** the HDB block A lift lobby has a working lift: call it, the doors open, step in, the doors close, a floor indicator counts up, the doors open on the home floor. A common corridor (with railings, shoe racks and neighbours' gates) leads to the hero's flat door, which is clearly marked by a beacon or arrow and a nameplate.
 - **H2 Makkah:** a home in an apartment block in the city reached by a lobby + lift (realistic for Makkah mid-rise flats), then a short corridor to the flat door.
 - **H3 Interior (both):** walkable rooms with colliders: living room, kitchen corner and the hero's bedroom. Kampung: HDB-style furniture (sofa, TV console, dining table, kitchen cabinets, laundry pole by the window). Makkah: majlis-style living room (floor cushions, rugs, Qur'an stand, dallah coffee pot), with the same rooms.
@@ -20,6 +21,7 @@
 - **H7 Playability:** entering and leaving a home takes at most 2 taps or Action presses per step. Interiors keep the low-tier budget of < 400 draw calls and do not drop the frame rate below the street's. Touch and iPad work.
 
 ### Characters (C)
+
 - **C1 Dani and Iqbal** follow the owner's reference sheet closely: chibi proportions (a big round head about 40% of body height, small body), warm light-tan skin, large dark-brown eyes with highlights, arched brows, big round ears, a small nose, a wide smile, a sleeveless vest with a contrasting collar and side trim, white shorts with two dark-blue side stripes, and dark-blue flip-flops. Dani wears a yellow vest with blue trim. Iqbal wears a sky-blue vest with darker trim and a red neckerchief knotted at the front.
   - **Deliberate differences (owner agreed):** a short real hairstyle (Dani a short black crop, Iqbal a short black buzz with a little fringe) instead of a bald head with one curl, and no letters on the vests (Dani a small sun badge, Iqbal a small star badge).
 - **C2 Expressions:** each has 5 faces (happy, laughing, surprised, wink, sad), used in play (happy by default, laughing on Say hi, surprised on a jump or a world event, wink in the picker, sad when food is low).
@@ -28,4 +30,5 @@
 - **C5 Performance:** the crowd stays instanced (no per-person meshes), and the draw-call budgets in the game's `CLAUDE.md` still hold.
 
 ## Out of scope
+
 - More than one home per city, buying furniture, guests visiting.

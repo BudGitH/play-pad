@@ -1163,7 +1163,7 @@ async function checkNenekToast(page) {
   await kq(page, () =>
     window.KQ.Game.UI.toast("Nenek is waiting by your block.", "good", 60_000, "nenek"),
   );
-  await expect(toast).toHaveCount(2);
+  await expect(toast).toHaveCount(1); // one pill at a time: a repeat with the same tag replaces the first (PLAY-017)
   await acceptNenek(page);
   expect((await state(page)).mission?.id).toBe("prata_for_nenek");
   await expect(toast).toHaveCount(0);

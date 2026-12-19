@@ -616,3 +616,45 @@
     right: calc(var(--kq-padr) + min(500px, 44vw) + 12px);
   }
 }
+
+/* the portrait card stays above the middle band: the Arabic line only (the meaning is read out to screen readers) */
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-azan .kq-en {
+    display: none;
+  }
+  #kq .kq-azan .kq-ar {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  #kq .kq-azan {
+    padding-block: 3px 4px;
+  }
+  #kq .kq-azan-cues {
+    padding-top: 0;
+  }
+}
+
+/* a short landscape phone: the card is the title row and one Arabic line, so it never reaches the joystick */
+@media (max-height: 360px) {
+  #kq .kq-azan .kq-en,
+  #kq .kq-azan .kq-tr {
+    display: none;
+  }
+  #kq .kq-azan .kq-ar {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  #kq .kq-azan {
+    padding-block: 3px 4px;
+  }
+  #kq .kq-azan-cues {
+    padding-top: 0;
+  }
+}
+
+/* a very short phone (<= 300 px high): the title row and Pray only; the captions are still read out */
+@media (max-height: 300px) {
+  #kq .kq-azan-cues {
+    display: none;
+  }
+}

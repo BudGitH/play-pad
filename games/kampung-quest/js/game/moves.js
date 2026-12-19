@@ -110,10 +110,10 @@
   function waveTarget(hero) {
     const c = M.callout;
     const A = c && c.until > M.now ? S().npcs.byId[c.id] : null;
-    if (!A || A.hidden || A.talking) return null;
+    if (!A || A.hidden || A.talking || S().sim.missions.active()) return null;
     const d = U.dist(hero.x, hero.z, A.x, A.z);
     if (d > 13) return null;
-    return mk("wave", "wave:" + A.id, "Wave", "Wave back to " + A.name, A.x, A.z, d, 1.6, 0.4);
+    return mk("wave", "wave:" + A.id, "Wave", "Wave back to " + A.name, A.x, A.z, d, 1.6, 3.2);
   }
 
   /** Wave back: the hero waves, the neighbour waves, and says what they need. */

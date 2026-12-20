@@ -62,7 +62,7 @@ jobs:
             || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "no usable base ($base): running every leg"; exit 0
           fi
-          pattern='^(games/|features/.*/probe\.mjs$|tests/probes/|tests/kampung-quest-.*\.spec\.mjs$|tests/.*-drivers\.mjs$|playwright\.config\.mjs$|tools/serve\.mjs$|styles/|scripts/|package\.json$|package-lock\.json$|\.github/workflows/probes\.yml$)'
+          pattern='^(games/|features/.*/probe\.mjs$|tests/probes/|tests/kampung-quest-.*\.spec\.mjs$|tests/kq-.*\.mjs$|tests/.*-drivers\.mjs$|playwright\.config\.mjs$|tools/serve\.mjs$|styles/|scripts/|package\.json$|package-lock\.json$|\.github/workflows/probes\.yml$)'
           changed="$(git diff --name-only "$base" HEAD)"
           # Match from a here-string, not `printf | grep -q`: under pipefail, grep -q exiting early
           # SIGPIPEs printf on a long file list and would read as "no match" (a false green gate).
@@ -137,6 +137,16 @@ jobs:
             # the bigger world: Singapore town centre (MRT and bus rides, the new edge) and the PLAY-019 missions
             run: npm run smoke:kq:play6
             slug: kq-play6
+            timeout: 30
+          - name: Kampung Quest (quality 1)
+            # PLAY-018 quality pass: the MRT and moving escalator, grounded props and real seats, interiors, real scale
+            run: npm run smoke:kq:quality1
+            slug: kq-quality1
+            timeout: 30
+          - name: Kampung Quest (quality 2)
+            # PLAY-018 quality pass: phone landscape cards, rotation and wake lock, home family, wardrobe, humanoids
+            run: npm run smoke:kq:quality2
+            slug: kq-quality2
             timeout: 30
           - name: Kampung Quest (core 1)
             # ambience, collision, greetings, the HUD move controls

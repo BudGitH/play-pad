@@ -6,7 +6,7 @@
 
 **Stack:** Vanilla HTML/CSS/JS, no build step (static; runs from file:// or any static host)
 
-_Last updated: 2026-11-28 (Kampung Quest playability round, PLAY-014: map, mounts, hero choice, vehicle life, cards, town life, looks, iPad boot, one Action control; QA and product gate pending; earlier rounds are in `docs/DECISIONS.md` and git history)_
+_Last updated: 2026-12-20 (Kampung Quest quality pass, PLAY-018: real scale, MRT and escalator, grounded props and seats, interiors, humanoids, home family, wardrobe, phone landscape / rotation / wake lock)._
 
 ---
 
@@ -79,6 +79,7 @@ _Last updated: 2026-11-28 (Kampung Quest playability round, PLAY-014: map, mount
 - **Boot / iPad:** [`js/game/defer.js`](../games/kampung-quest/js/game/defer.js) (time-sliced job queue) and [`boot-perf.js`](../games/kampung-quest/js/game/boot-perf.js) (iPad detection, texture uploads, warm-up render, context-loss card); linear `slice()` / `appendGeo` in `js/world/geo.js`; half-size photos on the low tier.
 - **Looks:** one saturation lift patched into the tone-mapping shader chunk ([`js/world/lighting.js`](../games/kampung-quest/js/world/lighting.js)), daylight keys in `sky.js`, tints in `materials.js`.
 - **Singapore dressing:** [`hdb.js`](../games/kampung-quest/js/world/hdb.js) + `hdb-deck.js` (void deck, RC centre, kindergarten), [`hawker.js`](../games/kampung-quest/js/world/hawker.js) + `hawker-dress.js`, `estate.js`, `sg-signs.js` (all signage drawn into the sign atlas). Reference: `features/kampung-quest-playability/sg-reference.md`.
+- **Quality pass (PLAY-018, 2026-12-20):** real-scale figures (`js/figures/humanoid-dims.js`) · MRT concourse + moving escalators that carry the hero ([`js/world/escalator.js`](../games/kampung-quest/js/world/escalator.js), `centre-mrt-hall.js`, [`js/game/escalator-ride.js`](../games/kampung-quest/js/game/escalator-ride.js)) · home family TV and a parent cooking a free meal ([`home-tv.js`](../games/kampung-quest/js/game/home-tv.js), [`home-cook.js`](../games/kampung-quest/js/game/home-cook.js), `home-route.js`) · screen wake lock with a 60 s idle release ([`wake.js`](../games/kampung-quest/js/game/wake.js)) · `F.refreshRig` (`rig-merge.js`) after any re-dress · probes for floating and clipping props (`tests/kq-grounding-probe.mjs`, `tests/kq-overlap-probe.mjs`) run by `tests/kampung-quest-quality-*.spec.mjs` (`npm run smoke:kq:quality1/2`). Record: [`features/kampung-quest-quality/`](../features/kampung-quest-quality/).
 - **Budgets:** low tier stays under 400 draw calls with the crowd, events, traffic and the bus all on; asserted in `tests/kampung-quest-{crowd,vehicles-all,haramain-outskirts,vehicle-life}.spec.mjs` and AC-14.
 
 ## Main flows

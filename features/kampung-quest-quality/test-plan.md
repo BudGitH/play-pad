@@ -13,8 +13,9 @@
 | AC9  | Viewport portrait↔landscape re-fits HUD, no lock calls                                | `tests/kampung-quest-quality-phone.spec.mjs`                                            |
 | AC10 | Stubbed wakeLock: request on play, release at 60 s idle, re-request on input / visible | `tests/kampung-quest-quality-phone.spec.mjs`                                            |
 
-Regression: `npm run check`, `npm run secrets`, `npm run test:kq`, `npm run smoke`, `tests/kampung-quest-ac.spec.mjs`, `-mobile`.
 | AC11 | Family member net displacement vs path length over 20 s with an unchanged activity | `tests/kampung-quest-quality-family.spec.mjs` |
-| AC12-13 | TV and cook flows run end to end at 0 coins; sim unit tests | `tests/kampung-quest-quality-family.spec.mjs`, `tests/kampung-quest/*.test.mjs` |
+| AC12 | Watch TV / Sit together: family seats via SeatFit, Get up, no clipping | `tests/kampung-quest-quality-family.spec.mjs` |
+| AC13 | Cook flow end to end at 0 coins, offered when Hungry; sim unit tests | `tests/kampung-quest-quality-family.spec.mjs`, `tests/kampung-quest/*.test.mjs` |
 | AC14 | 10 fast character switches leave exactly one rig with the expected mesh count | `tests/kampung-quest-quality-wardrobe.spec.mjs` |
 | AC15 | Measured heights of figures and key props within ±10 % of the reference table | `tests/kampung-quest-quality-scale.spec.mjs` |
+Regression: `npm run check`, `npm run secrets`, `npm run test:kq`, `npm run smoke`, `tests/kampung-quest-ac.spec.mjs`, `-mobile`.

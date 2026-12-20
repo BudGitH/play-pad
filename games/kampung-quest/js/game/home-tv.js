@@ -205,6 +205,7 @@
   /** The TV screen: a plane just in front of the set's glass, with the animated picture on a canvas. */
   function ensureScreen(home) {
     if (T.screen && T.screen.parent === home.group) return T.screen;
+    disposeScreen();
     const c = document.createElement("canvas");
     c.width = CW;
     c.height = CH;
@@ -220,6 +221,17 @@
     home.group.add(mesh);
     T.screen = mesh;
     return mesh;
+  }
+
+  /** Free the previous home's screen (texture, material, geometry) before a new home builds its own. */
+  function disposeScreen() {
+    if (!T.screen) return;
+    if (T.screen.parent) T.screen.parent.remove(T.screen);
+    T.screen.geometry.dispose();
+    T.screen.material.dispose();
+    if (T.tex) T.tex.dispose();
+    T.screen = null;
+    T.tex = null;
   }
 
   /** The picture: sky, sun, two clouds, rolling hills, a bouncing ball and a hopping chick; redrawn at FPS. */

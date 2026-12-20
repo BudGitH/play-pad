@@ -42,7 +42,7 @@ function heroFacts() {
       id: spec.id,
       body: spec.body,
       proportion: spec.proportion,
-      skinHands: !spec.hands,
+      hands: spec.hands || null,
       shoes: spec.footwear,
       face: Boolean(rig.faceSpec),
       headHuman: Boolean(spec.head && spec.head.human),
@@ -116,7 +116,7 @@ function ihramCycle() {
 
 test.describe.configure({ timeout: 240_000 });
 
-test("both heroes are humanoid kids: head, neck, skin hands, shoes, human-fit head pieces", async ({
+test("both heroes are humanoid kids: head, neck, hands (boy's white gloves, girl's skin), shoes, human-fit head pieces", async ({
   page,
   baseURL,
 }) => {
@@ -126,7 +126,8 @@ test("both heroes are humanoid kids: head, neck, skin hands, shoes, human-fit he
   for (const r of rows) {
     expect(r.body, `${r.id}: humanoid body`).toBe("human");
     expect(r.proportion, `${r.id}: kid proportions`).toBe("kid");
-    expect(r.skinHands, `${r.id}: skin hands, not toy mittens`).toBe(true);
+    // the boy keeps the colour family's white gloves (game CLAUDE.md); the girl has skin hands
+    expect(r.hands, `${r.id}: hands`).toBe(r.id === "hero" ? "#f6f5f0" : null);
     expect(r.shoes, `${r.id}: shoes`).toBe("shoe");
     expect(r.face, `${r.id}: a painted humanoid face`).toBe(true);
     expect(r.headHuman, `${r.id}: head piece fitted to the human skull`).toBe(true);

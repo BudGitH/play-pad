@@ -89,7 +89,7 @@
       z: cook.z,
       dist: 30,
       enabled: true,
-      h: 1.4,
+      h: 1.9, // above an adult's head, like Say hi's pointer
       rank: KQ.Sim.Actions.RANK.hungry,
     };
   }

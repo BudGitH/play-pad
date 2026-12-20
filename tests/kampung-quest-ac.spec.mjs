@@ -140,8 +140,8 @@ async function checkCast(page) {
   const hero = JSON.parse(c.heroText);
   expect(hero.torso).toBe("#1d4fc6"); // royal blue
   expect(hero.shoes).toBe("#d7232c"); // red shoes
-  expect(hero.body).toBe("human"); // a humanoid kid with skin hands (no toy mittens)
-  expect(hero.hands).toBeFalsy();
+  expect(hero.body).toBe("human"); // a humanoid kid ...
+  expect(hero.hands).toBe("#f6f5f0"); // ... who keeps the white gloves (colour-family rule)
   expect(c.heroText).not.toMatch(/quill|spike|eyepatch|belly|muzzle/i);
 }
 

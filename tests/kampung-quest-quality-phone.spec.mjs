@@ -162,6 +162,7 @@ test("AC10: no wake lock support is not an error", async ({ browser }) => {
   await page.goto(GAME + "?still=1&autoq=0&q=low");
   await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 90_000 }).toBe(true);
   await start(page);
+  // an intentional soak: let a few frames and the wake-lock tick run so a late error would surface
   await page.waitForTimeout(1500);
   expect(problems).toEqual([]);
   await ctx.close();

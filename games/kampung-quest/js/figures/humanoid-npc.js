@@ -71,8 +71,9 @@
   const HERO_SCALE = 1.03;
 
   /**
-   * Make a hero spec humanoid, in place: the kid body at the hero's height, bare hands (the toy's white
-   * gloves and shoe bands do not exist on a body), a closed shoe, the hero's own head and face kept.
+   * Make a hero spec humanoid, in place: the kid body at the hero's height, a closed shoe, the hero's own head
+   * and face kept. The boy keeps his white gloves (`spec.hands`, the colour-family rule in the game CLAUDE.md);
+   * the toy's shoe bands do not exist on a body.
    */
   F.humanizeHero = function (spec) {
     if (!spec || spec.body === "human") return spec;
@@ -84,7 +85,6 @@
       footwear: "shoe",
       shorts: false,
       detail: 1,
-      hands: null,
       band: null,
     });
     if (spec.sleeves === "bare") Object.assign(spec, { sleeves: "short", arms: spec.torso }); // a jacket has sleeves

@@ -110,7 +110,8 @@ test("AC6 a seat dropped in a bush is refused (the validator itself)", async ({ 
       seatInFoliage: G.Seats.seatInFoliage(w, { x, z, y: 0.45, heading: 0, kind: "bench" }),
     };
   });
-  expect(r.skipped || (r.onFoliage && r.seatInFoliage)).toBeTruthy();
+  expect(r.skipped, "the kampung must have its shrubs to test against").toBeFalsy();
+  expect(r.onFoliage && r.seatInFoliage).toBeTruthy();
 });
 
 test("AC1 @slow no prop floats in the kampung and the town centre", async ({ page }) => {

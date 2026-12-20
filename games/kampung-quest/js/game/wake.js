@@ -13,9 +13,19 @@
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const IDLE_MS = 60000;
+  /** After a refused request (battery saver, NotAllowedError), wait this long before asking again. */
+  const REFUSED_BACKOFF_MS = 10000;
   const CHECK_MS = 1000;
   const INPUTS = ["pointerdown", "pointermove", "touchstart", "touchmove", "keydown", "wheel"];
-  const W = { sentinel: null, pending: false, lastInput: 0, timer: 0, requests: 0, releases: 0 };
+  const W = {
+    sentinel: null,
+    pending: false,
+    lastInput: 0,
+    timer: 0,
+    requests: 0,
+    releases: 0,
+    retryAt: 0,
+  };
 
   /** Is the game running right now (started, not paused, tab visible)? */
   function playing() {
@@ -31,6 +41,7 @@
   /** Ask for the lock (once at a time); a refusal (battery saver, no permission) is not an error. */
   function acquire() {
     if (W.sentinel || W.pending || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    if (Date.now() < W.retryAt) return; // a refused request (battery saver) backs off
     W.pending = true;
     W.requests += 1;
     navigator.wakeLock
@@ -43,6 +54,7 @@
       })
       .catch(() => {
         W.pending = false;
+        W.retryAt = Date.now() + REFUSED_BACKOFF_MS;
       });
   }
 

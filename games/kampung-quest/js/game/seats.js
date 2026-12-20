@@ -28,7 +28,7 @@
 
   // ------------------------------------------------------------------ foliage: where nobody may sit
   /** Meshes of the world that are plants, planting beds or trunks (the "batch:" ones hold world-space triangles). */
-  const FOLIAGE_MESH = /^(batch:hedge|batch:leaf|batch:soil)$/;
+  const FOLIAGE_MESH = /^batch:(hedge|leaf|soil)(@|$)/; // heavy buckets are chunked as `batch:<key>@<cell>`
   const ROUND_MESH = /^(shrubs|treeTrunks|treeTrunksStreet)$/;
   const CELL = 2;
   /** The plants' footprint (discs for shrubs and trunks, triangles for hedges and beds), once per world. */

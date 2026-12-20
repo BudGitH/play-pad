@@ -44,20 +44,24 @@
   /** The "Photo" prompt while a photo step is active and the hero stands at its place, else null. */
   function stepTarget(hero) {
     const p = live();
-    if (!p || p.type !== "photo" || G.Vehicles.mounted()) return null;
-    const at = placeOf(p.target);
-    if (!at || U.dist(hero.x, hero.z, at.x, at.z) > at.r) return null;
+    if (!p || G.Vehicles.mounted()) return null;
+    const opt = p.options.find(function (o) {
+      const at = o.type === "photo" ? placeOf(o.target) : null;
+      return at && U.dist(hero.x, hero.z, at.x, at.z) <= at.r;
+    });
+    if (!opt) return null;
+    const at = placeOf(opt.target);
     return {
       kind: "step",
-      id: "photo:" + p.target,
-      label: p.verb || "Photo",
+      id: "photo:" + opt.target,
+      label: opt.verb || "Photo",
       aria: "Take a photo",
       x: hero.x,
       z: hero.z,
       dist: U.dist(hero.x, hero.z, at.x, at.z),
       enabled: true,
       h: 1.9,
-      step: p,
+      step: opt,
     };
   }
 
@@ -99,15 +103,20 @@
 
   /** A ride step is done when the hero arrives at the place while riding. */
   function checkRide(p) {
-    const at = placeOf(p.target);
     const hero = S().player.pos;
-    if (!at || !riding() || U.dist(hero.x, hero.z, at.x, at.z) > at.r) return;
-    G.MissionFlow.notify({ type: "ride", target: p.target });
+    if (!riding()) return;
+    p.options.forEach(function (o) {
+      const at = o.type === "ride" ? placeOf(o.target) : null;
+      if (at && U.dist(hero.x, hero.z, at.x, at.z) <= at.r) {
+        G.MissionFlow.notify({ type: "ride", target: o.target });
+      }
+    });
   }
 
   /** Does the step ask to escort this neighbour right now? The agent, or null. */
   function escortee(p) {
-    return p && p.type === "escort" && p.who ? S().npcs.byId[p.who] || null : null;
+    const o = p ? p.options.find((x) => x.type === "escort" && x.who) : null;
+    return o ? S().npcs.byId[o.who] || null : null;
   }
 
   /** Start an escorted neighbour following the hero (routines and hiding are suspended for them). */
@@ -155,7 +164,8 @@
 
   /** The escorted neighbour is home when they and the hero are at the place: the step is done. */
   function checkEscort(p, A) {
-    const at = placeOf(p.target);
+    const o = p.options.find((x) => x.type === "escort");
+    const at = placeOf(o.target);
     const hero = S().player.pos;
     if (!at || U.dist(A.x, A.z, at.x, at.z) > at.r + 1 || U.dist(hero.x, hero.z, at.x, at.z) > 8) {
       return;
@@ -163,7 +173,7 @@
     G.Greetings.say(A.id, "Home sweet home! Thank you!", 0, 3);
     G.Npcs.wave(A, 3);
     endEscort();
-    G.MissionFlow.notify({ type: "escort", target: p.target });
+    G.MissionFlow.notify({ type: "escort", target: o.target });
   }
 
   /** Keep escort state in step with the mission: follow while the step is active, release otherwise. */
@@ -206,7 +216,8 @@
    */
   function update(dt) {
     M.now += dt;
-    S().sim.missions.tick(dt);
+    const quiet = S().sim.missions.tick(dt);
+    if (quiet) G.MissionOffers.quietTime(quiet);
     const p = live();
     escortUpdate(p, dt);
     M.checkT += dt;
@@ -214,7 +225,8 @@
     M.checkT = 0;
     bubbleChip();
     G.LifeChip.update();
-    if (p && p.type === "ride") checkRide(p);
+    if (p) checkRide(p);
+    G.MissionOffers.update(CHECK_EVERY);
   }
 
   /** Counters for tests. */

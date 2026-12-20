@@ -23,8 +23,16 @@
     [-72, -158, -48, -140], // the miqat bus stop
   ];
 
-  /** The Hajj sector of Makkah: Mina, Muzdalifah, Arafah, Jamarat and their paths (no blocks; light dressing only). */
-  const MAKKAH_SECTOR = [[-300, -100, -135, 75]];
+  /**
+   * Makkah's open ground: the western desert outskirts (camel yard, oasis, camp) and the Hajj zones
+   * east of the Haram (Jamarat, Mina, Muzdalifah, Arafah). No blocks; light dressing only.
+   */
+  const MAKKAH_SECTOR = [[-310, -225, -135, 135]].concat([
+    [148, -178, 224, -122],
+    [224, -201, 300, 70],
+    [190, 184, 410, 450],
+    [326, -214, 410, -122],
+  ]);
 
   /** Rectangles that must stay open in Madinah. */
   const MADINAH_KEEP = [

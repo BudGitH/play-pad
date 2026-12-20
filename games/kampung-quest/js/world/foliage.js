@@ -137,6 +137,7 @@
     im.castShadow = true;
     im.receiveShadow = true;
     im.name = name;
+    im.userData.occluder = true; // a static tree canopy (camera-occlude.js)
     return im;
   }
 
@@ -217,15 +218,16 @@
       }
     });
     const e = L.road.walk + 0.12;
-    for (let t = -L.half; t < L.half; t += 0.7) {
+    const K = L.kampung;
+    for (let t = K.x0; t < K.x1; t += 0.7) {
       [-e, e].forEach((c) => {
         if (Math.abs(t) > e) jit(t, c + Math.sign(c) * r() * 0.3, 0.2);
         if (Math.abs(t) > e) jit(c + Math.sign(c) * r() * 0.3, t, 0.2);
       });
     }
     for (let k = 0; k < 700; k++) {
-      const x = (r() - 0.5) * 2 * L.half;
-      const z = (r() - 0.5) * 2 * L.half;
+      const x = (r() - 0.5) * 2 * K.x1;
+      const z = (r() - 0.5) * 2 * K.z1;
       if (Math.abs(x) > e && Math.abs(z) > e) jit(x, z, 0);
     }
     return out;

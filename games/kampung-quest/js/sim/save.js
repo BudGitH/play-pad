@@ -24,12 +24,23 @@
   const DEFAULT_OUTFIT = { hair: "classic", hat: "none" };
   /** The hero's wardrobe choice (outfit + colour); the same look is worn in every region. */
   const DEFAULT_WARDROBE = { wear: "classic", tone: "royal" };
+  /** The prayer mat (colour, pattern, border, tassels, and whether to lay it automatically); KQ.Sim.PrayerMat. */
+  const DEFAULT_MAT = {
+    base: "green",
+    pattern: "star",
+    border: "gold",
+    tassels: true,
+    auto: false,
+    hall: false,
+  };
   /** Who the hero is (boy or girl, the girl's hair / hijab style and scarf colour; KQ.Sim.Hero). */
   const DEFAULT_HERO = { gender: "boy", style: "hijab", scarf: "rose" };
   /** The look (barber style + wardrobe) is shared by every region's save slot under this key. */
   const LOOK_KEY = "kampung-quest:look";
   /** The walkable world is about +/-72 m (edge colliders); a saved position must sit inside it. */
   const WORLD_HALF = REGION ? 1000 : 70;
+  /** The kampung world grew east into the town centre (x to about 222 m). */
+  const WORLD_X = REGION ? 1000 : 224;
   const MAX_REV = 1e9;
   /**
    * The revision this tab last loaded or wrote (tab-local: every page has its own copy of this
@@ -70,6 +81,7 @@
       wardrobe: Object.assign({}, DEFAULT_WARDROBE),
       hero: Object.assign({}, DEFAULT_HERO),
       looks: [null, null, null],
+      mat: Object.assign({}, DEFAULT_MAT),
       pos: null,
       settings: { muted: false, quality: "med" },
     };
@@ -133,6 +145,12 @@
     return hero && hero.sanitize ? hero.sanitize(raw) : Object.assign({}, DEFAULT_HERO);
   }
 
+  /** Whitelist the saved prayer mat through its module (an old save without one gets the default mat). */
+  function cleanMat(raw) {
+    const mat = KQ.Sim.PrayerMat;
+    return mat && mat.sanitize ? mat.sanitize(raw) : Object.assign({}, DEFAULT_MAT);
+  }
+
   /** Whitelist the three saved looks (presets) through the looks module. */
   function cleanLooks(raw) {
     const looks = KQ.Sim.Looks;
@@ -144,7 +162,7 @@
     if (!isObject(raw)) return null;
     const x = clampNumber(raw.x, -1e6, 1e6, NaN);
     const z = clampNumber(raw.z, -1e6, 1e6, NaN);
-    const inside = Math.abs(x) <= WORLD_HALF && Math.abs(z) <= WORLD_HALF;
+    const inside = x >= -WORLD_HALF && x <= WORLD_X && Math.abs(z) <= WORLD_HALF;
     return Number.isNaN(x) || Number.isNaN(z) || !inside ? null : { x, z };
   }
 
@@ -202,6 +220,7 @@
       wardrobe: cleanWardrobe(raw.wardrobe, hero.gender),
       hero,
       looks: cleanLooks(raw.looks),
+      mat: cleanMat(raw.mat),
       pos: cleanPos(raw.pos),
       settings: {
         muted: settings.muted === true,
@@ -224,6 +243,7 @@
       wardrobe: Object.assign({}, DEFAULT_WARDROBE),
       hero: Object.assign({}, DEFAULT_HERO),
       looks: [null, null, null],
+      mat: Object.assign({}, DEFAULT_MAT),
     };
   }
 
@@ -242,6 +262,7 @@
       const look = { outfit: cleanOutfit(d.outfit), wardrobe: d.wardrobe };
       if (Array.isArray(d.looks)) look.looks = cleanLooks(d.looks);
       if (isObject(d.hero)) look.hero = cleanHero(d.hero); // an older look keeps the slot's hero
+      if (isObject(d.mat)) look.mat = cleanMat(d.mat); // the mat too (an older look keeps the slot's)
       return look;
     } catch (err) {
       return null;
@@ -257,6 +278,7 @@
         wardrobe: state.wardrobe,
         hero: state.hero,
         looks: state.looks,
+        mat: state.mat,
       };
       storage.setItem(LOOK_KEY, JSON.stringify(look));
     } catch (err) {
@@ -383,6 +405,7 @@
       wardrobe: sim.wardrobe || base.wardrobe,
       hero: sim.hero || base.hero,
       looks: sim.looks || base.looks,
+      mat: sim.mat || base.mat,
       pos: sim.pos || null,
       settings: sim.settings || base.settings,
     };

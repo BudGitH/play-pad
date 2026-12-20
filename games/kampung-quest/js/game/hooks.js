@@ -184,6 +184,33 @@
     return true;
   }
 
+  /**
+   * Where the hero's head, chest, hips and feet are on screen (CSS px), projected from the hero's
+   * bounding box through the live camera (view offsets included). `ok` is false when a point is
+   * behind the camera. Phone layout checks use it: no HUD card may cover the head or hips.
+   */
+  function heroScreen() {
+    if (!started() || !S().player || !S().player.group) return null;
+    const cam = G.Camera.state.cam;
+    const box = new THREE.Box3().setFromObject(S().player.group);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const at = (fy) => {
+      const v = new THREE.Vector3(
+        (box.min.x + box.max.x) / 2,
+        box.min.y + (box.max.y - box.min.y) * fy,
+        (box.min.z + box.max.z) / 2,
+      );
+      v.project(cam);
+      return {
+        x: Math.round(((v.x + 1) / 2) * w),
+        y: Math.round(((1 - v.y) / 2) * h),
+        ok: v.z < 1,
+      };
+    };
+    return { head: at(0.93), chest: at(0.72), hips: at(0.5), feet: at(0.03) };
+  }
+
   /** Walk the hero to the lift lobby and take the lift home; `instant` plays the whole trip at once. */
   function goHome(opts) {
     if (!G.Home.available()) return false;
@@ -193,6 +220,12 @@
     G.HomeTrip.up();
     if (opts && opts.instant) G.HomeSeq.skip();
     return true;
+  }
+
+  /** The ids on today's board and who gives each (test aid). */
+  function missionOffers() {
+    const m = S().sim.missions;
+    return m.board().map((x) => ({ id: x.id, giver: x.giver, givers: KQ.Sim.Flex.giversOf(x) }));
   }
 
   window.__kq = {
@@ -214,6 +247,7 @@
     mounts: () => G.Mounts.debug(),
     mountAct: (id) => G.Mounts.press(id),
     voice: () => G.Voice.debug(),
+    voices: () => G.Voice.voices(), // the device voice and prosody chosen for each role
     greetChance: (p) => G.Greetings.setChance(p),
     hi: () => G.Hi.debug(),
     kidChance: (p) => G.Hi.setKidChance(p),
@@ -223,11 +257,25 @@
     stopEvent: () => G.WorldEvents.stop(),
     lifeChip: () => G.LifeChip.debug(),
     steps: () => G.MissionSteps.debug(),
+    /** PLAY-019: missions on offer today, with their givers (for tests). */
+    offers: () => (started() ? missionOffers() : null),
+    /** Offer every mission (QA), or back to the daily picks. */
+    allMissions: (on) => (started() ? S().sim.missions.setAllDay(on !== false) : undefined),
+    moves: () => G.Moves.debug(),
+    missionOffers: () => G.MissionOffers.debug(),
+    /** Say a mission event straight to the tracker (tests drive steps this way). */
+    notify: (e) => (started() ? G.MissionFlow.notify(e, true) : null),
+    callOut: (id) =>
+      started() && S().npcs.byId[id] ? G.MissionOffers.callOut(S().npcs.byId[id]) : null,
     actors: () => ({ onStage: G.Actors.count(), built: G.Actors.built() }),
     crowdPeople: () => (S() && S().crowd ? G.Crowd.positions(S().crowd) : []),
     step: (ms, quiet) => (started() ? G.Loop.step(ms, quiet) : 0),
     setMinute: (m) => (started() ? setMinute(m) : undefined),
     teleport,
+    /** The MRT: train, scene phase, whether the hero is in the carriage. */
+    mrt: () => G.Mrt.debug(),
+    busRide: () => G.BusRide.debug(),
+    summonBus: (dir) => G.Bus.summon(dir),
     /** Put the hero down facing `heading` and settle for 3 steps; `quiet` skips the frame draw (see Loop.step). */
     place(x, z, heading, quiet) {
       G.Player.place(S().player, x, z, heading || 0, S().world.heightAt);
@@ -251,7 +299,9 @@
     goHome,
     homeAct: (id) => G.Interact.activate({ kind: "obj", id, enabled: true }),
     skipHome: () => G.HomeSeq.skip(),
+    shuttle: () => G.Shuttle.debug(),
     wardrobe: () => G.Wardrobe.debug(),
+    mat: () => Object.assign(G.PrayerMat.debug(), { sheet: G.PrayerMatSheet.debug() }),
     openWardrobe: () => G.Wardrobe.open(),
     freeze(on) {
       S().frozen = Boolean(on);
@@ -262,5 +312,6 @@
       if (fresh && !started()) b.newGame.click(); // the first press only put up "Who are you?"
     },
     hero: () => G.Hero.debug(),
+    heroScreen,
   };
 })((window.KQ = window.KQ || {}));

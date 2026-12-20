@@ -44,6 +44,11 @@ test("front for the standing postures and tashahhud, side for ruku and sujud, a 
   assert.deepEqual(Array.from(Shots.views("wudu_face")), ["close", "side", "behind"]);
 });
 
+test("at a tap (a wall in front) the views are side and over-the-shoulder; never the one from the wall", () => {
+  assert.deepEqual(Array.from(Shots.views("wudu_face", true)), ["side", "close"]);
+  assert.deepEqual(Array.from(Shots.views("wudu_hands", true)), ["side", "close"]);
+});
+
 test("frames: behind looks along the hero's heading, front looks back at the hero, side is a quarter turn", () => {
   const spot = { x: 3, y: 0, z: -4, heading: 1 };
   const behind = Shots.frame("behind", spot, "qiyam");
@@ -53,7 +58,14 @@ test("frames: behind looks along the hero's heading, front looks back at the her
   assert.ok(Math.abs(behind.yaw - spot.heading) < 0.8, "from behind (a little to one side)");
   assert.ok(Math.abs(front.yaw - (spot.heading + Math.PI)) < 0.3, "from the front");
   assert.ok(Math.abs(side.yaw - (spot.heading + Math.PI / 2)) < 1e-9, "from the side");
-  assert.ok(close.dist < front.dist && close.dist < side.dist, "the close-up is the nearest shot");
+  assert.ok(
+    close.dist <= front.dist && close.dist <= side.dist,
+    "the close-up is the nearest shot",
+  );
+  assert.ok(
+    close.dist >= 2.2,
+    "the close-up never comes inside 2.2 m (the head stays out of the frame)",
+  );
   for (const f of [behind, front, side, close]) {
     assert.deepEqual({ ...f.target }, { x: 3, y: 0, z: -4 });
     assert.ok(f.rate > 0 && f.dist > 1 && f.pitch >= 0);

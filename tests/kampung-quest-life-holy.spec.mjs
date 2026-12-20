@@ -20,9 +20,14 @@ test("a guide gives the missions and a hello to a pilgrim is the salaam", async 
       "h_ride_to_quba",
     ]),
   );
-  expect(r.missions.every((id) => id.startsWith("h_"))).toBe(true);
+  // Every mission on offer here is a Haramain one: h_ (the hotel guides), hj_ (the Hajj road) or
+  // md_ (Madinah). No kampung mission (sg_ or the older ids) reaches this world.
+  expect(r.missions.every((id) => /^(h|hj|md)_/.test(id))).toBe(true);
   expect(r.target).toMatchObject({ kind: "npc", id: "guide_makkah" });
-  expect(r.stars, "both guides have a mission to give (gold star on the radar)").toBe(2);
+  expect(
+    r.stars,
+    "every visible neighbour with a mission to give shows a gold star: Ustaz Bilal, Pakcik Hamzah, Brother Yusuf and Hajjah Ruqayyah (Madinah's guide is hidden here)",
+  ).toBe(4);
   expect(r.modal, "talking to the guide opens his offer").toBe("Talking to Ustaz Bilal");
   if (r.said) {
     expect(r.said.hero, "every pilgrim is Muslim: the salaam").toBe("Assalamualaikum!");

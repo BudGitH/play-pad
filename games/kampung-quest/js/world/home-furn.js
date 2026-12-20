@@ -36,7 +36,7 @@
       o.cover || 0x3f7fb5,
     );
     S.bolster(M, "paint", [x0 + 0.66, 0.665, z], w + 0.02, 0.055, o.cover2 || 0xf3c85a, "z");
-    S.pillowAt(K, "paint", [x0 + 0.24, 0.64, z], [0.42, 0.14, 0.46], o.pillow);
+    S.pillowAt(K, "paint", [x0 + 0.24, 0.62, z], [0.42, 0.1, 0.46], o.pillow);
     S.pillowAt(K, "paint", [x0 + 0.1, 0.8, z + 0.4], [0.16, 0.42, 0.34], o.pillow);
   }
 
@@ -157,11 +157,12 @@
         o.seat,
         { rot: [0, 0, 0.14], floor: 0.3 },
       );
+      // a small scatter pillow against the arm side of the seat, so the person who sits there has the middle
       S.pillowAt(
         K,
         "paint",
-        [x1 - 0.5, 0.66, zm],
-        [0.22, 0.34, Math.min(0.5, span - 0.1)],
+        [x1 - 0.42, 0.66, zm + span * 0.36],
+        [0.14, 0.3, 0.2],
         o.arm,
         [0, 0, 0.3],
       );
@@ -330,6 +331,7 @@
 
   /** A potted plant (pot + leaf ball) at (x, z). */
   F.plant = function (K, x, z, s) {
+    if (K.plants) K.plants.push({ x: x + K.ox, z: z + K.oz });
     K.cyl("plastic", x, 0.18 * s, z, 0.16 * s, 0.36 * s, 10, 0xb0603a);
     K.aabb(
       "hedge",

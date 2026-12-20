@@ -146,6 +146,7 @@
   function update(dt) {
     if (!available()) return;
     G.HomeSeq.update(dt);
+    if (G.Shuttle) G.Shuttle.update(dt); // the shuttle trip rides on the same scene runner
     if (!H.inside) return;
     H.t += dt;
     G.HomeFamily.update(dt);

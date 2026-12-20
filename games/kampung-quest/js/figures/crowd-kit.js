@@ -125,7 +125,12 @@
    */
   function evalPose(name, phase, kid, hat) {
     const fn = F.POSES[name] || F.POSES.idle;
-    const d = fn.capBack ? dimsFor(kid, hat) : kid ? F.CROWD_KID_DIMS : F.CROWD_DIMS;
+    const d =
+      fn.capBack || (hat && !fn.capBack && FAST[name])
+        ? dimsFor(kid, hat)
+        : kid
+          ? F.CROWD_KID_DIMS
+          : F.CROWD_DIMS;
     const P = fn(phase, d);
     const root = new THREE.Matrix4().makeScale(d.scale, d.scale, d.scale);
     root.setPosition(0, (P.rootY || 0) * d.scale, (P.rootZ || 0) * d.scale);
@@ -184,6 +189,7 @@
   /** A small integer per hat for the bank key (only the prayer postures depend on the hat). */
   function hatId(name, hat) {
     const fn = F.POSES[name];
+    if (fn && !fn.capBack && FAST[name] && /\|skirt$/.test(hat || "")) return 63; // a skirt takes shorter steps
     if (!fn || !fn.capBack || !hat) return 0;
     if (!hatIds.has(hat)) hatIds.set(hat, hatIds.size + 1);
     return hatIds.get(hat);
@@ -278,6 +284,20 @@
       bike: lin(o.bike),
     };
     return o._lin;
+  }
+
+  /** Whether a grown-up man wears a beard (a stable pick from his outfit) and its tint (his hair, grey for elders). */
+  function beardTint(o) {
+    if (o._beard !== undefined) return o._beard;
+    o._beard = null;
+    if (o.female || o.kid) return null;
+    let h = 11;
+    const key = o.skin + o.legs + o.top + (o.head || "");
+    for (let i = 0; i < key.length; i += 1) h = (h * 37 + key.charCodeAt(i)) % 9973;
+    const hex =
+      o.hair || (o.head === "hair" ? o.headColour : o.age === "elder" ? "#b9b6b0" : "#2a1c14");
+    if (h % 100 < (o.age === "elder" ? 60 : 34)) o._beard = lin(hex);
+    return o._beard;
   }
 
   /** Which of the shared faces (crowd-face.js) a person wears: a stable pick from their outfit. */
@@ -509,6 +529,8 @@
         const at = push(table[i][0], g, m, i * 16, table[i][1]);
         if (i === HEAD_SLOT) table[i][0].geometry.attributes.aFace.array[at] = faceOf(p.outfit);
       }
+      const bt = kit.meshes.beard && beardTint(p.outfit);
+      if (bt) push(kit.meshes.beard, g, m, HEAD_SLOT * 16, bt);
       addProp(kit, p, g, m, colours(p.outfit));
       addBlob(kit, p);
       kit.drawn += 1;

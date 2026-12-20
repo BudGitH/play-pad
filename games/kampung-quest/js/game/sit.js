@@ -45,9 +45,7 @@
 
   /** The spot (figure origin) that puts the rig's thighs on a seat: the seat height less the rig's seat drop. */
   function spotFor(P, seat) {
-    const floor = seat.pose === "sit_cross"; // cross-legged on the floor: the pose itself lowers the hips
-    const drop = floor ? 0 : KQ.Figures.seatDrop(P.rig);
-    return { x: seat.x, y: seat.y - drop, z: seat.z, heading: seat.heading };
+    return KQ.Figures.SeatFit.at(P.rig, seat, seat.pose || "sit"); // measured from the body: hips on the top, back at the backrest
   }
 
   /** Is a sit-down or stand-up running for the hero (and not displaced by another flow)? */

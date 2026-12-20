@@ -17,35 +17,37 @@ const spoken = (page) => kq(page, () => window.__spoken.slice());
 /** Replace the speech synthesiser with a recorder (runs before the page's own scripts). */
 function installStub() {
   const log = [];
+  const listeners = [];
   let cancels = 0;
-  const voices = [
+  const defaults = [
     { name: "Stub Daniel (male)", lang: "en-GB", localService: true },
     { name: "Stub Samantha (female)", lang: "en-US", localService: true },
     { name: "Stub Francais", lang: "fr-FR", localService: true },
   ];
+  let voices = defaults;
   window.SpeechSynthesisUtterance = function (text) {
-    this.text = text;
-    this.pitch = 1;
-    this.rate = 1;
-    this.volume = 1;
-    this.voice = null;
-    this.lang = "";
+    Object.assign(this, { text, pitch: 1, rate: 1, volume: 1, voice: null, lang: "" });
   };
   // window.speechSynthesis is a read-only accessor: it has to be redefined, not assigned
   const synth = {
     speaking: false,
     getVoices: () => voices,
-    addEventListener() {},
-    cancel() {
-      cancels += 1;
-    },
+    addEventListener: (type, fn) => type === "voiceschanged" && listeners.push(fn),
+    cancel: () => (cancels += 1),
     speak(u) {
-      log.push({ text: u.text, pitch: u.pitch, rate: u.rate, voice: u.voice && u.voice.name });
+      if (!String(u.text).trim()) return; // the silent iOS unlock is not speech
+      const { text, pitch, rate, lang } = u;
+      log.push({ text, pitch, rate, lang, voice: u.voice && u.voice.name });
     },
   };
   Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
   window.__spoken = log;
   window.__cancels = () => cancels;
+  window.__stubDefaults = defaults;
+  window.__setVoices = (list) => {
+    voices = list;
+    listeners.forEach((fn) => fn());
+  };
 }
 
 async function boot(page) {
@@ -59,6 +61,13 @@ async function boot(page) {
 /** Open a dialogue (as the missions do) and return nothing; the Next / reply buttons are real. */
 const openDialogue = (page, o) => kq(page, (d) => window.KQ.Game.Dialogue.open(d), o);
 const closeDialogue = (page) => kq(page, () => window.KQ.Game.UI.closeSheet("test"));
+
+const ADULT = { pitch: [0.95, 1.05], rate: [0.92, 1] };
+const KID = { pitch: [1.08, 1.2], rate: [0.92, 1] };
+/** Is x within the [lo, hi] range (a hair of float slack)? */
+const within = (x, [lo, hi]) => x >= lo - 1e-9 && x <= hi + 1e-9;
+/** Put the stub's voice list back to its default and tell the page (voices change, as on Chrome). */
+const restoreVoices = (page) => kq(page, () => window.__setVoices(window.__stubDefaults));
 
 /** Browser-side: walk the hero at a neighbour for up to 8 s so they greet (as in the greetings spec). */
 function walkAtNeighbour(id) {
@@ -113,17 +122,21 @@ test("a real conversation: talking to Nenek speaks her line in her own voice", a
     const n = k.npc("nenek");
     k.place(n.x + 1.2, n.z, Math.PI / 2);
     k.step(200);
+    window.__spoken.length = 0; // a nearby mission helper may call out while the hero walks up
     k.interact();
     return document.querySelector(".kq-bubble-text").textContent;
   });
   // the one-time spoken hint for the Talk button ("Tap the big button to talk.") may come first
-  const line = (await spoken(page)).find((s) => s.text === text);
-  expect(line, "Nenek's line was spoken").toBeDefined();
-  expect(line.pitch).toBeCloseTo(1.05, 2);
-  expect(line.rate).toBeCloseTo(0.8, 2);
+  // a line is spoken one utterance per sentence; the sentences join back into the bubble's text
+  const said = (await spoken(page)).filter((u) => u.pitch !== 1.12); // 1.12 = the hint's guide voice
+  expect(said.map((u) => u.text).join(" "), "Nenek's line was spoken").toBe(text);
+  said.forEach((line) => {
+    expect(within(line.pitch, ADULT.pitch), "an adult's natural pitch").toBe(true);
+    expect(within(line.rate, ADULT.rate), "a natural rate").toBe(true);
+  });
 });
 
-test("each character sounds different: kids high, elders low and slow, women and men get matching voices", async () => {
+test("each character sounds different: children a little higher, adults natural, women and men get matching voices", async () => {
   const ids = [
     ["kid_aisyah", "Aisyah"],
     ["nenek", "Nenek"],
@@ -135,9 +148,10 @@ test("each character sounds different: kids high, elders low and slow, women and
     await closeDialogue(page);
   }
   const by = Object.fromEntries((await spoken(page)).map((u) => [u.text, u]));
-  expect(by["Salam, Aisyah"].pitch).toBeGreaterThan(1.6);
+  expect(within(by["Salam, Aisyah"].pitch, KID.pitch)).toBe(true);
+  expect(within(by["Salam, Nenek"].pitch, ADULT.pitch)).toBe(true);
+  expect(within(by["Salam, Atuk"].pitch, ADULT.pitch)).toBe(true);
   expect(by["Salam, Aisyah"].pitch).toBeGreaterThan(by["Salam, Nenek"].pitch);
-  expect(by["Salam, Nenek"].pitch).toBeGreaterThan(by["Salam, Atuk"].pitch);
   expect(by["Salam, Atuk"].rate).toBeLessThan(by["Salam, Abang Ali"].rate);
   expect(by["Salam, Aisyah"].voice).toMatch(/female/);
   expect(by["Salam, Atuk"].voice).toMatch(/male/);
@@ -147,7 +161,7 @@ test("each character sounds different: kids high, elders low and slow, women and
 test("the dialogue's name also works when only the name is known", async () => {
   await openDialogue(page, { name: "Atuk", lines: ["Assalamualaikum"] });
   const u = (await spoken(page)).at(-1);
-  expect(u.pitch).toBeCloseTo(0.7, 2);
+  expect(within(u.pitch, ADULT.pitch), "an elder is not a low growl").toBe(true);
 });
 
 test("Next speaks the next line (replacing the first); closing the dialogue stops the voice", async () => {
@@ -247,9 +261,100 @@ test("a neighbour's salaam bubble is spoken, then the hero's reply, each in thei
   const hello = said.find((u) => u.text === "Assalamualaikum!");
   const reply = said.find((u) => u.text === "Waalaikumsalam!");
   expect(hello, "Nenek's bubble was spoken").toBeTruthy();
-  expect(hello.pitch).toBeCloseTo(1.05, 2);
+  expect(within(hello.pitch, ADULT.pitch)).toBe(true);
   expect(reply, "the hero's reply was spoken after it").toBeTruthy();
-  expect(reply.pitch).toBeCloseTo(1.32, 2);
+  expect(within(reply.pitch, KID.pitch), "the hero is in a child's range").toBe(true);
+});
+
+test("a natural device voice is chosen over a robotic one, and the choice is reported per role", async () => {
+  await kq(page, () =>
+    window.__setVoices([
+      { name: "Fred", lang: "en-US", localService: true },
+      { name: "Microsoft Aria Online (Natural) - English (United States)", lang: "en-US" },
+      { name: "Microsoft Luna Online (Natural) - English (Singapore)", lang: "en-SG" },
+      { name: "Google UK English Male", lang: "en-GB" },
+      { name: "Stub Francais", lang: "fr-FR", localService: true },
+    ]),
+  );
+  try {
+    const r = await kq(page, () => window.__kq.voices());
+    expect(r.count, "the robotic and French voices are not counted as usable").toBe(4);
+    expect(r.roles.nenek.voice).toMatch(/Luna/);
+    expect(r.roles.atuk.voice).toMatch(/Google UK English Male/);
+    Object.values(r.roles).forEach((ro) => expect(ro.voice).not.toBe("Fred"));
+    await kq(page, () => window.KQ.Game.Voice.line({ id: "nenek", text: "Natural enough." }));
+    const u = (await spoken(page)).at(-1);
+    expect(u.voice).toMatch(/Luna/);
+    expect(u.lang).toBe("en-SG");
+  } finally {
+    await restoreVoices(page);
+  }
+});
+
+test("every role's pitch and rate stay in the natural ranges (children never above 1.25)", async () => {
+  const r = await kq(page, () => window.__kq.voices());
+  const kids = ["kid_irfan", "kid_aisyah", "kid_wei", "hero", "guide"];
+  Object.entries(r.roles).forEach(([id, ro]) => {
+    expect(within(ro.rate, ADULT.rate), `${id} rate`).toBe(true);
+    const range = kids.includes(id) ? KID.pitch : ADULT.pitch;
+    expect(within(ro.pitch, range), `${id} pitch ${ro.pitch}`).toBe(true);
+  });
+  expect(r.roles.kid_aisyah.pitch).toBeLessThanOrEqual(1.25);
+});
+
+test("a long line is spoken one sentence at a time, in one speaker's voice, with emoji and hints left out", async () => {
+  await kq(page, () =>
+    window.KQ.Game.Voice.line({
+      id: "nenek",
+      text: "Hello there. How are you today? Come on! (whispers) \u{1F389} Let's go.",
+    }),
+  );
+  const said = await spoken(page);
+  expect(said.map((u) => u.text)).toEqual([
+    "Hello there.",
+    "How are you today?",
+    "Come on!",
+    "Let's go.",
+  ]);
+  expect(new Set(said.map((u) => u.pitch)).size, "one pitch for the one speaker").toBe(1);
+  expect((await voice(page)).last.sentences).toBe(4);
+});
+
+test("a Malay sentence uses a Malay voice when the device has one; English stays English", async () => {
+  await kq(page, () =>
+    window.__setVoices([
+      { name: "Stub Samantha (female)", lang: "en-US", localService: true },
+      { name: "Microsoft Yasmin Online (Natural) - Malay (Malaysia)", lang: "ms-MY" },
+    ]),
+  );
+  try {
+    await kq(page, () =>
+      window.KQ.Game.Voice.line({ id: "makcik_siti", text: "Terima kasih! Enjoy it." }),
+    );
+    const [malay, english] = await spoken(page);
+    expect(malay.text).toBe("Terima kasih!");
+    expect(malay.voice).toMatch(/Yasmin/);
+    expect(malay.lang).toBe("ms-MY");
+    expect(english.text).toBe("Enjoy it.");
+    expect(english.voice).toMatch(/Samantha/);
+  } finally {
+    await restoreVoices(page);
+  }
+});
+
+test("a new line replaces the one being said (no queue stacks up behind it)", async () => {
+  await kq(page, () =>
+    window.KQ.Game.Voice.line({ id: "nenek", text: "One long line. And more." }),
+  );
+  await kq(page, () => window.KQ.Game.Voice.line({ id: "atuk", text: "Fresh." }));
+  expect((await voice(page)).speaking).toBe(true);
+  expect((await spoken(page)).map((u) => u.text)).toEqual([
+    "One long line.",
+    "And more.",
+    "Fresh.",
+  ]);
+  await kq(page, () => window.KQ.Game.Voice.cancel("test"));
+  expect((await voice(page)).speaking).toBe(false);
 });
 
 test("the Pause menu has a Character voices switch, and Off silences the dialogue", async () => {

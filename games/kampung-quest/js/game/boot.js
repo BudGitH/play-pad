@@ -113,6 +113,7 @@
     G.Loop.resize();
     BU().setStep(0, "done");
     BU().setProgress(0.4);
+    G.CamOcclude.indexFor(s.world.group); // the camera's occluder index (~50 ms), behind the loading bar
     G.BootPerf.mark("world");
   }
 
@@ -362,6 +363,7 @@
    */
   function begin(s, saved, fresh) {
     G.Audio.unlock();
+    G.Voice.unlock(); // iOS: speech may only start inside a gesture
     G.Audio.loadAzan();
     if (fresh && s.storage) KQ.Sim.Save.clear(s.storage);
     const isNew = fresh || saved.status !== "loaded";

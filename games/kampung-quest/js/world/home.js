@@ -28,8 +28,30 @@
       bedStand: Object.assign(w(S.bedStand), { heading: -Math.PI / 2 }),
       wardrobe: Object.assign(w(S.wardrobe), { heading: Math.PI / 2 }),
       bedLie: Object.assign(w({ x: 3.5, z: S.bed.z }, 0.55), { heading: Math.PI / 2 }),
+      // the bed as a body is fitted to it (F.SeatFit.lie): where the head rests (the pillow's centre 3.04, 9 cm on towards
+      // the foot so the shoulders clear the pillow's edge), the mattress and pillow tops (home-furn.js bedding)
+      bed: Object.assign(w({ x: 3.13, z: S.bed.z }, 0), {
+        top: 0.57,
+        pillowTop: 0.665,
+        heading: Math.PI / 2,
+      }),
       liftCall: w(S.liftCall),
       leave: w(S.leave),
+      sink: sinkOf(K),
+    };
+  }
+
+  /** The bathroom sink's water point in world coordinates: where to stand, the facing, the spout. */
+  function sinkOf(K) {
+    const k = P.HomeBath.SINK;
+    const at = K.world(k.x, k.z);
+    const tip = K.world(k.spout.x, k.spout.z);
+    return {
+      x: at.x,
+      z: at.z,
+      y: 0,
+      heading: k.heading,
+      spout: { x: tip.x, y: k.spout.y, z: tip.z },
     };
   }
 
@@ -57,6 +79,14 @@
       { id: "home_bed", poi: "home", pos: at(sp.bedStand), label: "Sleep" },
       { id: "home_wardrobe", poi: "home", pos: at(sp.wardrobe), label: "Open your wardrobe" },
       { id: "home_eat", poi: "home", pos: at(sp.meal.table), label: "Eat", range: 2.9 },
+      {
+        id: "home_wudu",
+        poi: "home",
+        pos: at(sp.sink),
+        label: "Take wudu",
+        range: 1.5,
+        water: { side: "any", heading: sp.sink.heading, spout: sp.sink.spout },
+      },
     ];
   }
 
@@ -158,6 +188,7 @@
       blanket.visible = on;
       home.made.forEach((m) => (m.visible = !on));
     };
+    home.plants = K.plants; // world positions of every potted plant (a test keeps the doors clear of them)
     home.spots = spotsOf(K);
     home.spots.meal = mealOf(K, style.MEAL);
     home.inside = interactablesOf(home.spots);

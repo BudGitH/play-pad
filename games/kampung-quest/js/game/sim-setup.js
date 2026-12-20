@@ -30,6 +30,7 @@
       economy: S.Economy.create(),
       missions: S.Missions.create({
         isPaused: () => prayer.isBlockingMissions(),
+        today: () => (G.S && G.S.sim && G.S.sim.clock ? G.S.sim.clock.day : 1),
         // a mission that needs a place this world does not have (a pony ride, a camel yard) is not offered
         hasPoi: (id) => !G.S || !G.S.world || Boolean(G.S.world.pois && G.S.world.pois[id]),
       }),
@@ -37,6 +38,7 @@
       wardrobe: Object.assign({}, state.wardrobe),
       hero: KQ.Sim.Hero.sanitize(state.hero),
       looks: KQ.Sim.Looks.sanitizePresets(state.looks),
+      mat: KQ.Sim.PrayerMat.sanitize(state.mat),
       pos: safePos(state.pos),
       settings: Object.assign({}, state.settings),
     };

@@ -154,7 +154,7 @@
   /** Record what the kneeling poses need to know about the legs of a spec (dims are per rig). */
   F.fitLegs = function (d, spec) {
     d.kneelHalf = spec.skirt && spec.skirt.lower ? F.SKIRT_KNEEL_HALF : 0;
-    d.longSkirt = Boolean(spec.skirt && spec.skirt.lower); // a long skirt takes shorter steps
+    d.longSkirt = Boolean(spec.skirt); // any skirt, sarong or long coat takes shorter steps
   };
 
   /** Swap the sculpted head piece (e.g. a new haircut from the barber). */

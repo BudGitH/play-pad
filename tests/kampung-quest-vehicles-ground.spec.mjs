@@ -383,7 +383,12 @@ function busBrakesForHero() {
 function busTests(getPage) {
   test("the bus pulls in at the stop, opens its left doors, waits, then drives on", async () => {
     await kq(getPage(), () => window.__kq.place(30, 8, 0, true));
-    const at = await kq(getPage(), runBus, [80, '(b) => b.state === "stop" && b.doors > 0.95']);
+    // Bus 21 westbound stops at the town centre first (bus_town), then at the kampung stop (bus_stop):
+    // wait for the kampung stop, the one whose door `stopX` measures.
+    const at = await kq(getPage(), runBus, [
+      120,
+      '(b) => b.state === "stop" && b.doors > 0.95 && b.at === "bus_stop"',
+    ]);
     const why = JSON.stringify(at);
     expect(at.state, why).toBe("stop");
     expect(Math.abs(at.x - at.stopX), "front door at the shelter: " + why).toBeLessThan(0.3);

@@ -63,16 +63,9 @@
     return im;
   }
 
-  /** Is (x, z) away from the holy-site discs of the Hajj sector (Mina, Muzdalifah, Arafah, Jamarat)? */
+  /** Is (x, z) clear of the Hajj zones (Jamarat, Mina, Muzdalifah, Arafah) and the road to them? */
   function awayFromSites(x, z) {
-    const h = KQ.HOLY.hajj;
-    const sites = [
-      [h.mina, 46],
-      [h.muzdalifah, 30],
-      [h.arafah, 40],
-      [h.jamarat, 28],
-    ];
-    return sites.every(([s, r]) => Math.hypot(x - s.x, z - s.z) > r);
+    return !(P.HolyHajj && P.HolyHajj.inZone(x, z, 4));
   }
 
   /** Draw `n` points from rectangle `b` through `ok(x, z)` with a seeded generator. */

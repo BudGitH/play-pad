@@ -61,8 +61,8 @@ test("every new mission's giver and targets exist", () => {
 });
 
 test("a Makkah guide never gives a kampung mission and vice versa", () => {
-  const kampung = Missions.create({ region: "kampung" });
-  const holy = Missions.create({ region: "haramain" });
+  const kampung = Missions.create({ region: "kampung", flex: false });
+  const holy = Missions.create({ region: "haramain", flex: false });
   const ids = (t) => t.offered().map((m) => m.id);
   assert.ok(ids(kampung).every((id) => !id.startsWith("h_")));
   assert.ok(ids(holy).every((id) => id.startsWith("h_")));
@@ -106,7 +106,7 @@ test("every new mission completes from its own steps, in both regions", () => {
 
 test("all new missions finish in one playthrough per region, stickers without duplicates", () => {
   for (const region of ["kampung", "haramain"]) {
-    const t = Missions.create({ region });
+    const t = Missions.create({ region, flex: false });
     for (const m of t.offered()) {
       assert.equal(t.accept(m.id).ok, true, m.id);
       eventsFor(m).forEach((e) => t.notify(e));

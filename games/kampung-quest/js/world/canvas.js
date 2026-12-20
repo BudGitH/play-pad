@@ -29,8 +29,9 @@
   /**
    * A sign atlas: one shared canvas texture with a shelf packer (alloc) that hands out slots for signs and letters.
    */
-  function Atlas(size) {
-    this.c = canvas(size, size);
+  function Atlas(size, height) {
+    this.h = height || size;
+    this.c = canvas(size, this.h);
     this.ctx = this.c.getContext("2d");
     this.size = size;
     this.x = 0;
@@ -45,7 +46,9 @@
     this.x += w + 2;
     this.rowH = Math.max(this.rowH, h);
     const S = this.size;
-    s.uv = [s.x / S, 1 - (s.y + h) / S, (s.x + w) / S, 1 - s.y / S];
+    const H = this.h;
+    this.overflow = this.overflow || s.y + h > H;
+    s.uv = [s.x / S, 1 - (s.y + h) / H, (s.x + w) / S, 1 - s.y / H];
     return s;
   };
 
@@ -74,7 +77,8 @@
 
   /** Shop/stall signboard: bg colour, big title, optional sub line and HALAL label. */
   Atlas.prototype.sign = function (o) {
-    const s = this.alloc(Math.round(o.w * 110), Math.round(o.h * 110));
+    const ppm = o.ppm || 110;
+    const s = this.alloc(Math.round(o.w * ppm), Math.round(o.h * ppm));
     const ctx = this.ctx;
     const g = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
     g.addColorStop(0, o.bg);

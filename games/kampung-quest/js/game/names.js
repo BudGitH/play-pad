@@ -10,6 +10,17 @@
   const G = (KQ.Game = KQ.Game || {});
   const POI = {
     home: "Home",
+    mrt_kampung: "Kampung MRT station",
+    mrt_town: "Town Centre MRT station",
+    mall: "Plaza Kampung mall",
+    mall_kiosk: "Mall kiosk",
+    town_library: "Town library",
+    bazaar: "Pasar Ramadan bazaar",
+    town_plaza: "Town plaza",
+    connector: "Park connector",
+    bus_town: "Town bus stop",
+    bus_town_n: "Town bus stop",
+    bus_stop_n: "Bus stop (to town)",
     block_a: "Block A",
     block_b: "Block B",
     block_c: "Block C",
@@ -47,13 +58,27 @@
     camel_yard: "Camel yard",
     horse_stable: "Horse stable",
   };
-  const EXTRA_ITEMS = { rambutan: "rambutans", parcel: "parcel", bicycle: "bicycle" };
+  const EXTRA_ITEMS = {
+    rambutan: "rambutans",
+    parcel: "parcel",
+    bicycle: "bicycle",
+    pebble: "pebbles",
+    cat: "Coco the cat",
+  };
   const STALL = {
     stall_prata: ["Ali's Prata & Mamak", "hawker_ali"],
     stall_nasi_lemak: ["Aminah's Nasi Lemak", "hawker_aminah"],
     stall_mee_soto: ["Mee Soto & Mee Rebus", null],
     stall_drinks: ["Minuman & Kuih", null],
     stall_satay: ["Satay Corner", null],
+    stall_bazaar_murtabak: ["Murtabak Pak Din", null],
+    stall_bazaar_kuih: ["Kuih Raya Cik Nah", null],
+    stall_bazaar_tebu: ["Air Tebu Segar", null],
+    stall_bazaar_percik: ["Ayam Percik", null],
+    stall_bazaar_pisang: ["Goreng Pisang", null],
+    stall_bazaar_kacang: ["Ais Kacang", null],
+    stall_mall_cafe: ["Kopitiam", null],
+    stall_mall_kuih: ["Kuih & Manis", null],
   };
   const ITEM_SHORT = {
     roti_prata: "prata",
@@ -62,6 +87,9 @@
     teh_tarik: "teh tarik",
     kuih_lapis: "kuih",
   };
+
+  /** PLAY-019 step types whose own label already reads well on a chip. */
+  const NEW_STEPS = ["any", "take", "find", "feed", "sip", "sit", "story", "dua"];
 
   /** A neighbour's display name from their id (the id itself if unknown). */
   function npc(id) {
@@ -76,6 +104,7 @@
 
   /** Short picture label for one mission step ("Buy prata", "Nenek", "Back to Nenek"). */
   function stepLabel(step, index, mission) {
+    if (NEW_STEPS.indexOf(step.type) !== -1 && step.label) return step.label;
     if (step.type === "talk")
       return step.verb ? step.verb + " " + npc(step.target) : npc(step.target);
     if (step.type === "greet") return "Say hi to " + (step.count || 1);

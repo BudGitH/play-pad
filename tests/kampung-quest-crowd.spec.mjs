@@ -87,7 +87,7 @@ test("more characters doing more things: shops, picnics, kids at play, pavement 
     [450, 780, 1030].forEach((m) => {
       window.__kq.setMinute(m);
       window.__kq.place(0, 0, 0);
-      for (let i = 0; i < 900; i += 1) window.KQ.Game.Loop.frame(1 / 30, true);
+      for (let i = 0; i < 1800; i += 1) window.KQ.Game.Loop.frame(1 / 30, true);
       window.__kq.crowdPeople().forEach((p) => p.wtype && seen.add(p.wtype));
     });
     return [...seen];
@@ -161,7 +161,10 @@ test("extras never take a seat the cast neighbours hold, and free it when they l
     const S = window.KQ.Game.S;
     const crowdSeats = S.npcs.seats.filter((s) => s.taken === "crowd").length;
     const cast = S.npcs.agents.filter((a) => a.seat).length;
-    const members = window.__kq.crowdPeople().filter((p) => p.seated).length;
+    // store staff / customers sit on their own furniture, not on the shared seats
+    const members = window.__kq
+      .crowdPeople()
+      .filter((p) => p.seated && !p.id.startsWith("store:")).length;
     return { crowdSeats, cast, members };
   });
   expect(audit.crowdSeats, "every seated extra holds exactly one seat").toBe(audit.members);

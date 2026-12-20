@@ -102,12 +102,14 @@
     );
     if (!seat) return null;
     A.seat = seat;
+    const fit = KQ.Figures.SeatFit.at(A.rig, seat, "sit");
     return {
       kind: "sit",
       activity: r.activity,
-      x: seat.x,
-      z: seat.z,
+      x: fit.x,
+      z: fit.z,
       y: seat.y,
+      fitY: fit.y,
       heading: seat.heading,
       ghostLeg: true,
     };

@@ -84,6 +84,7 @@
     const group = KQ.Figures.build("hero");
     group.name = "hero";
     scene.add(group);
+    KQ.Figures.mergeRig(group); // one draw call, not 14 (and one in the shadow pass): AC-14 budget
     const rig = group.userData.rig;
     const P = {
       group,
@@ -249,6 +250,37 @@
     }
   }
 
+  /** Seconds of pushing without getting anywhere before the hero is checked for a closed pocket. */
+  const STUCK_AFTER = 3;
+  /** The hero has "got somewhere" once this far (m) from where the push began. */
+  const STUCK_RANGE = 1.0;
+
+  /**
+   * Safety net, never the plan: a hero who keeps pushing the stick for 3 s inside one metre, and who is
+   * shut in a closed pocket (every gap narrower than the body), is lifted to the nearest roomy spot.
+   * Leaning on a wall in a big space does nothing. Returns true when the hero was moved.
+   */
+  function unstick(P, dt, move, colliders) {
+    const st = P.stuck || (P.stuck = { t: 0, x: P.pos.x, z: P.pos.z });
+    if (move.mag < 0.3 || U.dist(st.x, st.z, P.pos.x, P.pos.z) > STUCK_RANGE) {
+      st.t = 0;
+      st.x = P.pos.x;
+      st.z = P.pos.z;
+      return false;
+    }
+    st.t += dt;
+    if (st.t < STUCK_AFTER) return false;
+    st.t = 0;
+    if (!G.Collide.trapped(colliders, P.pos.x, P.pos.z, RADIUS)) return false;
+    const out = G.Collide.escape(colliders, P.pos.x, P.pos.z, RADIUS);
+    P.pos.x = out.x;
+    P.pos.z = out.z;
+    st.x = out.x;
+    st.z = out.z;
+    P.unstuck = (P.unstuck || 0) + 1;
+    return true;
+  }
+
   /** The damping rate for the horizontal velocity: grounded or airborne, steering or letting go. */
   function followRate(P, steering) {
     if (P.jump.grounded) return steering ? GROUND_FOLLOW : GROUND_STOP;
@@ -305,6 +337,7 @@
       P.heading = U.dampAngle(P.heading, face, 12, dt);
     }
     vertical(P, dt, env);
+    unstick(P, dt, move, env.colliders);
     P.moving = P.speed > 0.3;
     if (P.jump.grounded) footsteps(P, moved, env.audio);
     animate(P, dt, move);

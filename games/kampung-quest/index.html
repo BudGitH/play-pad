@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="../../styles/base.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="hud-ui.css" />
+    <link rel="stylesheet" href="prayer-mat.css" />
     <!-- The biggest script, fetched first while the HTML and styles are still being read (AC-P22). -->
     <link rel="preload" href="three.min.js" as="script" />
 
@@ -146,6 +147,7 @@
     <script src="js/data/ritual-text.js"></script>
     <!-- sim -->
     <script src="js/sim/ids.js"></script>
+    <script src="js/sim/voice-rank.js"></script>
     <script src="js/sim/clock.js"></script>
     <script src="js/sim/prayer.js"></script>
     <script src="js/sim/needs.js"></script>
@@ -155,8 +157,13 @@
     <script src="js/sim/wardrobe.js"></script>
     <script src="js/sim/hero.js"></script>
     <script src="js/sim/looks.js"></script>
+    <script src="js/sim/prayer-mat.js"></script>
     <script src="js/sim/missions-data.js"></script>
     <script src="js/sim/missions-more.js"></script>
+    <script src="js/sim/missions-flex.js"></script>
+    <script src="js/sim/helpers.js"></script>
+    <script src="js/sim/missions-sg.js"></script>
+    <script src="js/sim/missions-hajj.js"></script>
     <script src="js/sim/missions.js"></script>
     <script src="js/sim/schedule.js"></script>
     <script src="js/sim/crowd.js"></script>
@@ -172,6 +179,7 @@
     <script src="js/sim/greet.js"></script>
     <script src="js/sim/hi.js"></script>
     <script src="js/sim/actions.js"></script>
+    <script src="js/sim/water.js"></script>
     <script src="js/sim/events.js"></script>
     <script src="js/sim/home-life.js"></script>
     <script src="js/sim/ambience-mix.js"></script>
@@ -197,6 +205,7 @@
     <script src="js/figures/humanoid-face-adult.js"></script>
     <script src="js/figures/humanoid-atlas.js"></script>
     <script src="js/figures/humanoid-hair.js"></script>
+    <script src="js/figures/humanoid-beard.js"></script>
     <script src="js/figures/build.js"></script>
     <script src="js/figures/rig-merge.js"></script>
     <script src="js/figures/reach.js"></script>
@@ -210,18 +219,24 @@
     <script src="js/figures/humanoid-dress.js"></script>
     <script src="js/figures/humanoid-npc.js"></script>
     <script src="js/figures/life-cast.js"></script>
+    <script src="js/figures/helper-cast.js"></script>
     <script src="js/figures/home-cast.js"></script>
     <script src="js/figures/poses.js"></script>
     <script src="js/figures/prayer-poses.js"></script>
+    <script src="js/figures/prayer-mat-paint.js"></script>
+    <script src="js/figures/prayer-mat-mesh.js"></script>
     <script src="js/figures/crowd-poses.js"></script>
     <script src="js/figures/crowd-pilgrim-poses.js"></script>
     <script src="js/figures/crowd-pilgrim-props.js"></script>
+    <script src="js/figures/crowd-worker-poses.js"></script>
+    <script src="js/figures/crowd-worker-props.js"></script>
     <script src="js/figures/vehicle-poses.js"></script>
     <script src="js/figures/ride-poses.js"></script>
     <script src="js/figures/animator.js"></script>
     <script src="js/figures/crowd-geo.js"></script>
     <script src="js/figures/crowd-face.js"></script>
     <script src="js/figures/crowd-kit.js"></script>
+    <script src="js/figures/seat-fit.js"></script>
     <script src="js/figures/vehicle-parts.js"></script>
     <script src="js/figures/vehicle-mats.js"></script>
     <script src="js/figures/vehicle-loft.js"></script>
@@ -232,6 +247,7 @@
     <script src="js/figures/vehicle-two-wheel-geo.js"></script>
     <script src="js/figures/vehicle-two-wheel-dress.js"></script>
     <script src="js/figures/vehicle-big-geo.js"></script>
+    <script src="js/figures/vehicle-bus-wheel.js"></script>
     <script src="js/figures/vehicle-bus-geo.js"></script>
     <script src="js/figures/vehicle-rig.js"></script>
     <script src="js/figures/vehicle-meshes.js"></script>
@@ -251,6 +267,7 @@
     <script src="js/world/patterns3.js"></script>
     <script src="js/world/materials.js"></script>
     <script src="js/world/layout.js"></script>
+    <script src="js/world/layout-centre.js"></script>
     <script src="js/world/sky.js"></script>
     <script src="js/world/lighting.js"></script>
     <script src="js/world/roads.js"></script>
@@ -259,12 +276,18 @@
     <script src="js/world/home-kit.js"></script>
     <script src="js/world/home-soft.js"></script>
     <script src="js/world/home-furn.js"></script>
+    <script src="js/world/home-bath.js"></script>
     <script src="js/world/home-plan.js"></script>
     <script src="js/world/home-hdb.js"></script>
     <script src="js/world/home-makkah.js"></script>
     <script src="js/world/home-cut.js"></script>
     <script src="js/world/home-street.js"></script>
     <script src="js/world/home.js"></script>
+    <script src="js/world/store-reg.js"></script>
+    <script src="js/world/store-kit.js"></script>
+    <script src="js/world/store-fit.js"></script>
+    <script src="js/world/store-stalls.js"></script>
+    <script src="js/world/souq.js"></script>
     <script src="js/world/hawker.js"></script>
     <script src="js/world/hawker-dress.js"></script>
     <script src="js/world/mosque.js"></script>
@@ -283,6 +306,19 @@
     <script src="js/world/detail.js"></script>
     <script src="js/world/clutter.js"></script>
     <script src="js/world/life.js"></script>
+    <script src="js/world/centre-kit.js"></script>
+    <script src="js/world/centre-roads.js"></script>
+    <script src="js/world/centre-mrt.js"></script>
+    <script src="js/world/centre-train-car.js"></script>
+    <script src="js/world/centre-train.js"></script>
+    <script src="js/world/centre-fountain.js"></script>
+    <script src="js/world/centre-mall.js"></script>
+    <script src="js/world/centre-library.js"></script>
+    <script src="js/world/centre-bazaar.js"></script>
+    <script src="js/world/centre-park.js"></script>
+    <script src="js/world/edge.js"></script>
+    <script src="js/world/centre-nav.js"></script>
+    <script src="js/world/centre.js"></script>
     <script src="js/world/nav.js"></script>
     <script src="js/world/grunge.js"></script>
     <script src="js/world/aofield.js"></script>
@@ -301,11 +337,18 @@
     <script src="js/world/holy-camel-herd.js"></script>
     <script src="js/world/stables.js"></script>
     <script src="js/world/holy-kit.js"></script>
+    <script src="js/world/holy-hajj.js"></script>
+    <script src="js/world/holy-mina.js"></script>
+    <script src="js/world/holy-arafah.js"></script>
+    <script src="js/world/holy-outskirts.js"></script>
+    <script src="js/world/holy-shuttle.js"></script>
+    <script src="js/world/holy-water.js"></script>
     <script src="js/world/holy-haram.js"></script>
     <script src="js/world/holy-makkah.js"></script>
     <script src="js/world/holy-nabawi.js"></script>
     <script src="js/world/holy-nabawi-inside.js"></script>
     <script src="js/world/holy-madinah.js"></script>
+    <script src="js/world/holy-wudu.js"></script>
     <script src="js/world/holy-nav.js"></script>
     <script src="js/world/holy-pigeons.js"></script>
     <script src="js/world/holy-world.js"></script>
@@ -317,6 +360,7 @@
     <script src="js/game/collide.js"></script>
     <script src="js/game/input.js"></script>
     <script src="js/game/camera.js"></script>
+    <script src="js/game/camera-occlude.js"></script>
     <script src="js/game/shots.js"></script>
     <script src="js/game/player.js"></script>
     <script src="js/game/expressions.js"></script>
@@ -328,7 +372,9 @@
     <script src="js/game/npc-agent.js"></script>
     <script src="js/game/npc-goals.js"></script>
     <script src="js/game/npc-manager.js"></script>
+    <script src="js/game/crowd-stores.js"></script>
     <script src="js/game/crowd-zones-more.js"></script>
+    <script src="js/game/crowd-zones-centre.js"></script>
     <script src="js/game/crowd-zones.js"></script>
     <script src="js/game/crowd-members.js"></script>
     <script src="js/game/crowd-walkers.js"></script>
@@ -358,12 +404,14 @@
     <script src="js/game/mount-ride.js"></script>
     <script src="js/game/mounts.js"></script>
     <script src="js/game/bus.js"></script>
+    <script src="js/game/shuttle.js"></script>
     <script src="js/game/voice.js"></script>
     <script src="js/game/speech.js"></script>
     <script src="js/game/pictures.js"></script>
     <script src="js/game/map-icons.js"></script>
     <script src="js/game/names.js"></script>
     <script src="js/game/ui-core.js"></script>
+    <script src="js/game/minimap-centre.js"></script>
     <script src="js/game/minimap.js"></script>
     <script src="js/game/map-places.js"></script>
     <script src="js/game/map-target.js"></script>
@@ -386,6 +434,9 @@
     <script src="js/game/ritual-ui.js"></script>
     <script src="js/game/prayer-text.js"></script>
     <script src="js/game/prayer-ui.js"></script>
+    <script src="js/game/water.js"></script>
+    <script src="js/game/prayer-mat.js"></script>
+    <script src="js/game/prayer-mat-sheet.js"></script>
     <script src="js/game/prayer-flow.js"></script>
     <script src="js/game/ritual-look.js"></script>
     <script src="js/game/ritual-guide.js"></script>
@@ -395,6 +446,8 @@
     <script src="js/game/mission-flow.js"></script>
     <script src="js/game/life-chip.js"></script>
     <script src="js/game/mission-steps.js"></script>
+    <script src="js/game/mission-offers.js"></script>
+    <script src="js/game/moves.js"></script>
     <script src="js/game/event-actors.js"></script>
     <script src="js/game/world-events.js"></script>
     <script src="js/game/world-events-kampung.js"></script>
@@ -407,6 +460,10 @@
     <script src="js/game/hero.js"></script>
     <script src="js/game/nudge.js"></script>
     <script src="js/game/home-seq.js"></script>
+    <script src="js/game/ride-ui.js"></script>
+    <script src="js/game/mrt.js"></script>
+    <script src="js/game/bus-ride.js"></script>
+    <script src="js/game/centre-actions.js"></script>
     <script src="js/game/home.js"></script>
     <script src="js/game/home-trip.js"></script>
     <script src="js/game/home-sleep.js"></script>

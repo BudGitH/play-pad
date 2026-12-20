@@ -31,6 +31,8 @@
       [5.2, 8.6, 0.9, 2.2],
       [10.8, 12.4, 0.9, 2.2],
     ],
+    bathWall: 0xdcecee,
+    bathFloor: 0xcfdadb,
   };
 
   /** A wooden flat door with a metal gate leaf and a unit-number plate, on the corridor wall at x. */
@@ -88,7 +90,6 @@
       [19.8, "07-316"],
     ].forEach((d) => neighbourDoor(K, G, d[0], d[1]));
     [-3.0, 7.0, 17.9].forEach((x) => shoeRack(K, x));
-    Furn().plant(K, 12.4, 0.5, 1.1);
     Furn().plant(K, 21.3, 0.5, 1.2);
     Furn().plant(K, -5.9, 1.5, 1.0);
     K.box("metal", -6.4, 1.05, 0.95, 0.06, 2.1, 0.9, 0x7a8a82);
@@ -164,16 +165,15 @@
     F.table(K, 11.2, -6.6, 1.5, 0.9, 0.75, { top: 0xc79a62, leg: 0x6b4a2f });
     [10.5, 11.2, 11.9].forEach((x) => F.chair(K, x, -5.65, 0x6b4a2f, 0xd9b27a, 1));
     [10.7, 11.7].forEach((x) => F.chair(K, x, -7.55, 0x6b4a2f, 0xd9b27a, -1));
-    Furn().cabinet(K, 12.8, -8.6, 13.3, -7.3, 0.8, 0x8a5a34);
-    K.solid(12.8, 13.3, -8.6, -7.3, "prop");
-    F.frame(K, 13.28, 1.55, -7.95, 0.6, 0.45, -PI / 2, 0xe8c7a0);
+    Furn().cabinet(K, 12.8, -7.6, 13.3, -6.3, 0.8, 0x8a5a34);
+    K.solid(12.8, 13.3, -7.6, -6.3, "prop");
+    F.frame(K, 13.28, 1.55, -6.95, 0.6, 0.45, -PI / 2, 0xe8c7a0);
     K.box("paint", 2.9, 0.35, -5.4, 0.14, 0.7, 0.14, 0x2f7f55); // the rolled prayer mat
     K.box("gold", 2.9, 0.5, -5.4, 0.15, 0.03, 0.15, 0xd9b04a);
     F.fan(K, 7.5, -6.8, K.H);
     F.plant(K, 3.1, -9.6, 1.2);
-    F.plant(K, 12.9, -9.7, 1.0);
     laundry(K, 6.9);
-    K.plane("glass", 11.6, 1.55, -10.2, 1.6, 1.3, 0, 0xffffff);
+    K.plane("glass", 11.6, 1.55, -10.2, 1.6, 1.3, 0, 0xffffff); // the bathroom's window
     K.plane("railing", 11.6, 1.55, -10.1, 1.6, 1.3, 0, 0xf4f1ea);
   }
 
@@ -211,7 +211,7 @@
       bg: "#ffffff",
     };
     Kit.plateAt(G, K, cal, 4.0, 1.7, -10.09, 0.34, 0.42, 0);
-    [3.25, 8.5, 10.8, 12.45].forEach((x, i) =>
+    [3.25, 8.5].forEach((x, i) =>
       K.box("paint", x, 1.35, -10.0, 0.22, 1.9, 0.06 + (i % 2) * 0.01, 0xe8b4a0),
     );
   }
@@ -251,7 +251,7 @@
       cover2: 0xf6d66a,
     });
     F.wardrobe(K, 7.4, -2.9, -0.9, { body: 0xb88a5a, door: 0xd2a26a });
-    F.desk(K, 5.0, 6.3, -0.72, { top: 0xc79a62, leg: 0x6b4a2f, seat: 0x4a7ab8, chairDz: -0.5 });
+    F.desk(K, 5.6, 6.9, -0.72, { top: 0xc79a62, leg: 0x6b4a2f, seat: 0x4a7ab8, chairDz: -0.5 });
     F.rug(K, 4.3, -2.9, 1.9, 0.8, 0x4a86c5, "paint");
     K.aabb("paint", 4.9, 0.025, -3.3, 5.3, 0.045, -2.5, 0x2f7f55); // prayer mat
     Furn().cabinet(K, 2.75, -0.9, 3.2, -0.45, 0.45, 0x8a5a34);
@@ -276,6 +276,11 @@
    * three seats (it faces the TV on the west wall), the cook's spot at the kitchen counter.
    */
   const CHAIR = 0.5;
+  /** From a chair's centre back to the slats (home-furn.js chair: rear rail 0.17 behind, 0.012 thick). */
+  const CHAIR_BACK = 0.155;
+  /** The sofa's seat cushion top, and from a seat's centre back to the back cushion's face (home-furn.js sofa). */
+  const SOFA_TOP = 0.52;
+  const SOFA_BACK = 0.18;
   const MEAL = {
     table: { x: 11.2, z: -6.6, top: 0.75 },
     seats: [
@@ -284,8 +289,15 @@
       { x: 11.9, z: -5.65, y: CHAIR, heading: PI },
       { x: 11.2, z: -5.65, y: CHAIR, heading: PI },
       { x: 10.5, z: -5.65, y: CHAIR, heading: PI },
-    ],
-    sofa: [-7.65, -6.9, -6.15].map((z) => ({ x: 6.95, z, y: 0.46, heading: -PI / 2 })),
+    ].map((s) => Object.assign(s, { back: CHAIR_BACK, front: 0.21 })),
+    sofa: [-7.65, -6.9, -6.15].map((z) => ({
+      x: 6.8,
+      z,
+      y: SOFA_TOP,
+      heading: -PI / 2,
+      back: SOFA_BACK,
+      front: 0.17, // the cushion is 0.5 deep but its front edge is rounded (0.095): a body past 0.17 floats on the curve
+    })),
     cushion: [],
     kitchen: { x: 11.35, z: -1.4, heading: 0 },
     extras: ["cup"],

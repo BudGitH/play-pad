@@ -174,12 +174,18 @@
     return out;
   }
 
+  /** Seconds a car waits for the bus before it edges past it (a bus and a car meeting in the junction would wait for ever). */
+  const BUS_GIVE_WAY = 6;
+
   /** The caps on one car: {cap, person} (person = the part due to someone on foot or on a crossing). */
   function capsOf(c, ctx) {
     const me = obstacle(c.sim, c.id);
     const near = (p) => Math.abs(p.x - me.x) < NEAR && Math.abs(p.z - me.z) < NEAR;
     const people = ctx.people.filter(near);
-    const vehicles = ctx.vehicles.filter((o) => o.id !== c.id && near(o));
+    const ghost = c.stuck > BUS_GIVE_WAY; // nose to nose with the bus at the junction: the car edges through
+    const vehicles = ctx.vehicles.filter(
+      (o) => o.id !== c.id && near(o) && !(ghost && o.id === "bus"),
+    );
     const person = ST().capFor(me, people, [], c.route ? R().crossingsOf(c.route) : []);
     const veh = ST().capFor(me, [], vehicles, []);
     c.caps = {
@@ -412,7 +418,7 @@
     return R()
       .routes()
       .filter(function (r) {
-        const p = R().pointAt(r, R().alongOf(r, hero.x, hero.z), r.axis === "z" ? 0 : r.centre);
+        const p = R().pointAt(r, R().alongOf(r, hero.x, hero.z), r.centre || 0);
         return U.dist(p.x, p.z, hero.x, hero.z) < 130;
       });
   }

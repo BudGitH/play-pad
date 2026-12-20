@@ -33,11 +33,16 @@
   /** Is this a wudu pose name (the wudu cards pass the pose, the prayer cards the posture type)? */
   const isWudu = (kind) => String(kind).indexOf("wudu_") === 0;
 
-  /** The three views to cycle through for a kind of step, the opening one first. */
-  function views(kind) {
+  /**
+   * The views to cycle through for a kind of step, the opening one first: three, or two when the hero
+   * faces a wall (`walled`: at a tap the camera cannot stand in front of the hero, so the shot is
+   * framed from behind, over the shoulder, and the "behind" angle is left out).
+   */
+  function views(kind, walled) {
     const first = isWudu(kind) ? "close" : DEFAULT_VIEW[kind] || "front";
     const pool = isWudu(kind) ? ["close", "side", "behind"] : ["front", "side", "behind"];
-    return [first].concat(pool.filter((v) => v !== first));
+    const all = [first].concat(pool.filter((v) => v !== first));
+    return walled ? ["side", "close"] : all; // from the side the hands, the tap and the stream all show
   }
 
   /**
@@ -48,8 +53,9 @@
     const lift = LOW[kind] || (isWudu(kind) ? 0.62 : 0.68);
     const base = { target: { x: spot.x, y: spot.y, z: spot.z }, lift, rate: 2.8 };
     const h = spot.heading;
+    // the close-up keeps the head to the waist in shot: at 1.35 m it filled the phone with the face (Camera.shot clamps to 2.2 m too)
     if (view === "close")
-      return Object.assign(base, { yaw: h + Math.PI - 0.4, pitch: 0.1, dist: 1.35 });
+      return Object.assign(base, { yaw: h + Math.PI - 0.4, pitch: 0.1, dist: 2.2 });
     if (view === "side")
       return Object.assign(base, { yaw: h + Math.PI / 2, pitch: 0.07, dist: 2.5 });
     if (view === "behind") return Object.assign(base, { yaw: h + 0.5, pitch: 0.2, dist: 2.6 });

@@ -84,14 +84,14 @@
     return halos;
   }
 
-  /** Invisible map-edge walls. */
+  /** Invisible map-edge walls just outside the dressed edge (none inside: the town joins the kampung). */
   function boundary(L, colliders) {
-    const h = L.half;
+    const b = L.bounds;
     colliders.push(
-      { minX: -h - 2, maxX: h + 2, minZ: -h - 2, maxZ: -h, kind: "edge" },
-      { minX: -h - 2, maxX: h + 2, minZ: h, maxZ: h + 2, kind: "edge" },
-      { minX: -h - 2, maxX: -h, minZ: -h, maxZ: h, kind: "edge" },
-      { minX: h, maxX: h + 2, minZ: -h, maxZ: h, kind: "edge" },
+      { minX: b.x0 - 2, maxX: b.x1 + 2, minZ: b.z0 - 2, maxZ: b.z0, kind: "edge" },
+      { minX: b.x0 - 2, maxX: b.x1 + 2, minZ: b.z1, maxZ: b.z1 + 2, kind: "edge" },
+      { minX: b.x0 - 2, maxX: b.x0, minZ: b.z0, maxZ: b.z1, kind: "edge" },
+      { minX: b.x1, maxX: b.x1 + 2, minZ: b.z0, maxZ: b.z1, kind: "edge" },
     );
   }
 
@@ -107,6 +107,13 @@
       block_b: 8,
       block_c: 8,
       library: 5,
+      mrt_kampung: 3,
+      mrt_town: 3,
+      mall: 6,
+      town_library: 5,
+      bazaar: 8,
+      town_plaza: 10,
+      connector: 6,
     };
     Object.keys(r).forEach((id) => pois[id] && (pois[id].radius = r[id]));
     return pois;
@@ -121,7 +128,12 @@
   }
 
   /** Heavy static batches are split into ground cells so culling works (see Batch.build). */
-  const CHUNK = { cell: 72, minTris: 7000 };
+  const CHUNK = {
+    cell: 72,
+    minTris: 7000,
+    // the shop props (23k triangles in one street): smaller cells, so one view draws only its corner
+    fine: { storePlastic: 14 },
+  };
 
   /**
    * Build the whole neighbourhood once: batched geometry, lights, sky, nav graph and the runtime
@@ -141,6 +153,7 @@
     group.name = "kampungWorld";
     const ctx = { L, colliders: [], lamps: [], pools: [], tables: [], atlas: kit.atlas };
     ctx.mats = kit.mats;
+    ctx.atlas2 = kit.atlas2;
     ctx.win = kit.pat.windows;
     ctx.letterUV = kit.atlas.letterboxes();
     const B = new P.Batch(P.Materials.UV_SCALES, CHUNK);
@@ -149,10 +162,12 @@
     areas.home = W.parts.makeHome(scene, kit, areas);
     const inst = W.parts.buildInstanced(group, kit, ctx);
     kit.atlas.texture.needsUpdate = true;
+    kit.atlas2.texture.needsUpdate = true;
     B.build(kit.mats, group);
     finishDetail(group, ctx, W.parts.makeHeightAt(B.floors));
     if (P.AOField && P.Surface) P.Surface.apply(group, P.AOField.build(L, ctx.colliders));
     freezeStatics(group);
+    group.add(areas.centre.train.group, areas.centre.fountain.group);
     scene.add(group);
     P.Sky.fromPrayerTimes();
     const rig = P.Lighting.create(scene, opts.renderer, tier);

@@ -1,0 +1,59 @@
+/* The "My prayer mat" sheet (prayer-mat-sheet.js): it reuses the wardrobe's tabs, swatches and footer;
+   this only adds the pattern pictures and keeps the whole sheet compact (<= 45 % of a phone's height). */
+#kq .kq-mat {
+  gap: 6px;
+}
+#kq .kq-mat .kq-wd-panel {
+  min-height: 0;
+  padding-bottom: 6px;
+}
+#kq .kq-mat-swatches {
+  grid-template-columns: repeat(4, 48px);
+}
+#kq .kq-mat-patterns {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+#kq .kq-mat-pattern {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  padding: 4px;
+}
+#kq .kq-mat-pic {
+  width: 38px;
+  height: 62px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+#kq .kq-mat-tassels {
+  min-height: 48px;
+  align-self: flex-start;
+}
+#kq .kq-mat-tassels.is-on {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+#kq .kq-bag-mat {
+  margin-top: 10px;
+  min-height: 48px;
+}
+/* a bottom sheet on a phone: tabs and footer stay, nothing taller than 45 % of the screen */
+@media (max-width: 699px), (max-height: 339px) {
+  #kq .kq-sheet-box:has(.kq-mat) {
+    max-height: 45vh;
+  }
+}
+/* the prayer card's "My mat" button is just the mat icon (its name stays for screen readers), so the
+   Change view / Lay mat / My mat row fits on one line on a phone */
+#kq .kq-step-extra.kq-mat-edit {
+  font-size: 0;
+  min-width: 48px;
+  padding-inline: 12px;
+  gap: 0;
+}
+#kq .kq-step-extra.kq-mat-edit .kq-ic {
+  width: 24px;
+  height: 24px;
+}

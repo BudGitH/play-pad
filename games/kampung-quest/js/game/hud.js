@@ -71,6 +71,7 @@
     R.nextp = U.el("span", { cls: "kq-nextp", text: "" });
     R.clockrow = U.el("div", { cls: "kq-clockrow" }, R.clock, R.nextp);
     const strip = U.el("div", { cls: "kq-prayers" }, PRAYERS.map(prayerItem));
+    R.clockrow.appendChild(prayToggle());
     R.prayGo = U.el(
       "span",
       { cls: "kq-pray-go", "aria-hidden": "true" },
@@ -94,6 +95,35 @@
     );
     bindPress(R.status, () => on("pray"));
     return R.status;
+  }
+
+  /** The chevron that opens the prayer times on a phone (hidden elsewhere by CSS). */
+  function prayToggle() {
+    R.prayToggle = U.el(
+      "button",
+      {
+        type: "button",
+        cls: "kq-prayers-toggle",
+        "aria-expanded": "false",
+        "aria-label": "Show today's prayer times",
+        title: "Show today's prayer times",
+        on: { click: (e) => togglePrayers(e) },
+      },
+      P().icon("chevron"),
+    );
+    return R.prayToggle;
+  }
+
+  /**
+   * The phone's prayer-times strip opens and closes from its small chevron only. The click stops
+   * here, so the same tap never reaches the card (the Pray action).
+   */
+  function togglePrayers(e) {
+    if (e) e.stopPropagation();
+    const open = !R.status.classList.contains("is-expanded");
+    R.status.classList.toggle("is-expanded", open);
+    R.prayToggle.setAttribute("aria-expanded", String(open));
+    G.HudLayout.measure();
   }
 
   /** A tap, Enter or Space on a div-button runs `go` (the same keys a real button answers to). */

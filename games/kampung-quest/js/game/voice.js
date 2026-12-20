@@ -1,68 +1,69 @@
 /* ============================================================================
  * FILE: voice.js
  * PURPOSE: Spoken NPC voices: every dialogue line and every speech bubble a neighbour says is also
- *          read aloud through the browser's speechSynthesis, each character in their own pitch,
- *          rate and (when the device has several English voices) their own voice.
+ *          read aloud through the browser's speechSynthesis, each character in their own natural
+ *          pitch, rate and (when the device has one) their own built-in voice.
  * BUSINESS CONTEXT: AC-H7 (every NPC speech bubble / dialogue line is also spoken, per-character
  *   pitch / rate, the mute setting respected, a silent fallback when speech is unavailable, never
- *   during the azan). Arabic greetings ("Assalamualaikum!") are simply read by the English voice.
+ *   during the azan). Owner request "improve the speech voice, make it natural": only built-in
+ *   voices (no network speech, no new assets); the ranking, prosody and sentence splitting are pure
+ *   and live in js/sim/voice-rank.js. Arabic du'a and azan are never spoken here (the azan is a
+ *   recording; prayer captions do not go through this file). Malay sentences use an ms-MY voice
+ *   when the device has one.
  * RULES: nothing speaks while muted, paused, in a hidden tab, under the azan (the recording or its
  *   captions) or while a prayer screen / flow is open, or when "Character voices" is off. A dialogue
  *   line always wins and replaces whatever was being said; a bubble speaks only when it is within
  *   earshot, never over a dialogue, and when several bubbles overlap only the nearest / most recent
- *   one speaks (one waits its turn, the rest are dropped). Closing a dialogue stops its voice. With no
+ *   one speaks (one waits its turn, the rest are dropped). Closing a dialogue stops its voice. A
+ *   line is one utterance per sentence, all queued at once and cancelled together. With no
  *   speechSynthesis (headless, old browsers) every call is a silent no-op that only counts.
  * DEPENDENCIES: settings.js (prefs.voices), audio.js (mute / pause / hidden gates), prayer-flow.js,
- *   util.js, KQ.Figures.CAST / KQ.Sim.NPC_PROFILE (who is who). Never throws.
- * HOW TO TEST: Voice.debug() / __kq.voice() count what was spoken and what was refused, and why
- *   (tests/kampung-quest-voice.spec.mjs stubs window.speechSynthesis).
+ *   util.js, js/sim/voice-rank.js (KQ.Sim.VoiceRank), KQ.Sim.NPC_PROFILE (who is who). Never throws.
+ * HOW TO TEST: Voice.debug() / __kq.voice() count what was spoken and what was refused, and
+ *   __kq.voices() lists the voice and prosody chosen for each role (tests/kampung-quest-voice.spec.mjs
+ *   stubs window.speechSynthesis). Rules: tests/kampung-quest/voice-rank.test.mjs.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
+  const VR = KQ.Sim.VoiceRank;
   /** A bubble further than this from the hero (m) is out of earshot. */
   const EARSHOT = 14;
   /** A nearer bubble may cut off a speaking one when it is this much closer (m). */
   const NEARER = 2.5;
   /** A waiting bubble older than this (game seconds) is dropped. */
   const STALE = 2.5;
-  /** Longest line read aloud (characters) and the guess of speaking time: base + per character, at rate 1. */
+  /** Longest line read aloud (characters). */
   const MAX_CHARS = 400;
-  const SPEECH_BASE = 0.4;
-  const SPEECH_PER_CHAR = 0.07;
   /** After this many failed utterances and no success the device is treated as having no voice. */
   const MAX_ERRORS = 3;
+  const VOLUME = 0.9;
   /**
-   * How each cast member sounds: pitch (0..2), rate (about 0.5..1.5), "f" / "m" (picks a matching
-   * device voice when one exists). Children are high, elders slow, and everyone differs.
+   * How each cast member sounds: pitch and rate (kept natural by VoiceRank.prosody), "f" / "m"
+   * (a matching device voice when one exists), and kid: true for a child's range (a slight lift).
    */
-  /** The girl hero's voice (AC-P9): a girl's pitch, a female device voice when there is one. */
-  const GIRL_HERO = { pitch: 1.45, rate: 1.0, sex: "f" };
+  const GIRL_HERO = { pitch: 1.16, rate: 0.98, sex: "f", kid: true };
   const PROFILES = {
-    guide: { pitch: 1.2, rate: 0.92, sex: "f" }, // the gentle voice of a spoken hint (G.Say)
-    hero: { pitch: 1.32, rate: 1.0, sex: "m" },
-    nenek: { pitch: 1.05, rate: 0.8, sex: "f" },
-    atuk: { pitch: 0.7, rate: 0.78, sex: "m" },
-    imam_hakim: { pitch: 0.82, rate: 0.86, sex: "m" },
-    makcik_siti: { pitch: 1.2, rate: 0.95, sex: "f" },
-    pakcik_rahman: { pitch: 0.78, rate: 0.92, sex: "m" },
-    uncle_lim: { pitch: 0.92, rate: 1.0, sex: "m" },
-    aunty_mei: { pitch: 1.28, rate: 1.02, sex: "f" },
-    hawker_ali: { pitch: 0.98, rate: 1.08, sex: "m" },
-    hawker_aminah: { pitch: 1.18, rate: 1.04, sex: "f" },
-    barber_raju: { pitch: 0.86, rate: 1.0, sex: "m" },
-    dr_nurul: { pitch: 1.12, rate: 0.94, sex: "f" },
-    librarian_farah: { pitch: 1.22, rate: 0.9, sex: "f" },
-    kid_irfan: { pitch: 1.7, rate: 1.06, sex: "m" },
-    kid_aisyah: { pitch: 1.85, rate: 1.0, sex: "f" },
-    kid_wei: { pitch: 1.6, rate: 1.08, sex: "m" },
-    postman_dan: { pitch: 0.94, rate: 1.1, sex: "m" },
+    guide: { pitch: 1.12, rate: 0.95, sex: "f", kid: true }, // the gentle voice of a spoken hint (G.Say)
+    hero: { pitch: 1.1, rate: 0.98, sex: "m", kid: true },
+    nenek: { pitch: 1.0, rate: 0.94, sex: "f" },
+    atuk: { pitch: 0.97, rate: 0.93, sex: "m" },
+    imam_hakim: { pitch: 1.0, rate: 0.94, sex: "m" },
+    makcik_siti: { pitch: 1.03, rate: 0.96, sex: "f" },
+    pakcik_rahman: { pitch: 0.96, rate: 0.93, sex: "m" },
+    uncle_lim: { pitch: 1.02, rate: 0.96, sex: "m" },
+    aunty_mei: { pitch: 1.04, rate: 0.97, sex: "f" },
+    hawker_ali: { pitch: 1.0, rate: 0.98, sex: "m" },
+    hawker_aminah: { pitch: 1.02, rate: 0.97, sex: "f" },
+    barber_raju: { pitch: 0.98, rate: 0.96, sex: "m" },
+    dr_nurul: { pitch: 1.01, rate: 0.95, sex: "f" },
+    librarian_farah: { pitch: 1.03, rate: 0.94, sex: "f" },
+    kid_irfan: { pitch: 1.16, rate: 0.98, sex: "m", kid: true },
+    kid_aisyah: { pitch: 1.18, rate: 0.98, sex: "f", kid: true },
+    kid_wei: { pitch: 1.12, rate: 0.99, sex: "m", kid: true },
+    postman_dan: { pitch: 1.02, rate: 0.97, sex: "m" },
   };
-  const FEMALE_NAME =
-    /female|woman|samantha|karen|moira|tessa|fiona|victoria|zira|susan|hazel|libby|sonia|aria|jenny|serena|kate/i;
-  const MALE_NAME =
-    /\bmale\b|daniel|alex|fred|george|david|mark|ryan|guy|thomas|oliver|james|ravi/i;
 
   const V = {
     voices: [],
@@ -70,11 +71,13 @@
     busyUntil: 0,
     cur: null,
     pending: null,
+    keep: null,
     spoken: 0,
     errors: 0,
     refused: {},
     last: null,
     log: [],
+    unlocked: false,
   };
 
   /** The browser's speech synthesiser, or null when it is not supported. */
@@ -84,21 +87,37 @@
       : null;
   }
 
-  /** Re-read the device's English voices (they load late on some browsers), on-device ones first. */
+  /** Re-read the device's English and Malay voices (they load late on some browsers). */
   function readVoices() {
     const s = synth();
     const list = s && s.getVoices ? s.getVoices() : [];
-    V.voices = list
-      .filter((v) => /^en([-_]|$)/i.test(String(v.lang || "")))
-      .sort((a, b) => Number(Boolean(b.localService)) - Number(Boolean(a.localService)));
+    V.voices = list.filter((v) => /^(en|ms)([-_]|$)/i.test(String(v.lang || "")));
   }
 
-  /** Start listening for the device's voices (call once; safe without speech support). */
+  /** Start listening for the device's voices (safe without speech support; counted once). */
   function init() {
     const s = synth();
     if (!s) return;
     readVoices();
     if (s.addEventListener) s.addEventListener("voiceschanged", readVoices);
+  }
+
+  /**
+   * Called on the first user gesture (Start): iOS Safari only lets speech begin inside a gesture,
+   * so one silent utterance is said then. Later speech works from the game loop.
+   */
+  function unlock() {
+    const s = synth();
+    if (!s || V.unlocked) return;
+    V.unlocked = true;
+    init();
+    try {
+      const u = new window.SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      s.speak(u);
+    } catch (err) {
+      V.errors += 1;
+    }
   }
 
   /** Count a refusal and return its reason. */
@@ -143,17 +162,21 @@
     const ids = KQ.Sim.NPC_IDS || [];
     return (
       ids.find((id) => KQ.Sim.NPC_PROFILE[id].name === key) ||
-      (key === "Adam" || key === "Hana" ? "hero" : null)
+      (key === "Adam" || key === "Aina" ? "hero" : null)
     );
   }
 
-  /** The profile of a crowd extra by id: a child's high voice, otherwise a pitch from the id. */
+  /** The profile of a crowd extra by id: a child's range for a child, an adult's otherwise. */
   function crowdProfile(id) {
     const m = G.S && G.S.crowd && G.S.crowd.byId ? G.S.crowd.byId.get(id) : null;
     const h = U.hash(String(id));
     const kid = Boolean(m && m.kid);
-    const pitch = kid ? 1.55 + (h % 30) / 100 : 0.8 + (h % 55) / 100;
-    return { pitch, rate: 0.92 + ((h >> 4) % 18) / 100, sex: h % 2 ? "f" : "m" };
+    return {
+      pitch: kid ? 1.08 + (h % 13) / 100 : 0.95 + (h % 11) / 100,
+      rate: 0.92 + ((h >> 4) % 9) / 100,
+      sex: h % 2 ? "f" : "m",
+      kid,
+    };
   }
 
   /** How `who` (a cast id, a name, or a crowd id) sounds. */
@@ -163,31 +186,30 @@
     return id ? PROFILES[id] : crowdProfile(String(who));
   }
 
-  /** The device voice for a speaker: one of the English voices of the right sex when it can tell, else any, stable per speaker. */
-  function voiceFor(who, sex) {
-    if (!V.voices.length) return null;
-    const want = sex === "f" ? FEMALE_NAME : MALE_NAME;
-    const other = sex === "f" ? MALE_NAME : FEMALE_NAME;
-    const fit = V.voices.filter((v) => want.test(v.name));
-    const rest = V.voices.filter((v) => !other.test(v.name));
-    const pool = fit.length ? fit : rest.length ? rest : V.voices;
-    return pool[U.hash(String(who)) % pool.length];
-  }
-
   /* ------------------------------ speaking ------------------------------ */
 
-  /** Make the utterance for a line spoken by `who`. */
-  function utterance(who, text) {
+  /** Refresh the voice list when the first lookup found none (Chrome loads them late). */
+  function ensureVoices() {
+    if (!V.voices.length) readVoices();
+  }
+
+  /** One utterance per sentence: a Malay sentence in a Malay voice when the device has one. */
+  function utterancesFor(who, text) {
+    ensureVoices();
     const p = profileOf(who);
-    const u = new window.SpeechSynthesisUtterance(String(text).slice(0, MAX_CHARS));
-    const voice = voiceFor(who, p.sex);
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : "en-GB";
-    u.pitch = U.clamp(p.pitch, 0, 2);
-    u.rate = U.clamp(p.rate, 0.5, 1.6);
-    u.volume = 0.9;
-    u.onerror = () => (V.errors += 1);
-    return { u, p, voice };
+    const pr = VR.prosody(p, who);
+    return VR.splitSentences(text, MAX_CHARS).map((part) => {
+      const malay = VR.isMalay(part);
+      const voice = VR.pick(V.voices, { sex: p.sex, malay, seed: who });
+      const u = new window.SpeechSynthesisUtterance(part);
+      if (voice) u.voice = voice;
+      u.lang = voice ? voice.lang : malay ? "ms-MY" : "en-GB";
+      u.pitch = U.clamp(pr.pitch, 0, 2);
+      u.rate = U.clamp(pr.rate, 0.5, 1.6);
+      u.volume = VOLUME;
+      u.onerror = () => (V.errors += 1);
+      return { u, voice: voice ? voice.name : null };
+    });
   }
 
   /** Stop whatever is being said (synth only; the voice state is cleared by the caller). */
@@ -201,22 +223,32 @@
     }
   }
 
-  /** Speak one line now; returns whether it was handed to the synthesiser. */
+  /** Speak one line now (cancelling whatever was said); returns whether it was handed over. */
   function speakNow(req) {
     const s = synth();
     try {
-      const made = utterance(req.who, req.text);
-      s.speak(made.u);
+      stopSynth();
+      const made = utterancesFor(req.who, req.text);
+      if (!made.length) return refuse("empty");
+      made.forEach((m) => s.speak(m.u));
+      V.keep = made; // keeps the utterances referenced until they have been said
       V.spoken += 1;
       V.cur = req;
-      V.busyUntil = V.now + SPEECH_BASE + (String(req.text).length * SPEECH_PER_CHAR) / made.p.rate;
+      const first = made[0];
+      V.busyUntil =
+        V.now +
+        VR.durationOf(
+          made.map((m) => m.u.text),
+          first.u.rate,
+        );
       V.last = {
         who: req.who,
         text: req.text,
         kind: req.kind,
-        pitch: made.u.pitch,
-        rate: made.u.rate,
-        voice: made.voice ? made.voice.name : null,
+        pitch: first.u.pitch,
+        rate: first.u.rate,
+        voice: first.voice,
+        sentences: made.length,
       };
       V.log.push(V.last);
       if (V.log.length > 12) V.log.shift();
@@ -241,7 +273,6 @@
   function line(o) {
     const text = o && o.text;
     if (blocked(text)) return false;
-    stopSynth();
     V.pending = null;
     return speakNow({ who: o.id || o.name || "hero", text, kind: "dialogue", dist: 0 });
   }
@@ -257,7 +288,6 @@
       refuse("busy");
       return false;
     }
-    stopSynth();
     return speakNow({ who: "guide", text, kind: "hint", dist: 0 });
   }
 
@@ -285,7 +315,6 @@
       return false;
     }
     if (busy() && V.cur.kind !== "hint" && !cutsOff(o.dist)) return wait(req); // a spoken hint gives way
-    stopSynth();
     return speakNow(req);
   }
 
@@ -325,14 +354,36 @@
     return Boolean(synth()) && G.Settings.prefs.voices;
   }
 
+  /**
+   * The voice chosen for each role, for tests and probes: the device voice (or null), its
+   * language, the pitch and rate after prosody, and the Malay voice for that role.
+   */
+  function voices() {
+    ensureVoices();
+    const roles = {};
+    Object.keys(PROFILES).forEach((id) => {
+      const p = PROFILES[id];
+      const v = VR.pick(V.voices, { sex: p.sex, seed: id });
+      const m = VR.pick(V.voices, { sex: p.sex, malay: true, seed: id });
+      roles[id] = Object.assign(VR.prosody(p, id), {
+        voice: v ? v.name : null,
+        lang: v ? v.lang : null,
+        malay: m ? m.name : null,
+      });
+    });
+    return { count: V.voices.length, roles };
+  }
+
   G.Voice = {
     init,
+    unlock,
     line,
     bubble,
     hint,
     cancel,
     update,
     available,
+    voices,
     PROFILES,
     debug: () => ({
       supported: Boolean(synth()),

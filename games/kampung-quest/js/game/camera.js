@@ -13,11 +13,22 @@
   const U = G.U;
   const PIVOT_H = 0.7;
   const MIN_DIST = 1.6;
+  /** A scripted shot never comes closer than this: at 1.35 m the wudu close-up sat inside the hero's head. */
+  const SHOT_MIN_DIST = 2.2;
   const MAX_DIST = 6.5;
   /** The camera's body for wall tests, the shortest arm, and how much it rises as the arm shortens. */
   const ARM_R = 0.28;
   const MIN_ARM = 0.35;
   const ARM_LIFT = 1.1;
+  /** Occlusion (camera-occlude.js): the head the camera aims at, and the rays' clearance and minimum. */
+  const HEAD_H = 1.35;
+  const OCC_MIN = 1.2;
+  const OCC_CLEAR = 0.3;
+  const OCC_RAY_OFFSET = 0.25;
+  const OCC_OPEN = 1000;
+  /** Ease back out over about 0.4 s (exp(-k * 0.4) ~ 0.1); pulling in is near-instant. */
+  const OCC_EASE_OUT = 5.8;
+  const OCC_EASE_IN = 25;
 
   const C = {
     cam: null,
@@ -34,7 +45,18 @@
     shiftXTarget: 0,
     idle: 0,
     size: { w: 1, h: 1 },
+    /** Current allowed arm length from the head (OCC_OPEN when nothing is in the way). */
+    occ: OCC_OPEN,
   };
+
+  /**
+   * A fixed frame never sits closer than SHOT_MIN_DIST to the hero (a copy, so the caller's object is
+   * not changed). The near plane is 0.1 m, so a camera this far back never clips into the head.
+   */
+  function clampFrame(frame) {
+    if (!frame) return null;
+    return Object.assign({}, frame, { dist: Math.max(SHOT_MIN_DIST, frame.dist || 0) });
+  }
 
   /** Attach the camera and its pivot and position vectors; returns the shared camera state. */
   function init(camera) {
@@ -103,8 +125,81 @@
       C.pivot.z - fz * C.armDist,
     );
     if (C.ceiling) C.pos.y = Math.min(C.pos.y, C.ceiling);
+    pullIn(dt, o);
     C.cam.position.copy(C.pos);
     C.cam.lookAt(C.pivot);
+  }
+
+  /**
+   * The nearest static hit along the five rays (centre plus four offsets of OCC_RAY_OFFSET) from the
+   * hero's head to the camera. Returns the distance from the head, or null when the sight line is clear.
+   */
+  function nearestOccluder(idx, head, cam) {
+    const dx = cam.x - head.x;
+    const dy = cam.y - head.y;
+    const dz = cam.z - head.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-6) return null;
+    const fwd = new THREE.Vector3(dx, dy, dz).divideScalar(len);
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+    right.normalize();
+    const up = new THREE.Vector3().crossVectors(right, fwd);
+    const offs = [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    let best = null;
+    for (const [a, b] of offs) {
+      const o = new THREE.Vector3(head.x, head.y, head.z)
+        .addScaledVector(right, a * OCC_RAY_OFFSET)
+        .addScaledVector(up, b * OCC_RAY_OFFSET);
+      const e = new THREE.Vector3(cam.x, cam.y, cam.z)
+        .addScaledVector(right, a * OCC_RAY_OFFSET)
+        .addScaledVector(up, b * OCC_RAY_OFFSET);
+      const d = e.clone().sub(o);
+      const l = d.length();
+      if (l < 1e-6) continue;
+      const hit = G.CamOcclude.firstHit(idx, o, d.divideScalar(l), l);
+      if (hit && (best === null || hit.t < best.t)) best = hit;
+    }
+    return best;
+  }
+
+  /** The arm length the nearest hit (a distance from the head) allows: 0.3 m short of it, never nearer than 1.2 m where there is room. */
+  function allowedArm(t) {
+    const want = t - OCC_CLEAR;
+    if (want >= OCC_MIN) return want;
+    return Math.max(MIN_ARM, t - 0.1); // a wall closer than the minimum: stop just short of it, never behind it
+  }
+
+  /**
+   * Pull the camera in when static scenery (walls, railings, pillars, trunks with no collider) comes
+   * between the hero's head and the camera. `o.occluders` is the root to index (street or home part),
+   * or null where the dollhouse cut-away already hides the walls.
+   */
+  function pullIn(dt, o) {
+    G.CamOcclude.tick(dt); // restores the thin occluders that have stopped blocking
+    const idx = o.occluders ? G.CamOcclude.indexFor(o.occluders) : null;
+    const t0 = performance.now();
+    const hit = idx
+      ? nearestOccluder(idx, { x: C.pivot.x, y: o.groundY + HEAD_H, z: C.pivot.z }, C.pos)
+      : null;
+    if (idx) G.CamOcclude.record(performance.now() - t0);
+    const want = hit === null ? OCC_OPEN : allowedArm(hit.t);
+    C.occ = U.damp(C.occ, want, want < C.occ ? OCC_EASE_IN : OCC_EASE_OUT, dt);
+    if (hit && hit.t < C.occ) G.CamOcclude.blocking(hit.box); // still between the head and the camera: a thin one fades
+    const head = { x: C.pivot.x, y: o.groundY + HEAD_H, z: C.pivot.z };
+    const dx = C.pos.x - head.x;
+    const dy = C.pos.y - head.y;
+    const dz = C.pos.z - head.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (C.occ >= len || len < 1e-6) return;
+    const k = C.occ / len;
+    C.pos.set(head.x + dx * k, head.y + dy * k, head.z + dz * k);
   }
 
   /**
@@ -132,7 +227,7 @@
     applyLook(dt, G.Input.takeLook(), free);
     if (!free) easeFrame(dt);
     autoFollow(dt, o, free);
-    const jump = snap || C.snapNext;
+    const jump = snap || C.snapNext || Boolean(C.frame && C.frame.follow); // follow: the subject is on a moving ride
     const k = jump ? 999 : 10;
     const f = C.frame ? C.frame.target : o.pos;
     C.pivot.x = U.damp(C.pivot.x, f.x, k, dt);
@@ -150,18 +245,18 @@
     state: C,
     /** Fixed framing: {target:{x,y,z}, yaw, pitch, dist} or null to return to the free orbit. */
     setFrame(frame) {
-      C.frame = frame || null;
+      C.frame = clampFrame(frame);
       if (!frame) C.idle = 0;
     },
     /**
      * A scripted shot (a cut to a framed view that eases in smoothly): { target:{x,y,z}, yaw, pitch,
      * dist, lift, rate } where `yaw` is the direction the camera looks along (the camera sits
      * behind the target), `lift` the height of the look-at point above the target and `rate` how
-     * fast it eases (default 2.6 per second). The follow camera is untouched: clearShot() hands the
+     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride). The follow camera is untouched: clearShot() hands the
      * view back to it.
      */
     shot(frame) {
-      C.frame = frame || null;
+      C.frame = clampFrame(frame);
       if (!frame) C.idle = 0;
     },
     /** End the scripted shot: the free follow camera takes over again. */

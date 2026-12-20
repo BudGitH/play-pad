@@ -48,15 +48,15 @@
     const activeId = sim.missions.active() && sim.missions.active().id;
     const paused = sim.missions.isPausedNow();
     const grid = U.el("div", { cls: "kq-grid kq-grid-missions" });
-    const all = sim.missions.offered();
+    const all = sim.missions.board();
     all.forEach(function (m) {
       const status = done.indexOf(m.id) !== -1 ? "done" : m.id === activeId ? "active" : "new";
       grid.appendChild(missionTile(m, status, paused));
     });
-    const left = all.length - done.length;
+    const left = all.filter((m) => done.indexOf(m.id) === -1).length;
     const msg =
       left === 0
-        ? "All " + done.length + " missions done. Masya-Allah! New missions come tomorrow at 07:00."
+        ? "All " + all.length + " missions done. Masya-Allah! New missions come tomorrow at 07:00."
         : paused
           ? "Missions wait while we pray. Your mission is kept."
           : "Find the neighbour named on a picture and say salam.";
@@ -65,7 +65,7 @@
     const box = U.el(
       "div",
       { cls: "kq-menu" },
-      G.UI.header("My missions · " + done.length + " of " + all.length + " done", {
+      G.UI.header("My missions · " + (all.length - left) + " of " + all.length + " done", {
         extras: [read],
       }),
       note,
@@ -113,6 +113,11 @@
         text: "Stickers " + have.length + " of " + KQ.Sim.STICKERS.length,
       }),
       grid,
+      G.UI.btn("My prayer mat", {
+        cls: "kq-bag-mat",
+        icon: "mat",
+        onClick: () => (G.UI.closeSheet("button"), G.PrayerMatSheet.open("bag")),
+      }),
     );
     return G.UI.openSheet({ el: box, label: "My bag", onClose: ctx.onClose });
   }

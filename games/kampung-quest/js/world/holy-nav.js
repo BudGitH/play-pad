@@ -19,7 +19,7 @@
 
   /** Which city a world x belongs to (Madinah is the east half of the world). */
   function cityOf(x) {
-    return x > 300 ? "madinah" : "makkah";
+    return x > KQ.HOLY.citySplit ? "madinah" : "makkah";
   }
 
   /** Yaw that faces from (ax, az) toward (bx, bz). */
@@ -54,10 +54,10 @@
     hairSalon: { x: 20, z: -79, yaw: N },
     clockTower: { x: 0, z: -112.5, yaw: N },
     miqat: { x: -60, z: -146, yaw: 0 },
-    mina: { x: -180, z: -40, yaw: 0 },
-    arafah: { x: -260, z: 32, yaw: 0 },
-    muzdalifah: { x: -220, z: -10, yaw: 0 },
-    jamarat: { x: -150, z: -80, yaw: 0 },
+    mina: { x: 262, z: -96.5, yaw: 0 }, // on the footway at Mina's tents, looking along the field
+    arafah: { x: 265, z: 364, yaw: 0 }, // at the foot of Jabal Rahmah's stair, facing the hill
+    muzdalifah: { x: 296, z: 240, yaw: -N / 2 }, // on the plain, looking west across it
+    jamarat: { x: 186, z: -130.5, yaw: N }, // facing the middle wall
     nabawi: { x: 595, z: -24, yaw: 0 },
     greenDome: { x: 607, z: 25.5, yaw: N },
     rawdah: { x: 607, z: 18, yaw: 0 },
@@ -127,6 +127,23 @@
     [-82, 65, N],
     [-122.5, -60, 0],
     [-117.5, -30, N],
+  ];
+  /** The Hajj road: cars in the lanes of the east leg (z) and the south leg (x). */
+  const HAJJ_CARS = [
+    [150, -109, W],
+    [205, -109, W],
+    [262, -109, W],
+    [296, -109, W],
+    [311.5, 150, N],
+    [318.5, 210, 0],
+    [318.5, 270, 0],
+    [318.5, 330, 0],
+    [318.5, 400, 0],
+  ];
+  const HAJJ_BIKES = [
+    [180, -99.6, E],
+    [240, -115.3, W],
+    [320.5, 300, 0],
   ];
   const MAKKAH_BIKES = [
     [50, -99.6, E],
@@ -209,6 +226,9 @@
     ...spotsOf("car", MADINAH_CARS),
     ...spotsOf("bike", MADINAH_BIKES),
     ...spotsOf("moto", MADINAH_MOTOS),
+    // last, so the body styles that vehicle-spots.js cycles by index stay as they were for every older spot
+    ...spotsOf("car", HAJJ_CARS),
+    ...spotsOf("bike", HAJJ_BIKES),
   ];
 
   const rect = (name, x0, z0, x1, z1) => ({ kind: "rect", name, x0, z0, x1, z1 });
@@ -223,9 +243,9 @@
     rect("Masjid Quba", 534, 98, 588, 142),
     rect("Baqi'", 640, -8, 680, 28),
     rect("Uhud viewpoint", 580, -202, 620, -178),
-    disc("Mina", -180, -40, 30),
-    disc("Jamarat", -150, -70, 24),
-    disc("Jabal Rahmah", -260, 40, 22),
+    ...P.HolyHajj.noDrive(), // Jamarat, Mina, Muzdalifah, Arafah (the road itself stays open)
+    disc("Jabal Rahmah", 265, 380, 20),
+    rect("Camp", -205, -60, -165, -20),
   ];
 
   /** Is (x, z) inside any no-drive zone (grown by `margin` metres)? */
@@ -308,6 +328,46 @@
     return lines;
   }
 
+  /** A walk point [x, z, poiId?, facing?]. */
+  const pt = (x, z, id, face) => (id ? [x, z, id, face] : [x, z]);
+  const FN = -98.25; // the east leg's footway on the inside of the turn, FS the outside (z); LW / LE the south leg's (x)
+  const FS = -113.75;
+  const LW = 307.25;
+  const LE = 322.75;
+  const LEG_Z = [170, 240, 364, 440];
+
+  /** The footways of the Hajj road: the east leg (both sides) and the south leg (both sides). */
+  function hajjRoad() {
+    const inner = [pt(118, FN), pt(177, FN), pt(251.5, FN), pt(262, FN, "mina", 0), pt(273.5, FN)];
+    const outer = [pt(118, FS), pt(177, FS), pt(251.5, FS), pt(273.5, FS), pt(LE, FS)];
+    return [
+      inner.concat(
+        [pt(LW, FN)],
+        LEG_Z.map((z) => pt(LW, z)),
+      ),
+      outer.concat(LEG_Z.map((z) => pt(LE, z))),
+      [pt(177, FN), pt(177, FS)], // crossings
+      [pt(273.5, FN), pt(273.5, FS)],
+      [pt(LW, 240), pt(LE, 240)],
+      [pt(LW, 364), pt(LE, 364)],
+    ];
+  }
+
+  /** Mina's aisles and the spurs to Jamarat, Muzdalifah and Arafah. */
+  function hajjSpurs() {
+    return [
+      [pt(177, FS), pt(177, -124), pt(186, -130.5, "jamarat", N)],
+      [pt(251.5, FN), pt(251.5, 62)],
+      [pt(273.5, FN), pt(273.5, 62)],
+      [pt(251.5, FS), pt(251.5, -198)],
+      [pt(273.5, FS), pt(273.5, -198)],
+      [pt(LW, 240), pt(296, 240, "muzdalifah", -N / 2)],
+      [pt(LW, 364), pt(265, 364, "arafah", 0)],
+    ];
+  }
+
+  const hajjLines = () => hajjRoad().concat(hajjSpurs());
+
   /** The fixed walk polylines of Makkah: [x, z, poiId?, facing?] (a shared point merges into one node). */
   const MAKKAH_FIXED = [
     [
@@ -352,7 +412,7 @@
       [-25.98, 15],
       [-27, 30],
       [-27, 37],
-      [-35.5, 37, "wudu", N],
+      [-35.5, 36.6, "wudu", N],
     ],
     [
       [-25.98, -15],
@@ -394,22 +454,7 @@
       [-77.25, -20],
       [-77.25, -98.25],
     ],
-    [
-      [-150, -98.25],
-      [-150, -80, "jamarat", 0],
-    ],
-    [
-      [-180, -98.25],
-      [-180, -40, "mina", 0],
-      [-180, 2.25],
-      [-220, 2.25],
-      [-260, 2.25],
-      [-260, 32, "arafah", 0],
-    ],
-    [
-      [-220, 2.25],
-      [-220, -10, "muzdalifah", 0],
-    ],
+    ...hajjLines(),
   ];
 
   /** The tawaf ring, the two street footways and the fixed lines: every Makkah polyline. */
@@ -472,7 +517,7 @@
     ],
     [
       [597, -33.5],
-      [578, -33.5, "nabWudu", N],
+      [578, -34.2, "nabWudu", N],
     ],
     [
       [600, -60],
@@ -622,15 +667,12 @@
   /** The interactables of one city (ids the game already understands: wudu taps and prayer spots). */
   function interactablesFor(city) {
     const V = (x, z) => new THREE.Vector3(x, 0, z);
-    const taps =
-      city === "makkah"
-        ? [-40.5, -36.9, -33.3, -29.7].map((x) => [x, 35.55])
-        : [572.5, 576, 579.5, 583].map((x) => [x, -35.4]);
-    const out = taps.map((t, i) => ({
-      id: "wudu_tap_" + (i + 1),
+    const out = P.HolyWudu.points(city).map((t) => ({
+      id: t.id,
       poi: "mosque_wudu",
-      pos: V(t[0], t[1]),
+      pos: V(t.x, t.z),
       label: "Take wudu",
+      water: { side: t.side, heading: t.heading, spout: t.spout },
     }));
     const h = HALL[city];
     out.push({ id: "prayer_spot", poi: "mosque_hall", pos: V(h.x, h.z), label: "Pray" });
@@ -642,7 +684,18 @@
       pos: V(stand[0], stand[1]),
       label: "Change clothes",
     });
+    if (city === "makkah") out.push(...shuttleStops());
     return out;
+  }
+
+  /** One "Take the shuttle" interactable per stop of the Hajj road (game/shuttle.js plays the ride). */
+  function shuttleStops() {
+    return P.HolyShuttle.STOPS.map((s) => ({
+      id: "shuttle_" + s.id,
+      poi: s.id,
+      pos: new THREE.Vector3(s.stand.x, 0, s.stand.z),
+      label: "Take the shuttle",
+    }));
   }
 
   /** Build the walk graph and per-city tables once for the world. */

@@ -179,7 +179,29 @@
     ];
   }
 
+  /** A paper carrier bag with two handles (hangs from the hand: origin at the top of the handles). */
+  function bag() {
+    return [
+      box(0.15, 0.17, 0.08, "#d9b27a", [0, -0.17, 0]),
+      box(0.15, 0.02, 0.082, "#c49a60", [0, -0.09, 0]),
+      box(0.012, 0.07, 0.012, "#a8803f", [-0.04, -0.035, 0]),
+      box(0.012, 0.07, 0.012, "#a8803f", [0.04, -0.035, 0]),
+      box(0.09, 0.012, 0.012, "#a8803f", [0, 0, 0]),
+    ];
+  }
+
+  /** A small gift box with a red ribbon (held in the hand, origin at its base). */
+  function giftbox() {
+    return [
+      box(0.14, 0.09, 0.1, "#f3ede0", [0, 0.045, 0]),
+      box(0.145, 0.092, 0.02, "#d7452f", [0, 0.045, 0]),
+      box(0.02, 0.092, 0.105, "#d7452f", [0, 0.045, 0]),
+    ];
+  }
+
   const BUILD = {
+    bag,
+    giftbox,
     rice,
     bowl,
     prata,

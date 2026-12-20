@@ -27,6 +27,8 @@
     wallBed: 0xf0e4cc,
     floor: ["marble", 0xf2e9d6],
     bar: 0x6b4a2f,
+    bathWall: 0xe6efe9,
+    bathFloor: 0xd9d4c4,
     grille: false,
     livingWins: [
       [5.2, 8.6, 0.9, 2.3],
@@ -147,16 +149,15 @@
       padded(K, 2.75, z - 0.42, 3.05, z + 0.42, 0.62, true); // the backrest against the wall
       padded(K, 3.1, z - 0.42, 3.95, z + 0.42, 0.22, true); // the seat
     }
-    for (let i = 0; i < 4; i += 1) {
-      const z = -9.0 + i * 1.0;
+    for (let i = 0; i < 2; i += 1) {
+      const z = -7.0 + i * 1.0; // the north-east corner is the bathroom
       padded(K, 12.95, z - 0.47, 13.25, z + 0.47, 0.62, true);
       padded(K, 12.1, z - 0.47, 12.9, z + 0.47, 0.22, true);
     }
     [-9.78, -4.3].forEach((z) => padded(K, 2.9, z - 0.18, 3.8, z + 0.18, 0.42, false)); // armrest bolsters
     K.solid(2.7, 3.9, -9.7, -3.8, "prop");
-    K.solid(12.1, 13.3, -9.5, -5.5, "prop");
+    K.solid(12.1, 13.3, -7.5, -5.5, "prop");
     Furn().plant(K, 3.2, -3.95, 1.3);
-    Furn().plant(K, 12.9, -9.7, 1.1);
   }
 
   /** Arched, lattice-screened windows on the living room's north wall. */
@@ -203,7 +204,7 @@
     const F = Furn();
     F.bed(K, 2.8, -1.9, { frame: 0x6b4a2f, sheet: 0xf4f1e8, pillow: 0xffffff });
     F.wardrobe(K, 7.4, -2.9, -0.9, { body: 0x8a6a4a, door: 0xb48a58 });
-    F.desk(K, 5.0, 6.3, -0.72, { top: 0xb48a58, leg: 0x4a2f1c, seat: TEAL, chairDz: -0.5 });
+    F.desk(K, 5.6, 6.9, -0.72, { top: 0xb48a58, leg: 0x4a2f1c, seat: TEAL, chairDz: -0.5 });
     F.rug(K, 4.3, -2.9, 1.9, 0.8, 0xffffff, "carpet");
     K.aabb("paint", 4.9, 0.025, -3.3, 5.3, 0.045, -2.5, 0x1f6b4a);
     Furn().cabinet(K, 2.75, -0.9, 3.2, -0.45, 0.45, 0x6b4a2f);

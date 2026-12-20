@@ -37,8 +37,8 @@
   };
   // A grown-up humanoid stands more naturally: arms hang closer to the body, elbows only slightly bent.
   const NEUTRAL_HUMAN = {
-    armL: [-0.1, 0, 0.16],
-    armR: [-0.1, 0, -0.16],
+    armL: [-0.1, 0, 0.17],
+    armR: [-0.1, 0, -0.17],
     foreL: [-0.36, -0.1, 0],
     foreR: [-0.36, 0.1, 0],
     handL: [0, 0, 0.15],
@@ -87,6 +87,20 @@
     const alpha = Math.acos(Math.max(-1, Math.min(1, (a * a + L * L - b * b) / (2 * a * L))));
     const gamma = Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - L * L) / (2 * a * b))));
     return [phi + alpha - t, -(PI - gamma)];
+  }
+
+  /**
+   * One arm resting on the lap while sitting: the hand lands on top of the thigh, a little way along it,
+   * for any body (toy, chibi, kid, adult: the reach is solved from the real arm and leg lengths), so the
+   * forearm never swings out through a table edge. `t` is the torso bend. Returns { arm, fore } joint triples.
+   */
+  function lapArm(d, side, t) {
+    const r = Math.max(d.legD, d.legW * (d.limb || 1)) / 2;
+    const S = shoulderAt(d, 0, 0, t);
+    let sol = reach(d, S, [r + 0.014, d.thigh * 0.62], t);
+    if (!Number.isFinite(sol[0] + sol[1])) sol = [-0.45, -0.7]; // a bare dims object without the arm sizes
+    const s = side === "L" ? 1 : -1;
+    return { arm: [sol[0], 0, s * 0.09], fore: [sol[1], -s * 0.18, 0] };
   }
 
   /** Torso bend (radians) that brings the forehead down to the floor from a hip at height hy. */
@@ -182,7 +196,7 @@
    * the hips rock and the whole body rises over the standing leg and sinks at heel strike.
    */
   function strideNatural(p, amp0, knee0, arm, fore, lean, bob, d) {
-    const hem = d.longSkirt ? 0.62 : 1; // a long skirt takes shorter steps, so its hem sways instead of splitting
+    const hem = d.longSkirt ? (amp0 > 0.6 ? 0.42 : 0.62) : 1; // a long skirt takes shorter steps, so its hem sways instead of splitting
     const amp = amp0 * hem;
     const knee = knee0 * hem;
     const s = Math.sin(p * TAU);
@@ -262,11 +276,9 @@
   function sit(p, d) {
     const P = seated();
     const b = Math.sin(p * TAU);
-    P.armL = [-0.35, 0, 0.12];
-    P.armR = [-0.35, 0, -0.12];
-    P.foreL = [-0.9, -0.2, 0];
-    P.foreR = [-0.9, 0.2, 0];
     P.head = [0.02 * b, 0.1 * Math.sin(p * TAU + 2), 0];
+    P.torso = [0, 0, 0];
+    restOnLap(P, d, 0);
     if (natural(d)) {
       // a relaxed sit: a slight slouch, the hands resting on the lap, a slow breath
       P.torso = [0.1 + 0.012 * b, 0, 0];
@@ -275,14 +287,20 @@
         0.16 * Math.sin(p * TAU + 2) * Math.max(0, Math.sin(p * PI + 0.3)),
         0,
       ];
-      P.armL = [-0.5 + 0.015 * b, 0, 0.1];
-      P.armR = [-0.5 + 0.015 * b, 0, -0.1];
-      P.foreL = [-1.05, -0.35, 0];
-      P.foreR = [-1.05, 0.35, 0];
+      restOnLap(P, d, 0.1);
     }
     dangle(P, p, d);
     return P;
   }
+  /** Put both hands on the lap (the torso bent by t): the resting arms of every seated pose. */
+  function restOnLap(P, d, t) {
+    ["L", "R"].forEach((side) => {
+      const a = lapArm(d, side, t);
+      P["arm" + side] = a.arm;
+      P["fore" + side] = a.fore;
+    });
+  }
+
   /**
    * A little kick of the legs for a body whose feet do not reach the floor (the toy hero, chibi and kid
    * bodies on a 0.5 m seat): the shins swing a little, out of step, every couple of seconds.
@@ -309,12 +327,16 @@
    */
   function sitCross(p, d) {
     const b = Math.sin(p * TAU);
+    const c = d.cross || {}; // F.SeatFit sets this per rig: thigh lift / spread, knee fold, hip height
+    const lift = c.lift === undefined ? -0.95 : c.lift;
+    const spread = c.spread === undefined ? 0.75 : c.spread;
+    const fold = c.fold === undefined ? 2.15 : c.fold;
     return {
-      rootY: -(d.hipH - 0.07),
-      legL: [-0.95, -0.25, 0.75],
-      legR: [-0.95, 0.25, -0.75],
-      kneeL: [2.15, 0, 0],
-      kneeR: [2.15, 0, 0],
+      rootY: -(d.hipH - (c.hip === undefined ? 0.07 : c.hip)),
+      legL: [lift, -0.25, spread],
+      legR: [lift, 0.25, -spread],
+      kneeL: [fold, 0, 0],
+      kneeR: [fold, 0, 0],
       armL: [-0.32, 0, 0.3],
       armR: [-0.32, 0, -0.3],
       foreL: [-0.55, -0.1, 0],
@@ -324,15 +346,16 @@
     };
   }
   /** Eating while seated: the right hand lifts to the mouth and back in a loop. */
-  function eat(p) {
+  function eat(p, d) {
     const P = seated();
     const k = 0.5 - 0.5 * Math.cos(p * TAU);
-    P.armL = [-0.55, 0, 0.12];
-    P.foreL = [-0.8, -0.25, 0];
-    P.armR = [-0.45 - 0.55 * k, 0, -0.18];
-    P.foreR = [-1.0 - 1.25 * k, 0.5 * k, 0];
-    P.head = [0.18 - 0.12 * k, 0, 0];
     P.torso = [0.08 * (1 - k), 0, 0];
+    restOnLap(P, d, 0.08);
+    const lap = P.armR;
+    const lapF = P.foreR;
+    P.armR = [lap[0] + (-1.0 - lap[0]) * k, 0, -0.18];
+    P.foreR = [lapF[0] + (-1.0 - 1.25 * k - lapF[0]) * k, 0.5 * k, 0];
+    P.head = [0.18 - 0.12 * k, 0, 0];
     return P;
   }
   /** Wave: right arm raised, forearm and hand swaying. */
@@ -382,8 +405,8 @@
     return {
       hips: [-PI / 2, 0, 0],
       rootY: -(d.hipH - 0.1),
-      torso: [0.01 * b, 0, 0],
-      head: [0.1, 0, 0],
+      torso: [0.01 * b + (d.lieTilt || 0), 0, 0],
+      head: [0.1 - (d.lieTilt || 0) * 0.6, 0, 0],
       armL: [0.12, 0, 0.12],
       armR: [0.12, 0, -0.12],
       foreL: [-0.1, 0, 0],
@@ -399,6 +422,7 @@
     kneelHipY: kneelHipY,
     shoulderAt: shoulderAt,
     reach: reach,
+    lapArm: lapArm,
     sujudBend: sujudBend,
   };
   F.POSES = {

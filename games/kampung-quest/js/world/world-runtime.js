@@ -8,9 +8,18 @@
   /** Renderer hints per tier (the game owns the renderer; the world only suggests). */
   const HINTS = {
     low: { pixelRatio: 1, shadowMapSize: 1024, antialias: false, propDensity: 0.4 },
-    med: { pixelRatio: 1.5, shadowMapSize: 2048, antialias: true, propDensity: 0.75 },
+    med: { pixelRatio: 1.5, shadowMapSize: 1536, antialias: true, propDensity: 0.75 },
     high: { pixelRatio: 2, shadowMapSize: 2048, antialias: true, propDensity: 1 },
   };
+
+  /**
+   * Instanced props the medium tier draws no shadow for: a shrub's, and a canopy's (the 13 000 leaf
+   * cards were 30 000 triangles a pass; the trunks still cast one). High keeps both.
+   */
+  const MED_NO_SHADOW = /^(shrubs|treeLeafCards)/;
+
+  /** Instanced props that never cast a shadow (a tuft is not worth a shadow-pass draw). */
+  const NO_SHADOW = { grassTufts: true };
 
   /** Spin the hawker fans (instance matrices) and scroll the barber pole. */
   function animate(s, dt) {
@@ -21,6 +30,8 @@
     });
     fans.mesh.instanceMatrix.needsUpdate = true;
     s.time = (s.time || 0) + dt;
+    s.areas.centre.train.update(dt);
+    s.areas.centre.fountain.update(dt);
     P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
     if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
     const pole = s.areas.barber.pole.material.map;
@@ -104,7 +115,8 @@
       const d = HINTS[s.tier].propDensity;
       const k = im.name.startsWith("treeLeaf") ? Math.max(0.65, d) : d; // keep canopies full
       im.count = Math.round(im.userData.fullCount * k);
-      im.castShadow = s.tier !== "low" && im.name !== "grassTufts";
+      const lean = s.tier === "med" && MED_NO_SHADOW.test(im.name);
+      im.castShadow = s.tier !== "low" && !NO_SHADOW[im.name] && !lean;
     });
     if (P.Surface) P.Surface.setLite(s.tier === "low");
     setLightCount(s);
@@ -148,6 +160,19 @@
     };
   }
 
+  /** The light handles the game reads: sun, hemisphere, street lamps, the halls and the roaming lights. */
+  function lightsOf(s) {
+    return {
+      sun: s.rig.sun,
+      hemi: s.rig.hemi,
+      street: s.ctx.lamps.map((p) => ({ pos: p })),
+      hall: s.pl.hall,
+      hawker: s.pl.hawker,
+      wudu: s.pl.wudu,
+      roaming: s.roam.lights,
+    };
+  }
+
   /** Build the public object from the internal state. */
   function runtime(st) {
     const s = Object.assign(st, { fanAngle: 0, minute: 420 });
@@ -160,15 +185,7 @@
       vehicleColliders: s.ctx.vehicleColliders,
       walkGraph: s.nav.graph,
       interactables: W.parts.interactables(s.areas),
-      lights: {
-        sun: s.rig.sun,
-        hemi: s.rig.hemi,
-        street: s.ctx.lamps.map((p) => ({ pos: p })),
-        hall: s.pl.hall,
-        hawker: s.pl.hawker,
-        wudu: s.pl.wudu,
-        roaming: s.roam.lights,
-      },
+      lights: lightsOf(s),
       heightAt: W.parts.makeHeightAt(s.B.floors),
       qualityHints: (tier) => HINTS[tier || s.tier],
       update(dt, clock) {
@@ -184,7 +201,10 @@
       },
       night: () => s.rig.night,
     };
-    Object.assign(api, sunApi(s), homeApi(s));
+    Object.assign(api, sunApi(s), homeApi(s), {
+      train: s.areas.centre.train,
+      seatSpots: s.ctx.seatSpots || [],
+    });
     applyTime(s, s.minute);
     setQuality(s, s.tier);
     return api;

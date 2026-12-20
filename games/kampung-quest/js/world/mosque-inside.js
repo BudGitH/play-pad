@@ -119,7 +119,7 @@
     return c;
   }
 
-  /** Assemble the mosque. Returns { taps, hallSpot, lightPos, gate }. */
+  /** Assemble the mosque. Returns { taps, womenTaps, hallSpot, lightPos, gate }. */
   function build(B, group, mats, ctx) {
     const m = ctx.L.mosque;
     const h = m.hall;
@@ -129,7 +129,7 @@
     S().verandah(B, m, ctx);
     P.MosqueYard.compound(B, m, ctx);
     P.MosqueYard.minaret(B, m, ctx);
-    P.MosqueYard.womenWudu(B, m, ctx);
+    const womenTaps = P.MosqueYard.womenWudu(B, m, ctx);
     P.MosqueYard.courtLamps(B, ctx);
     const taps = P.MosqueYard.wudu(B, m, ctx);
     carpet(group, mats, h);
@@ -137,7 +137,7 @@
     dado(B, h);
     const lightPos = furnish(B, h, m, ctx);
     if (P.Ornament) P.Ornament.build(B, m, ctx);
-    return { taps, lightPos, hallSpot: { x: -45, z: -33, facing: -Math.PI / 2 } };
+    return { taps, womenTaps, lightPos, hallSpot: { x: -45, z: -33, facing: -Math.PI / 2 } };
   }
 
   P.MosqueInside = { build };

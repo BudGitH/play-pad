@@ -36,6 +36,11 @@
     "fence",
     "edge",
     "mihrab",
+    // vehicles are tall enough for the camera to hide behind (PLAY-018 follow-up: the camera pulls in against a lorry)
+    "car",
+    "lorry",
+    "moto",
+    "bus",
   ]);
 
   /** Share of the overlap two characters give up per step (soft, so crowds ease apart). */
@@ -165,6 +170,72 @@
     return true;
   }
 
+  /** Grid step (m) and the most cells visited when asking whether a spot is a closed pocket. */
+  const POCKET_STEP = 0.1;
+  const POCKET_CELLS = 2400;
+
+  /** The colliders whose bounds come within `reach` metres of (x, z): a short list for the pocket search. */
+  function around(colliders, x, z, reach) {
+    return colliders.filter(
+      (c) => c.maxX > x - reach && c.minX < x + reach && c.maxZ > z - reach && c.minZ < z + reach,
+    );
+  }
+
+  /**
+   * Flood the free floor (a circle of radius r fits) reachable from (x, z), one grid step at a time.
+   * Returns { open, cells }: `open` is true when the flood outgrew POCKET_CELLS (the spot is part of
+   * somewhere big), `cells` the visited cells as a Set of "i,j" keys (origin (x, z)).
+   */
+  function flood(colliders, x, z, r) {
+    const near = around(colliders, x, z, POCKET_STEP * Math.sqrt(POCKET_CELLS) + 1);
+    const seen = new Set(["0,0"]);
+    const queue = [[0, 0]];
+    for (let q = 0; q < queue.length; q += 1) {
+      if (seen.size >= POCKET_CELLS) return { open: true, cells: seen };
+      const [i, j] = queue[q];
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].forEach(function (d) {
+        const key = i + d[0] + "," + (j + d[1]);
+        if (seen.has(key)) return;
+        const nx = x + (i + d[0]) * POCKET_STEP;
+        const nz = z + (j + d[1]) * POCKET_STEP;
+        if (blockedAt(near, nx, nz, r)) return;
+        seen.add(key);
+        queue.push([i + d[0], j + d[1]]);
+      });
+    }
+    return { open: false, cells: seen };
+  }
+
+  /** Is the circle at (x, z) shut in a small closed pocket (every way out is narrower than the body)? */
+  function trapped(colliders, x, z, r) {
+    return !flood(colliders, x, z, r).open;
+  }
+
+  /**
+   * The nearest spot outside the pocket the circle is shut in: rings outwards from (x, z), the first
+   * free point that belongs to somewhere big. Returns {x, z}, or the free spot nearest to (x, z) when
+   * there is no such point within 8 m.
+   */
+  function escape(colliders, x, z, r) {
+    const pocket = flood(colliders, x, z, r).cells;
+    for (let ring = 1; ring <= 16; ring += 1) {
+      for (let k = 0; k < 16; k += 1) {
+        const a = (k / 16) * Math.PI * 2;
+        const px = x + Math.cos(a) * ring * 0.5;
+        const pz = z + Math.sin(a) * ring * 0.5;
+        const key = Math.round((px - x) / POCKET_STEP) + "," + Math.round((pz - z) / POCKET_STEP);
+        if (pocket.has(key) || blockedAt(colliders, px, pz, r)) continue;
+        if (!trapped(colliders, px, pz, r)) return { x: px, z: pz };
+      }
+    }
+    return freeSpot(colliders, x, z, r);
+  }
+
   /**
    * Keep two characters `space` apart. `shareA` / `shareB` (0..1) say how much of the correction
    * each one takes (0 = it does not move). Exactly stacked characters are split along `angle`.
@@ -237,6 +308,8 @@
     blockedAt,
     camBlocked,
     freeSpot,
+    trapped,
+    escape,
     separate,
     openHeading,
     armLength,

@@ -448,7 +448,7 @@
    * Dress a base outfit (from KQ.Sim.Crowd outfit) as a pilgrim, from the seed text.
    * @param {object} o the base outfit (mutated and returned)
    * @param {string} seed the person's seed ("tawaf:2:7", "pray:nabawi:3:120@5", "tawaf:tour4:2", ...)
-   * @param {string} code the dress code: "ihram", "thobe" or "mix"
+   * @param {string} code the dress code: "ihram", "hajj", "thobe" or "mix"
    */
   function dress(o, seed, code) {
     const next = stream(seed);
@@ -470,10 +470,12 @@
       skirt: false,
       shorts: false,
     });
-    const ihram = code === "ihram" || (code === "mix" && mix < 0.3);
+    // "hajj" (Mina, Muzdalifah, Arafah): men in white ihram, women in plain white / black abayas
+    const white = code === "ihram" || code === "hajj";
+    const ihram = white || (code === "mix" && mix < 0.3);
     if (o.kid) child(o, ihram, next);
     else if (o.female)
-      (code === "ihram" ? womanAtTawaf : (a, g, n, t) => WOMEN[g](a, n, t))(o, group, next, tour);
+      (white ? womanAtTawaf : (a, g, n, t) => WOMEN[g](a, n, t))(o, group, next, tour);
     else if (ihram) ihramMan(o, next);
     else MEN[group](o, next, tour);
     if (tour && !(ihram && !o.female)) matchTour(o, tour); // never a cap on a man in ihram

@@ -142,11 +142,14 @@
   function blobTrees(group, mats, lists) {
     const trunk = P.instanced(trunkGeo(), mats.bark, lists.trunks);
     trunk.name = "treeTrunks";
+    trunk.userData.occluder = true; // static scenery the camera can hide behind (camera-occlude.js)
     const canopy = P.instanced(blobGeo(), mats.leaf, lists.blobs);
     canopy.name = "treeCanopy";
+    canopy.userData.occluder = true;
     const card = P.cached("card", () => new THREE.PlaneGeometry(1, 1));
     const leafCards = P.instanced(card, mats.leafCard, lists.cards);
     leafCards.name = "treeLeafCards";
+    leafCards.userData.occluder = true;
     leafCards.userData.density = true;
     group.add(trunk, canopy, leafCards);
     return { trunk, canopy, leafCards };
@@ -158,6 +161,7 @@
     const trunks = [true, false].map((rain) => {
       const im = P.instanced(F.trunkGeo(rain ? "rain" : "street"), mats.bark, byKind(rain));
       im.name = rain ? "treeTrunks" : "treeTrunksStreet";
+      im.userData.occluder = true;
       return im;
     });
     const cards = F.canopies(group, mats, trees);
@@ -188,14 +192,17 @@
     return im;
   }
 
+  /** How far a stool's centre is from its table's centre (game/seats.js and hawker-dress.js use the same). */
+  const STOOL_R = 1.05;
+
   /**
    * One stool of a table set: a stone drum (void deck), or the thin plastic seat of a hawker
    * swing-out stool (its steel stem and arm are in the hawker batch), top at 0.60 m either way.
    */
   function stool(t, k) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    const x = t.x + Math.cos(a) * 0.95;
-    const z = t.z + Math.sin(a) * 0.95;
+    const x = t.x + Math.cos(a) * STOOL_R;
+    const z = t.z + Math.sin(a) * STOOL_R;
     if (t.stone) return { x, y: 0.37, z, color: 0x9da3a6 };
     return { x, y: 0.57, z, sy: 0.13, sx: 1.15, sz: 1.15, color: t.stool || 0x2e9e62 };
   }

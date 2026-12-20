@@ -37,6 +37,7 @@
    */
   function create(scene, world, npcs, renderer, camera) {
     const kit = KQ.Figures.CrowdKit.create(scene, MAX_PEOPLE, KQ.Figures.makeEnv(renderer));
+    G.CrowdStores.init(world);
     return {
       world,
       npcs,
@@ -154,7 +155,9 @@
     const list = [];
     C.slots.forEach(function (s) {
       const d = U.dist(s.x, s.z, hero.x, hero.z);
-      if (d > SPAWN_R || !SC().slotActive(s.id, occ[s.kind], minute)) return;
+      if (d > SPAWN_R) return;
+      if (!(s.store ? G.CrowdStores.active(s, minute) : SC().slotActive(s.id, occ[s.kind], minute)))
+        return;
       const seat = seatOf(C, s);
       if (seat && seat.taken && seat.taken !== CROWD_SEAT) return;
       if (C.cool && C.cool[s.id] > C.clock) return; // someone just left this spot for a bus or a car
@@ -182,15 +185,38 @@
       const far = U.dist(m.x, m.z, hero.x, hero.z) > DESPAWN_R;
       m.leaving = far || mayPop(C, m.x, m.z) || m.leaving;
     });
-    let live = liveCount(C);
+    const n = { live: liveCount(C), alive: C.members.filter((m) => !m.leaving).length };
     want.forEach(function (w) {
       const have = C.byId.get(w.s.id);
-      if (have) have.leaving = false;
-      else if (live < SC().capFor(C.tier) && mayPop(C, w.s.x, w.s.z) && roomAt(C, w.s)) {
+      if (have) reviveMember(C, have, n);
+      else if (n.live < SC().capFor(C.tier) && mayPop(C, w.s.x, w.s.z) && roomAt(C, w.s)) {
         admit(C, w.s, minute);
-        live += 1;
+        n.live += 1;
+        n.alive += 1;
       }
     });
+  }
+
+  /**
+   * Take a person who is fading out back, but only while the headcount has room (after a jump the leavers are
+   * not counted in `n.live`, so taking one back must count; `n.alive` is everyone not leaving).
+   */
+  function reviveMember(C, have, n) {
+    if (!have.leaving) return;
+    if (n.alive >= SC().capFor(C.tier)) return;
+    n.alive += 1;
+    if (C.instant) n.live += 1;
+    have.leaving = false;
+  }
+
+  /** If more people stand here than the cap allows (things that only leave once out of sight), the farthest fade. */
+  function trimOver(C, hero) {
+    const live = C.members.filter((m) => !m.leaving);
+    const over = live.length - SC().capFor(C.tier);
+    if (over <= 0) return;
+    const far = (m) => U.dist(m.x, m.z, hero.x, hero.z);
+    live.sort((a, b) => far(b) - far(a));
+    for (let i = 0; i < over; i += 1) live[i].leaving = true;
   }
 
   /** Add one stroller (or a pair) on a pavement out of sight. */
@@ -232,6 +258,7 @@
     const target = SC().walkerTarget(minute, C.tier);
     reconcileSpots(C, hero, minute, Math.max(0, cap - target));
     reconcileWalkers(C, hero, minute, target);
+    if (!C.instant) trimOver(C, hero);
     C.members.slice().forEach(function (m) {
       if (m.leaving && m.show < 0.06) release(C, m);
     });
@@ -290,6 +317,7 @@
     C.canSee = (x, z) => canSee(C, x, z);
     C.visibleNear = (x, z) => visibleNear(C, x, z);
     readView(C);
+    G.CrowdStores.tick(ctx.minute);
     gatherOthers(C, hero);
     if (detectJump(C, hero, ctx.minute)) C.instant = true;
     if (KQ.region === "haramain") G.CrowdHoly.tick(C.slots, C.clock);
@@ -325,6 +353,7 @@
       kind: m.kind,
       x: m.x,
       z: m.z,
+      y: m.y,
       pose: m.pose,
       seated: Boolean(m.slot.sit),
       wtype: m.wtype || null,

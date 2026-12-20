@@ -26,6 +26,8 @@
   const STALL = 2.5;
   /** Low tier: only the hero and this many nearest neighbours cast a shadow (PERF-02). */
   const NEAR_SHADOWS = 3;
+  /** Medium tier: the closest neighbours that cast a shadow, and the farthest (m) one still does. */
+  const MED_SHADOWS = { count: 6, range: 26 };
 
   /** Advance the game timer and run the callbacks (S.after) that have come due. */
   function scheduleTimers(dt) {
@@ -57,6 +59,9 @@
     return { minute: s.sim.clock.minute, tier: s.quality, night: s.world.night() };
   }
 
+  /** A scripted ride (the MRT or the bus) places the hero itself: no push-out against the vehicle's own parts. */
+  const scripted = () => (G.Mrt && G.Mrt.busy()) || (G.BusRide && G.BusRide.busy());
+
   /** Move the hero from input (blocked while a menu is open), then the NPCs, Mimi the cat and the camera by dt. */
   function stepActors(dt) {
     const s = S();
@@ -77,9 +82,11 @@
     }
     G.Expr.update(P, dt, s.sim.needs.hunger < 25); // Dani / Iqbal's face (a no-op for the toy hero)
     G.Home.update(dt); // the lift trips and the sleep scene (their steps move the hero)
+    G.BusRide.update(dt); // the bus ride (hero walks in, sits, rides, gets off)
     const out = !G.Home.state.inside;
     if (out) G.Npcs.update(s.npcs, dt, P.pos);
-    if (!G.Sit.holding()) G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS); // a seat is inside the table's push-out circle
+    if (!G.Sit.holding() && !scripted())
+      G.Collide.settle(s.world.colliders, P.pos, G.Player.RADIUS); // a seat is inside the table's push-out circle
     G.Player.sync(P);
     if (out) G.Collectibles.updateCat(s.collect, dt, P, s.t);
     G.Camera.update(dt, {
@@ -87,11 +94,26 @@
       heading: P.heading,
       move,
       groundY: P.pos.y,
-      colliders: out ? s.world.colliders : [], // the dollhouse view looks over the walls
+      // the dollhouse view looks over the walls; a scripted shot (prayer, wudu, a rite) indoors still pulls the
+      // camera in against the flat's walls, so a corridor or corner never leaves the camera behind one.
+      // The train's inside view ignores colliders (it is scripted inside the carriage).
+      colliders:
+        (out || G.Camera.state.frame) && !(G.Mrt && G.Mrt.aboard()) ? s.world.colliders : [],
+      occluders: occluderRoot(s, out),
     });
     if (out) streetLife(s, dt, P);
     G.Voice.update(dt);
     return move;
+  }
+
+  /**
+   * The static scenery the camera can be hidden behind (camera-occlude.js): the street outside, the flat
+   * during a scripted indoor shot. The dollhouse view has none (its cut-away hides the walls).
+   */
+  function occluderRoot(s, out) {
+    if (out) return s.world.group;
+    const home = s.world.home;
+    return G.Camera.state.frame && home && home.group ? home.group : null;
   }
 
   /** The street's own life (crowd, greetings, Say hi, events, mission steps); paused while the hero is at home. */
@@ -101,6 +123,7 @@
     G.Hi.update(dt, P.pos);
     G.WorldEvents.update(dt);
     G.MissionSteps.update(dt);
+    G.Moves.update(dt);
   }
 
   /** Refresh the interaction target, HUD and prayer guide on a slower cadence than the frame. */
@@ -211,22 +234,27 @@
   }
 
   /**
-   * Low tier: the sun's shadow pass redraws every casting mesh, and a toy figure is 14 meshes, so
-   * only the hero and the NEAR_SHADOWS closest visible neighbours cast one. Other tiers: all do.
+   * The sun's shadow pass redraws every casting mesh, and a figure is 6 to 14 meshes (about 6k
+   * triangles each), so the low tier lets only the hero and the NEAR_SHADOWS closest visible
+   * neighbours cast one, and the medium tier the MED_SHADOWS.count closest within its range: the
+   * shadow frustum holds neighbours far outside the view, whose shadow nobody sees. High: all do.
    */
   function figureShadows(s) {
     const rigs = shadowRigs(s);
     const P = s.player.pos;
     const near = new Set();
-    if (s.quality === "low") {
+    if (s.quality !== "high") {
+      const med = s.quality === "med";
+      const reach = med ? MED_SHADOWS.range ** 2 : Infinity;
       s.npcs.agents
         .map((a, i) => ({ i, d: a.hidden ? Infinity : (a.x - P.x) ** 2 + (a.z - P.z) ** 2 }))
+        .filter((e) => e.d <= reach)
         .sort((a, b) => a.d - b.d)
-        .slice(0, NEAR_SHADOWS)
+        .slice(0, med ? MED_SHADOWS.count : NEAR_SHADOWS)
         .forEach((e) => near.add(e.i));
     }
     setCast(rigs.hero, true);
-    rigs.npcs.forEach((r, i) => setCast(r, s.quality !== "low" || near.has(i)));
+    rigs.npcs.forEach((r, i) => setCast(r, s.quality === "high" || near.has(i)));
   }
 
   /**

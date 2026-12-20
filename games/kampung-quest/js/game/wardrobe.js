@@ -374,7 +374,7 @@
     const spot = { x: P.pos.x, y: P.pos.y, z: P.pos.z, heading: P.heading };
     const shot = G.Shots.frame("front", spot, "qiyam");
     if (G.RitualUI.variant() === "bottom")
-      shot.dist = window.innerHeight > window.innerWidth ? 2.9 : 2.6; // the whole hero fits above the sheet
+      shot.dist = window.innerHeight > window.innerWidth ? 2.7 : 2.6; // a slight zoom: the whole hero fits in the top 60 % above the sheet
     G.Camera.shot(shot);
     G.RitualUI.fitShift();
   }

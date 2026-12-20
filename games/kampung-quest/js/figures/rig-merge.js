@@ -82,12 +82,18 @@
     return out;
   }
 
-  /** Append one part's triangles (non-indexed) with bone `bone`; a missing attribute is zeros. */
+  /**
+   * Append one part's vertices with bone `bone`; a missing attribute is zeros. The part's index is
+   * kept (shifted to the vertices' new place) so a vertex shared by six triangles is shaded and
+   * skinned once, not six times: the merged figure had 5x the vertices it needs, and the vertex
+   * stage (4 bone-matrix fetches each) is what a software-GL frame spends on a figure (AC-14).
+   * Returns the number of indices the part added.
+   */
   function appendPart(acc, geo, bone, attrs) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    const n = g.attributes.position.count;
+    const n = geo.attributes.position.count;
+    const base = acc.skinIndex.length / 4;
     Object.keys(attrs).forEach(function (k) {
-      const a = g.attributes[k];
+      const a = geo.attributes[k];
       const size = attrs[k];
       for (let i = 0; i < n; i += 1)
         for (let c = 0; c < size; c += 1) acc[k].push(a ? a[GET[c]](i) : 0);
@@ -96,15 +102,16 @@
       acc.skinIndex.push(bone, 0, 0, 0);
       acc.skinWeight.push(1, 0, 0, 0);
     }
-    if (g !== geo) g.dispose();
-    return n;
+    const count = geo.index ? geo.index.count : n;
+    for (let i = 0; i < count; i += 1) acc.index.push(base + (geo.index ? geo.index.getX(i) : i));
+    return count;
   }
 
-  /** One geometry (+ a draw group per material) from the shown parts; bone i = parts[i]. */
+  /** One indexed geometry (+ a draw group per material) from the shown parts; bone i = parts[i]. */
   function buildGeometry(parts, group) {
     const live = parts.map((o, bone) => ({ o, bone })).filter((p) => shown(p.o, group));
     const attrs = attributeSet(live.map((p) => p.o.geometry));
-    const acc = { skinIndex: [], skinWeight: [] };
+    const acc = { skinIndex: [], skinWeight: [], index: [] };
     Object.keys(attrs).forEach((k) => (acc[k] = []));
     const mats = [];
     const groups = [];
@@ -124,6 +131,11 @@
     );
     g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(acc.skinIndex, 4));
     g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(acc.skinWeight, 4));
+    g.setIndex(
+      acc.skinIndex.length / 4 > 65535
+        ? new THREE.Uint32BufferAttribute(acc.index, 1)
+        : new THREE.Uint16BufferAttribute(acc.index, 1),
+    );
     groups.forEach((x) => g.addGroup(x.start, x.count, x.m));
     // Bounds in the figure group's space (the vertices are in each part's own space, so the
     // computed ones would be wrong): a sphere round a standing or kneeling figure.

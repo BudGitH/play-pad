@@ -43,6 +43,9 @@ async function sitToEat(page, item = "nasi_lemak") {
 }
 
 /** The hero's seat fit: how far the thigh underside is from the seat top, the offset from its centre, the facing. */
+/** How far from the seat's centre a body may sit: F.SeatFit scoots it back to meet the backrest or clear the table. */
+const SCOOT = 0.25;
+
 const seatFit = (page) =>
   kq(page, () => {
     const G = window.KQ.Game;
@@ -50,14 +53,23 @@ const seatFit = (page) =>
     const d = P.rig.dims;
     const seat = G.EatFlow.debug().seat;
     const v = new window.THREE.Vector3();
-    P.rig.legL.getWorldPosition(v);
+    P.rig.group.updateMatrixWorld(true);
+    // the lowest vertex of the hips and thighs (the seat top touches it; see F.SeatFit)
+    let low = Infinity;
+    [P.rig.hips, P.rig.legL, P.rig.legR].forEach((part) => {
+      const pos = part.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 1) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(part.matrixWorld);
+        low = Math.min(low, v.y);
+      }
+    });
     const yaw = Math.atan2(Math.sin(P.heading - seat.heading), Math.cos(P.heading - seat.heading));
     const tc = seat.table;
     const toTable = Math.atan2(tc.x - P.pos.x, tc.z - P.pos.z);
     const faceErr = Math.atan2(Math.sin(P.heading - toTable), Math.cos(P.heading - toTable));
     return {
       mode: G.Sit.debug().mode,
-      thighGap: v.y - (d.legD / 2) * d.scale - seat.y,
+      thighGap: low - seat.y,
       off: Math.hypot(P.pos.x - seat.x, P.pos.z - seat.z),
       yaw,
       faceErr,
@@ -143,7 +155,9 @@ for (const hero of ["boy", "dani"]) {
     const fit = await seatFit(page);
     expect(fit.mode).toBe("seated");
     expect(Math.abs(fit.thighGap), "hips rest on the seat top").toBeLessThan(0.03);
-    expect(fit.off, "centred on the seat").toBeLessThan(0.05);
+    expect(fit.off, "on the seat (scooted back to its backrest, clear of the table)").toBeLessThan(
+      SCOOT,
+    );
     expect(Math.abs(fit.faceErr), "facing the table centre").toBeLessThan(0.2);
     expect(fit.humanoid).toBe(hero === "dani");
     // the dish rests on the table top, within reach, and a spoon is in the right hand
@@ -452,8 +466,8 @@ for (const h of HOMES) {
       expect(p.seat, p.id + " has a seat").not.toBeNull();
       expect(
         Math.hypot(p.x - p.seat.x, p.z - p.seat.z),
-        p.id + " centred on the seat",
-      ).toBeLessThan(0.05);
+        p.id + " on the seat (scooted back to its backrest)",
+      ).toBeLessThan(SCOOT);
       expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeGreaterThan(-0.02);
       expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeLessThan(h.floor ? 0.3 : 0.12);
       expect(p.pose).toBe(h.floor ? "sit_cross" : "sit");
@@ -479,7 +493,7 @@ for (const h of HOMES) {
     await pressEat(page);
     const at = await joinState(page);
     expect(at.seated).toBe(true);
-    expect(at.off).toBeLessThan(0.05);
+    expect(at.off).toBeLessThan(SCOOT);
     expect(at.family, "a free place, not a family seat").not.toContain(at.mine);
     expect(at.food, "the home meal fills Food").toBeGreaterThan(60);
     expect(at.pose).toBe(h.floor ? "sit_cross" : "sit");

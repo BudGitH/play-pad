@@ -183,7 +183,9 @@
     const trunk = P.instanced(P.cached("holyPalmTrunk2", trunkGeo), m.trunk, list);
     const crown = P.instanced(P.cached("holyPalmCrown2", crownGeo), m.crown, list, { cast: false });
     trunk.name = "holyPalmTrunk";
+    trunk.userData.occluder = true;
     crown.name = "holyPalmCrown";
+    crown.userData.occluder = true; // the crown is scenery too (camera-occlude.js), like the trunk
     group.add(trunk, crown);
     spots.forEach((s) =>
       P.HolyKit.solid(colliders, s.x - 0.3, s.z - 0.3, s.x + 0.3, s.z + 0.3, "palm"),

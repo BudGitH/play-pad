@@ -235,13 +235,11 @@
   }
 
   /** Group a heavy bucket's primitives into square ground cells (big slabs share one "L" cell). */
-  function chunkPrims(bucket, chunk) {
+  function chunkPrims(bucket, chunk, cell) {
     const cells = new Map();
     bucket.prims.forEach((pr) => {
       const key =
-        pr.ext > chunk.cell * 0.9
-          ? "L"
-          : Math.floor(pr.cx / chunk.cell) + "," + Math.floor(pr.cz / chunk.cell);
+        pr.ext > chunk.cell * 0.9 ? "L" : Math.floor(pr.cx / cell) + "," + Math.floor(pr.cz / cell);
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(pr);
     });
@@ -277,8 +275,38 @@
     return out;
   }
 
+  /**
+   * Bucket keys whose meshes never cast a shadow. Small store props: the shadow pass re-drew every
+   * shelf, cup and mannequin in the shadow frustum, about 2-4 ms a frame at a 4x CPU throttle, AC-14.
+   * Then the thin and flat buckets (floors, decals, window panes, rails, signs, tiny trim): each is
+   * one more shadow-pass draw call (about 0.1 ms at that throttle) for a shadow nobody can see.
+   * The key shares its material with the plain one, so only the shadow flag differs.
+   */
+  const NO_SHADOW_KEYS = new Set([
+    "storePlastic",
+    "paving",
+    "decal",
+    "tiles",
+    "wallTile",
+    "tilework",
+    "terrazzo",
+    "wetTiles",
+    "marble",
+    "soil",
+    "rubber",
+    "window",
+    "windowLit",
+    "railing",
+    "lattice",
+    "frieze",
+    "sign",
+    "csign",
+    "leaf",
+    "books",
+  ]);
+
   /** One Mesh from a bucket's arrays. */
-  function meshFrom(b, mat, name) {
+  function meshFrom(b, mat, name, noShadow) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
@@ -287,7 +315,7 @@
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat);
     mesh.name = name;
-    mesh.castShadow = mat.userData.cast !== false;
+    mesh.castShadow = mat.userData.cast !== false && !noShadow;
     mesh.receiveShadow = mat.userData.receive !== false;
     mesh.matrixAutoUpdate = false;
     return mesh;
@@ -295,21 +323,28 @@
 
   /**
    * Turn every bucket into a Mesh using `materials[key]`; returns the meshes. With a `chunk`
-   * ({ cell, minTris }) a bucket heavier than `minTris` triangles is split into cell-sized
+   * ({ cell, minTris, fine }) a bucket heavier than `minTris` triangles is split into cell-sized
    * meshes so frustum and shadow culling can reject the parts that are off screen; light buckets
-   * stay one draw call.
+   * stay one draw call. `fine[key]` = a smaller cell (metres) for a bucket the crowded town piles
+   * tens of thousands of triangles into (a 72 m cell drew the whole street's shop fronts and
+   * shelves to show one corner of it; AC-14 at 4x CPU throttle).
    */
   Batch.prototype.build = function (materials, group) {
     const meshes = [];
     this.buckets.forEach((b, key) => {
       const mat = materials[key];
       if (!mat || !b.pos.length) return;
-      const heavy = this.chunk && b.pos.length / 9 > this.chunk.minTris;
+      const fine = this.chunk && this.chunk.fine && this.chunk.fine[key];
+      const heavy = this.chunk && (fine || b.pos.length / 9 > this.chunk.minTris);
       const parts = heavy
-        ? Array.from(chunkPrims(b, this.chunk), ([cell, prims]) => [cell, slice(b, prims)])
+        ? Array.from(chunkPrims(b, this.chunk, fine || this.chunk.cell), ([cell, prims]) => [
+            cell,
+            slice(b, prims),
+          ])
         : [[null, b]];
       parts.forEach(([cell, part]) => {
-        meshes.push(meshFrom(part, mat, "batch:" + key + (cell === null ? "" : "@" + cell)));
+        const name = "batch:" + key + (cell === null ? "" : "@" + cell);
+        meshes.push(meshFrom(part, mat, name, NO_SHADOW_KEYS.has(key)));
       });
     });
     if (group) meshes.forEach((m) => group.add(m));

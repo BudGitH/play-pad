@@ -35,7 +35,7 @@
       stripe: "#2c58b8",
       badge: { kind: "sun", disc: "#2c58b8", mark: "#f6d84a" },
     },
-    head: { type: "human_crop", colour: "#1c1511" },
+    head: { type: "human_crop", colour: "#1c1410" },
   });
 
   /** Iqbal: a sky-blue vest with darker blue trim, a red neckerchief, a star badge, a close buzz. */
@@ -50,7 +50,7 @@
       badge: { kind: "star", disc: "#2a64b4", mark: "#f6d84a" },
     },
     scarf: "#d8323a",
-    head: { type: "human_buzz", colour: "#241c18" },
+    head: { type: "human_side", colour: "#1c1410" },
   });
 
   /** The humanoid hero specs by hero choice id (KQ.Sim.Hero genders "dani" and "iqbal"). */

@@ -135,7 +135,35 @@
     P.collide(ctx.colliders, x - 1.7, x + 1.7, z - 1.7, z + 1.7, "minaret");
   }
 
-  /** Men's wudu shelter: tiled back wall, taps, drain trough, low seat ledge, roof. */
+  /** Where the hero stands at a tap (m in front of its wall) and how high / far the spout reaches. */
+  const STAND = 1.15;
+  const SPOUT_Z = 0.52;
+  const SPOUT_Y = 1.06;
+
+  /** A low plastic-topped stool (0.3 m) for sitting at the taps, with a small collider so nobody walks through it. */
+  function stool(B, ctx, x, z, color) {
+    B.cyl("paint", x, 0.28, z, 0.17, 0.05, 12, color);
+    B.cyl("metal", x, 0.14, z, 0.12, 0.28, 8, 0xb9bec2);
+    P.collide(ctx.colliders, x - 0.2, x + 0.2, z - 0.2, z + 0.2, "prop");
+  }
+
+  /** The tap spots of a row of `n` taps along x on a wall at `z0` (walls face +z): stand spot, facing and spout. */
+  function tapSpots(n, xa, xb, z0, side) {
+    const step = (xb - xa) / n;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const x = xa + step * (i + 0.5);
+      const spout = { x, y: SPOUT_Y, z: z0 + SPOUT_Z };
+      out.push({ x, z: z0 + STAND, tapZ: z0 + 0.42, side, heading: Math.PI, spout });
+    }
+    return out;
+  }
+
+  /**
+   * Men's wudu shelter (TEMPAT WUDUK): tiled back wall with a row of taps over a tiled wash ledge, a
+   * drain trough (grate) along the floor in front of it, low stools behind the standing places, a
+   * roof on pillars. Returns the tap spots (side "men").
+   */
   function wudu(B, m, ctx) {
     const w = m.wudu;
     B.aabb("wetTiles", w.x0, 0, w.z0, w.x1, 0.14, w.z1 + 0.6, 0xeef2f2);
@@ -145,12 +173,16 @@
       ctx.pools.push({ x, z: (w.z0 + w.z1) / 2, s: 0.7, y: 2.8 });
     }
     B.aabb("tilework", w.x0, 1.4, w.z0 + 0.25, w.x1, 1.7, w.z0 + 0.27, 0xffffff);
-    B.aabb("dark", w.x0 + 0.2, 0.14, w.z0 + 0.25, w.x1 - 0.2, 0.17, w.z0 + 0.6, 0x5d6466);
-    B.aabb("marble", w.x0 + 0.2, 0.14, w.z0 + 1.0, w.x1 - 0.2, 0.42, w.z0 + 1.45, 0xf0f0ea);
+    B.aabb("wallTile", w.x0 + 0.2, 0.14, w.z0 + 0.25, w.x1 - 0.2, 0.52, w.z0 + 0.64, 0xf2f6f6); // the wash ledge
+    B.aabb("metal", w.x0 + 0.2, 0.52, w.z0 + 0.25, w.x1 - 0.2, 0.58, w.z0 + 0.64, 0xb9bec2); // steel basin top
+    B.aabb("dark", w.x0 + 0.2, 0.14, w.z0 + 0.72, w.x1 - 0.2, 0.17, w.z0 + 1.0, 0x5d6466); // drain trough grate
     B.aabb("concrete", w.x0 - 0.3, 3.0, w.z0 - 0.3, w.x1 + 0.3, 3.25, w.z1 + 0.8, 0xe9e4d8);
     for (let x = w.x0; x <= w.x1 + 0.01; x += (w.x1 - w.x0) / 4)
       B.box("plaster", x, 1.57, w.z1 + 0.4, 0.3, 2.86, 0.3, S().WALL);
-    P.collide(ctx.colliders, w.x0, w.x1, w.z0 - 0.3, w.z0 + 0.4, "wudu-wall");
+    P.collide(ctx.colliders, w.x0, w.x1, w.z0 - 0.3, w.z0 + 0.66, "wudu-wall");
+    const spots = tapSpots(TAPS, w.x0, w.x1, w.z0, "men");
+    drawTaps(B, spots, w.z0);
+    spots.forEach((t, i) => i < TAPS - 1 && stool(B, ctx, t.x + 0.75, w.z0 + 2.15, 0x3d8f87));
     const sign = ctx.atlas.sign({
       w: 4,
       h: 0.6,
@@ -159,36 +191,67 @@
       bg: "#1f7a74",
     });
     B.plane("sign", (w.x0 + w.x1) / 2, 2.75, w.z1 + 0.82, 3.4, 0.5, 0, sign);
-    return taps(B, w);
+    return spots;
   }
-  /** Swan-neck chrome taps over a steel trough, each with a cross handle and a soap ledge. */
-  function taps(B, w) {
-    const out = [];
-    const step = (w.x1 - w.x0) / TAPS;
+
+  /** Swan-neck chrome taps on the wall at `z0` (one per spot), each with a cross handle. */
+  function drawTaps(B, spots, z0) {
     const neck = P.cached("tapNeck", () => new THREE.TorusGeometry(0.09, 0.018, 6, 10, Math.PI));
-    B.aabb("metal", w.x0 + 0.2, 0.55, w.z0 + 0.25, w.x1 - 0.2, 0.6, w.z0 + 0.62, 0xb9bec2);
-    for (let i = 0; i < TAPS; i++) {
-      const x = w.x0 + step * (i + 0.5);
-      const z = w.z0 + 0.3;
-      B.cyl("chrome", x, 1.0, w.z0 + 0.27, 0.035, 0.06, 12, 0xffffff);
+    spots.forEach((t) => {
+      const x = t.x;
+      const z = z0 + 0.3;
+      B.cyl("chrome", x, 1.0, z0 + 0.27, 0.035, 0.06, 12, 0xffffff);
       B.box("chrome", x, 1.0, z, 0.03, 0.03, 0.1, 0xffffff);
       B.cyl("chrome", x, 1.06, z + 0.05, 0.018, 0.12, 8, 0xffffff);
       B.geo("chrome", neck, P.compose(x, 1.12, z + 0.14, [0, Math.PI / 2, 0], 1, 1, 1), 0xffffff);
       B.cyl("chrome", x, 1.08, z + 0.23, 0.016, 0.07, 8, 0xffffff);
       B.box("chrome", x, 1.16, z + 0.05, 0.14, 0.02, 0.02, 0xffffff);
       B.cyl("chrome", x, 1.18, z + 0.05, 0.015, 0.05, 8, 0xffffff);
-      out.push({ x, z: w.z0 + 1.0 + 0.25, tapZ: w.z0 + 0.42 });
-    }
-    return out;
+    });
   }
 
-  /** Small enclosed women's wudu room beside the women's entrance. */
+  /** The women's room shell: tiled floor, four walls with the south doorway, a lintel, the roof and a lamp; its colliders. */
+  function womenShell(B, ctx, r) {
+    const T = 0.2;
+    const { x0, z0, x1, z1, door } = r;
+    B.aabb("wetTiles", x0, 0, z0, x1, 0.1, z1, 0xeef2f2);
+    B.aabb("wallTile", x0 + 0.1, 0.1, z0, x1 - 0.1, 2.0, z0 + 0.16, 0xffffff); // tiled north wall inside
+    B.aabb("plaster", x0 - T, 0.1, z0 - T, x1 + T, 3.0, z0, S().WALL); // north
+    B.aabb("plaster", x0 - T, 0.1, z0, x0, 3.0, z1, S().WALL); // west
+    B.aabb("plaster", x1, 0.1, z0, x1 + T, 3.0, z1, S().WALL); // east
+    B.aabb("plaster", x0 - T, 0.1, z1, door[0], 3.0, z1 + T, S().WALL); // south, left of the door
+    B.aabb("plaster", door[1], 0.1, z1, x1 + T, 3.0, z1 + T, S().WALL); // south, right of the door
+    B.aabb("plaster", door[0], 2.2, z1, door[1], 3.0, z1 + T, S().WALL); // lintel
+    const o = T + 0.05;
+    B.aabb("paint", x0 - o, 2.9, z0 - o, x1 + o, 3.15, z1 + o, S().TEAL); // roof slab
+    B.box("lamp", (x0 + x1) / 2, 2.82, (z0 + z1) / 2, 1.4, 0.05, 0.14, 0xffffff);
+    const wall = (ax0, az0, ax1, az1) => P.collide(ctx.colliders, ax0, ax1, az0, az1, "wudu-women");
+    wall(x0 - T, z0 - T, x1 + T, z0 + 0.52); // north wall and the wash ledge
+    wall(x0 - T, z0, x0, z1 + T);
+    wall(x1, z0, x1 + T, z1 + T);
+    wall(x0 - T, z1, door[0], z1 + T);
+    wall(door[1], z1, x1 + T, z1 + T);
+  }
+
+  /**
+   * The women's ablution room (WUDUK WANITA) beside the women's side: a walled, roofed room with a
+   * doorway on its south side, three taps on the north wall over a tiled ledge, a drain grate, low
+   * stools and a screen so nothing can be seen from outside. Returns the tap spots (side "women").
+   */
   function womenWudu(B, m, ctx) {
     const x0 = m.hall.x0 + 1;
     const z0 = m.hall.z1 + 1.2;
-    B.aabb("plaster", x0, 0.1, z0, x0 + 5, 3.0, z0 + 3, S().WALL);
-    B.aabb("paint", x0 - 0.05, 2.7, z0 - 0.05, x0 + 5.05, 3.1, z0 + 3.05, S().TEAL);
-    B.box("wood", x0 + 4.2, 1.15, z0 + 3.02, 0.9, 2.0, 0.06, 0x7a5232);
+    const r = { x0, z0, x1: x0 + 5, z1: z0 + 3, door: [x0 + 3.6, x0 + 4.6] };
+    womenShell(B, ctx, r);
+    B.aabb("wallTile", x0 + 0.3, 0.1, z0 + 0.16, r.x1 - 0.3, 0.52, z0 + 0.52, 0xf2f6f6); // wash ledge
+    B.aabb("metal", x0 + 0.3, 0.52, z0 + 0.16, r.x1 - 0.3, 0.58, z0 + 0.52, 0xb9bec2);
+    B.aabb("dark", x0 + 0.3, 0.1, z0 + 0.6, r.x1 - 0.3, 0.13, z0 + 0.86, 0x5d6466); // drain grate
+    const spots = tapSpots(3, x0 + 0.3, r.x1 - 0.3, z0 - 0.1, "women").map((t) =>
+      Object.assign(t, { z: z0 + 1.05, spout: { x: t.x, y: SPOUT_Y, z: z0 + 0.42 } }),
+    );
+    drawTaps(B, spots, z0 - 0.1);
+    stool(B, ctx, x0 + 1.0, z0 + 2.2, 0x9a5a94);
+    stool(B, ctx, x0 + 2.3, z0 + 2.2, 0x9a5a94);
     const sign = ctx.atlas.sign({
       w: 2.4,
       h: 0.5,
@@ -196,8 +259,8 @@
       sub: "Women's ablution",
       bg: "#7a3f74",
     });
-    B.plane("sign", x0 + 2, 2.35, z0 + 3.03, 2.2, 0.46, 0, sign);
-    P.collide(ctx.colliders, x0, x0 + 5, z0, z0 + 3, "wudu-women");
+    B.plane("sign", x0 + 1.8, 2.35, r.z1 + 0.22, 2.2, 0.46, 0, sign);
+    return spots;
   }
 
   P.MosqueYard = { compound, minaret, wudu, womenWudu, courtLamps, TAPS };

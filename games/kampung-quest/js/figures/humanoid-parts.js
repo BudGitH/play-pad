@@ -296,12 +296,19 @@
   function neckParts(spec, d) {
     const th = d.torsoH;
     const k = d.limb;
+    const natural = d.proportion !== "chibi";
     const neck = H.tube(
-      [
-        { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
-        { y: th + d.neckH + 0.03, rx: 0.048 * k, rz: 0.048 * k },
-      ],
-      10,
+      natural
+        ? [
+            { y: th - 0.04, rx: 0.074 * k, rz: 0.066 * k },
+            { y: th - 0.006, rx: 0.056 * k, rz: 0.053 * k },
+            { y: th + d.neckH + 0.03, rx: 0.051 * k, rz: 0.05 * k },
+          ]
+        : [
+            { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
+            { y: th + d.neckH + 0.03, rx: 0.048 * k, rz: 0.048 * k },
+          ],
+      natural ? 14 : 10,
       skinOf(spec),
     );
     return [neck].concat(spec.scarf ? scarf(spec.scarf, d) : []);
@@ -393,27 +400,31 @@
     const pos = g.attributes.position;
     const uv = g.attributes.uv;
     for (let i = 0; i < pos.count; i += 1)
-      uv.setXY(i, (pos.getX(i) / 0.105) * 0.5 + 0.5, pos.getY(i) / 0.19);
+      uv.setXY(
+        i,
+        Math.min(0.985, Math.max(0.015, (pos.getX(i) / 0.105) * 0.5 + 0.5)),
+        Math.min(0.985, Math.max(0.015, pos.getY(i) / 0.19)),
+      );
     return g;
   }
 
   /** The head: a front half-lathe with the face print, a back half in plain skin, ears and a nose. */
   function partHead(spec) {
     const skin = skinOf(spec);
-    const prof = headProfile(10);
+    const prof = headProfile(18);
     const front = H.paint(
-      planarFace(G.lathe(prof, H.n(11), -Math.PI / 2, Math.PI)),
+      planarFace(G.lathe(prof, H.n(16), -Math.PI / 2, Math.PI)),
       "#ffffff",
       "hface",
     );
-    const back = H.paint(G.lathe(prof, H.n(11), Math.PI / 2, Math.PI), skin);
+    const back = H.paint(G.lathe(prof, H.n(16), Math.PI / 2, Math.PI), skin);
     const hooded = spec.head && /^(tudung|tudung_kid|hijab)/.test(spec.head.type);
     const list = hooded ? [front] : [front, back]; // the hood covers the back of the head and the ears
     const nose = H.blob(0.011, 0.009, 0.011, 6, 4, skin);
     list.push(H.at(nose, [0, 0.06, F.humanHeadRadius(0.06) + 0.001]));
     if (!hooded)
       [-1, 1].forEach((s) => list.push.apply(list, ear(s, skin, spec.earInner || EAR_INNER)));
-    return G.merge(list);
+    return H.weldNormals(G.merge(list), 0.1);
   }
 
   /** One big round ear (outer skin and a darker inner shell) on side s (+1 = the figure's left). */

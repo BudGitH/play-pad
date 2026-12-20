@@ -152,7 +152,7 @@
   }
 
   /** Window / sign materials that glow at night. */
-  function glowing(pat, atlas) {
+  function glowing(pat, atlas, atlas2) {
     const win = pat.windows;
     const glass = new THREE.MeshStandardMaterial({
       color: 0x9fb8c8,
@@ -175,6 +175,9 @@
       windowLit: std(Object.assign({ emissiveMap: win.glow }, winBase, glow)),
       sign: std(
         Object.assign({ map: atlas.texture, emissiveMap: atlas.texture, roughness: 0.45 }, glow),
+      ),
+      csign: std(
+        Object.assign({ map: atlas2.texture, emissiveMap: atlas2.texture, roughness: 0.45 }, glow),
       ),
       decal: std(Object.assign({ map: atlas.texture, roughness: 0.7 }, offset)),
       lamp: std(
@@ -279,6 +282,7 @@
   const GLOW = {
     windowLit: 1.25,
     sign: 0.75,
+    csign: 0.75,
     lamp: 3.2,
     beacon: 2.0,
     dome: 0.55,
@@ -317,8 +321,8 @@
   };
 
   /** Build the whole catalogue once. */
-  function create(pat, atlas) {
-    const m = Object.assign(surfaces(), painted(pat), glowing(pat, atlas));
+  function create(pat, atlas, atlas2) {
+    const m = Object.assign(surfaces(), painted(pat), glowing(pat, atlas, atlas2));
     Object.assign(m, details());
     tint(m);
     const carpetN = P.Tex.set("carpet").normalMap;
@@ -344,6 +348,7 @@
     }
     m.grass.userData.cast = false;
     m.asphalt.userData.cast = false;
+    m.storePlastic = m.plastic; // store props: the same look under their own key (geo.js NO_SHADOW_KEYS)
     m.glowKeys = GLOW;
     Object.keys(GRIME).forEach((k) => m[k] && (m[k].userData.kq = GRIME[k]));
     return m;

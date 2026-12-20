@@ -67,6 +67,7 @@
         mouth: "smile",
         wrinkles: true,
         glasses: true,
+        beard: "short",
         moustache: true,
         hairColour: "#d9d6d0",
         browColour: BROW_GREY,
@@ -84,7 +85,7 @@
       shoes: "#2a2420",
       skirt: { top: "#f3f1ea", upper: "#f3f1ea", lower: "#f3f1ea" },
       head: { type: "kopiah", colour: "#fbfaf5", accent: "#ece8dc" },
-      face: { mouth: "smile", beard: true, moustache: true, hairColour: "#2a1c14" },
+      face: { mouth: "smile", beard: "full", moustache: true, hairColour: "#2a1c14" },
     },
     makcik_siti: {
       id: "makcik_siti",
@@ -121,6 +122,7 @@
       head: { type: "hair_short", colour: "#a8a49d" },
       face: {
         mouth: "smile",
+        beard: "goatee",
         moustache: true,
         hairColour: "#a8a49d",
         browColour: BROW_GREY,
@@ -299,7 +301,7 @@
    */
   F.HERO_GIRL = {
     id: "hero_girl",
-    name: "Hana",
+    name: "Aina",
     scale: 1.0,
     skin: SKIN.tan,
     torso: "#2f9a8a",

@@ -50,11 +50,28 @@
     });
   }
 
+  /** A stall-holder's or cashier's outfit: an apron-coloured top and a cap for the bazaar, a uniform in the mall. */
+  function keeperOutfit(seed, slot) {
+    const o = SC().outfit(seed, "adult");
+    const u = slot.uniform || "#d9392b";
+    return Object.assign(o, {
+      top: u,
+      long: false,
+      legs: "#3b3f4a",
+      skirt: false,
+      shorts: false,
+      head: slot.cap ? "cap" : o.head,
+      headColour: u,
+    });
+  }
+
   /** The outfit for a slot's person (stable: the same slot and block always dresses the same). */
   function outfitFor(slot, block) {
     const seed = slot.id + "@" + block;
+    if (slot.store) return G.CrowdStores.outfit(slot, seed);
     if (slot.holy) return G.CrowdHoly.outfitFor(slot, seed);
     if (slot.kind === "sweep") return cleanerOutfit(seed);
+    if (slot.kind === "keeper") return keeperOutfit(seed, slot);
     return SC().outfit(seed, roleFor(slot, seed));
   }
 
@@ -95,15 +112,14 @@
       goal: null,
       wait: draw() * 1.5,
       dir: 1,
-      prop: slot.kind === "sweep" ? "broom" : null,
+      prop: slot.kind === "sweep" ? "broom" : (slot.store && slot.store.prop) || null,
       walker: false,
     };
   }
 
   /** The drop from the figure's origin to a seat (the cast's seatDrop, for a crowd figure). */
   function seatDrop(m) {
-    const d = m.kid ? KQ.Figures.CROWD_KID_DIMS : KQ.Figures.CROWD_DIMS;
-    return (d.hipH - d.legD / 2) * d.scale * m.scale;
+    return KQ.Figures.SeatFit.crowdDrop(m);
   }
 
   /** Pose of a table or bench diner: one person talks at a time, the rest eat, sit or look at a phone. */
@@ -120,6 +136,8 @@
   /** Pose of someone standing in a queue, at a lift or at the bus stop. */
   function waitingPose(m, clock) {
     if (m.kind === "queue" && m.slot.index === 0) return "order";
+    if (m.kind === "keeper")
+      return SC().hash01(m.id + ":" + Math.floor((clock + m.t) / 11)) > 0.6 ? "browse" : "wait";
     const k = SC().hash01(m.id + ":" + Math.floor((clock + m.t) / 14));
     if ((m.kind === "bus" || m.kind === "shop") && k > 0.8) return "browse";
     if (m.kind === "loiter" && k > 0.9) return "browse";
@@ -128,6 +146,7 @@
 
   /** The pose a person at a fixed spot holds right now. */
   function restPose(m, clock) {
+    if (m.slot.store) return G.CrowdStores.pose(m, clock);
     if (m.slot.sit) return sittingPose(m, clock);
     if (m.kind === "chat") {
       const s = m.slot;
@@ -228,7 +247,26 @@
     m.phase = (m.phase + dt * m.rate) % 1;
     if (m.kind === "exercise") m.phase = (C.clock * m.rate + 0.015 * (m.slot.index || 0)) % 1;
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
-    m.y = m.slot.sit ? m.slot.y - seatDrop(m) : C.world.heightAt(m.x, m.z);
+    if (m.slot.sit) placeOnSeat(m);
+    else m.y = C.world.heightAt(m.x, m.z) + (m.slot.lift || 0); // a shopkeeper stands on his raised floor
+  }
+
+  /** Seat a crowd extra: hips on the seat top and the back at the backrest, from the body's own measured size. */
+  function placeOnSeat(m) {
+    const s = m.slot;
+    // the fit measures the body against the seat and the table (about 1 ms at a 4x throttle per call),
+    // and it only changes with the seat or the body: keep the last answer
+    let fit = m.seatFit;
+    if (!fit || fit.slot !== s || fit.scale !== m.scale) {
+      fit = Object.assign(
+        KQ.Figures.SeatFit.at({ kid: m.kid, outfit: m.outfit, scale: m.scale }, s, "sit"),
+        { slot: s, scale: m.scale },
+      );
+      m.seatFit = fit;
+    }
+    m.x = fit.x;
+    m.z = fit.z;
+    m.y = fit.y;
   }
 
   G.CrowdMembers = { create, update, restPose, stepToward, seatDrop, rateOf };

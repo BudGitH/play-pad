@@ -148,7 +148,7 @@ test("every NPC has chat lines; Muslim neighbours greet with salam, others are f
 });
 
 test("a fresh tracker offers every mission and nothing is active", () => {
-  const missions = Missions.create();
+  const missions = Missions.create({ flex: false });
   assert.equal(missions.available().length, KQ.Sim.MISSIONS.filter((m) => !m.region).length);
   assert.equal(missions.active(), null);
   assert.equal(missions.progress(), null);
@@ -187,7 +187,7 @@ test("every mission is completable from its own step list", () => {
 });
 
 test("all missions can be completed in one playthrough; stickers collect without duplicates", () => {
-  const missions = Missions.create();
+  const missions = Missions.create({ flex: false });
   const all = missions.offered();
   for (const mission of all) {
     assert.equal(missions.accept(mission.id).ok, true, mission.id);
@@ -376,7 +376,7 @@ test("grantSticker only accepts known stickers, once; prayer stars exist", () =>
 // ---- ACC-1: mission business (which neighbour wants to talk). The chooser's order is in action-order.test.mjs ----
 
 test("ACC-1: wantsTalk is true for every giver with a mission available, and for step targets", () => {
-  const m = Missions.create();
+  const m = Missions.create({ flex: false });
   const givers = [...new Set(m.offered().map((x) => x.giver))];
   for (const id of givers) assert.equal(m.wantsTalk(id), true, id);
   assert.equal(m.wantsTalk("nobody"), false);

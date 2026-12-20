@@ -98,7 +98,31 @@
     rig.root.position.y += ((P.rootY || 0) * s - rig.root.position.y) * w;
     rig.root.position.z += ((P.rootZ || 0) * s - rig.root.position.z) * w;
     turnCap(rig, found, w);
+    seatSkirt(rig);
   };
+
+  /**
+   * A skirt's standing bell hangs rigid from the hips, so a seated woman would sit in a drum. While her thighs are
+   * level and her shins hang (a chair, a bench, a stool) the hips wear the lap sheet over the thighs that falls at the
+   * knees instead; cross-legged and kneeling postures (a floor sit, the julus) keep the bell, which then rests on the floor.
+   */
+  function seatSkirt(rig) {
+    const own = rig.hips.geometry;
+    if (own !== rig.hipsStand && own !== rig.hipsSeated) {
+      rig.hipsStand = own; // dressed in another look (wardrobe, ihram): its hips are the standing ones
+      rig.hipsSeated = null;
+      rig.shinSeated = null;
+    }
+    if (!rig.hipsSeated) return;
+    const l = rig.legL.rotation;
+    const lapped = l.x < -1.2 && Math.abs(l.z) < 0.2 && rig.kneeL.rotation.x < 1.8;
+    rig.hips.geometry = lapped ? rig.hipsSeated : rig.hipsStand;
+    if (!rig.shinSeated) return;
+    [rig.kneeL, rig.kneeR].forEach((k, i) => {
+      const g = lapped ? rig.shinSeated[i] : rig.shinStand[i];
+      if (k.geometry !== g) k.geometry = g;
+    });
+  }
 
   /**
    * A peaked cap is worn peak-back for the prayer postures (F.capBack poses), so the forehead can

@@ -133,6 +133,10 @@
     rig.root = node("root", group);
     rig.root.scale.setScalar(d.scale);
     rig.hips = node("hips", rig.root, 0, d.hipH, 0, p.hips, mat);
+    rig.hipsStand = p.hips; // a skirt also has a seated lap (hipsSeated); F.pose swaps them (animator.js)
+    rig.hipsSeated = p.hipsSeated || null;
+    rig.shinSeated = p.shinSeatedL ? [p.shinSeatedL, p.shinSeatedR] : null; // a kain's seated shins
+    rig.shinStand = [p.shinL, p.shinR];
     buildLeg(rig, "L", p, mat, d);
     buildLeg(rig, "R", p, mat, d);
     rig.torso = node("torso", rig.hips, 0, d.hipBlockH, 0, p.torso, mat);

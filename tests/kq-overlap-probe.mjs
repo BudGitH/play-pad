@@ -39,7 +39,7 @@ export function installOverlapProbe() {
   }
 
   /** Run `build()` with every new bucket's primitives tagged by the piece that made them. */
-  function capture(build) {
+  function capture(build, byKey) {
     const proto = P.Batch.prototype;
     const orig = proto.bucket;
     const seen = new Set();
@@ -52,7 +52,7 @@ export function installOverlapProbe() {
         const push = b.prims.push.bind(b.prims);
         b.prims.push = (pr) => {
           const p = pieceOf(new Error().stack);
-          pr.piece = p.name;
+          pr.piece = byKey ? p.name + "/" + key : p.name;
           pr.struct = STRUCT_FILES.test(p.file);
           pr.key = key;
           return push(pr);
@@ -275,6 +275,115 @@ export function installOverlapProbe() {
       floating: floating(leaves),
     };
   }
+
+  /** The Haramain wudu rows (Makkah and Madinah) rebuilt into a throw-away batch; each material of the row is a piece. */
+  function haramain(tol) {
+    const out = {};
+    ["makkah", "madinah"].forEach((city) => {
+      const B = new P.Batch(P.Materials.UV_SCALES, null);
+      const c = { B, colliders: [] };
+      const buckets = capture(() => P.HolyWudu.build(c, city), true);
+      B.buckets.forEach((b) => buckets.add(b));
+      const prims = primitives(buckets);
+      const xs = prims.flatMap((q) => [q.box[0], q.box[3]]);
+      const zs = prims.flatMap((q) => [q.box[2], q.box[5]]);
+      const floor = {
+        box: [
+          Math.min(...xs) - 2,
+          -1,
+          Math.min(...zs) - 2,
+          Math.max(...xs) + 2,
+          0.1,
+          Math.max(...zs) + 2,
+        ],
+        piece: "courtyardFloor",
+        struct: true,
+        thin: false,
+      };
+      const all = prims.concat(floor);
+      out[city] = {
+        prims: prims.length,
+        penetrations: penetrations(all, tol === undefined ? 0.02 : tol),
+        floating: floating(all),
+      };
+    });
+    return out;
+  }
+
+  /** Run `fn` with Geo.merge recording the boxes of its inputs (and following applyMatrix4); returns { result, set }. */
+  function recordMerges(fn, separate) {
+    const F = KQ.Figures;
+    const orig = F.Geo.merge;
+    const apply = window.THREE.BufferGeometry.prototype.applyMatrix4;
+    let n = 0;
+    window.THREE.BufferGeometry.prototype.applyMatrix4 = function (m) {
+      const leaves = this.userData.kqLeaves;
+      if (leaves) leaves.forEach((l) => (l.box = moved(l.box, m)));
+      return apply.call(this, m);
+    };
+    F.Geo.merge = function (list) {
+      const out = orig.call(this, list);
+      const plain = list.every((g) => !g.userData.kqLeaves);
+      const id = "merge" + ++n;
+      const leaves = [];
+      list.forEach((g, i) => {
+        if (g.userData.kqLeaves) return leaves.push(...g.userData.kqLeaves);
+        g.computeBoundingBox();
+        const b = g.boundingBox;
+        const box = [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z];
+        leaves.push({
+          box,
+          piece: !separate && plain && list.length > 2 ? id : "part" + ++n,
+          index: i,
+        });
+      });
+      out.userData.kqLeaves = leaves;
+      return out;
+    };
+    try {
+      return fn();
+    } finally {
+      F.Geo.merge = orig;
+      window.THREE.BufferGeometry.prototype.applyMatrix4 = apply;
+    }
+  }
+
+  /**
+   * The cabin of every car style (F.VehicleCarInside.pieces): floor and liner, dash, then each seat (cushion + back [+ headrest])
+   * grouped as one piece. Floating = touching neither the floor liner nor a wall liner.
+   */
+  function car(tol) {
+    const F = KQ.Figures;
+    const out = {};
+    F.VehicleCarShape.STYLES.forEach((name) => {
+      [false, true].forEach((low) => {
+        const s = F.VehicleCarShape.style(name);
+        const pieces = recordMerges(() => F.VehicleCarInside.pieces(s, 0.36, low), true);
+        const leaves = pieces[0].g.userData.kqLeaves;
+        const seatsN = 2 + s.rows.length;
+        const front = low ? 3 : 4; // base, cushion, back [, headrest]
+        const grouped = leaves.map((l) => {
+          const i = l.index;
+          let piece = i === 5 ? "console" : "front"; // the front liner and the dash are one assembly
+          if (i >= 6) {
+            const k = i - 6;
+            const seat =
+              k < 2 * front ? Math.floor(k / front) : 2 + Math.floor((k - 2 * front) / 3);
+            piece = "seat" + seat;
+          }
+          const size = [0, 1, 2].map((a) => l.box[a + 3] - l.box[a]).sort((p, q) => q - p);
+          return { box: l.box, piece, key: "", struct: i === 0, thin: size[2] < 0.012 };
+        });
+        out[name + (low ? ":low" : "")] = {
+          prims: grouped.length,
+          seats: seatsN,
+          penetrations: penetrations(grouped, tol === undefined ? 0.02 : tol),
+          floating: floating(grouped),
+        };
+      });
+    });
+    return out;
+  }
   /** Drop the skin shells (a body-sized box) and everything outside the cabin (cab front, rear, roof signs, wheels). */
   function solidish(l) {
     const b = l.box;
@@ -304,5 +413,5 @@ export function installOverlapProbe() {
     return lo.concat(hi);
   }
 
-  window.__op = { home, mosque, bus, capture, analyse, primitives, depth, gap };
+  window.__op = { home, mosque, bus, haramain, car, capture, analyse, primitives, depth, gap };
 }

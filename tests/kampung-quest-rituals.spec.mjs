@@ -663,9 +663,9 @@ test("Change view cycles the camera with smooth transitions (at a tap: side and 
   await step(2600);
   const a = await cam();
   expect(a.view, "facing a wall, the shot opens from the side").toBe("side");
-  // PLAY-018: scripted close-ups never come closer than the 2.2 m minimum (Camera.shot clamps),
-  // so the hero's head is never clipped on a phone.
-  if (a.view === "close") expect(a.dist, "a close-up (2.2 m minimum)").toBeLessThanOrEqual(2.25);
+  // PLAY-018: scripted close-ups never come closer than the minimum (Camera.shot clamps), so the hero's head
+  // is never clipped on a phone. Real-scale figures (AC15): 2.2 m for the old 1 m hero x 1.45 = 3.2 m.
+  if (a.view === "close") expect(a.dist, "a close-up (3.2 m minimum)").toBeLessThanOrEqual(3.25);
   expect(a.hx, "the hero is left of the side panel").toBeLessThan(a.panelLeft);
   const { names, yaws } = await cycleTwice(a);
   expect(names).toEqual(["side", "close", "side"]);

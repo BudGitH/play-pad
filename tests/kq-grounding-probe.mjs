@@ -383,7 +383,8 @@ export function installGroundingProbe() {
         const z = buf[o + k * 3 + 2];
         for (const t of near(x, z)) {
           if (own.has(t) || ground.has(t)) continue;
-          best = Math.min(best, dist(t, x, y, z));
+          const d = dist(t, x, y, z);
+          if (d < best) best = d; // a degenerate triangle gives NaN: ignored
         }
       }
     }

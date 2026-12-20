@@ -97,7 +97,8 @@ test("outfits are deterministic, modest and respect the role", () => {
     kinds.add(o.age);
     assert.match(o.skin, /^#[0-9a-f]{6}$/);
     assert.match(o.top, /^#[0-9a-f]{6}$/);
-    assert.ok(o.scale >= 0.84 && o.scale <= 1.1, "height varies but stays sensible: " + o.scale);
+    // a grown woman is 0.93 of a man (Figures.WOMAN_K), so the floor is 0.8 now (it was 0.84 when everyone was alike)
+    assert.ok(o.scale >= 0.8 && o.scale <= 1.1, "height varies but stays sensible: " + o.scale);
     assert.ok(o.girth >= 0.88 && o.girth <= 1.22, "body size varies: " + o.girth);
     if (!o.kid) assert.ok(o.long || o.skirt || o.top, "adults are covered");
     if (o.female && !o.kid) assert.ok(o.long, "women wear long sleeves");

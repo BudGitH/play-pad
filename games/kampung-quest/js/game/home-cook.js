@@ -130,7 +130,7 @@
     return true;
   }
 
-  /** A small steel pot with a dark inside and two handles, and four steam puffs, built once. */
+  /** A small steel pot (25 cm across, 17 cm tall) with a dark inside and two handles, and four steam puffs, built once. */
   function ensureProps(home) {
     if (C.pot && C.pot.parent === home.group) return;
     const g = new THREE.Group();
@@ -143,22 +143,22 @@
     });
     const profile = [
       [0, 0],
-      [0.15, 0],
-      [0.165, 0.02],
-      [0.165, 0.16],
-      [0.15, 0.16],
+      [0.11, 0],
+      [0.125, 0.02],
+      [0.125, 0.17],
+      [0.11, 0.17],
     ].map((p) => new THREE.Vector2(p[0], p[1]));
     g.add(new THREE.Mesh(new THREE.LatheGeometry(profile, 20), steel));
     const food = new THREE.Mesh(
-      new THREE.CircleGeometry(0.15, 20),
+      new THREE.CircleGeometry(0.115, 20),
       new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.8 }),
     );
     food.rotation.x = -Math.PI / 2;
-    food.position.y = 0.13;
+    food.position.y = 0.14;
     g.add(food);
     [-1, 1].forEach((s) => {
-      const h = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.035), steel);
-      h.position.set(s * 0.2, 0.13, 0);
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.03), steel);
+      h.position.set(s * 0.15, 0.14, 0);
       g.add(h);
     });
     const o = home.origin;

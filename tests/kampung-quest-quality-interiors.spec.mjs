@@ -69,6 +69,24 @@ test("the bus cabin: seats, poles, driver's cab and floor do not clip and nothin
   expect(describeReport(r)).toEqual({ penetrations: [], floating: [] });
 });
 
+test("the Makkah and Madinah wudu rows: taps, counter, drain and stools do not clip and nothing hovers", async () => {
+  const r = await kq(page, () => window.__op.haramain());
+  for (const city of ["makkah", "madinah"]) {
+    expect(r[city].prims, `the probe saw the ${city} rows`).toBeGreaterThan(20);
+    expect(describeReport(r[city]), city).toEqual({ penetrations: [], floating: [] });
+  }
+});
+
+test("every car style's cabin: seats and console stand on the floor, nothing clips", async () => {
+  const r = await kq(page, () => window.__op.car());
+  const names = Object.keys(r);
+  expect(names.length, "every style, both detail levels").toBeGreaterThanOrEqual(10);
+  for (const name of names) {
+    expect(r[name].prims, `the probe saw the ${name} cabin`).toBeGreaterThan(10);
+    expect(describeReport(r[name]), name).toEqual({ penetrations: [], floating: [] });
+  }
+});
+
 test.describe("HDB walk-in paths", () => {
   test("no shrub spot and no planter sits on a linkway", async () => {
     const r = await kq(page, () => {

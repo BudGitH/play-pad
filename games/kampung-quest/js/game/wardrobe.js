@@ -41,8 +41,7 @@
    */
   function wear(P, wardrobe, hero) {
     G.Player.applyOutfit(P, S().sim.outfit, null, wardrobe, hero);
-    const merged = P.rig.merged;
-    if (merged && merged.mesh.onBeforeRender) merged.mesh.onBeforeRender();
+    KQ.Figures.refreshRig(P.rig);
   }
 
   /** Try the draft choice on the hero (the barber's hair / hat and the ritual look stay as they are). */

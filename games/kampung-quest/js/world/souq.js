@@ -204,12 +204,12 @@
   function gold(B, s) {
     wallCounter(B, s);
     const g = K().localAt(s, 0, 0.6);
-    K().glassCase(B, g.x - 2.5, g.x + 2.5, g.z - 0.3, g.z + 0.3, 1.0, 0x6b4a2e);
+    K().glassCase(B, g.x - 2.5, g.x + 2.5, g.z - 0.3, g.z + 0.3, 0.9, 0x6b4a2e); // a 0.9 m counter, not a head-high wall
     for (let i = 0; i < 14; i += 1) {
       const p = K().localAt(s, -2.3 + i * 0.35, 0.6);
       const gem = i % 3 === 0;
-      B.cyl(gem ? "gold" : "metal", p.x, 1.1, p.z, 0.08, 0.03, 10, gem ? 0xe2bd62 : 0xe0e3e6);
-      B.cyl("gold", p.x, 1.14, p.z, 0.05, 0.02, 10, 0xe2bd62);
+      B.cyl(gem ? "gold" : "metal", p.x, 0.935, p.z, 0.08, 0.03, 10, gem ? 0xe2bd62 : 0xe0e3e6);
+      B.cyl("gold", p.x, 0.975, p.z, 0.05, 0.02, 10, 0xe2bd62);
     }
     L(B, s, "paint", -2.7, 2.7, DEPTH - 0.28, DEPTH - 0.2, 0.9, 2.5, 0x5a1d2b);
     for (let n = 0; n < 3; n += 1) {
@@ -413,17 +413,7 @@
       .piece(parts[1], ...bx(-HW + 0.3, HW - 0.3, DEPTH - 0.6, DEPTH - 0.2));
     const heading = s.face > 0 ? 0 : PI;
     const k = T.localAt(s, 0.3, 1.6);
-    st.worker({ x: k.x, z: k.z, heading, lift: 0.7, role: "vendor", poses: t.pose, every: 11 });
-    const pz = (v) => s.z - s.face * v;
-    T.platform(
-      c.B,
-      s.x - 1.6,
-      s.x + 1.8,
-      Math.min(pz(1.0), pz(2.3)),
-      Math.max(pz(1.0), pz(2.3)),
-      0.05,
-      0.7,
-    );
+    st.worker({ x: k.x, z: k.z, heading, role: "vendor", poses: t.pose, every: 11 });
     const g1 = T.localAt(s, -1.4, -1.2);
     const g2 = T.localAt(s, 1.3, -1.3);
     st.guest({ x: g1.x, z: g1.z, heading: heading + PI, poses: ["browse", "wait"], p: 0.8 });

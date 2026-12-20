@@ -175,7 +175,7 @@
 
   /** Kitchen corner, as in the kampung flat but in a cooler white. */
   function kitchen(K) {
-    Furn().kitchen(K, 10.2, 12.5, -0.77, { base: 0xf1ece0, top: 0xf4efe4, wall: 0xf7f2e8 });
+    Furn().kitchen(K, 10.2, 12.5, -0.1, { base: 0xf1ece0, top: 0xf4efe4, wall: 0xf7f2e8, dir: -1 });
     Furn().fridge(K, 12.6, 13.3, -1.45, -0.75, 0xe2e6ea);
     Furn().cabinet(K, 9.35, -0.5, 10.1, -0.12, 0.95, 0x4a2f1c);
     K.solid(9.35, 10.1, -0.5, -0.12, "prop");

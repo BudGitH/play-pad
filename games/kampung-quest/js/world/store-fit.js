@@ -208,10 +208,8 @@
     martShelves(B, st, u, sc, ctx);
     martCold(B, st, u, sc);
     martFront(B, st, u, sc, zf);
-    K().platform(B, u.x0 + 0.3, u.x0 + 3.2, zf - 3.2, zf - 1.95);
     st.worker({
       x: u.x0 + 1.6,
-      lift: 0.3,
       z: zf - 2.5,
       heading: 0,
       role: "clerk",
@@ -494,12 +492,10 @@
     const sc = { z0: S.z0, z1: zf, h: S.h };
     klinikWalls(B, st, u, sc, ctx);
     klinikWaiting(B, st, u, sc, ctx);
-    K().platform(B, u.x0 + 1.9, u.x1 - 1.9, S.z0 + 0.4, S.z0 + 2.65);
     const dz = S.z0 + 3.2;
     st.worker({
       x: u.x0 + 3.0,
       z: dz - 1.1,
-      lift: 0.3,
       heading: 0,
       role: "clinic",
       poses: ["cashier", "serve"],

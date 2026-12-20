@@ -230,6 +230,7 @@
       sub: "Ablution · Lelaki (men)",
       bg: "#1f7a74",
     });
+    B.aabb("plaster", w.x0 - 0.3, 2.5, w.z1 + 0.7, w.x1 + 0.3, 3.0, w.z1 + 0.8, S().WALL); // apron under the roof edge: the sign's board
     B.plane("sign", (w.x0 + w.x1) / 2, 2.75, w.z1 + 0.82, 3.4, 0.5, 0, sign);
     return spots;
   }

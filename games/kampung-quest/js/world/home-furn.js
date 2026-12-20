@@ -120,14 +120,14 @@
   F.chair = function (K, x, z, wood, seat, back) {
     const b = back || 1;
     const zb = z + b * 0.17;
-    S.rbox(K, "wood", [x - 0.2, 0.39, z - 0.2, x + 0.2, 0.43, z + 0.2], 0.012, wood);
-    S.rbox(K, "paint", [x - 0.21, 0.42, z - 0.21, x + 0.21, 0.5, z + 0.21], 0.035, seat, {
+    S.rbox(K, "wood", [x - 0.2, 0.33, z - 0.2, x + 0.2, 0.37, z + 0.2], 0.012, wood);
+    S.rbox(K, "paint", [x - 0.21, 0.36, z - 0.21, x + 0.21, 0.46, z + 0.21], 0.035, seat, {
       floor: 0.3,
     });
     [-0.17, 0.17].forEach((dx) =>
       [-0.17, 0.17].forEach((dz) => {
         const rear = dz * b > 0;
-        S.leg(K, "wood", x + dx, z + dz, 0, rear ? 0.92 : 0.4, 0.016, rear ? 0.02 : 0.026, wood);
+        S.leg(K, "wood", x + dx, z + dz, 0, rear ? 0.92 : 0.36, 0.016, rear ? 0.02 : 0.026, wood);
       }),
     );
     S.rbox(K, "wood", [x - 0.2, 0.8, zb - 0.02, x + 0.2, 0.93, zb + 0.02], 0.02, wood);
@@ -144,7 +144,7 @@
       S.rbox(
         K,
         "paint",
-        [x1 - 0.8, 0.32, za + 0.01, x1 - 0.3, 0.52, za + span - 0.01],
+        [x1 - 0.8, 0.26, za + 0.01, x1 - 0.3, 0.44, za + span - 0.01],
         0.095,
         o.seat,
         { floor: 0.3 },
@@ -152,7 +152,7 @@
       S.rbox(
         K,
         "paint",
-        [x1 - 0.42, 0.48, za + 0.02, x1 - 0.12, 0.9, za + span - 0.02],
+        [x1 - 0.42, 0.42, za + 0.02, x1 - 0.12, 0.88, za + span - 0.02],
         0.12,
         o.seat,
         { rot: [0, 0, 0.14], floor: 0.3 },
@@ -261,34 +261,47 @@
     K.solid(x0, x0 + 0.45, zc - 0.9, zc + 0.9, "prop");
   };
 
-  /** Kitchen run along a wall: base cabinets with door fronts and pulls, a worktop, a hob, a sink, wall cabinets. */
-  F.kitchen = function (K, x0, x1, z0, o) {
+  /**
+   * Kitchen run along a wall: base cabinets with door fronts and pulls, a worktop, a hob, a sink, wall cabinets.
+   * `zw` is the wall's face (the cabinets' back, the tile splash and the wall cabinets sit against it) and the run
+   * stands out from it by 0.67 m toward `o.dir` (+1 = toward +z, -1 = toward -z; default +1), so the doors face the room.
+   */
+  F.kitchen = function (K, x0, x1, zw, o) {
+    const dir = o.dir || 1;
+    /** A z range [a, b] metres out from the wall, in world order. */
+    const Z = (a, b) => (dir > 0 ? [zw + a, zw + b] : [zw - b, zw - a]);
+    const zOut = (d) => zw + dir * d;
     const n = Math.max(1, Math.round((x1 - x0) / 0.55));
     const dw = (x1 - x0) / n;
-    S.rbox(K, "paint", [x0, 0.08, z0, x1, 0.86, z0 + 0.6], 0.015, o.base);
+    const box = (key, ya, yb, a, b, xa, xb, r, col, opt) => {
+      const [za, zb] = Z(a, b);
+      S.rbox(K, key, [xa, ya, za, xb, yb, zb], r, col, opt);
+    };
+    /** A sharp slab between two heights, x0..x1 along the run and `a`..`b` metres out from the wall. */
+    const slab = (key, xa, xb, ya, yb, a, b, col) => {
+      const [za, zb] = Z(a, b);
+      K.aabb(key, xa, ya, za, xb, yb, zb, col);
+    };
+    box("paint", 0.08, 0.86, 0, 0.6, x0, x1, 0.015, o.base);
     for (let i = 0; i < n; i += 1) {
       const a = x0 + i * dw;
-      S.rbox(
-        K,
-        "paint",
-        [a + 0.012, 0.12, z0 + 0.58, a + dw - 0.012, 0.84, z0 + 0.64],
-        0.012,
-        o.base,
-        { tint: 0.03 },
-      );
-      S.bolster(K, "chrome", [a + dw / 2, 0.7, z0 + 0.66], 0.14, 0.009, 0xdddddd, "x");
+      box("paint", 0.12, 0.84, 0.58, 0.64, a + 0.012, a + dw - 0.012, 0.012, o.base, {
+        tint: 0.03,
+      });
+      S.bolster(K, "chrome", [a + dw / 2, 0.7, zOut(0.66)], 0.14, 0.009, 0xdddddd, "x");
     }
-    S.rbox(K, "marble", [x0 - 0.02, 0.86, z0, x1 + 0.02, 0.9, z0 + 0.67], 0.014, o.top);
-    K.aabb("wallTile", x0, 0.9, z0, x1, 1.5, z0 + 0.05, 0xf4f0e6);
-    S.rbox(K, "paint", [x0, 1.5, z0, x1, 2.1, z0 + 0.34], 0.02, o.wall);
-    K.aabb("dark", x0 + 0.3, 0.9, z0 + 0.15, x0 + 0.85, 0.94, z0 + 0.5, 0x23262b);
+    box("marble", 0.86, 0.9, 0, 0.67, x0 - 0.02, x1 + 0.02, 0.014, o.top);
+    slab("wallTile", x0, x1, 0.9, 1.5, 0, 0.05, 0xf4f0e6);
+    box("paint", 1.5, 2.1, 0, 0.34, x0, x1, 0.02, o.wall);
+    slab("dark", x0 + 0.3, x0 + 0.85, 0.9, 0.94, 0.15, 0.5, 0x23262b);
     [0.45, 0.7].forEach((a) =>
-      K.cyl("metal", x0 + a * 0.9 + 0.1, 0.95, z0 + 0.33, 0.07, 0.03, 10, 0x555a62),
+      K.cyl("metal", x0 + a * 0.9 + 0.1, 0.95, zOut(0.33), 0.07, 0.03, 10, 0x555a62),
     );
-    K.aabb("metal", x1 - 0.85, 0.9, z0 + 0.12, x1 - 0.2, 0.95, z0 + 0.52, 0xb8c0c8);
-    S.bolster(K, "chrome", [x1 - 0.5, 1.05, z0 + 0.14], 0.22, 0.012, 0xdddddd, "y");
-    S.shade(K, x0, z0, x1, z0 + 0.66);
-    K.solid(x0, x1, z0, z0 + 0.66, "prop");
+    slab("metal", x1 - 0.85, x1 - 0.2, 0.9, 0.95, 0.12, 0.52, 0xb8c0c8);
+    S.bolster(K, "chrome", [x1 - 0.5, 1.05, zOut(0.14)], 0.22, 0.012, 0xdddddd, "y");
+    const [zs0, zs1] = Z(0, 0.66);
+    S.shade(K, x0, zs0, x1, zs1);
+    K.solid(x0, x1, zs0, zs1, "prop");
   };
 
   /** A tall fridge against a wall corner: rounded body, a seam and a long pull. */

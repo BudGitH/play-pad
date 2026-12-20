@@ -25,6 +25,7 @@
   };
   /** Height of a bus seat's top above the ground (m), used when the rig lists no seats. */
   const BUS_SEAT_TOP = 0.9;
+  const AUTHORED_DROP = 0.27;
   /** Where the bus's seats are when the rig lists none: [lateral (+ left), z]. Clear of the two left-side doors. */
   const BUS_SEATS = [
     [-0.75, -3.8],
@@ -105,10 +106,13 @@
     });
   }
 
-  /** The hero's drop from his figure origin to the seat (m). */
+  /**
+   * The drop from a seated figure's origin to the seat top that every model's rig seats were authored with (car
+   * cushion 0.585 over an origin of 0.315, bus 0.84 over 0.57). It is a property of the MODEL, not of whoever sits:
+   * a taller hero used to push the seat surface (and every passenger on it) up through the roof.
+   */
   function heroDrop() {
-    const P = G.S && G.S.player;
-    return P && P.rig ? KQ.Figures.seatDrop(P.rig) : 0.4;
+    return AUTHORED_DROP;
   }
 
   /** The seat top height of a kind: the hero's seat origin plus his drop to the seat. */

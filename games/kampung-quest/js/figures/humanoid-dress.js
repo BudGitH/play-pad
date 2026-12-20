@@ -112,6 +112,10 @@
     const parts = F.partsFor(look, rig.dims);
     parts.foreL = parts.foreL || parts.fore;
     SLOTS.forEach((s) => (rig[s[0]].geometry = parts[s[1]]));
+    rig.hipsStand = parts.hips; // a skirt's seated lap goes with the new look (animator.js seatSkirt)
+    rig.hipsSeated = parts.hipsSeated || null;
+    rig.shinSeated = parts.shinSeatedL ? [parts.shinSeatedL, parts.shinSeatedR] : null;
+    rig.shinStand = [parts.shinL, parts.shinR];
     const mat = F.bodyMaterial(look);
     swapMaterial(rig, rig.bodyMat || rig.material, mat);
     rig.bodyMat = mat;

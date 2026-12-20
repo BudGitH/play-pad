@@ -85,6 +85,26 @@ test("AC8: guided wudu card is width-capped and the scene stays visible in phone
   }
 });
 
+test("AC8: a toast never overlaps the open side card in phone landscape", async ({ browser }) => {
+  test.setTimeout(240_000);
+  for (const [w, h] of [
+    [915, 412],
+    [740, 330],
+  ]) {
+    const { ctx, page } = await boot(browser, { width: w, height: h });
+    await start(page);
+    await openWudu(page);
+    await kq(page, () =>
+      window.KQ.Game.UI.toast("Nenek is waiting for you at home", "hint", 8000, "t"),
+    );
+    await expect(page.locator(".kq-toasts .kq-pill")).toBeVisible();
+    const pill = await box(page, ".kq-toasts .kq-pill");
+    const card = await box(page, ".kq-sheet-box");
+    expect(pill.x + pill.width, `${w}x${h} toast ends before the card`).toBeLessThanOrEqual(card.x);
+    await ctx.close();
+  }
+});
+
 test("AC9 + AC10: rotation re-fits, no orientation lock, wake lock follows play and idle", async ({
   browser,
 }) => {

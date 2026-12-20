@@ -127,6 +127,7 @@
       ? KQ.Figures.IHRAM_HEAD[l.cut === "none" ? "none" : l.cut]
       : KQ.Figures.cutHead(boyHead(outfit, w), l.cut);
     KQ.Figures.setHeadPiece(P.rig, spec);
+    KQ.Figures.refreshRig(P.rig);
   }
 
   /**
@@ -141,6 +142,7 @@
     F.setIhram(P.rig, false);
     F.dressHero(P.rig, l.ihram ? H.ihramSpec() : H.GIRL.specFor(w), F.HERO_GIRL);
     F.setHeadPiece(P.rig, l.ihram ? H.ihramHead() : H.headFor(h, w));
+    F.refreshRig(P.rig);
   }
 
   /**
@@ -158,6 +160,7 @@
     const head =
       l.ihram || l.cut !== "none" ? humanCut(base, l) : humanHeadFor(base, outfit, w, own);
     F.setHeadPiece(P.rig, head);
+    F.refreshRig(P.rig);
   }
 
   /** The humanoid head for the ihram look and after tahallul (their own hair, a buzz, or a shave). */

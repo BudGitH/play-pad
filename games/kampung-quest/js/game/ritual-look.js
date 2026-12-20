@@ -97,7 +97,10 @@
     if (n < 4) {
       snip();
       // the girl snips one small lock: her hijab / hair stays as it is (no boy's trim on her head)
-      if (!G.Hero.isGirl()) KQ.Figures.setHeadPiece(S().player.rig, stage(kind, n + 1));
+      if (!G.Hero.isGirl()) {
+        KQ.Figures.setHeadPiece(S().player.rig, stage(kind, n + 1));
+        KQ.Figures.refreshRig(S().player.rig);
+      }
       return;
     }
     scene.active = false;

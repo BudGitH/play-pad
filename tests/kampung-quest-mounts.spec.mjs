@@ -64,6 +64,7 @@ async function rideFrom(page, id, [x, z, heading], ms) {
         legSpread: Math.max(...legs) - Math.min(...legs),
         groundGap: Math.abs(a.y - G.S.world.heightAt(a.sim.x, a.sim.z)),
         heroUp: P.pos.y - G.S.world.heightAt(P.pos.x, P.pos.z),
+        hipUp: P.pos.y + P.rig.dims.hipH * P.rig.dims.scale - G.S.world.heightAt(P.pos.x, P.pos.z),
         x: a.sim.x,
         z: a.sim.z,
       };
@@ -261,7 +262,8 @@ test("ride a camel: seated high on the hump, faster than running, legs moving, o
   expect(r.gait).not.toBe("stand");
   expect(r.legSpread).toBeGreaterThan(0.3);
   expect(r.groundGap).toBeLessThan(0.05);
-  expect(r.heroUp).toBeGreaterThan(1.5);
+  // the hips ride on the hump (the figure origin sits a leg's length lower now that the hero has real legs)
+  expect(r.hipUp).toBeGreaterThan(1.8);
 });
 
 test("Exit: the hero is set down on free ground and the camel stands solid again", async ({

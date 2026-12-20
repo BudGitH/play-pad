@@ -210,3 +210,23 @@ test("AC3 the four views draw: concourse, escalator, platform, train", async () 
   }
   expect(errors, errors.join("\n")).toEqual([]);
 });
+
+test("AC3 deck commuters stand on the platform, clear of the escalator opening", async () => {
+  const r = await kq(page, () => {
+    const G = window.KQ.Game;
+    const M = window.KQ.WorldParts.LAYOUT.centre.mrt;
+    const E = window.KQ.WorldParts.Escalator;
+    const slots = G.S.crowd.slots.filter((s) => /:deck:/.test(s.id));
+    const holes = M.stations.map((st) => E.holeRect(st, M));
+    const bad = slots.filter(
+      (s) =>
+        Math.abs(s.y - (M.deckY + E.PLAT_RISE)) > 0.02 ||
+        holes.some(
+          (h) => s.x > h.x0 - 0.6 && s.x < h.x1 + 0.6 && s.z > h.z0 - 0.6 && s.z < h.z1 + 0.6,
+        ),
+    );
+    return { n: slots.length, bad: bad.map((s) => s.id) };
+  });
+  expect(r.n, "deck commuters exist").toBeGreaterThan(5);
+  expect(r.bad).toEqual([]);
+});

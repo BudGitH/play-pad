@@ -234,7 +234,7 @@
   /** Kitchen corner (south-east of the flat), shoe cabinet by the door. */
   function kitchen(K) {
     const F = Furn();
-    F.kitchen(K, 10.2, 12.5, -0.77, { base: 0xe8e2d4, top: 0xf2ece0, wall: 0xf7f1e4 });
+    F.kitchen(K, 10.2, 12.5, -0.1, { base: 0xe8e2d4, top: 0xf2ece0, wall: 0xf7f1e4, dir: -1 });
     F.fridge(K, 12.6, 13.3, -1.45, -0.75, 0xd8dde2);
     Furn().cabinet(K, 9.35, -0.5, 10.1, -0.12, 0.95, 0x7a5236);
     K.solid(9.35, 10.1, -0.5, -0.12, "prop");
@@ -276,11 +276,11 @@
    * the table (the three on the south side face north, the two on the north side face south), the sofa's
    * three seats (it faces the TV on the west wall), the cook's spot at the kitchen counter.
    */
-  const CHAIR = 0.5;
+  const CHAIR = 0.46;
   /** From a chair's centre back to the slats (home-furn.js chair: rear rail 0.17 behind, 0.012 thick). */
   const CHAIR_BACK = 0.155;
   /** The sofa's seat cushion top, and from a seat's centre back to the back cushion's face (home-furn.js sofa). */
-  const SOFA_TOP = 0.52;
+  const SOFA_TOP = 0.44;
   const SOFA_BACK = 0.18;
   const MEAL = {
     table: { x: 11.2, z: -6.6, top: 0.75 },
@@ -297,7 +297,7 @@
       y: SOFA_TOP,
       heading: -PI / 2,
       back: SOFA_BACK,
-      front: 0.17, // the cushion is 0.5 deep but its front edge is rounded (0.095): a body past 0.17 floats on the curve
+      front: 0.2, // the cushion is 0.5 deep but its front edge is rounded (0.095); the shins must clear the base, which is flush with it
     })),
     cushion: [],
     kitchen: { x: 11.35, z: -1.4, heading: 0 },

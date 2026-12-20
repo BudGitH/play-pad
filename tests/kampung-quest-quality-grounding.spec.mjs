@@ -4,25 +4,13 @@
 //        foliage, a hedge, a planter bed or bare grass; every picnic circle lies on a rug and out of the plants.
 //   AC1  no prop hangs in the air: tests/kq-grounding-probe.mjs welds every static triangle into props, then checks
 //        that each rests on something within 3 cm or is fixed to a wall / ceiling / another solid by design.
-// Items still hanging in files other owners are editing (MRT signs, mosque lamps, HDB roof boxes) sit on KNOWN_OTHER
-// below; the spec lists them so the day they are fixed the allow-list can shrink.
+// Nothing is allow-listed: the MRT signs / lamps, the mosque lanterns and the HDB roof boxes are grounded.
 // Run: PW_PORT=5612 npx playwright test tests/kampung-quest-quality-grounding.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
 import { bootGrounding } from "./kq-grounding-probe.mjs";
 
 const BASE = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const HOLY = BASE + "&region=haramain";
-
-/** Boxes (x0, z0, x1, z1) around floaters that live in files this area does not own. */
-const KNOWN_OTHER = [
-  [88, -52, 195, -36], // MRT station halls: sign boards, panels, lamps (centre-mrt*.js, new in this round)
-  [-36, -52, -10, -36], // the west MRT station hall (centre-mrt-hall.js)
-  [-31, -42, -29, -19], // mosque hanging lamps (mosque-inside.js)
-  [-41, 19, -32, 52], // HDB block A rooftop plaster and bars (hdb.js / hdb-deck.js)
-  [48, 49, 57, 52], // HDB block rooftop plaster and bars (hdb.js / hdb-deck.js)
-];
-const known = (f) =>
-  KNOWN_OTHER.some(([x0, z0, x1, z1]) => f.x >= x0 && f.x <= x1 && f.z >= z0 && f.z <= z1);
 
 /** Boot the game and install the probe; returns the page. */
 async function boot(page, url) {
@@ -130,8 +118,7 @@ test("AC1 @slow no prop floats in the kampung and the town centre", async ({ pag
   await boot(page, BASE);
   const r = await page.evaluate(() => window.__gp.scan());
   expect(r.tris, "the scan saw the world").toBeGreaterThan(100_000);
-  const floating = r.floating.filter((f) => !known(f));
-  expect(floating, JSON.stringify(floating.slice(0, 5))).toEqual([]);
+  expect(r.floating, JSON.stringify(r.floating.slice(0, 5))).toEqual([]);
 });
 
 test("AC1 @slow no prop floats in Makkah and Madinah", async ({ page }) => {

@@ -26,7 +26,7 @@
   /** Level of detail of a neighbour's body (the heroes are 1): about 2k triangles each. */
   const NPC_DETAIL = 0.8;
   /** The elderly are a little shorter than the other grown-ups. */
-  const ELDERS = { nenek: 0.93, atuk: 0.94 };
+  const ELDERS = { nenek: 0.97, atuk: 0.94 };
 
   /** Swap a toy hair head spec for the humanoid hair and mark every piece `human` (fewer segments; hoods are cut for the humanoid face). */
   F.humanizeHead = function (head) {
@@ -67,8 +67,8 @@
     return spec;
   };
 
-  /** The heroes are a few years older than the neighbours' children: the kid build at this scale. */
-  const HERO_SCALE = 1.14;
+  /** The heroes are a little older (taller) than the neighbours' children: the kid build, 3 % taller (about 1.38 m). */
+  const HERO_SCALE = 1.03;
 
   /**
    * Make a hero spec humanoid, in place: the kid body at the hero's height, bare hands (the toy's white

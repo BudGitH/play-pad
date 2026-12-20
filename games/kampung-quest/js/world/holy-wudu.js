@@ -81,21 +81,21 @@
       "dark",
       r.x0,
       0.1,
-      Math.min(gz, gz + r.dir * 0.3),
+      Math.min(gz, gz + r.dir * 0.17),
       r.x1,
       0.13,
-      Math.max(gz, gz + r.dir * 0.3),
+      Math.max(gz, gz + r.dir * 0.17),
       0x5d6466,
     );
     spotsOf(r).forEach(function (s, i) {
       B.cyl("chrome", s.x, 0.9, r.edgeZ - r.dir * 0.28, 0.035, 0.5, 8, 0xdfe3e8);
       B.box("chrome", s.x, SPOUT_Y + 0.07, r.edgeZ - r.dir * 0.08, 0.04, 0.04, 0.4, 0xdfe3e8);
-      B.box("chrome", s.x, SPOUT_Y + 0.17, r.edgeZ - r.dir * 0.28, 0.12, 0.02, 0.02, 0xdfe3e8);
+      B.box("chrome", s.x, SPOUT_Y + 0.1, r.edgeZ - r.dir * 0.28, 0.12, 0.02, 0.02, 0xdfe3e8);
       if (i < r.n - 1) {
         const x = s.x + (r.x1 - r.x0) / r.n / 2;
         const z = r.edgeZ + r.dir * POST_OFFSET;
-        B.cyl("paint", x, 0.28, z, 0.17, 0.05, 12, r.side === "women" ? 0x9a5a94 : 0x3d8f87);
-        B.cyl("metal", x, 0.14, z, 0.12, 0.28, 8, 0xb9bec2);
+        B.cyl("paint", x, 0.405, z, 0.17, 0.05, 12, r.side === "women" ? 0x9a5a94 : 0x3d8f87);
+        B.cyl("metal", x, 0.24, z, 0.12, 0.28, 8, 0xb9bec2); // the stool's foot rests on the floor (0.1)
         K().solid(c.colliders, x - 0.2, z - 0.2, x + 0.2, z + 0.2, "prop");
       }
     });

@@ -11,11 +11,17 @@
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
-  const PIVOT_H = 0.7;
-  const MIN_DIST = 1.6;
+  /**
+   * The cameras were framed for a toy hero 0.96 m tall; the figures are real now (the hero is about 1.4 m), so every
+   * framing length (the pivot's height, the orbit distances, a scripted shot's `dist` and `lift`) is that framing
+   * times FIG: the hero fills the same share of the picture as before.
+   */
+  const FIG = 1.45;
+  const PIVOT_H = 0.7 * FIG;
+  const MIN_DIST = 1.6 * FIG;
   /** A scripted shot never comes closer than this: at 1.35 m the wudu close-up sat inside the hero's head. */
-  const SHOT_MIN_DIST = 2.2;
-  const MAX_DIST = 6.5;
+  const SHOT_MIN_DIST = 2.2 * FIG;
+  const MAX_DIST = 6.5 * FIG;
   /** The camera's body for wall tests, the shortest arm, and how much it rises as the arm shortens. */
   const ARM_R = 0.28;
   const MIN_ARM = 0.35;
@@ -34,8 +40,8 @@
     cam: null,
     yaw: 0,
     pitch: 0.26,
-    dist: 2.7,
-    armDist: 2.7,
+    dist: 2.7 * FIG,
+    armDist: 2.7 * FIG,
     ceiling: null,
     pivot: null,
     frame: null,
@@ -51,11 +57,16 @@
 
   /**
    * A fixed frame never sits closer than SHOT_MIN_DIST to the hero (a copy, so the caller's object is
-   * not changed). The near plane is 0.1 m, so a camera this far back never clips into the head.
+   * not changed). A caller writes its `dist` and `lift` for a 1 m figure; they are scaled by FIG here. The near
+   * plane is 0.1 m, so a camera this far back never clips into the head.
    */
   function clampFrame(frame) {
     if (!frame) return null;
-    return Object.assign({}, frame, { dist: Math.max(SHOT_MIN_DIST, frame.dist || 0) });
+    const out = Object.assign({}, frame, {
+      dist: Math.max(SHOT_MIN_DIST, (frame.dist || 0) * FIG),
+    });
+    if (frame.lift !== undefined) out.lift = frame.lift * FIG;
+    return out;
   }
 
   /** Attach the camera and its pivot and position vectors; returns the shared camera state. */

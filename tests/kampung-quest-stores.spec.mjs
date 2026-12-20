@@ -55,7 +55,8 @@ function keeperSight(id) {
     const eyes = [p.x, p.x - 1.2, p.x + 1.2, rec.door.x].map(
       (x) => new THREE.Vector3(x, 1.6, rec.door.z + out * 4),
     );
-    const seen = [1.0, 1.25].map((h) => {
+    // chest and head of a real keeper (1.58-1.70 m): 1.25 / 1.5 m above the floor (it was 1.0 / 1.25 for the old 1.1 m figures)
+    const seen = [1.25, 1.5].map((h) => {
       const to = new THREE.Vector3(p.x, p.y + h, p.z);
       const clear = eyes.some((eye) => {
         const dir = to.clone().sub(eye);

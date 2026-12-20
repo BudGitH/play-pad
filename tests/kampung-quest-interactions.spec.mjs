@@ -469,7 +469,9 @@ for (const h of HOMES) {
         p.id + " on the seat (scooted back to its backrest)",
       ).toBeLessThan(SCOOT);
       expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeGreaterThan(-0.02);
-      expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeLessThan(h.floor ? 0.3 : 0.12);
+      // cross-legged on the floor the hip JOINT sits about a third of a real body's hip height above it (0.3 for the
+      // old 0.6 m toy, 0.6 at real stature); the contact itself is measured by tests/kampung-quest-seating.spec.mjs
+      expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeLessThan(h.floor ? 0.6 : 0.12);
       expect(p.pose).toBe(h.floor ? "sit_cross" : "sit");
     }
     const props = await homeProps(page);

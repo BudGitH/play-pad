@@ -159,7 +159,6 @@
       const spec = BY_ID[stl.id];
       if (!spec) return;
       backCounter(B, sx0, sx0 + w, z0);
-      K().platform(B, sx0 + 0.2, sx0 + w - 0.2, z0 + 0.9, z0 + 2.8, 0.14, 0.6);
       spec.fit(B, xc, z0 + 0.55, sx0, z0);
       B.aabb("metal", sx0 + 0.3, 1.5, z0 + 0.22, sx0 + w - 0.3, 1.54, z0 + 0.5, 0xe6e9ec);
       const st = KQ.Stores.add({
@@ -179,7 +178,6 @@
         x: xc + spec.x,
         z: z0 + 2.15,
         heading: 0,
-        lift: 0.46,
         role: spec.role,
         poses: spec.pose,
         prop: spec.prop,
@@ -193,15 +191,6 @@
     const T = K();
     const stall = { x: s.x, z: s.z, face: s.face };
     const L = (...a) => T.localBox(B, stall, ...a);
-    T.platform(
-      B,
-      s.x + (s.face > 0 ? -1.55 : -1.15),
-      s.x + (s.face > 0 ? 1.15 : 1.55),
-      Math.min(s.z - s.face * 0.98, s.z - s.face * 2.15),
-      Math.max(s.z - s.face * 0.98, s.z - s.face * 2.15),
-      0.05,
-      0.5,
-    );
     L("wood", 1.3, 2.7, 1.0, 1.6, 0.1, 0.78, 0x9a6a3e);
     L("paint", 1.25, 2.75, 0.95, 1.65, 0.78, 0.82, 0xf3e6c8);
     L("dark", 1.5, 2.0, 1.15, 1.45, 0.82, 1.1, 0x2a2e33);
@@ -289,7 +278,6 @@
       x: fx.x,
       z: fx.z,
       heading,
-      lift: 0.5,
       role: "tailor",
       poses: ["serve", "cashier", "stack"],
       every: 10,

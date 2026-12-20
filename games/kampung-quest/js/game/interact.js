@@ -215,7 +215,7 @@
       z: hit.A.z,
       dist: hit.d,
       enabled: near,
-      h: 1.5,
+      h: 1.8, // above a grown-up's head (1.7 m), the pointer adds 0.35
       agent: hit.A,
     };
   }

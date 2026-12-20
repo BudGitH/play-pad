@@ -188,14 +188,6 @@
     B.aabb("metal", x - 0.3, 0.15, z - d * 0.5, x + 0.3, 0.2, z - d * 0.35, 0x9aa0a6);
   }
 
-  /**
-   * A raised rubber-mat floor behind a counter (top at y 0.3, registered as walkable floor): the crowd's toy
-   * people are about 1.1 m tall, so a shopkeeper stands on it to show above the counter.
-   */
-  function platform(B, x0, x1, z0, z1, y0, top) {
-    B.aabb("dark", x0, y0 || 0.1, z0, x1, top || 0.3, z1, 0x3a3f44);
-  }
-
   /** A hanging garment: a flat body in `color` on a hanger (axis-aligned, facing +z). */
   function garment(B, x, y, z, w, h, color, long) {
     B.box("storePlastic", x, y - h / 2, z, w, h, 0.08, color);
@@ -325,7 +317,6 @@
     glassCase,
     seat,
     barberChair,
-    platform,
     garment,
     mannequin,
     bolt,

@@ -182,6 +182,34 @@
     }));
   }
 
+  /** How far in front of a bench's edge a hedge or wall must be to leave room for a sitter's legs. */
+  const LEGROOM = 0.75;
+
+  /**
+   * The way a free-standing bench faces: `want` (alternating along the row) unless something solid (a hedge, a
+   * wall, a planter) stands within a leg's length in front of it, then the other way, so nobody sits with their
+   * knees in a hedge. A bench with no clear side keeps `want`.
+   */
+  function benchFacing(world, c, want) {
+    const blocked = (heading) => {
+      const dz = heading === 0 ? 1 : -1;
+      const near = dz > 0 ? c.maxZ : c.minZ;
+      const z0 = dz > 0 ? near : near - LEGROOM;
+      const z1 = dz > 0 ? near + LEGROOM : near;
+      return world.colliders.some(
+        (o) =>
+          o !== c &&
+          o.kind !== "bench" &&
+          o.maxX > c.minX &&
+          o.minX < c.maxX &&
+          o.maxZ > z0 &&
+          o.minZ < z1,
+      );
+    };
+    if (!blocked(want)) return want;
+    return blocked(want === 0 ? Math.PI : 0) ? want : want === 0 ? Math.PI : 0;
+  }
+
   /** Only a hawker / void-deck table set (a 1.5 m square collider, world/trees.js) has stools; a shop's coffee table has none. */
   function isTableSet(c) {
     const w = c.maxX - c.minX;
@@ -195,7 +223,8 @@
     world.colliders.forEach(function (c, i) {
       if (c.away || c.lv === "high") return; // a MRT platform bench is parked far away while the hero is down: no seat
       if (c.kind === "table") seats.push(...(isTableSet(c) ? stools(c) : []));
-      else if (c.kind === "bench") seats.push(...benchSeats(c, i % 2 ? 0 : Math.PI, BENCH_TOP));
+      else if (c.kind === "bench")
+        seats.push(...benchSeats(c, benchFacing(world, c, i % 2 ? 0 : Math.PI), BENCH_TOP));
       else if (c.kind === "bus-bench")
         seats.push(...benchSeats(c, Math.PI, BENCH_TOP, c.maxZ - 0.75)); // the slab is 0.5 m deep, 0.5 to 1.0 m in from the shelter's back
       else if (c.kind === "bus-bench-n") seats.push(...benchSeats(c, 0, BENCH_TOP, c.minZ + 0.25)); // the north-side shelter is the mirror: back at z0, facing +z

@@ -121,7 +121,7 @@
       [g - 0.75, g + 0.75].forEach((x) =>
         B.aabb("metal", x - 0.05, y, z - 0.07, x + 0.05, y + PSD_H, z + 0.07, 0x7a7f85),
       );
-      B.aabb("lamp", g - 0.3, y + PSD_H, z - 0.04, g + 0.3, y + PSD_H + 0.05, z + 0.04, 0x39d98a);
+      B.aabb("lamp", g - 0.7, y + PSD_H, z - 0.04, g + 0.7, y + PSD_H + 0.05, z + 0.04, 0x39d98a);
       from = g + 0.75;
     });
     psdPanel(B, y, z, from, p.x1 - 0.3);
@@ -211,7 +211,7 @@
         ...{ text: S.name, sub: "Platform 1", bg: BLUE },
       }),
     );
-    [-0.8, 0.8].forEach((d) => rod(B, x, z + d, y + 3.4, arcY(c, z) - 0.3));
+    [-0.8, 0.8].forEach((d) => rod(B, x, z + d, y + 3.4, arcY(c, z) - 0.04));
   }
 
   /** The "next train" display hung over the south half of the platform. */
@@ -219,7 +219,7 @@
     const n = { x: S.gate.x - 5, y: y + 3.2, z: -41.8, w: 2.6, h: 0.5, rot: 0 };
     const text = { text: "NEXT TRAIN", sub: "Arriving soon", bg: "#222a33", bg2: "#10161c" };
     K().sign(B, ctx, Object.assign(n, text));
-    [-1, 1].forEach((d) => rod(B, n.x + d * 1.1, n.z, n.y + 0.25, arcY(c, n.z) - 0.3));
+    [-1, 1].forEach((d) => rod(B, n.x + d * 1.1, n.z, n.y + 0.25, arcY(c, n.z) - 0.04));
   }
 
   /** Station name boards: a big one on the street-side fascia, two hung over the platform (both ways), the next-train display. */

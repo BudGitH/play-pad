@@ -88,6 +88,45 @@
     return G.merge(list.concat(kit.satchel(spec, d)));
   }
 
+  /**
+   * The rings (along the thigh, so y here is "forward from the hip") of the lap cloth of a seated skirt: a low sheet
+   * that fills the valley between the two thigh panels (it stays inside their outline, so the thighs show as two
+   * soft ridges and nothing flares out like a ring).
+   */
+  function lapRings(spec, d) {
+    const r0 = 0.042 * d.limb;
+    const r1 = kneeGarmentR(spec, d) * 0.78;
+    const bottom = -0.96 * r1; // level with the thigh panel's underside at the knee, the whole way: the lap rests on the seat
+    const at = (t, k) => {
+      const r = r0 + (r1 - r0) * t;
+      const top = 0.5 * r; // inside the panels' own tops
+      return {
+        y: t * d.thigh,
+        rx: (d.legX + r * 0.55) * k,
+        rz: ((top - bottom) / 2) * k,
+        z: -(top + bottom) / 2,
+      };
+    };
+    const rows = [{ y: 0, rx: 0, rz: 0 }, at(0.12, 0.9), at(0.4, 1), at(0.7, 1), at(0.95, 0.9)];
+    const end = rows[rows.length - 1];
+    rows.push({ y: end.y + 0.01, rx: end.rx * 0.5, rz: end.rz * 0.5, z: end.z });
+    rows.push({ y: end.y + 0.014, rx: 0, rz: 0, z: end.z });
+    return rows;
+  }
+
+  /**
+   * The hips of a seated skirt: the pelvis and a lap sheet over the thighs falling at the knees, in place of the
+   * standing bell (which hangs rigid from the hips, straight down through the seat, like a drum). Swapped in by
+   * F.pose while the thighs are level (animator.js).
+   */
+  function seatedHips(spec, d, kit) {
+    const female = F.isFemaleSpec(spec);
+    const pelvis = H.tube(H.pelvisRings(d, female, LOD), LOD.pelvis, hipHex(spec, kit), null, true);
+    const lap = H.tube(lapRings(spec, d), 26, spec.skirt.upper || spec.skirt.top, null, true);
+    lap.rotateX(Math.PI / 2); // the loft runs along y: lay it along +z, the way level thighs point
+    return G.merge([pelvis, lap].concat(kit.satchel(spec, d)));
+  }
+
   /** The garment of a leg part: an open, softly flared tube from y top to y bottom. */
   function garment(top, bottom, rTop, rBottom, hex, segs, deep) {
     const rows = [0, 0.3, 0.66, 1].map((t) => {
@@ -129,10 +168,11 @@
    * one a centimetre inside the left), so standing still the two close into ONE skirt that continues the
    * bell above the knee, narrowing a little to the hem; walking, they slide past each other like a slit.
    */
-  function halfSkirt(spec, d, hem, side) {
+  function halfSkirt(spec, d, hem, side, seated) {
     const g = kneeGarmentR(spec, d);
-    const outerK = d.legX + g * 0.8; // = the bell's hem half-width
-    const deepK = g * 1.1;
+    // seated, each leg's kain hugs its own shin (the two overlap like one skirt hanging from the knees)
+    const outerK = seated ? g * 1.02 : d.legX + g * 0.8; // standing: the bell's hem half-width
+    const deepK = seated ? g * 0.98 : g * 1.1;
     // an A-line kain: narrow where the top's hem overhangs it, flaring to the floor, a rounded hem
     const rows = [1, 1, 0.66, 0.3, 0].map((t, i) => {
       const k = Math.pow(t, 1.25);
@@ -142,7 +182,7 @@
         y: i === 0 ? hem : i === 1 ? hem + 0.012 : 0.012 + (hem - 0.012) * t,
         rx: outerK * (0.86 + 0.12 * k) * curl - inset,
         rz: deepK * (0.84 + 0.1 * k) * curl - inset,
-        x: -side * d.legX,
+        x: seated ? 0 : -side * d.legX,
       };
     });
     const top = rows[rows.length - 1];
@@ -157,13 +197,13 @@
   }
 
   /** Shin: the calf and ankle (a robe's hem covers them), and a shoe. */
-  function shin(spec, d, kit, side) {
+  function shin(spec, d, kit, side, seated) {
     const mode = kit.legMode(spec);
     const list = [];
     if (mode !== "robe") list.push(H.shinTube(d, LOD, fem(spec), shinHex(spec, kit, mode)));
     if (mode === "robe") {
       kit_waveHem = kit.waveHem;
-      list.push(halfSkirt(spec, d, -d.shin + d.footH + 0.004, side));
+      list.push(halfSkirt(spec, d, -d.shin + d.footH + 0.004, side, seated));
     }
     const foot = spec.bare
       ? H.shoe(d, LOD, kit.skinOf(spec), "#7a5434")
@@ -214,9 +254,21 @@
     return G.merge(H.handParts(d, LOD, fem(spec), spec.hands || kit.skinOf(spec)));
   }
 
+  /** The seated twins of a skirt's hips (and of a kain's shins): swapped in by F.pose while sitting (animator.js). */
+  function seatedParts(spec, d, kit) {
+    if (!spec.skirt || spec.bare) return {};
+    const out = { hipsSeated: seatedHips(spec, d, kit) };
+    if (kit.legMode(spec) === "robe") {
+      out.shinSeatedL = shin(spec, d, kit, 1, true);
+      out.shinSeatedR = shin(spec, d, kit, -1, true);
+    }
+    return out;
+  }
+
   /** The merged part geometries of one natural humanoid spec. */
   F.humanNaturalParts = function (spec, d, kit) {
-    return {
+    const seated = seatedParts(spec, d, kit);
+    return Object.assign(seated, {
       hips: hips(spec, d, kit),
       thighL: thigh(spec, d, kit),
       thighR: thigh(spec, d, kit),
@@ -227,6 +279,6 @@
       upper: upper(spec, d, kit),
       fore: fore(spec, d, kit),
       hand: hand(spec, d, kit),
-    };
+    });
   };
 })((window.KQ = window.KQ || {}));

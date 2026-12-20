@@ -62,6 +62,12 @@ After any meaningful change, **before you finish**:
 
 ---
 
+## 🤖 Subagents — routing rule (mandatory)
+
+Whenever a task needs subagents (including the Phase 4 QA panel and Phase 5 product panel), follow `docs/AGENT-ORCHESTRATION.md`: you orchestrate; subagents run **only** on Haiku 5.5 or Sonnet 5.5 with `model` + `effort` passed explicitly on every spawn (never Opus, never defaults); use the routing table and escalation ladder; every brief has a done check; subagents return the ~150-word Result / Changes / Findings / Blockers format; run the quality gates before accepting output. If a model alias resolves to another version or is unavailable, stop and tell the user — no silent fallback.
+
+---
+
 ## 🧭 Standards
 
 - `docs/CODE_QUALITY.md` — the non-negotiable code-quality + security standard. Read it before writing code.

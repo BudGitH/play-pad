@@ -277,7 +277,7 @@
     const head = [];
     const body = [];
     rig.group.traverse(function (o) {
-      if (!o.isMesh || (o.name || "").indexOf("prop-") === 0) return;
+      if (!o.isMesh || o.isSkinnedMesh || (o.name || "").indexOf("prop-") === 0) return; // the merged draw is not a part
       m.multiplyMatrices(inv, o.matrixWorld);
       let inHead = false;
       for (let p = o; p && p !== rig.group; p = p.parent) if (p === rig.head) inHead = true;

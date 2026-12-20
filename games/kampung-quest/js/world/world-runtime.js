@@ -8,9 +8,18 @@
   /** Renderer hints per tier (the game owns the renderer; the world only suggests). */
   const HINTS = {
     low: { pixelRatio: 1, shadowMapSize: 1024, antialias: false, propDensity: 0.4 },
-    med: { pixelRatio: 1.5, shadowMapSize: 2048, antialias: true, propDensity: 0.75 },
+    med: { pixelRatio: 1.5, shadowMapSize: 1536, antialias: true, propDensity: 0.75 },
     high: { pixelRatio: 2, shadowMapSize: 2048, antialias: true, propDensity: 1 },
   };
+
+  /**
+   * Instanced props the medium tier draws no shadow for: a shrub's, and a canopy's (the 13 000 leaf
+   * cards were 30 000 triangles a pass; the trunks still cast one). High keeps both.
+   */
+  const MED_NO_SHADOW = /^(shrubs|treeLeafCards)/;
+
+  /** Instanced props that never cast a shadow (a tuft is not worth a shadow-pass draw). */
+  const NO_SHADOW = { grassTufts: true };
 
   /** Spin the hawker fans (instance matrices) and scroll the barber pole. */
   function animate(s, dt) {
@@ -106,7 +115,8 @@
       const d = HINTS[s.tier].propDensity;
       const k = im.name.startsWith("treeLeaf") ? Math.max(0.65, d) : d; // keep canopies full
       im.count = Math.round(im.userData.fullCount * k);
-      im.castShadow = s.tier !== "low" && im.name !== "grassTufts";
+      const lean = s.tier === "med" && MED_NO_SHADOW.test(im.name);
+      im.castShadow = s.tier !== "low" && !NO_SHADOW[im.name] && !lean;
     });
     if (P.Surface) P.Surface.setLite(s.tier === "low");
     setLightCount(s);

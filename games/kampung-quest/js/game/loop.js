@@ -26,6 +26,8 @@
   const STALL = 2.5;
   /** Low tier: only the hero and this many nearest neighbours cast a shadow (PERF-02). */
   const NEAR_SHADOWS = 3;
+  /** Medium tier: the closest neighbours that cast a shadow, and the farthest (m) one still does. */
+  const MED_SHADOWS = { count: 6, range: 26 };
 
   /** Advance the game timer and run the callbacks (S.after) that have come due. */
   function scheduleTimers(dt) {
@@ -232,22 +234,27 @@
   }
 
   /**
-   * Low tier: the sun's shadow pass redraws every casting mesh, and a toy figure is 14 meshes, so
-   * only the hero and the NEAR_SHADOWS closest visible neighbours cast one. Other tiers: all do.
+   * The sun's shadow pass redraws every casting mesh, and a figure is 6 to 14 meshes (about 6k
+   * triangles each), so the low tier lets only the hero and the NEAR_SHADOWS closest visible
+   * neighbours cast one, and the medium tier the MED_SHADOWS.count closest within its range: the
+   * shadow frustum holds neighbours far outside the view, whose shadow nobody sees. High: all do.
    */
   function figureShadows(s) {
     const rigs = shadowRigs(s);
     const P = s.player.pos;
     const near = new Set();
-    if (s.quality === "low") {
+    if (s.quality !== "high") {
+      const med = s.quality === "med";
+      const reach = med ? MED_SHADOWS.range ** 2 : Infinity;
       s.npcs.agents
         .map((a, i) => ({ i, d: a.hidden ? Infinity : (a.x - P.x) ** 2 + (a.z - P.z) ** 2 }))
+        .filter((e) => e.d <= reach)
         .sort((a, b) => a.d - b.d)
-        .slice(0, NEAR_SHADOWS)
+        .slice(0, med ? MED_SHADOWS.count : NEAR_SHADOWS)
         .forEach((e) => near.add(e.i));
     }
     setCast(rigs.hero, true);
-    rigs.npcs.forEach((r, i) => setCast(r, s.quality !== "low" || near.has(i)));
+    rigs.npcs.forEach((r, i) => setCast(r, s.quality === "high" || near.has(i)));
   }
 
   /**

@@ -84,6 +84,7 @@
     const group = KQ.Figures.build("hero");
     group.name = "hero";
     scene.add(group);
+    KQ.Figures.mergeRig(group); // one draw call, not 14 (and one in the shadow pass): AC-14 budget
     const rig = group.userData.rig;
     const P = {
       group,

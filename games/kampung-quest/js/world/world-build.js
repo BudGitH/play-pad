@@ -128,7 +128,12 @@
   }
 
   /** Heavy static batches are split into ground cells so culling works (see Batch.build). */
-  const CHUNK = { cell: 72, minTris: 7000 };
+  const CHUNK = {
+    cell: 72,
+    minTris: 7000,
+    // the shop props (23k triangles in one street): smaller cells, so one view draws only its corner
+    fine: { storePlastic: 14 },
+  };
 
   /**
    * Build the whole neighbourhood once: batched geometry, lights, sky, nav graph and the runtime

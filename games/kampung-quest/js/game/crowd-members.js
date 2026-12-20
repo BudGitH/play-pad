@@ -254,7 +254,16 @@
   /** Seat a crowd extra: hips on the seat top and the back at the backrest, from the body's own measured size. */
   function placeOnSeat(m) {
     const s = m.slot;
-    const fit = KQ.Figures.SeatFit.at({ kid: m.kid, outfit: m.outfit, scale: m.scale }, s, "sit");
+    // the fit measures the body against the seat and the table (about 1 ms at a 4x throttle per call),
+    // and it only changes with the seat or the body: keep the last answer
+    let fit = m.seatFit;
+    if (!fit || fit.slot !== s || fit.scale !== m.scale) {
+      fit = Object.assign(
+        KQ.Figures.SeatFit.at({ kid: m.kid, outfit: m.outfit, scale: m.scale }, s, "sit"),
+        { slot: s, scale: m.scale },
+      );
+      m.seatFit = fit;
+    }
     m.x = fit.x;
     m.z = fit.z;
     m.y = fit.y;

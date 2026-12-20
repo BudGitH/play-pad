@@ -105,6 +105,20 @@ test("AC8: a toast never overlaps the open side card in phone landscape", async 
   }
 });
 
+/** AC9: rotate portrait -> landscape -> portrait; the canvas follows both ways. */
+async function rotateAndRefit(page) {
+  const canvas = (k) => kq(page, (key) => document.querySelector("#kq canvas")[key], k);
+  for (const [w, h] of [
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect.poll(() => canvas("clientWidth"), { timeout: 5000 }).toBe(w);
+    // the height follows the visible-height variable (scripts/viewport.js), which settles a frame later
+    await expect.poll(() => canvas("clientHeight"), { timeout: 5000 }).toBe(h);
+  }
+}
+
 test("AC9 + AC10: rotation re-fits, no orientation lock, wake lock follows play and idle", async ({
   browser,
 }) => {
@@ -116,19 +130,7 @@ test("AC9 + AC10: rotation re-fits, no orientation lock, wake lock follows play 
   await start(page);
   await expect.poll(held, { timeout: 5000 }).toBe(1);
 
-  // AC9: rotate portrait -> landscape -> portrait; the canvas follows and nothing locks the orientation
-  for (const [w, h] of [
-    [844, 390],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width: w, height: h });
-    await expect
-      .poll(() => kq(page, () => document.querySelector("#kq canvas").clientWidth), {
-        timeout: 5000,
-      })
-      .toBe(w);
-    expect(await kq(page, () => document.querySelector("#kq canvas").clientHeight)).toBe(h);
-  }
+  await rotateAndRefit(page);
   expect(await kq(page, () => window.__locks.orientationLocks)).toBe(0);
 
   // AC10: idle for 61 s -> released

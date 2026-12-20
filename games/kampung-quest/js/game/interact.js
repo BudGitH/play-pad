@@ -155,17 +155,32 @@
     return !KQ.Sim.Water.usable(it.water, G.Water.side()) || !G.PrayerFlow.wuduNeeded();
   }
 
+  /** The family's "sit down together" asks (the HDB's TV, the Makkah majlis): offered beside the home's other actions, never instead of Eat. */
+  const SIT_IDS = ["home_tv", "home_majlis"];
+
   /** The nearest interactable within reach (ignoring the other hero's prayer spot) as a target, or null. */
   function nearestObject(hero) {
     let best = null;
     const other = G.Hero.isGirl() ? "prayer_spot" : "prayer_spot_women"; // each hero has one row
     S().world.interactables.forEach(function (it) {
-      if (it.id === other || idleWater(it)) return;
+      if (it.id === other || idleWater(it) || SIT_IDS.indexOf(it.id) >= 0) return;
       const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
       const t = d <= (it.range || OBJ_RANGE) && (!best || d < best.dist) ? objectOf(it, d) : null;
       if (t) best = t;
     });
     return best;
+  }
+
+  /** "Watch TV" / "Sit together" when the hero is in its reach: the second tile after the home's Eat, Lift and the like. */
+  function sitTarget(hero) {
+    let t = null;
+    S().world.interactables.forEach(function (it) {
+      const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
+      if (SIT_IDS.indexOf(it.id) >= 0 && d <= (it.range || OBJ_RANGE)) {
+        t = Object.assign(objectOf(it, d), { rank: RANK().home + 0.1 });
+      }
+    });
+    return t;
   }
 
   /** The nearest pick-up (can, litter) within reach as a target, or null. */
@@ -285,6 +300,7 @@
     const obj = nearestObject(hero) || mosqueTarget(hero);
     return [
       rankPrayer(obj),
+      sitTarget(hero),
       nearestItem(hero),
       G.Vehicles.target(hero),
       G.Mounts.target(hero),

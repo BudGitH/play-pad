@@ -112,7 +112,7 @@ async function tryOnThenCancel(page) {
   w = await wardrobe(page);
   expect(w.open).toBe(false);
   expect(w.dressed).toBe(false);
-  expect(w.torso).toBe("#e3a97c"); // a bare chest (the hero's skin) under the two white cloths, not the tailor's colour
+  expect(w.torso).toBe("#1d4fc6"); // back in the hero's own royal blue, not the tailor's navy
   expect((await state(page)).wardrobe).toEqual(DEFAULT);
   expect((await state(page)).locked).toBe(false);
 }

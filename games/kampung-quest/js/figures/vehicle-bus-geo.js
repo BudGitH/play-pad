@@ -475,6 +475,9 @@
     return out;
   }
 
+  /** The yellow aisle poles: one at +-x every `step` metres from z0 down to zEnd (the inside camera steers clear of them). */
+  const POLES = { x: 0.32, z0: 2.5, step: 1.64, zEnd: -4.3 };
+
   /** Floor, walls under the windows, ceiling, seats, yellow poles and rails, the driver's cab. */
   function inside() {
     const p = P();
@@ -492,7 +495,8 @@
     ].concat(seatSpots().map(seat));
     const pole = (x, z) =>
       T(p.rod([x, BUS.floor, z], [x, BUS.roof - 0.16, z], 0.022, "#f2c230", 6), C().gloss);
-    for (let z = 2.5; z > -4.3; z -= 1.64) parts.push(pole(-0.32, z), pole(0.32, z));
+    for (let z = POLES.z0; z > POLES.zEnd; z -= POLES.step)
+      parts.push(pole(-POLES.x, z), pole(POLES.x, z));
     parts.push(...cardAndBells(p));
     [-0.6, 0.6].forEach((x) =>
       parts.push(
@@ -622,5 +626,5 @@
     };
   }
 
-  F.VehicleBig = Object.assign(F.VehicleBig || {}, { bus, doorRig, BUS });
+  F.VehicleBig = Object.assign(F.VehicleBig || {}, { bus, doorRig, BUS, POLES });
 })((window.KQ = window.KQ || {}));

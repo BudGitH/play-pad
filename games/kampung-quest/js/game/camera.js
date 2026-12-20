@@ -56,14 +56,18 @@
   };
 
   /**
-   * A fixed frame never sits closer than SHOT_MIN_DIST to the hero (a copy, so the caller's object is
+   * A fixed frame never sits closer than SHOT_MIN_DIST to the hero, or its own `minDist` in real metres (a tight
+   * room such as the bus aisle has no space for 3.2 m) (a copy, so the caller's object is
    * not changed). A caller writes its `dist` and `lift` for a 1 m figure; they are scaled by FIG here. The near
    * plane is 0.1 m, so a camera this far back never clips into the head.
    */
   function clampFrame(frame) {
     if (!frame) return null;
     const out = Object.assign({}, frame, {
-      dist: Math.max(SHOT_MIN_DIST, (frame.dist || 0) * FIG),
+      dist: Math.max(
+        frame.minDist === undefined ? SHOT_MIN_DIST : frame.minDist,
+        (frame.dist || 0) * FIG,
+      ),
     });
     if (frame.lift !== undefined) out.lift = frame.lift * FIG;
     return out;
@@ -254,6 +258,8 @@
     init,
     update,
     state: C,
+    /** The figure scale a scripted shot's `dist` and `lift` are multiplied by (they are written for a 1 m figure). */
+    FIG,
     /** Fixed framing: {target:{x,y,z}, yaw, pitch, dist} or null to return to the free orbit. */
     setFrame(frame) {
       C.frame = clampFrame(frame);

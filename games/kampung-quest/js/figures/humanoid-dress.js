@@ -124,7 +124,7 @@
     rig.expression = null; // the cached atlas may show another face: repaint
     F.setExpression(rig, keep);
     rig.humanId = id;
-    rig.dressId = over ? id : null; // "dressed" = wearing a look other than the body's own
+    rig.dressId = over && !over.bare ? id : null; // "dressed" = a tailor look other than the body's own (the ihram's bare body is not one)
     rig.accessory.material = F.humanHairMaterial();
     dropIhram(rig);
     if (prev && prev !== id && prev !== rig.toy.id) F.releaseHuman(prev);

@@ -93,7 +93,7 @@
       roofCap(B, o.x0, o.z0, o.x1, o.z1, o.h);
       rooftop(B, o, o.h, r);
     }
-    if (o.h > 70 && r() < 0.5) crown(B, o, o.h + 0.5);
+    if (o.h > 70 && r() < 0.5) crown(B, o, o.h);
     if (o.solid) K().solid(c.colliders, o.x0, o.z0, o.x1, o.z1, "tower");
   }
 

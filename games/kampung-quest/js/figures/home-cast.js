@@ -14,6 +14,9 @@
     return Object.assign(copy, over);
   }
 
+  /** Adik is a little one (about 1.12 m): the kid body at 0.85 of a ten-year-old. */
+  const LITTLE = 0.85;
+
   const FAMILY = {
     home_ibu: variant("makcik_siti", {
       id: "home_ibu",
@@ -29,7 +32,7 @@
       name: "Ayah",
       head: { type: "songkok", colour: "#1c1c22", hair: "#2a1c14" },
     }),
-    home_adik: variant("kid_aisyah", { id: "home_adik", name: "Adik" }),
+    home_adik: variant("kid_aisyah", { id: "home_adik", name: "Adik", scale: LITTLE }),
     home_umm: variant("makcik_siti", {
       id: "home_umm",
       name: "Umm",

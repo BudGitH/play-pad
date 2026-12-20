@@ -341,7 +341,7 @@
     );
     B.aabb("plaster", b.x0 - 0.1, f.top + 0.3, b.z0, b.x0 + 0.1, f.top + 1.1, b.z1, b.band);
     B.aabb("plaster", b.x1 - 0.1, f.top + 0.3, b.z0, b.x1 + 0.1, f.top + 1.1, b.z1, b.band);
-    B.box("plaster", f.xc, f.top + 4.4, (b.z0 + b.z1) / 2, 4.2, 1.6, 3.6, b.wall);
+    B.box("plaster", f.xc, f.top + 3.6, (b.z0 + b.z1) / 2, 4.2, 1.6, 3.6, b.wall); // motor room: sits on the core top (f.top + 2.8)
     waterTank(B, f.xc + 8, f.top + 0.3, (b.z0 + b.z1) / 2);
   }
   /** Rooftop water tank: a pale tank on four legs with a ladder. */
@@ -353,6 +353,9 @@
     );
     B.box("plaster", x, y + 2.0, z, 2.6, 1.6, 2.2, 0xeef0ec);
     B.box("plaster", x, y + 2.86, z, 2.7, 0.12, 2.3, 0xd5d8d4);
+    [-0.25, 0.25].forEach((dz) =>
+      B.box("metal", x - 1.38, y + 1.2, z + dz, 0.04, 2.4, 0.04, 0x9aa0a6),
+    );
     for (let k = 0; k < 6; k++)
       B.box("metal", x - 1.38, y + 0.3 + k * 0.42, z, 0.04, 0.04, 0.5, 0x9aa0a6);
   }

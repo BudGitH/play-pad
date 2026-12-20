@@ -15,6 +15,9 @@
   "use strict";
   KQ.Sim = KQ.Sim || {};
 
+  /** A grown woman's height as a share of a man's (the same 0.93 as figures/humanoid-dims.js WOMAN_K). */
+  const WOMAN_K = 0.93;
+
   /** Game minutes per occupancy block: a slot's state only changes at a block boundary. */
   const BLOCK_MIN = 20;
   /**
@@ -470,7 +473,8 @@
       o.scale = 0.84 + next() * 0.1;
       o.girth = 0.9 + next() * 0.12;
     } else {
-      o.scale = (o.age === "elder" ? 0.92 : 0.95) + next() * 0.14;
+      o.scale = (o.age === "elder" ? 0.88 : 0.93) + next() * 0.14;
+      if (o.female) o.scale *= WOMAN_K;
       o.girth =
         g < 0.15 ? 0.88 + next() * 0.06 : g < 0.7 ? 0.95 + next() * 0.1 : 1.08 + next() * 0.14;
     }

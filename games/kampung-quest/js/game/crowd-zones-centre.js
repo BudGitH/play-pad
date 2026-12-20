@@ -202,8 +202,8 @@
           id: "lift:" + s.id + ":deck:" + i,
           kind: "lift",
           x: s.gate.x + dx,
-          z: s.platform.z0 + 2.2,
-          y: M.deckY,
+          z: s.platform.z0 + 7.5, // clear of the escalator well on the south half of the platform
+          y: M.deckY + KQ.WorldParts.Escalator.PLAT_RISE,
           heading: PI,
           group: "lift:" + s.id + ":deck",
         }),

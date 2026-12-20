@@ -16,6 +16,8 @@
   const SC = KQ.Sim.Crowd;
   const WHITE = "#f6f4ee";
   const BLACK = "#17171c";
+  /** A grown woman's height as a share of a man's (the same 0.93 as figures/humanoid-dims.js WOMAN_K). */
+  const WOMAN_K = 0.93;
 
   /** Skin tones by nationality group (East / South / Southeast Asian, African, Arab, European, Central Asian...). */
   const SKIN = {
@@ -426,7 +428,8 @@
       o.scale = 0.82 + next() * 0.08;
       o.girth = 0.9 + next() * 0.12;
     } else {
-      o.scale = (o.age === "elder" ? 0.9 : 0.95) + next() * 0.14;
+      o.scale = (o.age === "elder" ? 0.87 : 0.93) + next() * 0.14;
+      if (o.female) o.scale *= WOMAN_K;
       o.girth =
         g < 0.62 ? 0.94 + next() * 0.1 : g < 0.9 ? 1.06 + next() * 0.1 : 1.18 + next() * 0.1;
     }

@@ -133,6 +133,7 @@
    *   (HERO_GIRL, whose face and hands differ). Same rig, same skeleton either way.
    */
   F.dressHero = function (rig, over, base) {
+    if (F.isHuman(base || F.CAST.hero)) return F.dressHumanHero(rig, over, base || F.CAST.hero);
     if (!over) return F.undressHero(rig);
     rememberOwn(rig);
     const id = rig.dressId === IDS[0] ? IDS[1] : IDS[0];
@@ -150,6 +151,7 @@
 
   /** Back to the hero's own jacket, gloves and shoes. */
   F.undressHero = function (rig) {
+    if (rig.humanId && F.restoreToy) return F.restoreToy(rig); // the hero's own build is humanoid
     if (!rig.ownParts || !rig.dressId) return;
     SLOTS.forEach((s) => (rig[s[0]].geometry = rig.ownParts[s[0]]));
     swapMaterial(rig, rig.dressMat, rig.material);

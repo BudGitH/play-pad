@@ -25,12 +25,12 @@
     lessMotion: ["follow", "on", "off"],
   };
   /** A real prefs blob is ~100 characters; refuse anything absurd before parsing it. */
-  const MAX_PREF_CHARS = 2000;
+  const MAX_PREF_CHARS = 3000;
   /**
-   * The most heard-hint keys kept: each is at most 24 letters (about 32 characters stored), so 40
-   * of them (~1300) plus the other prefs (~150) always fit the 2000-character blob load() accepts.
+   * The most heard-hint keys kept: each is at most 24 letters (about 32 characters stored), so 60
+   * of them (~1950) plus the other prefs (~150) always fit the 3000-character blob load() accepts.
    */
-  const MAX_SEEN = 40;
+  const MAX_SEEN = 60;
   const prefs = Object.assign({}, DEFAULTS, { seen: Object.create(null) });
 
   /** localStorage if it really works (private modes and blocked storage throw), else null. */

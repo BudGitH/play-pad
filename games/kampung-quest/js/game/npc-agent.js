@@ -17,6 +17,9 @@
   const STUCK_SECONDS = 1.2;
   /** Waypoints skipped for being stuck before the agent asks the manager for a fresh route. */
   const REPLAN_AFTER = 2;
+  /** A strolling neighbour stands still for IDLE_MIN to IDLE_MIN + IDLE_SPREAD seconds between short walks (not pacing). */
+  const IDLE_MIN = 2.5;
+  const IDLE_SPREAD = 5;
   /** Metres of real progress toward a waypoint that count as moving. */
   const PROGRESS = 0.02;
   /** One congregation: every praying NPC follows the same posture clock (so they move together). */
@@ -183,7 +186,7 @@
       return;
     }
     if (g.kind === "wander") {
-      A.idleT = 0.8 + A.rng() * 2.4;
+      A.idleT = IDLE_MIN + A.rng() * IDLE_SPREAD;
       return;
     }
     A.heading = U.dampAngle(A.heading, g.heading, 6, 1 / 30);

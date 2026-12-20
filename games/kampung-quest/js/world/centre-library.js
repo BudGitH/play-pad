@@ -7,6 +7,24 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.CentreKit;
 
+  /** Four chair legs from the library floor (0.14 m) up to the seat underside (0.45 m), round (cx, cz). */
+  function legs(B, cx, cz) {
+    [-1, 1].forEach((sx) =>
+      [-1, 1].forEach((sz) =>
+        B.aabb(
+          "metal",
+          cx + sx * 0.2 - 0.02,
+          0.14,
+          cz + sz * 0.2 - 0.02,
+          cx + sx * 0.2 + 0.02,
+          0.45,
+          cz + sz * 0.2 + 0.02,
+          0x4a4f55,
+        ),
+      ),
+    );
+  }
+
   /** One chair on side `s` (-1 or 1) of a table at (x, z), and the spot a reader sits in. */
   function chair(B, ctx, cx, z, s, group) {
     B.aabb(
@@ -29,6 +47,7 @@
       z + s * 1.15 + 0.03,
       0x3a86c8,
     );
+    legs(B, cx, z + s * 0.95);
     (ctx.seatSpots = ctx.seatSpots || []).push({
       x: cx,
       z: z + s * 0.95,
@@ -111,8 +130,13 @@
       sub: "Reading room · Quiet please",
       bg: "#3b4a8a",
     });
-    for (let x = Lb.x0 + 3; x < Lb.x1 - 2; x += 5)
-      K().lampStrip(B, ctx, x, Lb.h - 0.15, (Lb.z0 + Lb.z1) / 2, 0.2, 8, 0.9);
+    for (let x = Lb.x0 + 3; x < Lb.x1 - 2; x += 5) {
+      const zm = (Lb.z0 + Lb.z1) / 2;
+      K().lampStrip(B, ctx, x, Lb.h - 0.15, zm, 0.2, 8, 0.9);
+      [-3.5, 3.5].forEach((dz) =>
+        B.box("metal", x, Lb.h - 0.0625, zm + dz, 0.03, 0.125, 0.03, 0x6a7279),
+      ); // hangers to the ceiling
+    }
     B.aabb("paving", Lb.x0 - 1, 0, Lb.z1 + 0.5, Lb.x1 + 1, 0.12, -6, 0xf2eee8);
     ctx.libraryDesk = lib.desk;
   }

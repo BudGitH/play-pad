@@ -21,6 +21,9 @@
   const ORIGIN_Y = 0.315;
   const CUSHION_TOP = 0.585;
   const STEER_AT = [0.87, 0.3];
+  /** Floor liner's top above the cabin's base line (0.34 + half its 0.03 thickness), and the seat base's height to reach it. */
+  const FLOOR_TOP = 0.355;
+  const FOOT = CUSHION_TOP - 0.09 - FLOOR_TOP;
   const SEAT_HEX = ["#34373e", "#5a4c40", "#3b4350"];
 
   /** Every seat: driver, front passenger, then the rear rows right then left. Local, facing +z (heading 0). */
@@ -38,10 +41,11 @@
     return out;
   }
 
-  /** One seat: cushion, raked back, headrest (rounded blocks), at x, z with its cushion top at y. */
+  /** One seat: a base on the floor, cushion, raked back, headrest (rounded blocks), at x, z with its cushion top at y. */
   function seat(x, y, z, hex, w, low, back) {
     const h = back || 0.52;
     const parts = [
+      P().block(w * 0.6, FOOT, 0.3, [x, y - 0.09 - FOOT / 2, z + 0.04], hex), // the seat's base: it stands on the floor
       P().block(w, 0.09, 0.44, [x, y - 0.045, z + 0.04], hex),
       P().block(w, h, 0.1, [x, y + h / 2 - 0.02, z - 0.22 - h * 0.09], hex, [-0.18, 0, 0]),
     ];
@@ -55,12 +59,20 @@
   /** The dashboard: a soft curved top, an instrument hood in front of the driver, a lit screen, vents. */
   function dash(s, driverX) {
     const y = F.VehicleCarDress.beltAt(s, s.A - 0.3);
+    const lift = s.sill - 0.21;
     const cw = s.w - 0.34;
     return [
       P().lens(cw, 0.2, 0.5, [0, y - 0.02, s.A - 0.18], "#25272c", [0, 0, 0], 14),
       P().lens(0.36, 0.1, 0.2, [driverX, y + 0.06, s.A - 0.38], "#1c1d21", [0, 0, 0], 10),
       P().tag(P().box(0.3, 0.16, 0.02, [0, y + 0.07, s.A - 0.42], "#8fb4d8"), C().screen),
-      P().block(0.22, 0.16, 0.6, [0, CUSHION_TOP - 0.02, 0.15], "#25272c"),
+      // the centre console stands on the floor, as tall as the cushions
+      P().block(
+        0.22,
+        CUSHION_TOP + 0.06 - FLOOR_TOP,
+        0.6,
+        [0, (CUSHION_TOP + 0.06 + FLOOR_TOP) / 2 + lift, 0.15],
+        "#25272c",
+      ),
     ];
   }
 

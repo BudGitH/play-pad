@@ -375,6 +375,22 @@
 
   /* ------------------------------ the rider ------------------------------ */
 
+  /**
+   * The seat's top above a model's seat origin height (the drop its seats were authored with: car cushion 0.585 -
+   * 0.315, bus 0.84 - 0.57, cab 1.27 - 1.0): a driver sits with the underside of the thighs on the seat, whatever
+   * the length of the legs (the statures are real now, so a fixed origin put the hips 0.3 m above the cushion).
+   */
+  const SEAT_OVER_ORIGIN = 0.27;
+
+  /** The figure origin's height in the seat: thighs on the seat top for a sitting ride, the model's own for a bike. */
+  function seatY(v, seat) {
+    const rig = v.kind !== "bike" && S().player.rig;
+    if (!rig) return seat.y;
+    const drv = v.mesh.rig && v.mesh.rig.seats && v.mesh.rig.seats[0];
+    const base = drv ? drv.pos.y : seat.y;
+    return base + SEAT_OVER_ORIGIN - KQ.Figures.seatDrop(rig);
+  }
+
   /** The hero's world position in the seat of a vehicle. */
   function seatOf(v) {
     const seat = KQ.Figures.Vehicles.SEAT[v.kind];
@@ -382,7 +398,7 @@
     const lat = v.mesh.seatX;
     return {
       x: v.sim.x + Math.sin(h) * seat.z + Math.cos(h) * lat,
-      y: v.y + seat.y,
+      y: v.y + seatY(v, seat),
       z: v.sim.z + Math.cos(h) * seat.z - Math.sin(h) * lat,
     };
   }

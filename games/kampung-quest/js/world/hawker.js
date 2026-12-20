@@ -82,15 +82,26 @@
     }
   }
 
+  /** The underside of the roof over a point z: the lower slope (4 to 11.6 m off the middle), else the upper tier. */
+  function ceilingAt(H, z) {
+    const d = Math.abs(z - (H.z0 + H.z1) / 2);
+    const eaveD = (H.z1 - H.z0) / 2 + 1.6;
+    const top = d >= 4 ? H.h + (1.7 * (eaveD - d)) / (eaveD - 4) : H.h + 3.3 - d / 5;
+    return top - 0.17; // slab and ceiling paint are 0.17 m under the slope's centre line
+  }
+
   /** Ceiling fans (static rods/hubs in the batch, blades instanced) and tube lights. */
   function fans(B, H, out, ctx) {
     const list = [];
     for (let x = H.x0 + 3; x < H.x1; x += 6) {
       [H.z1 - 4.5, H.z1 - 10.5].forEach((z) => {
-        B.cyl("metal", x, H.h + 0.2, z, 0.03, 1.4, 6, 0xd0d0d0);
+        const hub = H.h - 0.46; // top of the fan hub: the down-rod runs from here up to the ceiling
+        const ceil = ceilingAt(H, z);
+        B.cyl("metal", x, (hub + ceil) / 2, z, 0.03, ceil - hub, 6, 0xd0d0d0);
         B.cyl("paint", x, H.h - 0.55, z, 0.16, 0.18, 12, 0xf2f2f2);
         list.push({ x, y: H.h - 0.6, z, ry: (x * 13) % 6 });
         B.box("lamp", x + 3, H.h - 0.35, z, 1.2, 0.06, 0.1, 0xffffff);
+        B.box("metal", x + 3, H.h - 0.16, z, 0.03, 0.32, 0.03, 0x6f757a); // hung from the tie beam above it
         ctx.pools.push({ x: x + 3, z, s: 0.9, y: H.h - 0.5 });
       });
     }
@@ -149,7 +160,7 @@
         B.geo(
           "paint",
           sph(),
-          P.compose(x - 0.9 + i * 0.12, 1.32, z - 0.35, 0, 0.6, 0.45, 0.6),
+          P.compose(x - 0.9 + i * 0.12, 1.045, z - 0.35, 0, 0.6, 0.45, 0.6), // resting on the counter top (1.0 m)
           0xf3dfb0,
         );
     },
@@ -270,5 +281,5 @@
     return out;
   }
 
-  P.Hawker = { build, slope, STALL_D };
+  P.Hawker = { build, slope, ceilingAt, STALL_D };
 })((window.KQ = window.KQ || {}));

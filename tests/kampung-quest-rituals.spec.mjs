@@ -147,11 +147,12 @@ test("Umrah: the dock button opens the rites; Next alone reaches done, in order,
 const look = () =>
   ev(() => {
     const F = window.KQ.Figures;
+    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h)); // the hero's head pieces are the human-fit ones
     const rig = window.KQ.Game.S.player.rig;
     return {
       wrap: Boolean(rig.ihram && rig.ihram.on),
-      head: rig.accessory.geometry === F.headPieceGeometry(F.IHRAM_HEAD.none),
-      cap: rig.accessory.geometry === F.headPieceGeometry(F.CAST.hero.head),
+      head: rig.accessory.geometry === hp(F.IHRAM_HEAD.none),
+      cap: rig.accessory.geometry === hp(F.CAST.hero.head),
     };
   });
 
@@ -168,9 +169,8 @@ async function shaveAtTheSalon() {
   expect(await ev(() => window.KQ.Game.S.sim.umrah.cut)).toBe("shave");
   const bald = await ev(() => {
     const F = window.KQ.Figures;
-    return (
-      window.KQ.Game.S.player.rig.accessory.geometry === F.headPieceGeometry(F.IHRAM_HEAD.shave)
-    );
+    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h));
+    return window.KQ.Game.S.player.rig.accessory.geometry === hp(F.IHRAM_HEAD.shave);
   });
   expect(bald, "the shaved head shows").toBe(true);
 }
@@ -193,7 +193,12 @@ test("ihram goes on at the miqat step and off after tahallul; the hero's look fo
   await shaveAtTheSalon();
   await next(); // leave tahallul
   expect(await look(), "normal clothes are back").toMatchObject({ wrap: false, cap: false });
-  expect(await ev(() => window.KQ.Game.S.player.rig.ihram.on)).toBe(false);
+  expect(
+    await ev(() => {
+      const w = window.KQ.Game.S.player.rig.ihram; // the humanoid hero drops the cloths altogether
+      return Boolean(w && w.on);
+    }),
+  ).toBe(false);
   expect((await ritual()).ihram).toBe(false);
 });
 
@@ -658,9 +663,9 @@ test("Change view cycles the camera with smooth transitions (at a tap: side and 
   await step(2600);
   const a = await cam();
   expect(a.view, "facing a wall, the shot opens from the side").toBe("side");
-  // PLAY-018: scripted close-ups never come closer than the 2.2 m minimum (Camera.shot clamps),
-  // so the hero's head is never clipped on a phone.
-  if (a.view === "close") expect(a.dist, "a close-up (2.2 m minimum)").toBeLessThanOrEqual(2.25);
+  // PLAY-018: scripted close-ups never come closer than the minimum (Camera.shot clamps), so the hero's head
+  // is never clipped on a phone. Real-scale figures (AC15): 2.2 m for the old 1 m hero x 1.45 = 3.2 m.
+  if (a.view === "close") expect(a.dist, "a close-up (3.2 m minimum)").toBeLessThanOrEqual(3.25);
   expect(a.hx, "the hero is left of the side panel").toBeLessThan(a.panelLeft);
   const { names, yaws } = await cycleTwice(a);
   expect(names).toEqual(["side", "close", "side"]);

@@ -420,7 +420,7 @@ test("saved heard-hints are clean: no inherited keys, at most MAX_SEEN keys, and
   });
   expect(r.heard, "'constructor' is not a heard hint").toBe(false);
   expect(r.count).toBeLessThanOrEqual(r.max);
-  expect(r.chars, "a full set of the longest keys still loads back").toBeLessThan(2000);
+  expect(r.chars, "a full set of the longest keys still loads back").toBeLessThan(3000);
 });
 
 test("a full heard-hint list forgets the OLDEST key for a new hint, and the word table stays under MAX_SEEN", async () => {

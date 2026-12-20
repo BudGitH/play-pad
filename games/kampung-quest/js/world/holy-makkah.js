@@ -132,7 +132,7 @@
     B.aabb("whitePlaster", m.x - 3, 0, m.z - 1, m.x + 3, 0.12, m.z + 1.4, 0xf4efe2);
     [-2.6, 2.6].forEach((dx) => B.cyl("metal", m.x + dx, 1.4, m.z + 1, 0.07, 2.8, 6, 0x8e959b));
     B.aabb("paint", m.x - 3.2, 2.8, m.z - 1.2, m.x + 3.2, 3, m.z + 1.6, 0x1f7a4d);
-    B.aabb("wood", m.x - 2.2, 0.35, m.z + 0.5, m.x + 2.2, 0.55, m.z + 1.1, 0x8a6a44);
+    K().bench(B, m.x - 2.2, m.z + 0.5, m.x + 2.2, m.z + 1.1, 0.55, 0.12);
     B.aabb("whitePlaster", m.x - 5.2, 0.4, m.z - 5.8, m.x - 2.2, 3.4, m.z + 5.2, 0xf6f4ee);
     B.aabb("paint", m.x - 5.25, 1.3, m.z - 5.8, m.x - 2.15, 1.8, m.z + 5.2, 0x1f7a4d);
     B.aabb("glass", m.x - 5.3, 1.9, m.z - 5.4, m.x - 2.1, 3, m.z + 4.8, 0xffffff);

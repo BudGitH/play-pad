@@ -121,11 +121,9 @@
     return own.concat(P.CentreKit ? P.CentreKit.TREES : []);
   }
 
-  /** Shrub spots along building aprons and plazas. */
+  /** Shrub spots along the plazas (the rows behind the three blocks are raised planters now: world/hdb-deck.js). */
   function shrubSpots() {
     const out = [];
-    for (let x = -56; x <= -24; x += 1.6) out.push({ x, z: 14.2 }, { x, z: 56.6 });
-    for (let x = 34; x <= 64; x += 1.6) out.push({ x, z: 56.6 });
     for (let z = -56; z <= -42; z += 1.6) out.push({ x: 68.6, z });
     for (let x = 12.6; x <= 28; x += 1.6) out.push({ x, z: 29.2 });
     return out;
@@ -133,9 +131,6 @@
 
   /** Mulch strips under the shrub rows: [x0, z0, x1, z1]. */
   const BEDS = [
-    [-57, 13.4, -23, 14.9],
-    [-57, 55.9, -23, 57.4],
-    [33, 55.9, 65, 57.4],
     [68, -57, 69.3, -41],
     [11.8, 28.5, 28.8, 30],
   ];

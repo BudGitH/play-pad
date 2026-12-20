@@ -22,6 +22,18 @@
       fg: o.fg,
     });
     B.plane("csign", o.x, o.y, o.z, o.w, o.h, o.rot || 0, uv);
+    if (o.posts) signPosts(B, o);
+  }
+
+  /** Two thin posts from the ground to a free-standing sign's lower edge, just behind its two ends. */
+  function signPosts(B, o) {
+    const rot = o.rot || 0;
+    const top = o.y - o.h / 2 + 0.05;
+    [-1, 1].forEach((s) => {
+      const x = o.x + s * (o.w / 2 - 0.1) * Math.cos(rot) - 0.05 * Math.sin(rot);
+      const z = o.z - s * (o.w / 2 - 0.1) * Math.sin(rot) - 0.05 * Math.cos(rot);
+      B.box("metal", x, top / 2, z, 0.07, top, 0.07, 0x5a6168, rot);
+    });
   }
 
   /** An emissive strip with a soft light pool (and a night halo) at ground (x, z), `y` up. */

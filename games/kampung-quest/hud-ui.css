@@ -614,9 +614,13 @@
   }
 }
 /* beside a side panel the message lane ends at the panel, so a pill never lands on its title */
-@media (min-width: 701px) and (min-height: 521px) {
+#kq.kq-modal-side .kq-toasts {
+  right: calc(var(--kq-padr) + min(440px, 42vw) + 12px);
+}
+@media (max-height: 520px) {
+  /* phone landscape: the lane is narrow, so a pill sits at the left of it and wraps instead of running under the card */
   #kq.kq-modal-side .kq-toasts {
-    right: calc(var(--kq-padr) + min(440px, 42vw) + 12px);
+    justify-content: flex-start;
   }
 }
 @media (min-width: 701px) and (min-height: 521px) and (orientation: landscape) {

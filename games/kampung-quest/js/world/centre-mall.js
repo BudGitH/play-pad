@@ -244,7 +244,11 @@
       const sg = { x: (u.x0 + u.x1) / 2, y: 4.1, z: zb + 0.05, w: 6, h: 0.8, rot: Math.PI };
       K().sign(B, ctx, Object.assign(sg, { text: u.text, sub: u.sub, bg: u.bg }));
       foodCounter(B, ctx, u, i, zf);
-      [1.7, 4.2].forEach((dz) => ctx.tables.push({ x: i ? u.x1 - 2.6 : u.x0 + 2.6, z: zb + dz }));
+      [1.7, 4.2].forEach(function (dz) {
+        const t = { x: i ? u.x1 - 2.6 : u.x0 + 2.6, z: zb + dz };
+        ctx.tables.push(t);
+        if (P.HawkerDress) P.HawkerDress.stoolFrame(B, t); // a stem and a foot under each seat
+      });
     });
   }
 

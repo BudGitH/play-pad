@@ -66,6 +66,7 @@
       const sx = t.x + Math.cos(a) * STOOL_R;
       const sz = t.z + Math.sin(a) * STOOL_R;
       B.cyl("metal", sx, 0.36, sz, 0.03, 0.44, 8, 0xb4babf);
+      B.cyl("metal", sx, 0.16, sz, 0.13, 0.04, 12, 0x9aa0a6); // the stool's foot ring, resting on the floor
       B.box(
         "metal",
         t.x + Math.cos(a) * (STOOL_R / 2),
@@ -169,7 +170,7 @@
       bg: "#eaf4ff",
       edge: "#f08a3c",
     });
-    hangingSign(B, H.x1 - 0.75, H.z1 - 4.75, Math.PI / 2, tray, H.h);
+    hangingSign(B, H.x1 - 0.75, H.z1 - 4.75, Math.PI / 2, tray, P.Hawker.ceilingAt(H, H.z1 - 4.75)); // its rods reach the roof
     pendants(B, H, ctx);
     columnFans(B);
     bins(B, ctx);

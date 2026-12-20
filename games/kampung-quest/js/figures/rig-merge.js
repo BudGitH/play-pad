@@ -160,6 +160,18 @@
   }
 
   /**
+   * Rebuild a rig's merged mesh NOW. Code that re-dresses a figure already on screen (the wardrobe,
+   * the ritual look, the hero's outfit) calls this so no frame mixes the new parts with the old body;
+   * the per-render check alone runs inside the frame being drawn, too late for that frame. No-op for a
+   * rig that is not merged.
+   */
+  F.refreshRig = function (rig) {
+    if (!rig || !rig.merged) return;
+    refresh(rig.merged);
+    syncShadow(rig.merged);
+  };
+
+  /**
    * Merge a built figure (KQ.Figures.build) into one skinned draw. Idempotent. Returns the
    * merge record (`rig.merged`), or null when the parts cannot be merged (then nothing changes).
    */

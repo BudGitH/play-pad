@@ -36,6 +36,9 @@
     home_bed: ["Sleep", "Go to sleep"],
     home_wardrobe: ["Wardrobe", "Open the wardrobe"],
     home_eat: ["Eat", "Sit down and eat"],
+    home_tv: ["Watch TV", "Sit down and watch TV with your family"],
+    home_majlis: ["Sit together", "Sit down with your family"],
+    home_cook: ["Cook", "Ask your mother to cook"],
     recycling_bins: ["Recycle", "Recycle"],
     playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
@@ -152,17 +155,32 @@
     return !KQ.Sim.Water.usable(it.water, G.Water.side()) || !G.PrayerFlow.wuduNeeded();
   }
 
+  /** The family's "sit down together" asks (the HDB's TV, the Makkah majlis): offered beside the home's other actions, never instead of Eat. */
+  const SIT_IDS = ["home_tv", "home_majlis"];
+
   /** The nearest interactable within reach (ignoring the other hero's prayer spot) as a target, or null. */
   function nearestObject(hero) {
     let best = null;
     const other = G.Hero.isGirl() ? "prayer_spot" : "prayer_spot_women"; // each hero has one row
     S().world.interactables.forEach(function (it) {
-      if (it.id === other || idleWater(it)) return;
+      if (it.id === other || idleWater(it) || SIT_IDS.indexOf(it.id) >= 0) return;
       const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
       const t = d <= (it.range || OBJ_RANGE) && (!best || d < best.dist) ? objectOf(it, d) : null;
       if (t) best = t;
     });
     return best;
+  }
+
+  /** "Watch TV" / "Sit together" when the hero is in its reach: the second tile after the home's Eat, Lift and the like. */
+  function sitTarget(hero) {
+    let t = null;
+    S().world.interactables.forEach(function (it) {
+      const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
+      if (SIT_IDS.indexOf(it.id) >= 0 && d <= (it.range || OBJ_RANGE)) {
+        t = Object.assign(objectOf(it, d), { rank: RANK().home + 0.1 });
+      }
+    });
+    return t;
   }
 
   /** The nearest pick-up (can, litter) within reach as a target, or null. */
@@ -212,7 +230,7 @@
       z: hit.A.z,
       dist: hit.d,
       enabled: near,
-      h: 1.5,
+      h: 1.8, // above a grown-up's head (1.7 m), the pointer adds 0.35
       agent: hit.A,
     };
   }
@@ -282,6 +300,7 @@
     const obj = nearestObject(hero) || mosqueTarget(hero);
     return [
       rankPrayer(obj),
+      sitTarget(hero),
       nearestItem(hero),
       G.Vehicles.target(hero),
       G.Mounts.target(hero),
@@ -299,6 +318,7 @@
       G.WorldEvents.target(hero), // an event's prompt (the ice-cream cart)
       G.Hi.target(hero), // a person to say hi to
       G.HomeFamily.target(hero), // a person of the family at home
+      G.HomeCook.hungryTarget(), // a hungry child at home may ask for a free meal from anywhere in the flat
       tiredTarget(hero),
       prayHereTarget(hero),
     ]);
@@ -377,6 +397,9 @@
       home_bed: G.HomeSleep.sleep,
       home_wardrobe: G.HomeSleep.wardrobe,
       home_eat: G.HomeMeal.eat,
+      home_tv: G.HomeTv.press,
+      home_majlis: G.HomeTv.press,
+      home_cook: G.HomeCook.press,
       recycling_bins: V.recycle,
       playground: V.play,
       bus_stop_bench: V.bench,

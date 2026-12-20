@@ -113,7 +113,9 @@ function sleepTests() {
     expect(lying.pose).toBe("lie");
     expect(lying.blanket).toBe(true);
     expect(lying.pos.y).toBeGreaterThan(0.45); // on the mattress, not the floor
-    expect(Math.abs(lying.pos.x - sp.bedLie.x)).toBeLessThan(0.1);
+    // the HEAD rests on the pillow (F.SeatFit.lie), so a real-size body's origin sits half its extra length down the
+    // bed from the spot (0.2 m for the 1.38 m hero; this was 0.1 for the old 0.96 m toy)
+    expect(Math.abs(lying.pos.x - sp.bedLie.x)).toBeLessThan(0.35);
     await finishScene(page);
     const after = await kq(page, () => window.__kq.state());
     expect(after.minute - before.minute).toBeGreaterThanOrEqual(25);

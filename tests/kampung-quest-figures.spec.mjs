@@ -43,10 +43,14 @@ function heroHeads() {
   heads.push({ type: "hair_short", colour: "#2a1c14" }, { type: "hair_quiff", colour: "#3a2416" });
   heads.push({ type: "kopiah", colour: "#fbfaf5", accent: "#2f8f5a" }, H.ihramHead());
   H.STYLES.forEach((s) => heads.push(H.headFor({ gender: "girl", style: s.id, scarf: "rose" })));
-  return heads.map((hd) => ({
-    type: hd.type,
-    ...window.KQAudit.checkPiece(F.headPieceGeometry(hd), "cast", hd.type),
-  }));
+  // both heroes are humanoid kid bodies now, so their head pieces are the human-fit ones
+  return heads.map((hd) => {
+    const human = F.humanizeHead(hd);
+    return {
+      type: hd.type,
+      ...window.KQAudit.checkPiece(F.headPieceGeometry(human), "human", human.type),
+    };
+  });
 }
 
 /** Browser-side: every other rig's head piece and every crowd / pilgrim hat. */

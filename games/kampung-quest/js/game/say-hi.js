@@ -100,7 +100,7 @@
       z: m.z,
       dist: hit.d,
       enabled: true,
-      h: m.kid ? 1.35 : 1.8,
+      h: m.kid ? 1.6 : 1.9,
       member: m,
     };
   }
@@ -213,7 +213,7 @@
       z: A.z,
       dist: talk.dist,
       enabled: true,
-      h: kid ? 1.35 : 1.5,
+      h: kid ? 1.6 : 1.85,
       agent: A,
       rank: KQ.Sim.Actions.hiRank(talk.rank),
     };

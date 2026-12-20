@@ -1,6 +1,6 @@
 // Kampung Quest, interactions round: sitting, eating, bicycle and car feel like a person doing them.
 //   - sitting: the hero walks to the back of the stool, lowers onto it (hips on the seat top, facing the table,
-//     centred on the seat, no snap) and stands up again to a free hero (Lego boy and the humanoid Dani);
+//     centred on the seat, no snap) and stands up again to a free hero (the boy and the humanoid Dani);
 //   - eating: a dish rests ON the table top within reach, a spoon is in the right hand, bites bring the hand to
 //     the mouth, and the props are freed at the end; a neighbour at the hawker eats the same way;
 //   - bicycle: both hands on the grips, feet on the pedals; car: both hands on the wheel rim;
@@ -159,7 +159,8 @@ for (const hero of ["boy", "dani"]) {
       SCOOT,
     );
     expect(Math.abs(fit.faceErr), "facing the table centre").toBeLessThan(0.2);
-    expect(fit.humanoid).toBe(hero === "dani");
+    // PLAY-018: both heroes are humanoid now (the boy keeps his white gloves); the old toy boy is gone
+    expect(fit.humanoid, "a humanoid body").toBe(true);
     // the dish rests on the table top, within reach, and a spoon is in the right hand
     await pressNext(page, 2); // wash, Bismillah -> the eating step
     const dish = await dishFit(page);
@@ -413,6 +414,7 @@ const joinState = (page) =>
       family,
       food: G.S.sim.needs.hunger,
       pose: P.forcedPose,
+      hipsAbove: P.rig.hips.getWorldPosition(new window.THREE.Vector3()).y - seat.y,
     };
   });
 
@@ -442,6 +444,17 @@ const heroFree = (page) =>
     mode: window.KQ.Game.Sit.debug().mode,
   }));
 
+/**
+ * Hip-joint height above the seat (m), measured at real stature (PLAY-018): cross-legged on the floor the adults
+ * (Umm, Abu) sit with the joint 0.47 / 0.50 m up (a real hip joint is about a third of the body's height) and the
+ * boy hero 0.33 m; on a chair the family's joints are at 0.09-0.11 m and the hero's at 0.09. Each ceiling is the
+ * measured maximum plus a small margin, so a body that floats above its seat (the old 0.6 bug class) still fails;
+ * the contact itself is measured by tests/kampung-quest-seating.spec.mjs.
+ */
+const FLOOR_HIPS_MAX = 0.55;
+const HERO_FLOOR_HIPS_MAX = 0.38;
+const CHAIR_HIPS_MAX = 0.14;
+
 const HOMES = [
   {
     name: "kampung flat",
@@ -469,7 +482,9 @@ for (const h of HOMES) {
         p.id + " on the seat (scooted back to its backrest)",
       ).toBeLessThan(SCOOT);
       expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeGreaterThan(-0.02);
-      expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeLessThan(h.floor ? 0.3 : 0.12);
+      expect(p.hips - p.seat.y, p.id + " hips on the seat").toBeLessThan(
+        h.floor ? FLOOR_HIPS_MAX : CHAIR_HIPS_MAX,
+      );
       expect(p.pose).toBe(h.floor ? "sit_cross" : "sit");
     }
     const props = await homeProps(page);
@@ -496,6 +511,10 @@ for (const h of HOMES) {
     expect(at.off).toBeLessThan(SCOOT);
     expect(at.family, "a free place, not a family seat").not.toContain(at.mine);
     expect(at.food, "the home meal fills Food").toBeGreaterThan(60);
+    expect(at.hipsAbove, "the hero's hips rest on the seat").toBeGreaterThan(-0.02);
+    expect(at.hipsAbove, "and not high above it").toBeLessThan(
+      h.floor ? HERO_FLOOR_HIPS_MAX : CHAIR_HIPS_MAX,
+    );
     expect(at.pose).toBe(h.floor ? "sit_cross" : "sit");
     if (h.region) expect((await homeProps(page)).sort()).toContain("prop-sufra");
     await pressNext(page, 2);

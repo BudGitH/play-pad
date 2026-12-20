@@ -1,14 +1,27 @@
 /* Kampung Quest — the MRT line (KQ.WorldParts.CentreMrt): a viaduct on pillars along z = -54..-49 with two stations,
-   Kampung (x 80..116) and Town Centre (x 158..194). Each station is an open concourse on the ground (fare-gate
-   line, escalators up, ticket machines, route board) under an elevated platform with a canopy, screen doors and
-   a name board. The gate line is the "MRT" action spot; the part behind it is closed. Generic, unbranded. */
+   Kampung (x 80..116) and Town Centre (x 158..194), modelled on a Singapore elevated station. Under the platform slab:
+   the concourse (centre-mrt-hall.js) with the escalators (escalator.js) rising through an opening in the slab.
+   On top: a side platform level with the carriage floor, a yellow tactile strip, half-height platform screen doors
+   that line up with the train doors (their sliding leaves live in centre-train.js), a long curved canopy on steel
+   columns with the station name boards, benches, and end rails. The gate line is the "MRT" action spot. Colliders of
+   the concourse are tagged "low", those of the platform "high" (Escalator.setLevel switches them with the hero).
+   Generic, unbranded. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.CentreKit;
+  const E = () => P.Escalator;
   const CONC = 0xd4cfc6;
   const BLUE = "#1f5fa8";
-  const FLOOR = 0.6; // carriage floor above the rails' deck
+  const BLUE_HEX = 0x1f5fa8;
+  /** Half-width of a carriage (centre-train-car.js WALL), platform-edge gap, the half-height screen door height. */
+  const CAR_WALL = 1.45;
+  const PSD_H = 1.45;
+
+  /** The platform top (tile surface), the platform edge z and the screen-door line z for a line plan `M`. */
+  const platY = (M) => M.deckY + E().PLAT_RISE;
+  const edgeZ = (M) => M.trackZ + CAR_WALL + 0.2;
+  const psdZ = (M) => edgeZ(M) + 0.1;
 
   /** The viaduct: deck, parapets, track bed, rails, pillars (never on Jalan Pasar), a buffer stop at the west end. */
   function viaduct(B, ctx, M) {
@@ -35,6 +48,7 @@
       pillar(B, ctx, x, M);
     }
   }
+
   /** The viaduct's parapets; the south one stops at each platform (the train's doors face it). */
   function parapets(B, M) {
     const { x0, x1, z0, z1, deckY } = M;
@@ -47,6 +61,7 @@
     });
     B.aabb("concrete", from, deckY, z1 - 0.25, x1, deckY + 0.95, z1, 0xe0dcd3);
   }
+
   /** One pillar with its cap beam and collider. */
   function pillar(B, ctx, x, M) {
     B.aabb("concrete", x - 0.8, 0, M.trackZ - 0.8, x + 0.8, M.deckY - 0.7, M.trackZ + 0.8, CONC);
@@ -54,249 +69,267 @@
     K().col(ctx, x - 0.9, x + 0.9, M.trackZ - 0.9, M.trackZ + 0.9, "pillar");
   }
 
-  /** The platform deck, its floor, safety strip, screen doors, canopy, lamps, benches and name boards. */
-  function platform(B, ctx, M, S) {
+  /* ------------------------------------------------------------------ the platform deck */
+
+  /** The platform slab (concrete, tiled top) in four pieces around the escalator opening. */
+  function slab(B, M, S) {
     const p = S.platform;
-    const y = M.deckY + FLOOR; // the platform is level with the carriage floor
-    B.aabb("concrete", p.x0, y - 1.3, p.z0, p.x1, y, p.z1, CONC);
-    B.aabb("tiles", p.x0, y, p.z0, p.x1, y + 0.04, p.z1, 0xe6e2da);
-    B.aabb("marking", p.x0, y + 0.04, p.z0 + 0.2, p.x1, y + 0.05, p.z0 + 0.6, 0xe8c020);
-    screens(B, S, p, y);
-    B.aabb("concrete", p.x0, y, p.z1 - 0.25, p.x1, y + 1.05, p.z1, 0xe0dcd3);
-    const roofY = y + 4.3;
-    B.aabb("paint", p.x0 + 2, roofY, p.z0 - 0.5, p.x1 - 2, roofY + 0.18, p.z1 + 0.6, 0xf1efe9);
-    B.aabb(
-      "paint",
-      p.x0 + 2,
-      roofY + 0.18,
-      p.z0 - 0.5,
-      p.x1 - 2,
-      roofY + 0.34,
-      p.z0 - 0.3,
-      BLUE_HEX,
-    );
-    for (let x = p.x0 + 4; x < p.x1 - 3; x += 7) {
-      B.box("paint", x, y + 2.15, p.z1 - 0.6, 0.22, 4.3, 0.22, 0x6a7279);
-      B.box("lamp", x + 3.5, roofY - 0.05, (p.z0 + p.z1) / 2, 1.8, 0.05, 0.2, 0xffffff);
-      ctx.pools.push({ x: x + 3.5, z: (p.z0 + p.z1) / 2, s: 0.7, y: roofY - 0.3, warm: false });
-    }
-    [-6, 6].forEach((o) => bench(B, ctx, (p.x0 + p.x1) / 2 + o, (p.z0 + p.z1) / 2 + 1.5, y + 0.04));
-    boards(B, ctx, S, p, roofY);
-  }
-  const BLUE_HEX = 0x1f5fa8;
-  /** Platform screen doors: glass panels with a 1.5 m opening in front of every train door. */
-  function screens(B, S, p, y) {
-    const cx = S.gate.x;
-    const gaps = P.CentreTrain.DOORS.map((d) => cx + d).sort((a, b) => a - b);
-    let from = p.x0 + 0.5;
-    gaps.concat([p.x1 - 0.5 + 0.75]).forEach((g) => {
-      const a = from;
-      const b = g - 0.75;
-      if (b - a > 0.3) {
-        B.plane("glass", (a + b) / 2, y + 1.2, p.z0 + 0.05, b - a, 2.2, 0);
-        B.aabb("metal", b, y, p.z0, b + 0.06, y + 2.3, p.z0 + 0.1, 0x7a7f85);
-      }
-      from = g + 0.75;
+    const h = E().holeRect(S, M);
+    const y = platY(M);
+    const z0 = edgeZ(M);
+    const pieces = [
+      [p.x0, z0, p.x1, h.z0],
+      [p.x0, h.z1, p.x1, p.z1],
+      [p.x0, h.z0, h.x0, h.z1],
+      [h.x1, h.z0, p.x1, h.z1],
+    ];
+    pieces.forEach(([a, c, b, d]) => {
+      B.aabb("concrete", a, y - 1.35, c, b, y - 0.04, d, CONC);
+      B.aabb("tiles", a, y - 0.04, c, b, y, d, 0xe6e2da);
     });
   }
-  /** A simple platform bench (not a collider: nobody walks up here). */
+
+  /** The yellow tactile strip along the edge: a band with raised-bar lines. */
+  function tactile(B, M, S) {
+    const p = S.platform;
+    const y = platY(M);
+    const z = psdZ(M) + 0.12;
+    B.aabb("marking", p.x0 + 0.3, y, z, p.x1 - 0.3, y + 0.003, z + 0.5, 0xe8c020);
+    for (let i = 0; i < 5; i += 1) {
+      const zz = z + 0.06 + i * 0.1;
+      B.aabb("marking", p.x0 + 0.3, y + 0.003, zz, p.x1 - 0.3, y + 0.006, zz + 0.025, 0xb8960f);
+    }
+  }
+
+  /** One fixed screen-door panel from x a to b: solid lower part with a yellow foot, glass above, a dark top rail. */
+  function psdPanel(B, y, z, a, b) {
+    B.aabb("plastic", a, y, z - 0.05, b, y + 0.8, z + 0.05, 0xe9ecef);
+    B.aabb("plastic", a, y, z - 0.055, b, y + 0.1, z + 0.055, 0xf2c230);
+    B.plane("glass", (a + b) / 2, y + 1.12, z, b - a, 0.6, 0);
+    B.aabb("dark", a, y + PSD_H - 0.06, z - 0.06, b, y + PSD_H, z + 0.06, 0x2f3338);
+  }
+
+  /** Half-height platform screen doors: fixed panels between the door openings, posts and a header lamp at each opening. */
+  function screens(B, ctx, M, S) {
+    const p = S.platform;
+    const y = platY(M);
+    const z = psdZ(M);
+    const gaps = P.CentreTrain.DOORS.map((d) => S.gate.x + d).sort((a, b) => a - b);
+    let from = p.x0 + 0.3;
+    gaps.forEach((g) => {
+      if (g - 0.75 - from > 0.2) psdPanel(B, y, z, from, g - 0.75);
+      [g - 0.75, g + 0.75].forEach((x) =>
+        B.aabb("metal", x - 0.05, y, z - 0.07, x + 0.05, y + PSD_H, z + 0.07, 0x7a7f85),
+      );
+      B.aabb("lamp", g - 0.7, y + PSD_H, z - 0.04, g + 0.7, y + PSD_H + 0.05, z + 0.04, 0x39d98a);
+      from = g + 0.75;
+    });
+    psdPanel(B, y, z, from, p.x1 - 0.3);
+    K().col(ctx, p.x0, p.x1, z - 0.12, z + 0.12, "screen");
+  }
+
+  /** The platform's south edge parapet with a rail, and a rail at each end (the platform is 5.65 m up). */
+  function edges(B, ctx, M, S) {
+    const p = S.platform;
+    const y = platY(M);
+    B.aabb("concrete", p.x0, y, p.z1 - 0.25, p.x1, y + 1.05, p.z1, 0xe0dcd3);
+    B.aabb("metal", p.x0, y + 1.05, p.z1 - 0.2, p.x1, y + 1.12, p.z1 - 0.05, 0x8a9096);
+    K().col(ctx, p.x0, p.x1, p.z1 - 0.3, p.z1 + 0.2, "screen");
+    [p.x0, p.x1].forEach((x, i) => {
+      const s = i ? -1 : 1;
+      B.aabb("metal", x, y, edgeZ(M), x + s * 0.08, y + 1.1, p.z1, 0x8a9096);
+      B.plane(
+        "glass",
+        x + s * 0.04,
+        y + 0.7,
+        (edgeZ(M) + p.z1) / 2,
+        p.z1 - edgeZ(M),
+        1.0,
+        Math.PI / 2,
+      );
+      K().col(ctx, Math.min(x, x + s * 0.3), Math.max(x, x + s * 0.3), edgeZ(M), p.z1, "screen");
+    });
+  }
+
+  /** Concrete columns and a cross beam under each overhang of the slab, so no part of the platform floats. */
+  function supports(B, ctx, M, S) {
+    const p = S.platform;
+    const top = platY(M) - 1.35;
+    [-1, 1].forEach((s) => {
+      const x = S.gate.x + s * 16;
+      B.aabb("concrete", x - 0.4, top - 0.7, edgeZ(M), x + 0.4, top, p.z1, 0xc9c4ba);
+      [edgeZ(M) + 0.9, p.z1 - 0.9].forEach((z) => {
+        B.aabb("concrete", x - 0.35, 0, z - 0.35, x + 0.35, top - 0.7, z + 0.35, CONC);
+        K().col(ctx, x - 0.4, x + 0.4, z - 0.4, z + 0.4, "pillar");
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ the canopy */
+
+  /** The roof's height at z: a circular-ish arch over the platform and track. */
+  function arcY(c, z) {
+    return c.edge + c.rise * Math.sin((Math.PI * (z - c.zN)) / (c.zS - c.zN));
+  }
+
+  /** The canopy numbers for one station. */
+  function canopyOf(M, S) {
+    return { zN: M.trackZ - 2.6, zS: S.platform.z1 + 0.6, edge: platY(M) + 4.0, rise: 1.8 };
+  }
+
+  /** One arch strip: boxes along the arch from zN to zS (n segments), `drop` below the roof surface. */
+  function arch(B, c, x0, x1, o) {
+    const n = 12;
+    for (let i = 0; i < n; i += 1) {
+      const za = c.zN + ((c.zS - c.zN) * i) / n;
+      const zb = c.zN + ((c.zS - c.zN) * (i + 1)) / n;
+      const ya = arcY(c, za) - o.drop;
+      const yb = arcY(c, zb) - o.drop;
+      const a = Math.atan2(yb - ya, zb - za);
+      const len = Math.hypot(yb - ya, zb - za) + 0.08;
+      B.box("paint", (x0 + x1) / 2, (ya + yb) / 2, (za + zb) / 2, x1 - x0, o.t, len, o.color, [
+        -a,
+        0,
+        0,
+      ]);
+    }
+  }
+
+  const ROD = 0x6d7277;
+
+  /** One thin hanging rod from `y0` up to `y1`. */
+  function rod(B, x, z, y0, y1) {
+    B.aabb("metal", x - 0.015, y0, z - 0.015, x + 0.015, y1, z + 0.015, ROD);
+  }
+
+  /** A platform name board hung on rods, readable from both directions. */
+  function hungName(B, ctx, S, c, x, y) {
+    const z = -46.2;
+    [-Math.PI / 2, Math.PI / 2].forEach((rot, i) =>
+      K().sign(B, ctx, {
+        ...{ x: x + (i ? 0.02 : -0.02), y: y + 3.1, z, w: 2.4, h: 0.7, rot },
+        ...{ text: S.name, sub: "Platform 1", bg: BLUE },
+      }),
+    );
+    [-0.8, 0.8].forEach((d) => rod(B, x, z + d, y + 3.4, arcY(c, z) - 0.04));
+  }
+
+  /** The "next train" display hung over the south half of the platform. */
+  function nextTrain(B, ctx, S, c, y) {
+    const n = { x: S.gate.x - 5, y: y + 3.2, z: -41.8, w: 2.6, h: 0.5, rot: 0 };
+    const text = { text: "NEXT TRAIN", sub: "Arriving soon", bg: "#222a33", bg2: "#10161c" };
+    K().sign(B, ctx, Object.assign(n, text));
+    [-1, 1].forEach((d) => rod(B, n.x + d * 1.1, n.z, n.y + 0.25, arcY(c, n.z) - 0.04));
+  }
+
+  /** Station name boards: a big one on the street-side fascia, two hung over the platform (both ways), the next-train display. */
+  function signs(B, ctx, S, c, y) {
+    const cx = S.gate.x;
+    const big = { x: cx, y: c.edge - 0.3, z: c.zS + 0.01, w: 9, h: 0.75, rot: 0 };
+    K().sign(
+      B,
+      ctx,
+      Object.assign(big, { text: S.name, sub: "MRT STATION", bg: BLUE, bg2: "#164a85" }),
+    );
+    [-9, 9].forEach((o) => hungName(B, ctx, S, c, cx + o, y));
+    nextTrain(B, ctx, S, c, y);
+  }
+
+  /** The curved roof, its arch ribs, blue fascia beams, steel columns on both sides and the roof lamps. */
+  function canopy(B, ctx, M, S) {
+    const c = canopyOf(M, S);
+    const cx = S.gate.x;
+    arch(B, c, cx - 16.5, cx + 16.5, { drop: 0, t: 0.14, color: 0xf1efe9 });
+    for (let o = -15; o <= 15; o += 6)
+      arch(B, c, cx + o - 0.12, cx + o + 0.12, { drop: 0.2, t: 0.12, color: 0x6a7279 });
+    [c.zN, c.zS].forEach((z, i) =>
+      B.aabb(
+        "paint",
+        cx - 16.5,
+        c.edge - 0.7,
+        z - (i ? 0.2 : 0),
+        cx + 16.5,
+        c.edge + 0.12,
+        z + (i ? 0 : 0.2),
+        BLUE_HEX,
+      ),
+    );
+    columns(B, ctx, M, S, c);
+    roofLamps(B, ctx, M, S, c);
+    signs(B, ctx, S, c, platY(M));
+  }
+
+  /** Steel columns every 6 m: north ones stand on the viaduct deck, south ones on the platform. */
+  function columns(B, ctx, M, S, c) {
+    const cx = S.gate.x;
+    for (let o = -15; o <= 15; o += 6) {
+      B.cyl(
+        "metal",
+        cx + o,
+        (M.deckY + c.edge) / 2,
+        c.zN + 0.1,
+        0.14,
+        c.edge - M.deckY,
+        10,
+        0x6a7279,
+      );
+      const zs = S.platform.z1 - 0.6;
+      B.cyl("metal", cx + o, (platY(M) + c.edge) / 2, zs, 0.14, c.edge - platY(M), 10, 0x6a7279);
+      B.aabb(
+        "metal",
+        cx + o - 0.25,
+        platY(M),
+        zs - 0.25,
+        cx + o + 0.25,
+        platY(M) + 0.08,
+        zs + 0.25,
+        0x8a9096,
+      );
+      K().col(ctx, cx + o - 0.2, cx + o + 0.2, zs - 0.2, zs + 0.2, "column");
+    }
+  }
+
+  /** Light strips hung just under the roof over the walking area, each with a soft pool on the platform. */
+  function roofLamps(B, ctx, M, S, c) {
+    const cx = S.gate.x;
+    [-44.5, -40].forEach((z) => {
+      for (let o = -12; o <= 12; o += 6) {
+        B.box("lamp", cx + o, arcY(c, z) - 0.2, z, 2.2, 0.05, 0.25, 0xffffff);
+        ctx.pools.push({ x: cx + o, z, s: 0.8, y: platY(M) + 3.4, warm: false });
+      }
+    });
+  }
+
+  /** A simple platform bench (a collider for the walker up here). */
   function bench(B, ctx, x, z, y) {
     B.box("metal", x, y + 0.45, z, 1.8, 0.08, 0.45, 0x8a9096);
     B.box("metal", x, y + 0.22, z, 1.5, 0.4, 0.1, 0x6d7277);
-  }
-  /** The station name boards: one over the street side, one over the platform, and the next-train display. */
-  function boards(B, ctx, S, p, roofY) {
-    const cx = (p.x0 + p.x1) / 2;
-    K().sign(B, ctx, {
-      x: cx,
-      y: roofY + 1.1,
-      z: p.z1 + 0.62,
-      w: 9,
-      h: 1.3,
-      rot: 0,
-      text: S.name,
-      sub: "MRT STATION",
-      bg: BLUE,
-      bg2: "#164a85",
-    });
-    K().sign(B, ctx, {
-      x: cx,
-      y: roofY - 0.9,
-      z: p.z0 + 0.5,
-      w: 4.5,
-      h: 0.7,
-      rot: Math.PI,
-      text: S.name,
-      sub: "Platform 1",
-      bg: BLUE,
-    });
-    K().sign(B, ctx, {
-      x: cx - 8,
-      y: roofY - 0.9,
-      z: p.z1 - 1.2,
-      w: 2.6,
-      h: 0.5,
-      rot: Math.PI,
-      text: "NEXT TRAIN",
-      sub: "Arriving soon",
-      bg: "#222a33",
-      bg2: "#10161c",
-    });
+    K().col(ctx, x - 0.95, x + 0.95, z - 0.3, z + 0.3, "bench");
   }
 
-  /** The concourse: floor, side and back walls, glass front with a door, ceiling lights, columns. */
-  function hall(B, ctx, M, S) {
-    const h = S.hall;
-    const cx = S.gate.x;
-    B.aabb("marble", h.x0, 0, h.z0, h.x1, 0.12, h.z1 + 0.4, 0xeeeae2);
-    const wallH = M.deckY - 0.7;
-    [h.x0, h.x1].forEach((x) =>
-      K().wall(B, ctx, { axis: "z", at: x, a: h.z0, b: h.z1, t: 0.35, h: wallH, color: 0xe6e0d4 }),
-    );
-    K().wall(B, ctx, { axis: "x", at: h.z0, a: h.x0, b: h.x1, t: 0.35, h: wallH, color: 0xdcd6c8 });
-    B.aabb("wallTile", h.x0 + 0.2, 0.12, h.z0 + 0.18, h.x1 - 0.2, 1.6, h.z0 + 0.2, 0xffffff);
-    front(B, ctx, S, wallH);
-    for (let x = h.x0 + 3; x < h.x1 - 2; x += 5) {
-      K().lampStrip(B, ctx, x, wallH - 0.1, (h.z0 + h.z1) / 2, 0.25, 6, 0.9);
-    }
-    [-15, -9, -3, 3, 9, 15].forEach((o) => {
-      B.box("concrete", cx + o, wallH / 2, h.z1 + 0.15, 0.5, wallH, 0.5, 0xe0dcd3);
-      K().col(ctx, cx + o - 0.3, cx + o + 0.3, h.z1 - 0.1, h.z1 + 0.4, "column");
-    });
-  }
-  /** The glass front of the concourse with a 5 m door gap in the middle. */
-  function front(B, ctx, S, wallH) {
-    const h = S.hall;
-    const cx = S.gate.x;
-    const z = h.z1 + 0.1;
-    [
-      [h.x0, cx - 2.5],
-      [cx + 2.5, h.x1],
-    ].forEach(([a, b]) => {
-      B.plane("glass", (a + b) / 2, wallH / 2 + 0.3, z, b - a, wallH - 0.6, 0);
-      B.aabb("metal", a, 0.1, z - 0.05, b, 0.5, z + 0.05, 0x6d7277);
-      K().col(ctx, a, b, z - 0.2, z + 0.2, "lib-glass");
-    });
-    B.aabb("metal", cx - 2.55, 0.12, z - 0.06, cx - 2.45, wallH - 0.3, z + 0.06, 0x6d7277);
-    B.aabb("metal", cx + 2.45, 0.12, z - 0.06, cx + 2.55, wallH - 0.3, z + 0.06, 0x6d7277);
-    B.aabb("paint", cx - 2.6, wallH - 0.75, z - 0.1, cx + 2.6, wallH - 0.3, z + 0.1, BLUE_HEX);
+  /** The whole platform level of one station (its colliders are tagged "high" by `station`). */
+  function platform(B, ctx, M, S) {
+    slab(B, M, S);
+    tactile(B, M, S);
+    screens(B, ctx, M, S);
+    edges(B, ctx, M, S);
+    canopy(B, ctx, M, S);
+    [-9, 3].forEach((o) => bench(B, ctx, S.gate.x + o, -41.2, platY(M)));
   }
 
-  /** The fare-gate line (closed to the part behind it), ticket machines, the route board. */
-  function gates(B, ctx, S) {
-    const h = S.hall;
-    const z = S.gate.z;
-    const cx = S.gate.x;
-    for (let i = -3; i <= 3; i++) {
-      B.aabb("metal", cx + i * 2 - 0.3, 0.12, z - 0.5, cx + i * 2 + 0.3, 1.1, z + 0.5, 0xb9bec3);
-      B.aabb(
-        "lamp",
-        cx + i * 2 - 0.1,
-        1.1,
-        z - 0.1,
-        cx + i * 2 + 0.1,
-        1.14,
-        z + 0.1,
-        i === 0 ? 0xffffff : 0xffffff,
-      );
-    }
-    [-1, 1].forEach((s) =>
-      B.aabb("metal", cx + s * 8.2, 0.12, z - 0.1, cx + s * 11.6, 1.0, z + 0.1, 0xb9bec3),
-    );
-    K().col(ctx, h.x0, h.x1, z - 0.6, z + 0.6, "gate");
-    machines(B, ctx, S);
-    gateSigns(B, ctx, S);
+  /** Run `fn`, then tag every collider it added with level `lv`. */
+  function tagged(ctx, lv, fn) {
+    const n = ctx.colliders.length;
+    fn();
+    E().tagFrom(ctx.colliders, n, lv);
   }
 
-  /** Four ticket machines against the hall's back wall. */
-  function machines(B, ctx, S) {
-    const h = S.hall;
-    const cx = S.gate.x;
-    [-9, -7.5, 7.5, 9].forEach((o) => {
-      B.aabb("paint", cx + o - 0.45, 0.12, h.z1 - 3.1, cx + o + 0.45, 1.8, h.z1 - 2.5, 0x1f5fa8);
-      B.aabb("lamp", cx + o - 0.35, 1.2, h.z1 - 2.5, cx + o + 0.35, 1.6, h.z1 - 2.48, 0xcfe8ff);
-      K().col(ctx, cx + o - 0.5, cx + o + 0.5, h.z1 - 3.2, h.z1 - 2.4, "till");
-    });
-  }
-
-  /** The "tap in here" board and the route board. */
-  function gateSigns(B, ctx, S) {
-    const h = S.hall;
-    const cx = S.gate.x;
-    const tap = { x: cx, y: 3.4, z: S.gate.z + 0.7, w: 7, h: 0.8, rot: 0 };
-    K().sign(
-      B,
-      ctx,
-      Object.assign(tap, { text: "TAP IN HERE", sub: "Masuk · Fare gates", bg: "#164a85" }),
-    );
-    const line = { x: cx - 8, y: 2.3, z: h.z0 + 0.36, w: 3.4, h: 1.6, rot: 0 };
-    K().sign(
-      B,
-      ctx,
-      Object.assign(line, {
-        text: "MRT LINE",
-        sub: S.name + " - " + (S.id === "mrt_town" ? "KAMPUNG" : "TOWN CENTRE"),
-        bg: "#f4f1e8",
-        bg2: "#e4e0d4",
-        fg: "#1f5fa8",
-      }),
-    );
-  }
-
-  /** The 14 dark treads of one escalator lane. */
-  function escalatorSteps(B, x0, run, top, z, k) {
-    for (let i = 0; i < 14; i++) {
-      const t = (i + 0.5) / 14;
-      B.box(
-        "dark",
-        x0 + t * run,
-        0.3 + t * (top - 0.3) + 0.14,
-        z,
-        0.5,
-        0.05,
-        1.0,
-        k ? 0x3a3d41 : 0x2a2c2e,
-      );
-    }
-  }
-
-  /** Two escalators (one up, one down) behind the gates, running east up to the platform deck. */
-  function escalators(B, ctx, M, S) {
-    const h = S.hall;
-    const top = M.deckY + FLOOR;
-    const x0 = S.gate.x + 1.5;
-    const run = 10;
-    const ang = Math.atan2(top - 0.3, run);
-    [h.z0 + 1.4, h.z0 + 3.0].forEach((z, k) => {
-      B.box("metal", x0 + run / 2, (top + 0.3) / 2, z, Math.hypot(run, top), 0.22, 1.1, 0x6d7277, [
-        0,
-        0,
-        ang,
-      ]);
-      escalatorSteps(B, x0, run, top, z, k);
-      [-0.62, 0.62].forEach((o) =>
-        B.box(
-          "paint",
-          x0 + run / 2,
-          (top + 0.3) / 2 + 0.55,
-          z + o,
-          Math.hypot(run, top),
-          0.1,
-          0.08,
-          0x2f3338,
-          [0, 0, ang],
-        ),
-      );
-    });
-    K().col(ctx, x0, x0 + run, h.z0 + 0.6, h.z0 + 3.8, "escalator");
-  }
-
-  /** Everything of one station. */
+  /** Everything of one station: platform (high), columns under it and the concourse (low), the escalators. */
   function station(B, ctx, M, S) {
-    platform(B, ctx, M, S);
-    hall(B, ctx, M, S);
-    gates(B, ctx, S);
-    escalators(B, ctx, M, S);
+    tagged(ctx, "high", () => platform(B, ctx, M, S));
+    tagged(ctx, "low", () => supports(B, ctx, M, S));
+    tagged(ctx, "low", () => P.CentreMrtHall.build(B, ctx, M, S));
+    E().build(B, ctx, M, S);
     P.Props.linkway(B, S.walkway, ctx);
     const w = S.walkway;
     B.aabb("paving", w.x0 - 3, 0, w.z1 - 0.2, w.x1 + 3, 0.12, w.z1 + 0.6, 0xf2eee8);
@@ -307,7 +340,8 @@
     const M = ctx.L.centre.mrt;
     viaduct(B, ctx, M);
     M.stations.forEach((S) => station(B, ctx, M, S));
+    E().setLevel(ctx.colliders, "low");
   }
 
-  P.CentreMrt = { build };
+  P.CentreMrt = { build, platY, edgeZ, psdZ, PSD_H, canopyOf, arcY };
 })((window.KQ = window.KQ || {}));

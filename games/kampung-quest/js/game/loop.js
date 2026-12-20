@@ -463,6 +463,7 @@
     const s = S();
     s.paused = Boolean(value);
     G.Audio.setPaused(s.paused);
+    G.Wake.sync();
     if (s.paused) {
       G.Speech.cancel();
       save();
@@ -507,6 +508,7 @@
     window.addEventListener("orientationchange", () => setTimeout(onResize, 200));
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", save);
+    G.Wake.init();
     requestAnimationFrame(raf);
   }
 

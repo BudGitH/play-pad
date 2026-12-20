@@ -15,9 +15,9 @@
   const U = G.U;
   const T = () => G.PrayerText;
 
-  /** A side panel on wide screens (the hero stays centred in the rest), a bottom sheet otherwise. */
+  /** Same rule as the stepper (ritual-ui.js): a side panel on wide screens and phones held sideways. */
   function wantsSide() {
-    return window.innerWidth >= 700 && window.innerHeight >= 340;
+    return G.RitualUI.variant() === "side";
   }
 
   /**

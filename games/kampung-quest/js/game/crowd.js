@@ -38,13 +38,15 @@
   function create(scene, world, npcs, renderer, camera) {
     const kit = KQ.Figures.CrowdKit.create(scene, MAX_PEOPLE, KQ.Figures.makeEnv(renderer));
     G.CrowdStores.init(world);
+    const slots = G.CrowdZones.build(world, npcs.seats, npcs.pathP);
+    G.CrowdZonesMore.addRugs(scene, world, slots); // a picnic circle sits on a rug, not on bare grass
     return {
       world,
       npcs,
       pathP: npcs.pathP,
       camera,
       kit,
-      slots: G.CrowdZones.build(world, npcs.seats, npcs.pathP),
+      slots,
       members: [],
       byId: new Map(),
       others: [],

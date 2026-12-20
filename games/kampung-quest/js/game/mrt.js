@@ -3,8 +3,10 @@
  * PURPOSE: The MRT ride (G.Mrt.ride) as one scripted scene on G.HomeSeq: tap the fare gate, walk through, ride the
  *          escalator up to the platform, the train slides in and its doors open, walk into the furnished carriage and
  *          hold a pole, the doors close and the carriage really runs along the viaduct to the other station (the
- *          camera is inside, the windows show the town go by), the doors open and the hero walks out, down the
- *          escalator and through the gates. A "Skip ride" button finishes the scene at once. The hero is held for the
+ *          camera is inside, the windows show the town go by), the doors open and the hero walks out, rides the DOWN
+ *          escalator (carried, as in free play: escalator-ride.js) and through the gates. A hero who walked up to
+ *          the platform on her own can tap the gate spot above the concourse and board from the deck. "Skip ride"
+ *          finishes the scene at once. The hero is held for the
  *          whole scene; nothing here costs coins or can fail.
  * BUSINESS CONTEXT: PLAY-018 S2 (MRT between the kampung-side station and the town-centre station).
  * DEPENDENCIES: home-seq.js, player.js, camera.js, audio.js, the world's `train` and LAYOUT.centre.mrt.
@@ -19,10 +21,11 @@
   /** Seconds of the ride between the stations, the hero's pace on foot and on the escalator (m/s). */
   const RIDE = 10;
   const WALK = 1.9;
-  const ESC = 2.4;
+  /** Hall floor height, and the platform strip (z) the hero walks along between the escalator opening and the screen doors. */
+  const G0 = 0.12;
   /** Where the hero stands in the carriage (x from the train's centre, z from the track) and the platform door spot. */
   const IN = { x: 1.2, z: 0 };
-  const STAND_Z = -47.6;
+  const STAND_Z = -48.4;
   let riding = false;
   let info = { phase: "idle", aboard: false, from: null, to: null, skipped: false };
 
@@ -30,7 +33,9 @@
   const train = () => S().world.train;
   const floorY = () =>
     M().deckY + KQ.WorldParts.CentreTrain.RAIL + KQ.WorldParts.CentreTrainCar.FLOOR;
-  const platY = () => M().deckY + KQ.WorldParts.CentreTrainCar.FLOOR;
+  const platY = () => KQ.WorldParts.CentreMrt.platY(M());
+  const psdZ = () => KQ.WorldParts.CentreMrt.psdZ(M());
+  const lane = (st, which) => G.EscalatorRide.laneOf(st.id, which);
 
   /** The two stations of the line: [{ id, name, gate, hall, ... }] and the pair for a tapped gate id. */
   function ends(gateId) {
@@ -137,24 +142,56 @@
     });
   }
 
-  /** The steps from the gate stand to standing in the carriage with the doors closed. */
-  function toTrain(e) {
+  /** The way from the stand, through the gate aisle, round to the up lane's lower landing (the hero ends facing east). */
+  function toLane(e) {
+    const f = e.from.gate.x;
+    const up = lane(e.from, "up");
+    return [
+      { dur: 0.5, start: () => G.Audio.play("ding") },
+      path(
+        [
+          here(),
+          pt(f, G0, -43.8),
+          pt(f - 1.0, G0, -44.4),
+          pt(f - 2.9, G0, -44.9),
+          pt(f - 2.9, G0, up.z),
+          pt(f - 1.5, G0 + 0.02, up.z),
+        ],
+        WALK,
+      ),
+      G.EscalatorRide.rideStep(up),
+    ];
+  }
+
+  /** From the top of the up lane (or from where she stands on the deck) to waiting at the middle car's door. */
+  function onDeck(from, e) {
+    const f = e.from.gate.x;
+    const py = platY();
+    const hx = S().player.pos.x;
+    const north = (x) => pt(x, py, STAND_Z);
+    const via = from ? [from, pt(f + 12.3, py, from.z), north(f + 12.3)] : [here()];
+    if (!from && hx - f < 2.5) via.push(north(hx));
+    else if (!from) via.push(pt(f + 12.3, py, S().player.pos.z), north(f + 12.3));
+    return [path(via.concat([north(f + 3.4)]), WALK), face(PI)];
+  }
+
+  /** The steps from the gate stand (or the deck) to standing in the carriage with the doors closed. */
+  function toTrain(e, fromDeck) {
     const f = e.from.gate.x;
     const py = platY();
     const fy = floorY();
     const tz = M().trackZ;
-    return [
-      { dur: 0.5, start: () => G.Audio.play("ding") },
-      path([here(), pt(f, 0, -43.6), pt(f, 0, -46.0), pt(f + 1.5, 0.3, -46.6)], WALK),
-      path([pt(f + 1.5, 0.3, -46.6), pt(f + 11.5, py, -46.6)], ESC),
-      path([pt(f + 11.5, py, -46.6), pt(f + 3.4, py, STAND_Z)], WALK),
-      face(PI),
-    ]
+    const up = lane(e.from, "up");
+    const head = fromDeck
+      ? onDeck(null, e)
+      : toLane(e).concat(onDeck(pt(f + up.g.xt, py, up.z), e));
+    return head
       .concat(trainIn(e.from, e.to.gate.x))
       .concat([
         path(
           [
             pt(f + 3.4, py, STAND_Z),
+            pt(f + 3.4, py, psdZ()),
             pt(f + 3.4, py, tz + 1.55),
             pt(f + 3.4, fy, tz + 0.7),
             pt(f + IN.x, fy, tz + IN.z),
@@ -213,28 +250,43 @@
     ];
   }
 
-  /** Out of the carriage, along the platform, down the escalator and through the gates to the stand. */
+  /** Down from the top of the DOWN lane (carried), then through the gate aisle to the stand. */
+  function downAndOut(e) {
+    const t = e.to.gate.x;
+    const dn = lane(e.to, "down");
+    return [
+      G.EscalatorRide.rideStep(dn),
+      path(
+        [
+          pt(t - 1.5, G0 + 0.02, dn.z),
+          pt(t - 2.9, G0, dn.z),
+          pt(t - 2.9, G0, -44.4),
+          pt(t, G0, -43.8),
+          pt(t, G0, e.to.gate.stand.z),
+        ],
+        WALK,
+      ),
+      face(0),
+    ];
+  }
+
+  /** Out of the carriage, along the platform, onto the DOWN lane, through the gates to the stand. */
   function fromTrain(e) {
     const t = e.to.gate.x;
     const py = platY();
     const fy = floorY();
     const tz = M().trackZ;
-    return [
-      path(
-        [
-          pt(t + IN.x, fy, tz + IN.z),
-          pt(t + 3.4, fy, tz + 0.7),
-          pt(t + 3.4, py, tz + 1.6),
-          pt(t + 3.4, py, STAND_Z),
-        ],
-        WALK,
-      ),
-      path([pt(t + 3.4, py, STAND_Z), pt(t + 11.5, py, -45.0)], WALK),
-      { dur: 0.01, start: () => ((info.aboard = false), G.Camera.clearShot()) },
-      path([pt(t + 11.5, py, -45.0), pt(t + 1.5, 0.3, -45.0)], ESC),
-      path([pt(t + 1.5, 0.3, -45.0), pt(t, 0, -43.8), pt(t, 0, e.to.gate.stand.z)], WALK),
-      face(0),
+    const dn = lane(e.to, "down");
+    const door = [
+      pt(t + IN.x, fy, tz + IN.z),
+      pt(t + 3.4, fy, tz + 0.7),
+      pt(t + 3.4, py, tz + 1.55),
+      pt(t + 3.4, py, psdZ()),
+      pt(t + 3.4, py, STAND_Z),
     ];
+    const top = [pt(t + 12.0, py, STAND_Z), pt(t + 12.0, py, dn.z), pt(t + dn.g.xt, py, dn.z)];
+    const off = { dur: 0.01, start: () => ((info.aboard = false), G.Camera.clearShot()) };
+    return [path(door, WALK), off, path([door[4]].concat(top), WALK)].concat(downAndOut(e));
   }
 
   /** Hand the hero back on the ground at the gate stand, and the train back to its shuttle. */
@@ -265,7 +317,8 @@
     riding = true;
     info = { phase: "gate", aboard: false, from: e.from.id, to: e.to.id, skipped: false };
     G.Player.lock(S().player, null, "idle");
-    Q().play(toTrain(e).concat(rideSteps(e), fromTrain(e)), () => finish(e, done), "mrt");
+    const fromDeck = S().player.pos.y > 2.8; // she walked up the escalator herself and taps from the deck
+    Q().play(toTrain(e, fromDeck).concat(rideSteps(e), fromTrain(e)), () => finish(e, done), "mrt");
     return true;
   }
 

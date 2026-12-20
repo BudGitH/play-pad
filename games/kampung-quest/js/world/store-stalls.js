@@ -63,7 +63,7 @@
     [0xc8402e, 0x4f9d4f, 0xf2b13c, 0xf4f1e8, 0x8a5a2b].forEach((c, i) =>
       B.cyl("storePlastic", x - 0.55 + i * 0.3, 1.0, z - 0.05, 0.12, 0.1, 10, c),
     );
-    K().hangingBirds(B, x0 + 0.4, x0 + 1.3, 1.9, z + 0.4, 3);
+    K().hangingBirds(B, x0 + 0.4, x0 + 1.3, 1.9, z + 0.4, 3, 2.9); // 2.9 = the stall's soffit
     K().bowls(B, x + 1.5, 0.96, z, 5, 0.14);
     B.aabb("metal", x + 0.7, 0.96, z - 0.2, x + 1.2, 1.0, z + 0.2, 0xe6e9ec);
   }
@@ -112,9 +112,12 @@
     for (let i = 0; i < 6; i += 1)
       B.box("paint", x + 1.05 + i * 0.07, 1.04, z, 0.04, 0.05, 0.34, 0xe8a0a0);
     B.cyl("dark", x - 1.3, 0.98, z + 0.1, 0.14, 0.06, 10, 0x1a1a1a);
-    for (let i = 0; i < 4; i += 1)
+    for (let i = 0; i < 4; i += 1) {
       B.box("leaf", x0 + 0.45 + i * 0.28, 2.2, z + 0.5, 0.14, 0.14, 0.06, 0x4f9d4f, [0, 0, PI / 4]);
+      B.box("metal", x0 + 0.45 + i * 0.28, 2.36, z + 0.5, 0.01, 0.18, 0.01, 0xd8d0b8); // the string it hangs by
+    }
     B.box("metal", x0 + 0.9, 2.45, z + 0.5, 1.2, 0.02, 0.02, 0x8e959b);
+    [0.3, 1.5].forEach((o) => B.box("metal", x0 + o, 2.68, z + 0.5, 0.02, 0.46, 0.02, 0x8e959b)); // hung from the soffit
     [0, 1].forEach((i) =>
       B.cyl("storePlastic", x - 0.9 + i * 0.3, 1.0, z - 0.05, 0.1, 0.08, 10, 0x8a5a2b),
     );
@@ -156,7 +159,6 @@
       const spec = BY_ID[stl.id];
       if (!spec) return;
       backCounter(B, sx0, sx0 + w, z0);
-      K().platform(B, sx0 + 0.2, sx0 + w - 0.2, z0 + 0.9, z0 + 2.8, 0.14, 0.6);
       spec.fit(B, xc, z0 + 0.55, sx0, z0);
       B.aabb("metal", sx0 + 0.3, 1.5, z0 + 0.22, sx0 + w - 0.3, 1.54, z0 + 0.5, 0xe6e9ec);
       const st = KQ.Stores.add({
@@ -176,7 +178,6 @@
         x: xc + spec.x,
         z: z0 + 2.15,
         heading: 0,
-        lift: 0.46,
         role: spec.role,
         poses: spec.pose,
         prop: spec.prop,
@@ -190,15 +191,6 @@
     const T = K();
     const stall = { x: s.x, z: s.z, face: s.face };
     const L = (...a) => T.localBox(B, stall, ...a);
-    T.platform(
-      B,
-      s.x + (s.face > 0 ? -1.55 : -1.15),
-      s.x + (s.face > 0 ? 1.15 : 1.55),
-      Math.min(s.z - s.face * 0.98, s.z - s.face * 2.15),
-      Math.max(s.z - s.face * 0.98, s.z - s.face * 2.15),
-      0.05,
-      0.5,
-    );
     L("wood", 1.3, 2.7, 1.0, 1.6, 0.1, 0.78, 0x9a6a3e);
     L("paint", 1.25, 2.75, 0.95, 1.65, 0.78, 0.82, 0xf3e6c8);
     L("dark", 1.5, 2.0, 1.15, 1.45, 0.82, 1.1, 0x2a2e33);
@@ -286,7 +278,6 @@
       x: fx.x,
       z: fx.z,
       heading,
-      lift: 0.5,
       role: "tailor",
       poses: ["serve", "cashier", "stack"],
       every: 10,

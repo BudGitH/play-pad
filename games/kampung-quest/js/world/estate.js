@@ -73,7 +73,7 @@
   /** Inverted-U loops beside the parked bicycles in front of block A (no collider). */
   function bikeRack(B) {
     [-31.6, -30.4, -29.2, -28.0].forEach((x) => {
-      [11.0, 11.7].forEach((z) => B.box("metal", x, 0.45, z, 0.05, 0.8, 0.05, 0xb8bec4));
+      [11.0, 11.7].forEach((z) => B.box("metal", x, 0.425, z, 0.05, 0.85, 0.05, 0xb8bec4));
       B.box("metal", x, 0.85, 11.35, 0.05, 0.05, 0.75, 0xb8bec4);
     });
   }

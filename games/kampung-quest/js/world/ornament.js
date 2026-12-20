@@ -117,7 +117,7 @@
     const v = m.verandah;
     const pl = P.MosqueShell.PLINTH;
     const xm = (v.x0 + v.x1) / 2;
-    for (let z = h.z0 + 3; z < h.z1; z += 5) lantern(B, xm, pl + 4.2, z + 2.5, ctx);
+    for (let z = h.z0 + 3; z < h.z1; z += 5) lantern(B, xm, pl + 3.7, z + 2.5, ctx);
     for (let x = h.x0 + 4; x < h.x1; x += 4) {
       [h.z0 - 0.22, h.z1 + 0.22].forEach((z) => {
         B.box("gold", x, pl + 3.0, z, 0.08, 0.3, 0.12, 0xc89b48);

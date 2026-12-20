@@ -9,10 +9,17 @@
 
   const COMMON = { footH: 0.03, neckH: 0.004, headR: 0.105, headH: 0.19, hand: 0.06 };
 
+  /**
+   * Real statures (PLAY-018 AC15). The world is in real metres, so each set's `scale` is the factor that
+   * takes its rest-pose height (adult 1.10 m, kid 0.83 m, chibi 0.94 m before scaling) to a real person:
+   * a man 1.70 m, a woman 1.58 m (WOMAN_K), a 10-year-old 1.34 m, Dani / Iqbal about 1.35 m.
+   */
+  const WOMAN_K = 0.93;
+
   /** The three proportion sets; every key of F.dims is covered, plus `limb` (limb thickness) and `hand`. */
   const SETS = {
     chibi: {
-      scale: 1.1,
+      scale: 1.57,
       limb: 1.15,
       thigh: 0.125,
       shin: 0.155,
@@ -31,8 +38,8 @@
       forearm: 0.085,
     },
     kid: {
-      scale: 1,
-      limb: 1.1,
+      scale: 1.62,
+      limb: 1.0,
       thigh: 0.17,
       shin: 0.18,
       legW: 0.095,
@@ -49,11 +56,11 @@
       upperArm: 0.12,
       forearm: 0.105,
       footExtra: 0.06,
-      neckH: 0.012,
+      neckH: 0.02,
     },
     adult: {
-      scale: 1,
-      limb: 1.12,
+      scale: 1.545,
+      limb: 1.06,
       thigh: 0.25,
       shin: 0.26,
       legW: 0.115,
@@ -70,22 +77,27 @@
       upperArm: 0.155,
       forearm: 0.135,
       footExtra: 0.07,
-      neckH: 0.024,
+      neckH: 0.03,
     },
   };
 
   /**
    * Part dimensions of a humanoid spec (the same keys as F.dims, so the poses read them unchanged).
    * @param {object} spec cast spec with body "human"; `proportion` is "chibi" | "kid" | "adult"
-   *   (default: "kid" when spec.kid, else "adult"); spec.scale overrides the set's scale.
+   *   (default: "kid" when spec.kid, else "adult"); spec.scale is a multiplier on the set's real-height
+   *   scale (an elder 0.94, little Adik 0.85); a grown woman is WOMAN_K of a man's height.
    */
   F.humanDims = function (spec) {
     const name = spec.proportion || (spec.kid ? "kid" : "adult");
     const d = Object.assign({ human: true, proportion: name }, COMMON, SETS[name] || SETS.adult);
-    if (spec.scale) d.scale = spec.scale;
+    if (name === "adult" && F.isFemaleSpec && F.isFemaleSpec(spec)) d.scale *= WOMAN_K;
+    if (spec.scale) d.scale *= spec.scale;
     d.hipH = d.thigh + d.shin;
     return d;
   };
+
+  /** A grown woman's height as a share of a man's (the crowd outfits use it too). */
+  F.WOMAN_K = WOMAN_K;
 
   /** True for a spec that uses the humanoid body kit. */
   F.isHuman = function (spec) {

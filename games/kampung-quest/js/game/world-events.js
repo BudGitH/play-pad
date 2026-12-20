@@ -252,7 +252,7 @@
   function target(hero) {
     if (!W.inst || !W.inst.target || W.flags.modal) return null;
     const t = W.inst.target(hero);
-    return t ? Object.assign({ kind: "event", enabled: true, h: 1.5 }, t) : null;
+    return t ? Object.assign({ kind: "event", enabled: true, h: 1.8 }, t) : null;
   }
 
   /** The hero pressed the event's prompt. */

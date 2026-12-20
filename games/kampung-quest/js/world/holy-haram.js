@@ -157,7 +157,10 @@
       B.aabb("paint", s[0], HALL_H + 0.8, s[1], s[2], HALL_H + 1.1, s[3], 0xd8cfb8);
     });
     for (let x = -54; x <= 54; x += 12) {
-      [-51, 51].forEach((z) => B.box("chandelier", x, HALL_H - 0.4, z, 1.2, 0.2, 1.2, 0xfff1d0));
+      [-51, 51].forEach((z) => {
+        B.box("chandelier", x, HALL_H - 0.4, z, 1.2, 0.2, 1.2, 0xfff1d0);
+        B.box("metal", x, HALL_H - 0.15, z, 0.05, 0.3, 0.05, 0x8a7a50); // the chain to the ceiling
+      });
     }
   }
 
@@ -233,8 +236,10 @@
       g.z1 - g.z0,
       0xffffff,
     );
-    for (let z = -36; z <= 36; z += 12)
+    for (let z = -36; z <= 36; z += 12) {
       B.box("chandelier", 42.7, HALL_H - 0.4, z, 0.9, 0.2, 0.9, 0xfff1d0);
+      B.box("metal", 42.7, HALL_H - 0.15, z, 0.05, 0.3, 0.05, 0x8a7a50); // the chain to the ceiling
+    }
     B.aabb("marble", 38.4, 0.1, -44, 47, 0.14, 44, 0xd9d3c3);
   }
 

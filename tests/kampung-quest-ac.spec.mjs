@@ -127,7 +127,7 @@ async function checkCast(page) {
     return {
       npcs: s.npcs.agents.length,
       distinct: new Set(s.npcs.agents.map((a) => a.id)).size,
-      heroClear: s.player.rig.material.clearcoat,
+      heroHuman: !!s.player.rig.faceSpec && !!s.player.rig.material.map, // the hero is a humanoid kid too
       npcClear: s.npcs.agents.every((a) => !!a.rig.material && !!a.rig.material.map), // humanoid atlas material
       parts: s.player.group.children.length > 0,
       heroText: text,
@@ -135,12 +135,13 @@ async function checkCast(page) {
   });
   expect(c.npcs).toBeGreaterThanOrEqual(12);
   expect(c.distinct).toBe(c.npcs);
-  expect(c.heroClear).toBeGreaterThan(0);
+  expect(c.heroHuman).toBe(true);
   expect(c.npcClear).toBe(true);
   const hero = JSON.parse(c.heroText);
   expect(hero.torso).toBe("#1d4fc6"); // royal blue
   expect(hero.shoes).toBe("#d7232c"); // red shoes
-  expect(hero.hands).toBe("#f6f5f0"); // white gloves
+  expect(hero.body).toBe("human"); // a humanoid kid ...
+  expect(hero.hands).toBe("#f6f5f0"); // ... who keeps the white gloves (colour-family rule)
   expect(c.heroText).not.toMatch(/quill|spike|eyepatch|belly|muzzle/i);
 }
 
@@ -334,7 +335,7 @@ test.describe.serial("world and play (one shared page, forward in game time)", (
     checkMovement(shared.page, shared.problems));
   test("AC-3 the world has every required place, 8 crossings and trees", () =>
     checkWorld(shared.page, shared.problems));
-  test("AC-4 at least 12 distinct NPC figures plus a hero built from the toy build (the neighbours are humanoid)", () =>
+  test("AC-4 at least 12 distinct NPC figures plus a humanoid hero (the neighbours are humanoid too)", () =>
     checkCast(shared.page, shared.problems));
   test("AC-12 a Talk prompt within 2 m, none far away; dialogue greets politely", () =>
     checkPrompt(shared.page, shared.problems));

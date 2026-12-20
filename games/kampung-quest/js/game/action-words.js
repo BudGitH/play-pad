@@ -29,6 +29,9 @@
   ICONS.bus =
     "M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H7v2H4v-2.3A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zM5 6v5h14V6zm2 8.5v2h2v-2zm8 0v2h2v-2z";
   ICONS.bench = "M3 10h18v3H3zM4 13h2v6H4zm14 0h2v6h-2zM5 5h14v3.4H5z";
+  ICONS.tv = "M3 4h18v12H3zm2 2v8h14V6zM8 18h8v2H8z";
+  ICONS.pot =
+    "M3 11h18v3a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM1 12h2v2H1zm20 0h2v2h-2zM9 3h2v6H9zm4 1h2v5h-2z";
 
   /**
    * The table. key -> { icon, word, say }. `say` is the one short spoken hint ("" = none). The words
@@ -52,6 +55,17 @@
     wardrobe: { icon: "shirt", word: "Wardrobe", say: "Tap Wardrobe to pick your clothes." },
     leave: { icon: "exit", word: "Leave", say: "Tap Leave to go out." },
     sit: { icon: "bench", word: "Sit", say: "Tap Sit to take a seat." },
+    tv: { icon: "tv", word: "Watch TV", say: "Tap Watch TV to sit with your family." },
+    majlis: {
+      icon: "bench",
+      word: "Sit together",
+      say: "Tap Sit together to sit with your family.",
+    },
+    cook: {
+      icon: "pot",
+      word: "Cook",
+      say: "Tap Cook and your mother makes you a meal. It is free.",
+    },
     "ride-animal": { icon: "animal", word: "Ride", say: "Tap Ride to climb on." },
     "ride-bike": { icon: "bike", word: "Ride", say: "Tap Ride to hop on." },
     drive: { icon: "car", word: "Drive", say: "Tap Drive to get in." },
@@ -97,6 +111,9 @@
     home_bed: "sleep",
     home_wardrobe: "wardrobe",
     home_eat: "eat",
+    home_tv: "tv",
+    home_majlis: "majlis",
+    home_cook: "cook",
     home_leave: "leave",
     recycling_bins: "recycle",
     playground: "play",

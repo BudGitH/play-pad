@@ -356,7 +356,7 @@
     mesh.geometry.computeBoundingSphere();
     mesh.geometry.computeBoundingBox();
   }
-  const DUVET_GAP = 0.045;
+  const DUVET_GAP = 0.065; // a hand's breadth over a real-size body (0.045 for the old toy one)
   const DUVET_FALL = 1.1;
 
   F.SeatFit = { at, pose, silhouette, floorY, crowdDrop, lie, duvet };

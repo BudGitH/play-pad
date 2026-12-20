@@ -55,7 +55,7 @@
         spots.push([x, -6.35]);
     for (let z = 29; z <= 43; z += 2.5) spots.push([-7.6, z]);
     spots.forEach(([x, z]) => {
-      B.cyl("paint", x, 0.55, z, 0.09, 0.9, 12, 0x3d4247);
+      B.cyl("paint", x, 0.5, z, 0.09, 1.0, 12, 0x3d4247); // from the ground (0) up: the carpark ones stood 0.1 m off it
       B.cyl("paint", x, 0.82, z, 0.095, 0.08, 12, 0xe8b818);
       col(colliders, x, z, 0.12, 0.12, "bollard");
     });

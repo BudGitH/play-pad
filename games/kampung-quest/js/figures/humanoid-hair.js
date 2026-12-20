@@ -61,7 +61,7 @@
     const lock = 0.5 + 0.5 * Math.sin(a * 11 + 1.1) * Math.sin(a * 5.3 + 0.4);
     y -= (o.jag || 0) * w * lock * lock;
     if (o.part !== undefined) y -= (o.sweep || 0.012) * sstep(o.part - 0.1, o.part - 0.7, a) * w;
-    return y;
+    return o.floor === undefined ? y : Math.max(y, o.floor); // a long cut stops above the neck, never below the jaw
   }
 
   /** Strand ridges: -1..1, running from the hairline to the crown with a gentle wobble (periodic in a). */
@@ -135,6 +135,8 @@
     let off = (o.radius ? 0.002 : 0.0012) + (o.thick || 0.006) * taper * sstep(0, 0.4, t);
     off += (o.amp || 0.002) * 1.6 * rv * Math.sin(Math.PI * Math.min(1, t * 1.05)) * taper;
     if (o.vol) off += o.vol * sstep(-0.9, 0.2, Math.cos(a)) * Math.sin(Math.PI * t) * t;
+    if (o.flare)
+      off += o.flare * Math.pow(1 - t, 2) * sstep(0.02, 0.3, t) * sstep(0.8, 1.6, Math.abs(a)); // a bob swings out below its rim, which stays on the head
     if (o.part === undefined) return off;
     const d = Math.abs(a - o.part);
     const g = Math.exp(-(d * d) / 0.004) * sstep(0.05, 0.25, t);
@@ -438,6 +440,93 @@
     return list;
   }
 
+  // ---------- the girl hero's own hair (ponytail, braids, bun, bob) ----------
+
+  /** The cap the girls' styles share: a smooth shell with a soft fringe. */
+  function girlCap(hd, extra) {
+    return shell(
+      Object.assign(
+        {
+          colour: hd.colour || "#2a1c14",
+          skin: hd.skin,
+          k: kOf(hd),
+          thick: 0.0075,
+          amp: 0.0016,
+          front: 0.01,
+          jag: 0.006,
+          fade: 0.13,
+          vol: 0.003,
+          drop: 0.07,
+          floor: 0.04,
+        },
+        extra,
+      ),
+    );
+  }
+
+  /** A hair tie or scrunchie: a small torus in the accent colour. */
+  function tie(hd, p, r, size) {
+    const t = new THREE.TorusGeometry(size, 0.006, 6, 14);
+    return H.at(H.paint(t, hd.accent || "#e46f9c"), p, r);
+  }
+
+  /** A ponytail: tied high at the back of the crown, the tail swinging down past her right side. */
+  function ponytail(hd) {
+    const hex = hd.colour || "#2a1c14";
+    const list = [girlCap(hd), tie(hd, [0, 0.205, -0.084], [1.0, 0, 0], 0.024)];
+    list.push(lock(hex, [0.04, 0.034, 0.04], [0, 0.224, -0.098], null, 10));
+    const chain = [
+      [
+        [-0.03, 0.18, -0.122],
+        [0.03, 0.05, 0.03],
+        [-0.5, 0, 0.4],
+      ],
+      [
+        [-0.066, 0.128, -0.124],
+        [0.028, 0.05, 0.028],
+        [-0.3, 0, 0.35],
+      ],
+      [
+        [-0.092, 0.076, -0.112],
+        [0.025, 0.046, 0.025],
+        [-0.2, 0, 0.3],
+      ],
+      [[-0.104, 0.03, -0.098], [0.018, 0.034, 0.018], null],
+    ];
+    chain.forEach((c) => list.push(lock(hex, c[1], c[0], c[2], 8)));
+    return list;
+  }
+
+  /** Two short braids behind the ears, tied off with ribbons in her accent colour. */
+  function braids(hd) {
+    const hex = hd.colour || "#2a1c14";
+    const list = [girlCap(hd)];
+    [-1, 1].forEach((s) => {
+      for (let k = 0; k < 3; k += 1) {
+        const y = 0.074 - k * 0.032;
+        const p = [s * (F.humanHeadRadius(Math.max(0.01, y)) + 0.012), y, -0.012 + k * 0.014];
+        list.push(lock(hex, [0.022, 0.02, 0.022], p, [0.3, 0, s * 0.2], 8));
+      }
+      list.push(tie(hd, [s * 0.116, -0.012, 0.034], [Math.PI / 2 - 0.3, 0, 0], 0.012));
+      list.push(lock(hex, [0.015, 0.018, 0.015], [s * 0.116, -0.028, 0.04], null, 6));
+    });
+    return list;
+  }
+
+  /** A bun on top at the back, with a scrunchie. */
+  function girlBun(hd) {
+    const list = bun(hd);
+    list.push(tie(hd, [0, 0.205, -0.07], [Math.PI / 2 - 0.5, 0, 0], 0.034));
+    return list;
+  }
+
+  /** A bob: a smooth cap that falls to the jaw round the sides and back and swings out at the ends, a clip in her accent colour. */
+  function bob(hd) {
+    const cap = girlCap(hd, { drop: 0.1, floor: 0.04, thick: 0.009, flare: 0.012, amp: 0.0022 });
+    const clip = H.blob(0.012, 0.02, 0.008, 6, 4, hd.accent || hd.colour || "#2a1c14");
+    return [cap, H.at(clip, [0.08, 0.16, 0.07], [0, 0.7, 0.4])];
+  }
+
   /** Nothing visible (a tiny skin-coloured speck inside the head). */
   function bald(hd) {
     return [G.place(H.blob(0.002, 0.002, 0.002, 4, 3, hd.colour || "#f2c49b"), [0, 0.1, 0])];
@@ -455,5 +544,9 @@
     human_spiky: spiky,
     human_fringe: fringe,
     human_slick: slick,
+    human_ponytail: ponytail,
+    human_braids: braids,
+    human_gbun: girlBun,
+    human_bob: bob,
   });
 })((window.KQ = window.KQ || {}));

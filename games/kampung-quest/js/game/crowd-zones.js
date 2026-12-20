@@ -14,9 +14,22 @@
   const C = () => KQ.Sim.Crowd;
   const BODY = 0.3;
 
-  /** Is a person-sized circle at (x, z) clear of every collider? */
+  /** Is a person-sized circle at (x, z) over a shrub, a hedge, a planting bed or a trunk? (Nobody stands or sits in a bush.) */
+  function inPlants(world, x, z, r) {
+    const d = r * 0.8;
+    return [
+      [0, 0],
+      [d, 0],
+      [-d, 0],
+      [0, d],
+      [0, -d],
+    ].some((o) => G.Seats.onFoliage(world, x + o[0], z + o[1]));
+  }
+
+  /** Is a person-sized circle at (x, z) clear of every collider and of the plants? */
   function clear(world, x, z, r) {
-    return !G.Collide.blockedAt(world.colliders, x, z, r === undefined ? BODY : r);
+    const rad = r === undefined ? BODY : r;
+    return !G.Collide.blockedAt(world.colliders, x, z, rad) && !inPlants(world, x, z, rad);
   }
 
   /** Is the straight walk from a to b clear (sampled every 0.4 m)? */
@@ -40,7 +53,7 @@
     return "bench";
   }
 
-  const FURNITURE = ["table", "bench", "bus-bench"];
+  const FURNITURE = ["table", "bench", "bus-bench", "bus-bench-n"];
 
   /** The index of the table or bench a seat belongs to (nearest centre within 1.4 m), or -1. */
   function furnitureOf(world, seat) {

@@ -38,7 +38,7 @@
     B.aabb("gold", xi, y + 4.0, -34.7, xi + 0.05, y + 4.15, -31.3, 0xd9b25c);
     B.aabb("marble", h.x0 - 1.2, y, -34.1, h.x0 - 0.18, y + 0.08, -31.9, 0xffffff);
     P.collide(ctx.colliders, h.x0 - 1.7, h.x0 - 0.1, -34.7, -31.3, "mihrab");
-    minbar(B, h.x0 + 0.25, -30.2, ctx);
+    minbar(B, h.x0 + 0.35, -30.2, ctx);
   }
   /** Build the imam's minbar: five steps rising to a pulpit. */
   function minbar(B, x, z, ctx) {
@@ -71,13 +71,13 @@
       if (b - a > 0.1) fn(a, b);
     };
     const seg = (x0, x1, z0, z1) => B.aabb("wood", x0, y, z0, x1, y + 1.0, z1, 0x8a5a32);
-    run(h.x0 + 0.2, h.x1 - 0.2, (a, b) => seg(a, b, h.z0 + t, h.z0 + t + 0.04));
-    run(h.x0 + 0.2, -39.2, (a, b) => seg(a, b, h.z1 - t - 0.04, h.z1 - t));
-    run(-36.8, h.x1 - 0.2, (a, b) => seg(a, b, h.z1 - t - 0.04, h.z1 - t));
+    run(h.x0 + 0.45, h.x1 - 0.45, (a, b) => seg(a, b, h.z0 + t, h.z0 + t + 0.04));
+    run(h.x0 + 0.45, -39.35, (a, b) => seg(a, b, h.z1 - t - 0.04, h.z1 - t));
+    run(-36.65, h.x1 - 0.45, (a, b) => seg(a, b, h.z1 - t - 0.04, h.z1 - t));
     [
-      [h.z0 + 0.2, -36.4],
-      [-34.0, -32.0],
-      [-29.6, h.z1 - 0.2],
+      [h.z0 + 0.45, -36.55],
+      [-33.85, -32.15],
+      [-29.45, h.z1 - 0.45],
     ].forEach(([a, b]) => seg(h.x1 - t - 0.04, h.x1 - t, a, b));
   }
 
@@ -97,13 +97,13 @@
     }
     const zs = m.womenScreenZ;
     B.plane("railing", -38, y + 0.9, zs, 12, 1.8, 0, null, 0x7a4a26);
-    B.aabb("wood", -44.1, y, zs - 0.05, -32, y + 0.08, zs + 0.05, 0x6a3e1f);
+    B.aabb("wood", -44.1, y, zs - 0.05, -32.22, y + 0.08, zs + 0.05, 0x6a3e1f);
     P.collide(ctx.colliders, -44.1, -32.2, zs - 0.15, zs + 0.15, "screen");
     const x1 = h.x1;
     const z0 = h.z0;
-    B.aabb("wood", x1 - 0.75, y, z0 + 1, x1 - 0.2, y + 1.8, z0 + 4, 0x6a3e1f);
-    B.aabb("books", x1 - 0.77, y + 0.1, z0 + 1.05, x1 - 0.74, y + 1.75, z0 + 3.95, 0xffffff);
-    P.collide(ctx.colliders, x1 - 0.8, x1 - 0.1, z0 + 0.9, z0 + 4.1, "shelf");
+    B.aabb("wood", x1 - 0.8, y, z0 + 1, x1 - 0.27, y + 1.8, z0 + 4, 0x6a3e1f);
+    B.aabb("books", x1 - 0.82, y + 0.1, z0 + 1.05, x1 - 0.79, y + 1.75, z0 + 3.95, 0xffffff);
+    P.collide(ctx.colliders, x1 - 0.85, x1 - 0.1, z0 + 0.9, z0 + 4.1, "shelf");
     return chandelier(B, new THREE.Vector3((h.x0 + h.x1) / 2, y + 5.2, (h.z0 + h.z1) / 2));
   }
   /** Brass ring chandelier with eight lamps; returns its centre (the hall light). */

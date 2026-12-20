@@ -4,7 +4,8 @@
  *          (Makkah majlis). The hero walks to a free place, sits (on a chair, or cross-legged on the floor),
  *          a home-cooked dish with a glass or coffee and dates appears in front of them, and the usual eating
  *          card runs (G.EatFlow: wash, Bismillah, a right-hand bite per tap, Alhamdulillah) before they stand
- *          up. Food fills like the hawker meal; a home meal is free. The Makkah sufra (floor cloth, a shared
+ *          up. Food fills like the hawker meal; a home meal is FREE (`COST`: no coin check, so a child with an
+ *          empty purse can always eat at home, also when a parent was asked to cook, home-cook.js). The Makkah sufra (floor cloth, a shared
  *          platter of kabsa, the dallah) is laid while anyone is eating.
  * BUSINESS CONTEXT: "make the eating at home work the same way" (features/kampung-quest-homes/
  *   notes-interactions.md). Same gates as the hawker meal: no eating at a prayer or the azan, nothing while
@@ -23,6 +24,8 @@
     hdb: { id: "home_nasi", name: "Nasi lemak with lauk and teh", hunger: 40, energy: 4 },
     makkah: { id: "home_kabsa", name: "Kabsa, dates and Arabic coffee", hunger: 40, energy: 4 },
   };
+  /** What a home meal costs: nothing (the pure rule lives in `Sim.HomeLife.COST`). */
+  const COST = { coins: 0 };
   /** The things laid in the middle of the Makkah sufra while anyone eats. */
   const LAID = { home: null, props: [] };
 
@@ -80,7 +83,7 @@
     const item = dishFor(home);
     if (!fill(item)) return false;
     G.Player.lock(P, null, "idle");
-    const steps = G.HomeFamily.routeToSeat(home, seat).map((pt) => Q().walk(pt));
+    const steps = G.HomeFamily.routeToSeat(home, seat, P.pos).map((pt) => Q().walk(pt));
     Q().play(steps, () => sitDown(home, seat, item), "eat");
     return true;
   }
@@ -123,5 +126,5 @@
     return undefined;
   }
 
-  G.HomeMeal = { eat, dishFor, refusal, update, laid: () => LAID.props.length };
+  G.HomeMeal = { eat, dishFor, refusal, update, COST, laid: () => LAID.props.length };
 })((window.KQ = window.KQ || {}));

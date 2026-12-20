@@ -502,7 +502,7 @@ export function installSeatProbe() {
       seat: {
         x: 5.65 + ox,
         z: -1.22 + oz,
-        y: 0.5,
+        y: 0.46,
         heading: Math.PI,
         kind: "chair",
         back: 0.155,
@@ -678,7 +678,7 @@ export function installSeatProbe() {
       scale: outfit.scale || 1,
       dims: kid ? F.CROWD_KID_DIMS : F.CROWD_DIMS,
     };
-    const pts = crowdPoints(subject, desc.seat, pose, 2);
+    const pts = crowdPoints(subject, desc.seat, pose, 1); // every vertex: a skirt hem has an odd ring count, and every 2nd one missed the lowest line
     const spot = placeOf(subject, desc.seat, pose);
     const m = measureCloud(pts, desc.tris);
     if (shot)

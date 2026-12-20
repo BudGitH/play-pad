@@ -16,9 +16,14 @@
   const R = () => KQ.Sim.Recite;
   const el = U.el;
 
-  /** A side panel on wide screens (the hero stays centred in the rest), a bottom sheet otherwise. */
+  /**
+   * A side panel on wide screens and on any phone held sideways (the hero stays in the rest of the
+   * view, never hidden behind a card stretched along the bottom), a bottom sheet otherwise.
+   */
   function variant() {
-    return window.innerWidth >= 700 && window.innerHeight >= 340 ? "side" : "bottom";
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return (w >= 700 && h >= 340) || (w >= 560 && w > h) ? "side" : "bottom";
   }
 
   /**

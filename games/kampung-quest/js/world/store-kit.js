@@ -188,14 +188,6 @@
     B.aabb("metal", x - 0.3, 0.15, z - d * 0.5, x + 0.3, 0.2, z - d * 0.35, 0x9aa0a6);
   }
 
-  /**
-   * A raised rubber-mat floor behind a counter (top at y 0.3, registered as walkable floor): the crowd's toy
-   * people are about 1.1 m tall, so a shopkeeper stands on it to show above the counter.
-   */
-  function platform(B, x0, x1, z0, z1, y0, top) {
-    B.aabb("dark", x0, y0 || 0.1, z0, x1, top || 0.3, z1, 0x3a3f44);
-  }
-
   /** A hanging garment: a flat body in `color` on a hanger (axis-aligned, facing +z). */
   function garment(B, x, y, z, w, h, color, long) {
     B.box("storePlastic", x, y - h / 2, z, w, h, 0.08, color);
@@ -239,8 +231,14 @@
   }
 
   /** Roast / fried chickens hanging in a row from a rail (brown ellipsoids). */
-  function hangingBirds(B, x0, x1, y, z, n) {
+  function hangingBirds(B, x0, x1, y, z, n, ceiling) {
     B.box("metal", (x0 + x1) / 2, y + 0.3, z, x1 - x0, 0.03, 0.03, 0x8e959b);
+    if (ceiling !== undefined)
+      [x0, x1].forEach(
+        (
+          x, // the rail itself hangs from the ceiling on two rods
+        ) => B.box("metal", x, (y + 0.3 + ceiling) / 2, z, 0.02, ceiling - y - 0.3, 0.02, 0x8e959b),
+      );
     for (let i = 0; i < n; i += 1) {
       const x = x0 + ((i + 0.5) / n) * (x1 - x0);
       B.box("metal", x, y + 0.15, z, 0.01, 0.3, 0.01, 0x8e959b);
@@ -319,7 +317,6 @@
     glassCase,
     seat,
     barberChair,
-    platform,
     garment,
     mannequin,
     bolt,

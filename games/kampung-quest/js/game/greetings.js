@@ -23,11 +23,13 @@
   /** At most this many bubbles show at once (the hero's first, then the nearest): more is unreadable. */
   const MAX_SHOWN = 3;
   /**
-   * Metres from the ground to the top of a head (measured on the built figures: the toy hero 0.99,
-   * a cast neighbour 1.05-1.07, a crowd adult about 1.0 x their size, a kid 0.9). The old values
-   * (1.7 m for a neighbour) floated the bubbles a metre over their heads.
+   * Metres from the ground to the top of a head (measured on the built figures, AC15 real scale: the hero 1.40,
+   * a man 1.70, a woman 1.58, a ten-year-old 1.34; a crowd adult is 1.7 x their size, a kid 1.34 x). A cast
+   * neighbour's own height is read from their rig (HEAD_PER_SCALE x its scale); `cast` is the fallback.
    */
-  const HEAD = { hero: 0.99, cast: 1.07, adult: 1.0, kid: 0.82 };
+  const HEAD = { hero: 1.4, cast: 1.65, adult: 1.7, kid: 1.34 };
+  /** Head height per unit of a humanoid rig's scale: an adult 1.10 m before scaling, a kid 0.83, Dani / Iqbal 0.86. */
+  const HEAD_PER_SCALE = { adult: 1.1, kid: 0.83, chibi: 0.86 };
   /** The gap the bubble's tail floats above a head, and the least height on screen (clear of the HUD top). */
   const FLOAT = 0.16;
   const TOP_PX = 96;
@@ -149,6 +151,13 @@
     queue(st, ev.to, ev.replyText, ev.replyAt, secs);
   }
 
+  /** The head height of a cast neighbour, from their own rig's proportions and scale. */
+  function castHead(A) {
+    const d = A.rig && A.rig.dims;
+    const per = d && HEAD_PER_SCALE[d.proportion];
+    return per ? per * d.scale : HEAD.cast;
+  }
+
   /** Where a bubble's owner is, as {x, y, z, head} (y = the ground, head = height of the head), or null once they are gone. */
   function whereIs(s, who) {
     if (who === KQ.Sim.Greet.HERO) {
@@ -156,7 +165,7 @@
       return { x: p.x, y: p.y, z: p.z, head: HEAD.hero };
     }
     const A = s.npcs.byId[who];
-    if (A) return A.hidden ? null : { x: A.x, y: A.y, z: A.z, head: HEAD.cast };
+    if (A) return A.hidden ? null : { x: A.x, y: A.y, z: A.z, head: castHead(A) };
     const m = s.crowd.byId.get(who);
     if (m)
       return m.leaving

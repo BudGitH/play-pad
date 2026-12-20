@@ -2313,6 +2313,8 @@ kbd {
 }
 .kq-sheet-bottom .kq-sheet-box:has(> .kq-stepper) {
   max-height: calc(100% - 4px);
+  max-width: 560px; /* AC8: a card never stretches edge to edge on a wide, short screen */
+  margin-inline: auto;
 }
 .kq-stepper {
   flex: 1 1 auto;

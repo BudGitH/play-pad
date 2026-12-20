@@ -19,7 +19,7 @@
     x: 12.5,
     z: -8.95,
     heading: PI / 2,
-    spout: { x: 13.08, y: 1.0, z: -8.95 },
+    spout: { x: 13.0, y: 1.0, z: -8.95 },
   };
   const CERAMIC = 0xf6f8f8;
 
@@ -32,10 +32,10 @@
     wall({ axis: "z", at: r.x0, from: r.z0, to: r.z1, gaps: [r.door] });
     K.aabb("wetTiles", r.x0, 0, r.z0, r.x1, 0.012, r.z1, S.bathFloor || 0xcfd8d8);
     const f = r.door;
-    [f[0] - 0.05, f[1] + 0.05].forEach((z) =>
-      K.aabb("wood", r.x0 - 0.12, 0, z - 0.05, r.x0 + 0.12, 2.15, z + 0.05, 0x5a3a22),
+    [f[0], f[1] - 0.05].forEach((z) =>
+      K.aabb("wood", r.x0 - 0.12, 0, z, r.x0 + 0.12, 2.15, z + 0.05, 0x5a3a22),
     );
-    K.aabb("wood", r.x0 - 0.12, 2.1, f[0], r.x0 + 0.12, 2.17, f[1], 0x5a3a22);
+    K.aabb("wood", r.x0 - 0.12, 2.1, f[0] + 0.05, r.x0 + 0.12, 2.15, f[1] - 0.05, 0x5a3a22);
   }
 
   /** A toilet against the north wall (bowl, seat, cistern) with a bidet hose on its west side. */
@@ -54,17 +54,17 @@
   function basin(K) {
     const S = P.HomeSoft;
     const z = SINK.z;
-    S.rbox(K, "paint", [12.98, 0.0, z - 0.34, 13.38, 0.78, z + 0.34], 0.02, 0xf2ece0);
-    S.rbox(K, "marble", [12.94, 0.78, z - 0.38, 13.38, 0.88, z + 0.38], 0.03, CERAMIC);
-    K.aabb("dark", 12.99, 0.885, z - 0.22, 13.3, 0.9, z + 0.22, 0xaeb7bb); // the bowl's dip
-    K.cyl("chrome", 13.24, 0.97, z, 0.018, 0.18, 8, 0xdddddd);
-    K.box("chrome", 13.16, 1.05, z, 0.18, 0.025, 0.025, 0xdddddd);
-    K.box("chrome", 13.08, 1.0, z, 0.02, 0.1, 0.02, 0xdddddd); // the spout's tip
-    K.box("chrome", 13.24, 1.07, z, 0.02, 0.025, 0.1, 0xdddddd);
-    K.plane("glass", 13.38, 1.55, z, 0.7, 0.8, -PI / 2, 0xffffff); // a mirror
-    K.aabb("chrome", 13.36, 1.12, z + 0.38, 13.4, 1.2, z + 0.42, 0xdddddd);
+    S.rbox(K, "paint", [12.9, 0.0, z - 0.34, 13.3, 0.78, z + 0.34], 0.02, 0xf2ece0);
+    S.rbox(K, "marble", [12.86, 0.78, z - 0.38, 13.3, 0.88, z + 0.38], 0.03, CERAMIC);
+    K.aabb("dark", 12.91, 0.885, z - 0.22, 13.22, 0.9, z + 0.22, 0xaeb7bb); // the bowl's dip
+    K.cyl("chrome", 13.16, 0.97, z, 0.018, 0.18, 8, 0xdddddd);
+    K.box("chrome", 13.08, 1.05, z, 0.18, 0.025, 0.025, 0xdddddd);
+    K.box("chrome", 13.0, 1.0, z, 0.02, 0.1, 0.02, 0xdddddd); // the spout's tip
+    K.box("chrome", 13.16, 1.07, z, 0.02, 0.025, 0.1, 0xdddddd);
+    K.plane("glass", 13.3, 1.55, z, 0.7, 0.8, -PI / 2, 0xffffff); // a mirror
+    K.aabb("chrome", 13.26, 1.12, z + 0.38, 13.3, 1.2, z + 0.42, 0xdddddd);
     K.aabb("paint", 12.8, 1.35, -8.5, 13.3, 1.37, -8.46, 0xf2ece0); // towel on a rail by the door side
-    K.aabb("paint", 13.3, 1.0, z - 0.7, 13.36, 1.6, z - 0.5, 0x4a86c5);
+    K.aabb("paint", 13.22, 1.0, z - 0.7, 13.3, 1.6, z - 0.5, 0x4a86c5);
     K.solid(12.9, 13.4, z - 0.4, z + 0.4, "prop");
   }
 
@@ -73,9 +73,9 @@
     K.cyl("chrome", 11.7, 0.015, -9.4, 0.1, 0.01, 12, 0xcfd6dc);
     K.cyl("plastic", 11.35, 0.17, -9.85, 0.17, 0.34, 14, 0x3f7fd0);
     K.aabb("plastic", 11.5, 0.3, -9.95, 11.7, 0.34, -9.78, 0xf2d24b);
-    K.cyl("chrome", 10.95, 1.3, -10.12, 0.012, 0.9, 6, 0xdddddd);
+    K.cyl("chrome", 10.95, 1.3, -10.085, 0.012, 0.9, 6, 0xdddddd);
     K.cyl("chrome", 10.95, 1.8, -10.05, 0.05, 0.03, 10, 0xdddddd);
-    K.aabb("wallTile", 10.6, 1.0, -10.12, 11.1, 1.04, -9.95, 0xf4f0e6);
+    K.aabb("wallTile", 10.6, 1.0, -10.1, 11.1, 1.04, -9.95, 0xf4f0e6);
     K.solid(11.15, 11.55, -10.05, -9.65, "prop");
   }
 

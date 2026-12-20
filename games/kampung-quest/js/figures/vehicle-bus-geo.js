@@ -323,8 +323,14 @@
 
   /* ------------------------------ inside ------------------------------ */
 
-  /** How far a seat at z stands up on its wheelhouse (a seat over an axle sits on the housing's top). */
-  const lift = (z) => ([BUS.axF, BUS.axR].some((ax) => Math.abs(z - ax) < 0.62) ? 0.3 : 0);
+  /**
+   * How far a seat at z stands up on its wheelhouse (a seat over an axle sits on the housing's top: the cushion's
+   * underside, 0.76 on the floor, rests on the slab's top at 1.135).
+   */
+  const lift = (z) => ([BUS.axF, BUS.axR].some((ax) => Math.abs(z - ax) < 0.62) ? 0.375 : 0);
+  /** Row positions along z: left side (x < 0), right side behind the doors; none straddles a wheelhouse's edge. */
+  const ROWS_L = [2.9, 1.86, 1.26, 0.44, -0.38, -1.2, -2.02, -2.84, -3.66];
+  const ROWS_R = [-0.95, -1.55, -2.59, -3.41];
 
   /** The seat layout: [x, z, heading, lift] of each seat (forward rows both sides, a bench at the back). */
   function seatSpots() {
@@ -334,9 +340,9 @@
   /** The seats' x, z and heading (forward rows both sides, a bench at the back). */
   function seatGrid() {
     const out = [];
-    for (let z = 2.9; z > -4.3; z -= 0.82) [-0.95, -0.55].forEach((x) => out.push([x, z, 0]));
-    for (let z = -0.95; z > -4.3; z -= 0.82) [0.55, 0.95].forEach((x) => out.push([x, z, 0]));
-    [2.6, 1.8].forEach((z) => out.push([0.98, z, -PI / 2]));
+    ROWS_L.forEach((z) => [-0.92, -0.53].forEach((x) => out.push([x, z, 0])));
+    ROWS_R.forEach((z) => [0.53, 0.92].forEach((x) => out.push([x, z, 0])));
+    [2.6, 1.8].forEach((z) => out.push([0.89, z, -PI / 2]));
     [-0.9, -0.45, 0, 0.45, 0.9].forEach((x) => out.push([x, -4.6, 0]));
     return out;
   }
@@ -395,7 +401,7 @@
           out.push(p.box(wide, h, 0.03, [k * xc, 0.38 + h / 2, ax + e * 0.6], well)),
         );
         out.push(p.box(0.03, h, 1.24, [k * x0, 0.38 + h / 2, ax], well));
-        const flap = p.box(0.5, 0.3, 0.025, [k * track, 0.3, ax - ARCH - 0.04], "#0e0e10");
+        const flap = p.box(0.5, 0.3, 0.025, [k * track, 0.3, ax - ARCH - 0.06], "#0e0e10");
         out.push(T(flap, C().rubber));
       });
     });
@@ -437,7 +443,7 @@
     const hw = BUS.w / 2 - 0.1;
     const x0 = 0.43;
     const out = [p.box(2 * x0, 0.03, len, [0, BUS.floor, 0], "#5b5f66")];
-    const cuts = [BUS.axR, BUS.axF].map((a) => [a - 0.6, a + 0.6]);
+    const cuts = [BUS.axR, BUS.axF].map((a) => [a - 0.63, a + 0.63]); // to the wheel well's outer face
     let from = -len / 2;
     cuts.concat([[len / 2, len / 2]]).forEach(function (c) {
       if (c[0] - from > 0.05)
@@ -462,6 +468,7 @@
     const out = [
       p.box(0.14, 0.26, 0.1, [0.46, 1.1, 3.55], "#2a2c31"),
       p.box(0.1, 0.05, 0.02, [0.46, 1.2, 3.6], "#3ddc84"),
+      T(p.rod([0.46, BUS.floor, 3.55], [0.46, 0.97, 3.55], 0.025, "#f2c230", 6), C().gloss), // its post
     ];
     for (let z = 2.5, i = 0; z > -4.3; z -= 1.64, i += 1)
       out.push(p.box(0.06, 0.06, 0.06, [i % 2 ? -0.32 : 0.32, 1.35, z + 0.04], "#d9392b"));
@@ -478,7 +485,8 @@
       ...sideWall(BUS.w / 2 - 0.1, len),
       ...sideWall(-BUS.w / 2 + 0.1, len),
       p.box(0.06, 1.2, 0.5, [-0.45, 1.0, 3.55], "#3a3d44"),
-      p.lens(1.0, 0.3, 0.5, [-0.7, 1.05, 4.6], "#25272c", null, 10),
+      p.lens(0.9, 0.3, 0.5, [-0.65, 1.05, 4.6], "#25272c", null, 10),
+      p.box(0.3, 0.49, 0.3, [-0.75, 0.605, 3.95], "#3a3d44"), // the driver's seat pedestal
       p.box(0.45, 0.1, 0.45, [-0.75, 0.9, 3.95], "#2a2c31"),
       p.box(0.45, 0.6, 0.08, [-0.75, 1.25, 3.72], "#2a2c31"),
     ].concat(seatSpots().map(seat));

@@ -258,10 +258,24 @@
     );
   }
 
+  /** Put a waiting chair (facing -x, its back to the +x wall) in the seat registry: people sit on the chair itself. */
+  function waitingSeat(ctx, x, z, y) {
+    (ctx.seatSpots = ctx.seatSpots || []).push({
+      x,
+      z,
+      y,
+      heading: -Math.PI / 2,
+      group: "waiting",
+    });
+  }
+
   /** Barber: the waiting bench with magazines, wall posters, a towel shelf, a stool and a lamp rail. */
   function barberWaiting(B, st, u, S, ctx) {
     const bx = u.x1 - 0.55;
-    [-1, 1].forEach((d) => K().seat(B, bx, S.z0 + 6.6 + d * 0.35, 0.45, 0.6, 0x1d4fa8, "+x"));
+    [-1, 1].forEach((d) => {
+      K().seat(B, bx, S.z0 + 6.6 + d * 0.35, 0.45, 0.6, 0x1d4fa8, "+x");
+      waitingSeat(ctx, bx, S.z0 + 6.6 + d * 0.35, 0.45); // a real seat in the registry, on the chair itself
+    });
     B.aabb("wood", bx - 0.7, 0.14, S.z0 + 4.4, bx - 0.2, 0.5, S.z0 + 4.9, 0x8a5a3a);
     K().boxRow(B, "x", bx - 0.65, bx - 0.25, 0.5, S.z0 + 4.65, {
       seed: 91,
@@ -271,7 +285,7 @@
       wMin: 0.1,
       wMax: 0.14,
     });
-    P.collide(ctx.colliders, bx - 0.8, bx + 0.28, S.z0 + 5.5, S.z0 + 7.7, "bench");
+    P.collide(ctx.colliders, bx - 0.8, bx + 0.28, S.z0 + 5.5, S.z0 + 7.7, "waiting");
     P.collide(ctx.colliders, bx - 0.75, bx - 0.15, S.z0 + 4.35, S.z0 + 4.95, "table");
     st.piece("bench", bx - 0.3, bx + 0.28, S.z0 + 5.8, S.z0 + 7.4);
     poster(B, ctx, u.x0 + 0.17, 1.9, S.z0 + 5.5, {
@@ -433,7 +447,10 @@
   function klinikWaiting(B, st, u, S, ctx) {
     const dz = S.z0 + 3.2;
     const ex = u.x1 - 0.55;
-    [0, 1, 2].forEach((i) => K().seat(B, ex, dz + 1.8 + i * 0.6, 0.48, 0.5, 0x3a86c8, "+x"));
+    [0, 1, 2].forEach((i) => {
+      K().seat(B, ex, dz + 1.8 + i * 0.6, 0.48, 0.5, 0x3a86c8, "+x");
+      waitingSeat(ctx, ex, dz + 1.8 + i * 0.6, 0.48);
+    });
     st.piece("chairs", ex - 0.3, ex + 0.3, dz + 1.5, dz + 3.4);
     const tx = u.x0 + 1.6;
     B.aabb("wood", tx - 0.45, 0.1, dz + 2.5, tx + 0.45, 0.42, dz + 3.0, 0x8a5a3a);

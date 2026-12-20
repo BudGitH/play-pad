@@ -112,7 +112,7 @@ async function tryOnThenCancel(page) {
   w = await wardrobe(page);
   expect(w.open).toBe(false);
   expect(w.dressed).toBe(false);
-  expect(w.torso).toBe("#1d4fc6");
+  expect(w.torso).toBe("#e3a97c"); // a bare chest (the hero's skin) under the two white cloths, not the tailor's colour
   expect((await state(page)).wardrobe).toEqual(DEFAULT);
   expect((await state(page)).locked).toBe(false);
 }
@@ -138,7 +138,7 @@ async function ihramRound(page, saved, torsoAfter) {
   await kq(page, () => window.KQ.Game.RitualLook.wear(true));
   const w = await wardrobe(page);
   expect(w.dressed).toBe(false);
-  expect(w.torso).toBe("#1d4fc6");
+  expect(w.torso).toBe("#e3a97c"); // a bare chest (the hero's skin) under the two white cloths, not the tailor's colour
   expect((await state(page)).wardrobe).toEqual(saved); // kept, just not worn
   await step(page, 300);
   await kq(page, () => window.__kq.interact());

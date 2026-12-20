@@ -19,6 +19,8 @@
   /** A standing agent turns away from a wall closer than this, and a walker needs this much room. */
   const LOOK_REACH = 0.9;
   const WALK_CLEAR = 0.4;
+  /** A wanderer picks a spot at least this far (m) from where it stands. */
+  const MIN_HOP = 2.5;
 
   const IMAM_SPOT_X = -49.2;
   const WOMEN = [
@@ -186,7 +188,9 @@
       );
     }
     const nodes = G.Path.nodesNear(M.pathP, poi.pos.x, poi.pos.z, Math.min(14, poi.radius + 8));
-    const n = nodes[Math.floor(A.rng() * nodes.length)];
+    const far = nodes.filter((n) => U.dist(n.x, n.z, A.x, A.z) > MIN_HOP); // a new spot, not a step on the spot
+    const pool = far.length ? far : nodes;
+    const n = pool[Math.floor(A.rng() * pool.length)];
     return n ? { x: n.x, z: n.z } : null;
   }
 

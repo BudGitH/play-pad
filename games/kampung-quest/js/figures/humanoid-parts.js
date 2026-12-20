@@ -301,8 +301,8 @@
       natural
         ? [
             { y: th - 0.04, rx: 0.074 * k, rz: 0.066 * k },
-            { y: th - 0.006, rx: 0.056 * k, rz: 0.053 * k },
-            { y: th + d.neckH + 0.03, rx: 0.051 * k, rz: 0.05 * k },
+            { y: th - 0.006, rx: 0.046 * k, rz: 0.045 * k },
+            { y: th + d.neckH + 0.03, rx: 0.039 * k, rz: 0.038 * k },
           ]
         : [
             { y: th - 0.03, rx: 0.05 * k, rz: 0.05 * k },
@@ -432,12 +432,12 @@
     const y = 0.085;
     const x = F.humanHeadRadius(y) + 0.003;
     const outer = H.at(
-      H.blob(0.012, 0.034, 0.025, 8, 5, skin),
+      H.blob(0.0095, 0.027, 0.02, 8, 5, skin),
       [s * x, y, -0.006],
       [0, s * 0.45, s * 0.12],
     );
     const hollow = H.at(
-      H.blob(0.006, 0.023, 0.016, 6, 4, inner),
+      H.blob(0.0048, 0.018, 0.012, 6, 4, inner),
       [s * (x + 0.0105), y, -0.002],
       [0, s * 0.45, s * 0.12],
     );

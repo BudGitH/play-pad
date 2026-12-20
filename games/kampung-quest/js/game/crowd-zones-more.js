@@ -6,7 +6,8 @@
  *          pavements (on the phone, waiting for a friend, looking around).
  * BUSINESS CONTEXT: owner feedback "add a lot more individuals and characters across both
  *   regions". Every spot is checked against the world colliders like the rest, so nobody is ever
- *   placed in a wall; nothing here adds a mesh (all of it is drawn by the one instanced kit).
+ *   placed in a wall; the people are drawn by the one instanced kit. The only mesh here is the picnic
+ *   rugs (one instanced draw): a picnic circle always sits on a rug, never on bare grass (PLAY-018 AC6).
  * DEPENDENCIES: crowd-zones.js (clear, openPoints), util.js, KQ.Sim.Crowd (circleSlots).
  * ========================================================================== */
 (function (KQ) {
@@ -73,11 +74,62 @@
               group: gid,
               index: i,
               size,
+              lift: RUG_Y,
+              rug: { x: p.x, z: p.z },
             }),
           );
       });
     });
     return out;
+  }
+
+  /** A picnic rug: a gingham square 3 m across, lying 3 cm above the lawn under each circle. */
+  const RUG = 3;
+  const RUG_Y = 0.03;
+
+  /** A red-and-white gingham texture for the rugs. */
+  function ginghamTexture() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = "#f6f1e6";
+    g.fillRect(0, 0, 128, 128);
+    g.fillStyle = "rgba(200,60,50,0.55)";
+    for (let i = 0; i < 128; i += 32) {
+      g.fillRect(i, 0, 16, 128);
+      g.fillRect(0, i, 128, 16);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  /** One instanced draw of rugs, one per picnic circle (the slots carry the circle's centre as `rug`). */
+  function addRugs(scene, world, slots) {
+    const spots = [];
+    const seen = new Set();
+    slots.forEach(function (s) {
+      if (!s.rug || seen.has(s.group)) return;
+      seen.add(s.group);
+      spots.push(s.rug);
+    });
+    if (!spots.length) return null;
+    const geo = new THREE.PlaneGeometry(RUG, RUG);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshLambertMaterial({ map: ginghamTexture() });
+    mat.polygonOffset = true;
+    mat.polygonOffsetFactor = -2;
+    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+    const m = new THREE.Matrix4();
+    spots.forEach((p, i) => {
+      m.makeRotationY((U.hash(p.x + ":" + p.z) % 100) / 100);
+      m.setPosition(p.x, world.heightAt(p.x, p.z) + RUG_Y, p.z);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.name = "picnicRugs";
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
   }
 
   /** The most pavement loners, and how far apart (m) they stand. */
@@ -141,5 +193,7 @@
   G.CrowdZonesMore = {
     build: (world, pathP) =>
       [].concat(shopSlots(world), picnicSlots(world), loiterSlots(world, pathP)),
+    addRugs,
+    RUG,
   };
 })((window.KQ = window.KQ || {}));

@@ -8,7 +8,8 @@
  * BUSINESS CONTEXT: PLAY-016 H1-H7. The interior is ONE set at an off-map origin (WorldParts.Home).
  *   While the hero is inside, every street mesh is hidden (the interior owns the draw-call budget) and
  *   the street's crowd, neighbours and vehicles are not stepped.
- * DEPENDENCIES: world.home (js/world/home.js), camera.js, player.js, loop.js, interact.js.
+ * DEPENDENCIES: world.home (js/world/home.js), camera.js, player.js, loop.js, interact.js, home-family.js,
+ *   home-tv.js and home-cook.js (the family games, installed into the flat's actions on entry).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -76,6 +77,8 @@
     const s = S();
     const h = home().build();
     G.HomeFamily.enter(h); // the people who live here (built once), before the actions are wired
+    G.HomeTv.install(h); // "Watch TV" / "Sit together" and "Ask for a meal" join the flat's actions
+    G.HomeCook.install(h);
     hideStreet(s.scene, [h.group, s.player.group]);
     H.bg = s.scene.background;
     s.scene.background = new THREE.Color(0xdde3e6); // a calm backdrop beyond the dollhouse
@@ -111,6 +114,8 @@
   /** Come out to the street: show it, turn the lights back, drop the colliders and actions. */
   function leave() {
     const s = S();
+    G.HomeTv.leave(); // a sitting or a cooking ends at the door
+    G.HomeCook.leave();
     G.HomeFamily.leave();
     home().setVisible(false);
     wire(false);
@@ -150,6 +155,8 @@
     if (!H.inside) return;
     H.t += dt;
     G.HomeFamily.update(dt);
+    G.HomeTv.update(dt);
+    G.HomeCook.update(dt);
     G.HomeMeal.update();
     const h = home();
     h.update(H.t, G.Settings.reduced());

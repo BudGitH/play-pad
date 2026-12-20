@@ -33,9 +33,21 @@
   /** The wardrobe rules of the hero being tried on (the boy's or the girl's). */
   const Rules = () => Hero().wardrobeFor(W.hero ? W.hero.gender : G.Hero.current().gender);
 
+  /**
+   * Put a look on the hero and rebuild its one-draw-call mesh at once. The merged figure normally
+   * rebuilds inside its own render callback, which is too late for the frame being drawn: that first
+   * frame showed the NEW head piece / colours on the OLD body (a hijab on the boy's jacket), the
+   * "characters overlap" glitch. Rebuilding here means no frame ever mixes two looks.
+   */
+  function wear(P, wardrobe, hero) {
+    G.Player.applyOutfit(P, S().sim.outfit, null, wardrobe, hero);
+    const merged = P.rig.merged;
+    if (merged && merged.mesh.onBeforeRender) merged.mesh.onBeforeRender();
+  }
+
   /** Try the draft choice on the hero (the barber's hair / hat and the ritual look stay as they are). */
   function preview() {
-    G.Player.applyOutfit(S().player, S().sim.outfit, null, W.draft, W.hero);
+    wear(S().player, W.draft, W.hero);
     if (Hero().isHumanoid(W.hero.gender)) G.Expr.flash("wink", 1.6);
   }
 
@@ -341,7 +353,7 @@
     sim.hero = Hero().sanitize(W.hero);
     sim.wardrobe = Rules().sanitize(W.draft);
     W.committed = true;
-    G.Player.applyOutfit(S().player, sim.outfit);
+    wear(S().player);
     G.Audio.play("good");
     const saved = G.Loop.save();
     S().hudDirty = true;
@@ -357,7 +369,7 @@
 
   /** The sheet closed (any way): undo an unsaved preview, give the hero and the camera back. */
   function finish() {
-    if (!W.committed) G.Player.applyOutfit(S().player, S().sim.outfit);
+    if (!W.committed) wear(S().player);
     S().player.heading = W.heading0;
     G.Player.sync(S().player);
     G.Player.release(S().player);

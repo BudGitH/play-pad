@@ -54,7 +54,7 @@
     B.aabb("whitePlaster", x - 1.4, 0, z - 3, x + 1.4, 0.12, z + 3, 0xf4efe2);
     [-2.6, 2.6].forEach((dz) => B.cyl("metal", x - 1.1, 1.4, z + dz, 0.07, 2.8, 6, 0x8e959b));
     B.aabb("paint", x - 1.5, 2.8, z - 3.2, x + 1.5, 3, z + 3.2, 0x1f7a4d);
-    B.aabb("wood", x + 0.7, 0.35, z - 2.2, x + 1.3, 0.55, z + 2.2, 0x8a6a44);
+    P.HolyKit.bench(B, x + 0.7, z - 2.2, x + 1.3, z + 2.2, 0.55, 0.12);
   }
 
   /** Build the shelters that are not part of another site (the Haram stop and Muzdalifah's). */

@@ -196,6 +196,19 @@
     });
   }
 
+  /** A bench: a plank (seat top `top`) on two slab legs from the floor `floor` up, so it never hangs in the air. */
+  function bench(B, x0, z0, x1, z1, top, floor) {
+    B.aabb("wood", x0, top - 0.2, z0, x1, top, z1, 0x8a6a44);
+    const alongX = x1 - x0 > z1 - z0;
+    [0.12, 0.88].forEach((f) => {
+      const cx = alongX ? x0 + (x1 - x0) * f : (x0 + x1) / 2;
+      const cz = alongX ? (z0 + z1) / 2 : z0 + (z1 - z0) * f;
+      const hx = alongX ? 0.1 : (x1 - x0) / 2 - 0.05;
+      const hz = alongX ? (z1 - z0) / 2 - 0.05 : 0.1;
+      B.aabb("paint", cx - hx, floor, cz - hz, cx + hx, top - 0.2, cz + hz, 0x6a5a44);
+    });
+  }
+
   /** A lathe (revolved) dome profile: radius r, height scale k, `bulge` > 1 makes an onion. */
   function domeGeo(r, k, bulge) {
     return P.cached(`holyDome:${r}:${k}:${bulge}`, () => {
@@ -232,9 +245,10 @@
   function minaretParts(B, x, z, h, ctx) {
     const w = 2.6;
     B.aabb("whitePlaster", x - w, 0, z - w, x + w, h * 0.34, z + w, 0xf2ece0);
-    B.box("whitePlaster", x, h * 0.36, z, w * 1.2, 0.5, w * 1.2, 0xe7dfce);
-    const shaft = new THREE.CylinderGeometry(w * 0.62, w * 0.78, h * 0.5, 14);
-    B.geo("whitePlaster", shaft, P.compose(x, h * 0.62, z, 0, 1, 1, 1), 0xf4efe4);
+    const cap = h * 0.34 + 0.5; // the plinth sits on the base (its underside is the base top) and carries the shaft
+    B.box("whitePlaster", x, h * 0.34 + 0.25, z, w * 1.8, 0.5, w * 1.8, 0xe7dfce);
+    const shaft = new THREE.CylinderGeometry(w * 0.62, w * 0.78, h * 0.87 - cap, 14);
+    B.geo("whitePlaster", shaft, P.compose(x, (cap + h * 0.87) / 2, z, 0, 1, 1, 1), 0xf4efe4);
     [0.5, 0.8].forEach((k) => {
       B.cyl("gold", x, h * k, z, w * 0.98, 0.5, 16, 0xcfa64a);
       B.cyl("whitePlaster", x, h * k + 0.5, z, w * 0.78, 0.5, 16, 0xf3eddf);
@@ -296,6 +310,7 @@
     glowTable,
     archSlab,
     solid,
+    bench,
     domeGeo,
     dome,
     minarets,

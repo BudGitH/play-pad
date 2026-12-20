@@ -223,7 +223,11 @@
       for (let x = Z.x0 + 3; x < Z.x1 - 3; x += 8)
         B.box("metal", x, 1.8, zc + dz, 0.05, 3.6, 0.05, 0x8a9096);
     }
-    for (let x = Z.x0 + 10; x < Z.x1 - 6; x += 9) ctx.tables.push({ x, z: zc });
+    for (let x = Z.x0 + 10; x < Z.x1 - 6; x += 9) {
+      const t = { x, z: zc };
+      ctx.tables.push(t);
+      if (P.HawkerDress) P.HawkerDress.stoolFrame(B, t); // a stem and a foot under each seat: no floating discs
+    }
   }
 
   /** Build the bazaar street. */

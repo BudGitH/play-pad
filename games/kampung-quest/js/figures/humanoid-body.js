@@ -178,6 +178,19 @@
     [0.975, 0.58, 0.58, 0],
     [1.02, 0.32, 0.46, 0],
   ];
+  /** A child's torso: straight sides (no waist to speak of), soft sloping shoulders. */
+  const TORSO_KID = [
+    [-0.14, 1.0, 1.0, 0],
+    [-0.02, 0.97, 0.97, 0],
+    [0.15, 0.94, 0.95, 0],
+    [0.36, 0.95, 1.0, 0],
+    [0.58, 0.97, 1.03, 0],
+    [0.76, 1.0, 1.0, 0],
+    [0.87, 1.08, 0.92, 0],
+    [0.93, 0.92, 0.8, 0],
+    [0.975, 0.6, 0.6, 0],
+    [1.02, 0.34, 0.46, 0],
+  ];
   /**
    * The torso's rings for a body (origin = the waist). It is a shirt: it flares to a hem over the
    * hips (a clean edge where the trousers emerge), narrows to the waist, swells at the chest and
@@ -187,7 +200,7 @@
     const wb = d.torsoWB / 2;
     const dz = d.torsoD / 2;
     const th = d.torsoH;
-    const src = female ? TORSO_WOMAN : TORSO_MAN;
+    const src = d.proportion === "kid" ? TORSO_KID : female ? TORSO_WOMAN : TORSO_MAN;
     const tab = lod.pick ? lod.pick.map((i) => src[i]) : H.smoothTable(src, lod.sub);
     const rings = tab.map((r) => ({
       y: th * r[0],
@@ -227,12 +240,12 @@
   function radii(d, female) {
     const k = d.limb * (female ? 0.93 : 1);
     return {
-      shoulder: 0.04 * k,
-      elbow: 0.032 * k,
-      wrist: 0.0205 * k,
-      hip: 0.058 * k * (female ? 1.04 : 1),
-      knee: 0.0435 * k,
-      ankle: 0.0275 * k,
+      shoulder: 0.034 * k,
+      elbow: 0.027 * k,
+      wrist: 0.0185 * k,
+      hip: 0.052 * k * (female ? 1.04 : 1),
+      knee: 0.038 * k,
+      ankle: 0.0235 * k,
     };
   }
   H.limbRadii = radii;
@@ -243,7 +256,7 @@
    */
   H.upperArm = function (d, lod, female, hexTop, hexBottom, cut) {
     const r = radii(d, female);
-    const o = { cap: lod.cap, mid: lod.mid, up: r.shoulder * 0.5, bulge: 0.06, bulgeAt: -0.15 };
+    const o = { cap: lod.cap, mid: lod.mid, up: r.shoulder * 0.85, bulge: 0.04, bulgeAt: -0.15 };
     if (!hexBottom) return [H.capsule(d.upperArm, r.shoulder, r.elbow, o, lod.arm, hexTop)];
     const y = -d.upperArm * cut;
     return H.capsuleSplit(d.upperArm, r.shoulder, r.elbow, o, lod.arm, hexTop, hexBottom, y, 1.05);
@@ -328,7 +341,7 @@
    * A shoe: a rounded upper that is narrow and high at the heel, tallest at the instep and tapering to
    * a low, rounded toe, on a pale sole that curls up a little at the toe. Lies along z.
    */
-  H.shoe = function (d, lod, upperHex) {
+  H.shoe = function (d, lod, upperHex, soleHex) {
     const len = d.legD + (d.footExtra || 0.03);
     const heel = -d.legD / 2 - 0.004;
     const w = 0.031 * d.limb;
@@ -353,14 +366,14 @@
         z: r[3] + 0.0235 * Math.min(1, r[2] * 1.2),
       })),
       lod.foot,
-      "#e9e4da",
+      soleHex || "#e9e4da",
       null,
       true,
     );
     const parts = [shoe, sole];
     parts.forEach((g) => {
       H.at(g, [0, 0, 0], [HALF_PI, 0, 0]);
-      g.translate(0, -d.shin + 0.03, heel + 0.002);
+      g.translate(0, -d.shin + 0.034, heel + 0.002); // the sole stands on the floor, not 4 mm in it
     });
     return parts;
   };

@@ -1,7 +1,9 @@
-/* Kampung Quest — one MRT carriage, hollow and furnished (KQ.WorldParts.CentreTrainCar.build): floor, roof, side walls
-   with windows and door gaps, bench seats, poles, overhead rails with straps, ceiling lights and a few simple
-   commuters. Local frame: x along the train, z across (+z = the platform side), y up from the rails. The doors on the
-   platform side of the middle car are separate sliding leaves (centre-train.js); every other door is a closed panel. */
+/* Kampung Quest — one MRT carriage, hollow and furnished (KQ.WorldParts.CentreTrainCar.build): a white body with a
+   red band and a dark window band, a rounded roofline with air-conditioning pods, bogies with real wheels on the rails,
+   an under-floor skirt, an inter-car bellows, a cab front on the end cars, and inside: bench seats, poles, overhead
+   rails with straps, ceiling lights and a few simple commuters. Local frame: x along the train, z across (+z = the
+   platform side), y up from the rails. The platform-side doors of every car are sliding leaves (one InstancedMesh in
+   centre-train.js, in line with the platform screen doors); the far-side doors are closed panels. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
@@ -13,6 +15,9 @@
   /** Door centres in the car frame and the half-width of the opening. */
   const DOORS = [-3.4, 3.4];
   const GAP = 0.75;
+  /** Where the sliding door leaves hang: just outside the wall (z) and their size. */
+  const LEAF_Z = WALL + 0.075;
+  const WHEEL_R = 0.21;
 
   /** The x ranges of wall between the doors and the car ends: [[a, b], ...]. */
   function spans() {
@@ -46,13 +51,45 @@
     });
   }
 
-  /** The end wall of an end car (closed, with a windscreen and the head or tail lamps). */
+  /** The end wall of an end car: a red nose below a big windscreen, a destination board, head or tail lamps, a skirt. */
   function end(B, x, e) {
     const xe = x + e * (HALF - 0.1);
+    const lamp = e > 0 ? 0xffffff : 0xffe0a0;
     B.aabb("plastic", xe - 0.05, FLOOR, -WALL, xe + 0.05, TOP, WALL, 0xf2f3f4);
-    B.aabb("dark", xe - 0.055 + e * 0.02, 1.6, -1.0, xe + 0.055 + e * 0.02, 2.8, 1.0, 0x20303c);
-    B.aabb("lamp", xe + e * 0.06, 0.9, -0.9, xe + e * 0.1, 1.2, -0.5, e > 0 ? 0xffffff : 0xffe0a0);
-    B.aabb("lamp", xe + e * 0.06, 0.9, 0.5, xe + e * 0.1, 1.2, 0.9, e > 0 ? 0xffffff : 0xffe0a0);
+    B.aabb(
+      "plastic",
+      xe - 0.055 + e * 0.02,
+      FLOOR,
+      -WALL,
+      xe + 0.055 + e * 0.02,
+      1.35,
+      WALL,
+      0xc0392b,
+    );
+    B.aabb(
+      "dark",
+      xe - 0.055 + e * 0.025,
+      1.55,
+      -1.05,
+      xe + 0.055 + e * 0.025,
+      2.75,
+      1.05,
+      0x20303c,
+    );
+    B.aabb("lamp", xe + e * 0.03, 2.8, -0.5, xe + e * 0.08, 3.0, 0.5, 0xffb347);
+    [-1, 1].forEach((z) =>
+      B.aabb(
+        "lamp",
+        xe + e * 0.06,
+        0.8,
+        z * 0.95 - 0.14,
+        xe + e * 0.1,
+        1.05,
+        z * 0.95 + 0.14,
+        lamp,
+      ),
+    );
+    B.aabb("dark", xe + e * 0.03, 0.5, -WALL, xe + e * 0.12, 0.7, WALL, 0x2a2c2e);
   }
 
   /** Bench seats along both walls (blue, with priority seats at the ends in orange). */
@@ -162,28 +199,72 @@
     if (k !== 1) person(B, x - 0.4, 0.2, Math.PI / 2, cols[(k + 3) % cols.length], false);
   }
 
-  /** Build one car at x (e = -1 / +1 for an end car's outer end, 0 for a middle one; `mid` = the boarding car). */
-  function build(B, x, e, mid, k) {
-    B.aabb("dark", x - HALF + 0.2, 0.15, -1.2, x + HALF - 0.2, 0.5, 1.2, 0x2a2c2e);
-    B.aabb("dark", x - HALF + 0.1, 0.5, -WALL, x + HALF - 0.1, FLOOR, WALL, 0x6d6f73);
+  /** One wheel on the rail line at (x, z): a short cylinder lying across the car. */
+  function wheel(B, x, z) {
+    const geo = P.cached("trainWheel", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 12));
+    B.geo(
+      "metal",
+      geo,
+      P.compose(x, 0.15 + WHEEL_R, z, [Math.PI / 2, 0, 0], WHEEL_R * 2, 0.1, WHEEL_R * 2),
+      0x8a9096,
+    );
+  }
+
+  /** The two bogies (frame, four wheels each) and the equipment box under the floor. */
+  function underframe(B, x) {
+    [-3.9, 3.9].forEach((b) => {
+      B.aabb("dark", x + b - 1.1, 0.3, -0.95, x + b + 1.1, 0.46, 0.95, 0x2a2c2e);
+      [-0.6, 0.6].forEach((a) => [-0.72, 0.72].forEach((z) => wheel(B, x + b + a, z)));
+      [-0.6, 0.6].forEach((a) =>
+        B.aabb("dark", x + b + a - 0.04, 0.3, -0.72, x + b + a + 0.04, 0.4, 0.72, 0x3a3f44),
+      );
+    });
+    B.aabb("dark", x - 1.9, 0.26, -0.85, x + 1.9, 0.5, 0.85, 0x2f3438);
+    [-1, 1].forEach((s) =>
+      B.aabb("dark", x - 2.4, 0.4, s * 1.18 - 0.03, x + 2.4, 0.6, s * 1.18 + 0.03, 0x3a3f44),
+    );
+  }
+
+  /** The roofline: white eaves, two sloped shoulders, a metal spine with two air-conditioning pods. */
+  function roof(B, x) {
     B.aabb(
       "plastic",
       x - HALF + 0.1,
       TOP,
       -WALL - 0.05,
       x + HALF - 0.1,
-      TOP + 0.15,
+      TOP + 0.12,
       WALL + 0.05,
       0xf2f3f4,
     );
-    B.aabb("metal", x - HALF + 0.4, TOP + 0.15, -1.0, x + HALF - 0.4, TOP + 0.4, 1.0, 0x8a9096);
+    [-1, 1].forEach((s) => {
+      B.box("plastic", x, TOP + 0.22, s * 1.12, CAR - 0.2, 0.08, 0.6, 0xe9ebed, [s * 0.4, 0, 0]);
+    });
+    B.aabb("plastic", x - HALF + 0.1, TOP + 0.12, -0.9, x + HALF - 0.1, TOP + 0.3, 0.9, 0xe4e6e8);
+    [-2.6, 2.6].forEach((p) =>
+      B.aabb("metal", x + p - 1.0, TOP + 0.3, -0.6, x + p + 1.0, TOP + 0.55, 0.6, 0x8a9096),
+    );
+  }
+
+  /** The dark rubber bellows that closes the 0.2 m gap between two cars (built on each car's +x end except the last). */
+  function bellows(B, x) {
+    B.aabb("dark", x + HALF - 0.14, FLOOR, -1.3, x + HALF + 0.14, TOP, 1.3, 0x2a2c2e);
+  }
+
+  /** Build one car at x (e = -1 / +1 for an end car's outer end, 0 for a middle one; k = its index, 0..2). */
+  function build(B, x, e, k) {
+    B.aabb("dark", x - HALF + 0.1, 0.5, -WALL, x + HALF - 0.1, FLOOR, WALL, 0x6d6f73);
+    underframe(B, x);
+    roof(B, x);
     side(B, x, -1, true);
-    side(B, x, 1, !mid);
+    side(B, x, 1, false);
     if (e) end(B, x, e);
+    else if (k < 2) bellows(B, x);
+    if (e < 0) bellows(B, x);
     seats(B, x);
     grips(B, x);
     people(B, x, k);
   }
 
-  P.CentreTrainCar = { build, DOORS, GAP, CAR, FLOOR, WALL };
+  P.CentreTrainCar = { build, DOORS, GAP, CAR, FLOOR, WALL, LEAF_Z };
 })((window.KQ = window.KQ || {}));

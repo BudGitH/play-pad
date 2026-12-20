@@ -57,13 +57,18 @@
     );
     for (let i = 0; i < 5; i++)
       B.box("metal", x, 0.3 + i * 0.27, z - 1.25, 0.8, 0.05, 0.05, 0xf2c230);
+    [-0.4, 0.4].forEach((dx) => {
+      B.box("metal", x + dx, 0.79, z - 1.25, 0.05, 1.24, 0.05, 0xf2c230); // the ladder's side rails, ground to platform
+      B.box("metal", x + dx, 1.4, z - 1.17, 0.05, 0.05, 0.14, 0xf2c230); // and the bridge to the platform edge
+    });
     col(ctx.colliders, x - 1.2, x + 3.6, z - 1.3, z + 1.2, "tower");
   }
   /** A swing set: two A-frames, a beam, two seats on chains, with its collider. */
   function swings(B, x, z, ctx) {
     [-1.6, 1.6].forEach((dx) => {
-      B.box("metal", x + dx, 1.2, z - 0.5, 0.08, 2.5, 0.08, 0xe8432f, [0.2, 0, 0]);
-      B.box("metal", x + dx, 1.2, z + 0.5, 0.08, 2.5, 0.08, 0xe8432f, [-0.2, 0, 0]);
+      // A-frame legs: feet 0.9 m apart on the ground, meeting at the beam (leaning 0.383 rad each way)
+      B.box("metal", x + dx, 1.285, z - 0.45, 0.08, 2.4, 0.08, 0xe8432f, [0.383, 0, 0]);
+      B.box("metal", x + dx, 1.285, z + 0.45, 0.08, 2.4, 0.08, 0xe8432f, [-0.383, 0, 0]);
     });
     B.box("metal", x, 2.4, z, 3.4, 0.1, 0.1, 0xe8432f);
     [-0.7, 0.7].forEach((dx) => {

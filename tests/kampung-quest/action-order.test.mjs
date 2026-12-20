@@ -143,3 +143,12 @@ test("at home, Eat (a home object) comes before a family member's Say hi, whoeve
   const hi = t("home_ibu", "hi", 0.8, { rank: Actions.RANK.hi });
   assert.deepEqual(ids(Actions.arrange([hi, eat])), ["home_eat", "home_ibu"]);
 });
+
+test("a hungry child inside the flat is offered the meal ask before the flat's other actions, but after a prayer", () => {
+  const cook = t("home_cook", "obj", 30, { rank: Actions.RANK.hungry });
+  const tv = t("home_tv", "obj", 1.2, { rank: Actions.RANK.home });
+  const pray = t("prayer_spot", "obj", 3, { rank: Actions.RANK.prayer });
+  assert.deepEqual(ids(Actions.arrange([tv, cook])), ["home_cook", "home_tv"]);
+  assert.deepEqual(ids(Actions.arrange([cook, tv, pray])), ["prayer_spot", "home_cook", "home_tv"]);
+  assert.ok(Actions.RANK.hungry < Actions.RANK.home && Actions.RANK.hungry > Actions.RANK.prayer);
+});

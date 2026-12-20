@@ -289,7 +289,9 @@
 
   /** Height: follow the terrain, add the jump arc, and thud on landing. */
   function vertical(P, dt, env) {
-    P.base = U.damp(P.base, env.heightAt(P.pos.x, P.pos.z), 18, dt);
+    // MRT: on an escalator lane (a ramp) or on the platform deck the surface is not the terrain (escalator-ride.js)
+    const lift = G.EscalatorRide ? G.EscalatorRide.ground(P) : null;
+    P.base = U.damp(P.base, lift !== null ? lift : env.heightAt(P.pos.x, P.pos.z), 18, dt);
     const landed = KQ.Sim.Jump.step(P.jump, dt);
     if (landed && env.audio) env.audio.play("land");
     P.pos.y = P.base + P.jump.h;
@@ -336,6 +338,7 @@
       const face = Math.atan2(P.pos.x - before.x, P.pos.z - before.z);
       P.heading = U.dampAngle(P.heading, face, 12, dt);
     }
+    if (G.EscalatorRide) G.EscalatorRide.carry(P, dt, env.colliders); // a moving escalator carries the hero (after the speed above)
     vertical(P, dt, env);
     unstick(P, dt, move, env.colliders);
     P.moving = P.speed > 0.3;

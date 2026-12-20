@@ -3,7 +3,9 @@
  * PURPOSE: Dressing for an HDB void deck (KQ.WorldParts.HdbDeck): a white ceiling with downstand beams, grey tiles and a
  *          chess board under the stone table sets (two stools with the steel back rail), drain gratings along the
  *          open edges, a bicycle rack, wall fans and a friendly "gentle play" sign on the lift core, downpipes at the
- *          corners, and a community unit at one end of block B (RC centre) and block C (kindergarten). Everything
+ *          corners, raised planter boxes (concrete kerb, soil top, shrubs) along the back of the block with a gap for
+ *          the paved walkway from the linkway into the deck, and a community unit at one end of block B (RC centre)
+ *          and block C (kindergarten). Everything
  *          goes into the shared batch with existing materials, so it adds no draw calls. Called from HDB.block.
  * BUSINESS CONTEXT: the playability round's Singapore realism pass (features/kampung-quest-playability/requirements.md, AC-P20 and the cross-cutting Singapore dressing in test-plan.md; reference photos
  *   in features/kampung-quest-playability/sg-reference.md); the draw-call budget of AC-14 stays under 400.
@@ -33,6 +35,8 @@
     },
   };
   const UNIT_W = 4.4;
+  /** Planter boxes behind a block: kerb height, depth, distance from the back face, shrub spacing, the path's side margin. */
+  const PLANTER = { h: 0.42, depth: 1.5, off: 1.0, step: 1.5, margin: 0.4 };
 
   /** Downstand beams under the slab: one across each pillar line, two along the block. */
   function beams(B, f) {
@@ -153,6 +157,54 @@
     B.plane("decal", x + dir * 0.06, 2.65, z, 3.6, 0.7, rot, board);
   }
 
+  /** The x stretches [a, b] of a planter row from x0 to x1 once the paths of the linkways that end at it (z0 .. z1) are cut out. */
+  function planterRuns(x0, x1, z0, z1) {
+    const lw = (P.LAYOUT ? P.LAYOUT.linkways : []).filter((w) => w.z0 <= z1 && w.z1 >= z0);
+    const cuts = lw.map((w) => [w.x0 - PLANTER.margin, w.x1 + PLANTER.margin]);
+    cuts.sort((a, b) => a[0] - b[0]);
+    const out = [];
+    let at = x0;
+    cuts.forEach((c) => {
+      if (c[0] > at) out.push([at, Math.min(c[0], x1)]);
+      at = Math.max(at, c[1]);
+    });
+    if (at < x1) out.push([at, x1]);
+    return out.filter((r) => r[1] - r[0] > 0.8);
+  }
+
+  /** One raised planter: a concrete box with a rim, soil a little below the rim, and a row of shrubs on the soil. */
+  function planter(B, ctx, run, z0, z1, rnd) {
+    const [x0, x1] = run;
+    const h = PLANTER.h;
+    B.aabb("concrete", x0, 0, z0, x1, h - 0.06, z1, 0xd9d4c8);
+    const rim = (a, b, c, d) => B.aabb("concrete", a, h - 0.06, b, c, h, d, 0xe6e1d6);
+    rim(x0, z0, x1, z0 + 0.1);
+    rim(x0, z1 - 0.1, x1, z1);
+    rim(x0, z0 + 0.1, x0 + 0.1, z1 - 0.1);
+    rim(x1 - 0.1, z0 + 0.1, x1, z1 - 0.1);
+    B.aabb("soil", x0 + 0.1, h - 0.06, z0 + 0.1, x1 - 0.1, h - 0.04, z1 - 0.1, 0xffffff);
+    const geo = P.Trees.blobGeo();
+    const n = Math.max(1, Math.round((x1 - x0) / PLANTER.step));
+    for (let i = 0; i < n; i++) {
+      const k = 0.8 + rnd() * 0.3;
+      const x = x0 + ((i + 0.5) / n) * (x1 - x0);
+      const z = (z0 + z1) / 2 + (rnd() - 0.5) * 0.25;
+      const m = P.compose(x, h - 0.02 + 0.26 * k, z, rnd() * 6, 0.62 * k, 0.55 * k, 0.62 * k);
+      B.geo("hedge", geo, m, rnd() < 0.5 ? 0xd8eac0 : 0xffffff);
+    }
+    P.collide(ctx.colliders, x0, x1, z0, z1, "prop");
+  }
+
+  /** The planter boxes along the back of a block, with the walk-in paths left clear (no shrub on a path, ever). */
+  function planters(B, f, ctx) {
+    const b = f.b;
+    const za = f.zb - f.s * PLANTER.off;
+    const zb = f.zb - f.s * (PLANTER.off + PLANTER.depth);
+    const [z0, z1] = [Math.min(za, zb), Math.max(za, zb)];
+    const rnd = P.rng(b.num * 13 + 5);
+    planterRuns(b.x0 - 1, b.x1 + 1, z0, z1).forEach((run) => planter(B, ctx, run, z0, z1, rnd));
+  }
+
   /** Dress one block's void deck (f = HDB frame, stones = its stone table spots). */
   function dress(B, f, ctx, stones) {
     beams(B, f);
@@ -160,10 +212,11 @@
     drains(B, f, ctx);
     coreFittings(B, f, ctx);
     downpipes(B, f);
+    planters(B, f, ctx);
     if (f.b.id !== "block_c") bikeRack(B, f, ctx);
     const c = CENTRES[f.b.id];
     if (c) centre(B, f, ctx, c);
   }
 
-  P.HdbDeck = { dress, CENTRES };
+  P.HdbDeck = { dress, CENTRES, planterRuns };
 })((window.KQ = window.KQ || {}));

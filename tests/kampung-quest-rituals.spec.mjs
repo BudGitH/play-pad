@@ -147,11 +147,12 @@ test("Umrah: the dock button opens the rites; Next alone reaches done, in order,
 const look = () =>
   ev(() => {
     const F = window.KQ.Figures;
+    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h)); // the hero's head pieces are the human-fit ones
     const rig = window.KQ.Game.S.player.rig;
     return {
       wrap: Boolean(rig.ihram && rig.ihram.on),
-      head: rig.accessory.geometry === F.headPieceGeometry(F.IHRAM_HEAD.none),
-      cap: rig.accessory.geometry === F.headPieceGeometry(F.CAST.hero.head),
+      head: rig.accessory.geometry === hp(F.IHRAM_HEAD.none),
+      cap: rig.accessory.geometry === hp(F.CAST.hero.head),
     };
   });
 
@@ -168,9 +169,8 @@ async function shaveAtTheSalon() {
   expect(await ev(() => window.KQ.Game.S.sim.umrah.cut)).toBe("shave");
   const bald = await ev(() => {
     const F = window.KQ.Figures;
-    return (
-      window.KQ.Game.S.player.rig.accessory.geometry === F.headPieceGeometry(F.IHRAM_HEAD.shave)
-    );
+    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h));
+    return window.KQ.Game.S.player.rig.accessory.geometry === hp(F.IHRAM_HEAD.shave);
   });
   expect(bald, "the shaved head shows").toBe(true);
 }
@@ -193,7 +193,12 @@ test("ihram goes on at the miqat step and off after tahallul; the hero's look fo
   await shaveAtTheSalon();
   await next(); // leave tahallul
   expect(await look(), "normal clothes are back").toMatchObject({ wrap: false, cap: false });
-  expect(await ev(() => window.KQ.Game.S.player.rig.ihram.on)).toBe(false);
+  expect(
+    await ev(() => {
+      const w = window.KQ.Game.S.player.rig.ihram; // the humanoid hero drops the cloths altogether
+      return Boolean(w && w.on);
+    }),
+  ).toBe(false);
   expect((await ritual()).ihram).toBe(false);
 });
 

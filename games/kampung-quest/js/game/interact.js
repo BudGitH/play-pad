@@ -36,6 +36,9 @@
     home_bed: ["Sleep", "Go to sleep"],
     home_wardrobe: ["Wardrobe", "Open the wardrobe"],
     home_eat: ["Eat", "Sit down and eat"],
+    home_tv: ["Watch TV", "Sit down and watch TV with your family"],
+    home_majlis: ["Sit together", "Sit down with your family"],
+    home_cook: ["Cook", "Ask your mother to cook"],
     recycling_bins: ["Recycle", "Recycle"],
     playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
@@ -299,6 +302,7 @@
       G.WorldEvents.target(hero), // an event's prompt (the ice-cream cart)
       G.Hi.target(hero), // a person to say hi to
       G.HomeFamily.target(hero), // a person of the family at home
+      G.HomeCook.hungryTarget(), // a hungry child at home may ask for a free meal from anywhere in the flat
       tiredTarget(hero),
       prayHereTarget(hero),
     ]);
@@ -377,6 +381,9 @@
       home_bed: G.HomeSleep.sleep,
       home_wardrobe: G.HomeSleep.wardrobe,
       home_eat: G.HomeMeal.eat,
+      home_tv: G.HomeTv.press,
+      home_majlis: G.HomeTv.press,
+      home_cook: G.HomeCook.press,
       recycling_bins: V.recycle,
       playground: V.play,
       bus_stop_bench: V.bench,

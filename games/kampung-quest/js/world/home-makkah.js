@@ -38,16 +38,16 @@
 
   /** A dark wooden flat door with a brass number plate on the corridor wall at x. */
   function door(K, G, x, unit) {
-    K.box("wood", x, 1.05, 0.07, 1.0, 2.1, 0.06, 0x4a2f1c);
-    K.box("gold", x, 1.05, 0.11, 0.8, 1.9, 0.01, 0x5a3a22);
-    K.box("gold", x + 0.38, 1.0, 0.12, 0.05, 0.05, 0.04, 0xd9b04a);
+    K.box("wood", x, 1.05, 0.13, 1.0, 2.1, 0.06, 0x4a2f1c);
+    K.box("gold", x, 1.05, 0.17, 0.8, 1.9, 0.01, 0x5a3a22);
+    K.box("gold", x + 0.38, 1.0, 0.18, 0.05, 0.05, 0.04, 0xd9b04a);
     P.HomeKit.plateAt(
       G,
       K,
       { text: unit, w: 160, h: 64, px: 38, edge: "#b8913a", bg: "#f8f1dc" },
       x,
       2.34,
-      0.12,
+      0.2,
       0.4,
       0.16,
       0,
@@ -81,9 +81,9 @@
 
   /** The hero's door: open dark door, brass number and the "Rumah / Home" plate. */
   function homeDoor(K, G) {
-    K.aabb("wood", 8.05, 0, -0.12, 8.1, 2.15, 0.12, 0x3a2414);
-    K.aabb("wood", 9.1, 0, -0.12, 9.15, 2.15, 0.12, 0x3a2414);
-    K.aabb("wood", 8.1, 2.1, -0.12, 9.1, 2.15, 0.12, 0x3a2414);
+    K.aabb("wood", 8.1, 0, -0.12, 8.15, 2.15, 0.12, 0x3a2414);
+    K.aabb("wood", 9.05, 0, -0.12, 9.1, 2.15, 0.12, 0x3a2414);
+    K.aabb("wood", 8.15, 2.1, -0.12, 9.05, 2.15, 0.12, 0x3a2414);
     K.box("wood", 8.95, 1.05, -0.62, 0.05, 2.1, 0.9, 0x4a2f1c);
     P.HomeKit.plateAt(
       G,
@@ -157,7 +157,7 @@
     [-9.78, -4.3].forEach((z) => padded(K, 2.9, z - 0.18, 3.8, z + 0.18, 0.42, false)); // armrest bolsters
     K.solid(2.7, 3.9, -9.7, -3.8, "prop");
     K.solid(12.1, 13.3, -7.5, -5.5, "prop");
-    Furn().plant(K, 3.2, -3.95, 1.3);
+    Furn().plant(K, 3.25, -3.91, 1.0);
   }
 
   /** Arched, lattice-screened windows on the living room's north wall. */
@@ -168,32 +168,14 @@
     ].forEach((w) => {
       K.plane("glass", w[0], 1.6, -10.2, w[1], 1.4, 0, 0xffffff);
       K.plane("lattice", w[0], 1.6, -10.12, w[1], 1.4, 0, 0xffffff);
-      K.aabb(
-        "gold",
-        w[0] - w[1] / 2 - 0.05,
-        0.88,
-        -10.3,
-        w[0] + w[1] / 2 + 0.05,
-        0.93,
-        -10.1,
-        0xd9b04a,
-      );
-      K.aabb(
-        "gold",
-        w[0] - w[1] / 2 - 0.05,
-        2.3,
-        -10.3,
-        w[0] + w[1] / 2 + 0.05,
-        2.35,
-        -10.1,
-        0xd9b04a,
-      );
+      K.aabb("gold", w[0] - w[1] / 2, 0.9, -10.3, w[0] + w[1] / 2, 0.95, -10.1, 0xd9b04a);
+      K.aabb("gold", w[0] - w[1] / 2, 2.25, -10.3, w[0] + w[1] / 2, 2.3, -10.1, 0xd9b04a);
     });
   }
 
   /** Kitchen corner, as in the kampung flat but in a cooler white. */
   function kitchen(K) {
-    Furn().kitchen(K, 10.2, 12.5, -0.72, { base: 0xf1ece0, top: 0xf4efe4, wall: 0xf7f2e8 });
+    Furn().kitchen(K, 10.2, 12.5, -0.77, { base: 0xf1ece0, top: 0xf4efe4, wall: 0xf7f2e8 });
     Furn().fridge(K, 12.6, 13.3, -1.45, -0.75, 0xe2e6ea);
     Furn().cabinet(K, 9.35, -0.5, 10.1, -0.12, 0.95, 0x4a2f1c);
     K.solid(9.35, 10.1, -0.5, -0.12, "prop");

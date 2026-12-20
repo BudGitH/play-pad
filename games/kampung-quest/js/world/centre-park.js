@@ -32,6 +32,7 @@
       w: 1.8,
       h: 0.9,
       rot: -Math.PI / 2 + 1.1,
+      posts: true,
       text: "PARK CONNECTOR",
       sub: "Jalan Taman · Town Centre",
       bg: "#2f7d4f",
@@ -160,9 +161,10 @@
       x: (S.alley.x0 + S.alley.x1) / 2,
       y: 3.4,
       z: S.z0 + 0.1,
-      w: 4,
+      w: 6,
       h: 0.6,
       rot: Math.PI,
+      posts: true, // a gateway board over the alley mouth: a post at each end
       text: "LORONG TENGAH",
       sub: "To the plaza & bazaar",
       bg: "#1f5fa8",
@@ -189,9 +191,11 @@
     );
     B.plane("glass", mx, 1.5, bs.z0 + 0.2, bs.x1 - bs.x0 - 0.8, 2.2, 0);
     B.aabb("wood", bs.x0 + 1, 0.42, bs.z0 + 0.5, bs.x1 - 1, 0.5, bs.z0 + 1.0, 0xa0714a);
+    B.aabb("metal", bs.x0 + 1, 0.12, bs.z0 + 0.7, bs.x0 + 1.1, 0.42, bs.z0 + 0.8, 0x9aa0a6); // the bench legs (as Props.busStop)
+    B.aabb("metal", bs.x1 - 1.1, 0.12, bs.z0 + 0.7, bs.x1 - 1, 0.42, bs.z0 + 0.8, 0x9aa0a6);
     B.box("lamp", mx, 2.88, (bs.z0 + bs.z1) / 2, 3, 0.04, 0.12, 0xffffff);
     ctx.pools.push({ x: mx, z: (bs.z0 + bs.z1) / 2, s: 0.7, y: 2.7 });
-    K().col(ctx, bs.x0, bs.x1, bs.z0 + 0.5, bs.z0 + 1.05, "bus-bench");
+    K().col(ctx, bs.x0, bs.x1, bs.z0 + 0.5, bs.z0 + 1.05, "bus-bench-n");
     const px = bs.x1 + 1;
     B.cyl("paint", px, 1.4, bs.z1 - 0.1, 0.05, 2.8, 8, 0x3d4a55);
     K().sign(B, ctx, {

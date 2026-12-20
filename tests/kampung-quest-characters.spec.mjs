@@ -51,6 +51,7 @@ const rigInfo = (page) =>
     return {
       gender: P.gender,
       human: Boolean(r.dims.human),
+      proportion: r.dims.proportion,
       headScale: r.dims.headScale,
       joints: joints.every((j) => Boolean(r[j])),
       face: r.expression,
@@ -129,22 +130,24 @@ test("the face switches by repainting, and the poses still work on the humanoid 
   expect(errors).toEqual([]);
 });
 
-test("the tailor switches the hero to Iqbal and back to the toy boy", async ({ page }) => {
+test("the tailor switches the hero to Iqbal (chibi) and back to the humanoid boy (kid)", async ({
+  page,
+}) => {
   const errors = watch(page);
   await load(page);
   await startGame(page);
-  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: false });
+  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "kid" });
   await kq(page, () => window.__kq.openWardrobe());
   await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="iqbal"]').click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await kq(page, () => window.__kq.step(300));
-  expect(await rigInfo(page)).toMatchObject({ gender: "iqbal", human: true });
+  expect(await rigInfo(page)).toMatchObject({ gender: "iqbal", human: true, proportion: "chibi" });
   await kq(page, () => window.__kq.openWardrobe());
   await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="boy"]').click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await kq(page, () => window.__kq.step(300));
-  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: false });
+  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "kid" });
   expect(errors).toEqual([]);
 });

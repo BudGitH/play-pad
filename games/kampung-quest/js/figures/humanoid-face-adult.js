@@ -177,7 +177,7 @@
   function jaw(c) {
     const g = c.createRadialGradient(0, Y(98), 60, 0, Y(98), 122);
     g.addColorStop(0, "rgba(120,70,44,0)");
-    g.addColorStop(1, "rgba(120,70,44,0.12)");
+    g.addColorStop(1, "rgba(120,70,44,0.06)");
     c.fillStyle = g;
     c.fillRect(-110, 0, 220, HEAD_H);
   }

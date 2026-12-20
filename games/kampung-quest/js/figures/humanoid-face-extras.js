@@ -104,7 +104,7 @@
 
   /** A few freckles over the nose and cheeks. */
   function freckles(c) {
-    c.fillStyle = "rgba(150,84,52,0.65)";
+    c.fillStyle = "rgba(150,84,52,0.34)";
     [
       [-66, 58],
       [-74, 52],
@@ -118,7 +118,7 @@
       [8, 66],
     ].forEach((p) => {
       c.beginPath();
-      c.arc(p[0], Y(p[1]), 2.4, 0, Math.PI * 2);
+      c.arc(p[0], Y(p[1]), 1.9, 0, Math.PI * 2);
       c.fill();
     });
   }

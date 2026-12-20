@@ -32,7 +32,7 @@
     },
     kid: {
       scale: 1,
-      limb: 1.1,
+      limb: 1.0,
       thigh: 0.17,
       shin: 0.18,
       legW: 0.095,
@@ -49,11 +49,11 @@
       upperArm: 0.12,
       forearm: 0.105,
       footExtra: 0.06,
-      neckH: 0.012,
+      neckH: 0.02,
     },
     adult: {
       scale: 1,
-      limb: 1.12,
+      limb: 1.06,
       thigh: 0.25,
       shin: 0.26,
       legW: 0.115,
@@ -70,7 +70,7 @@
       upperArm: 0.155,
       forearm: 0.135,
       footExtra: 0.07,
-      neckH: 0.024,
+      neckH: 0.03,
     },
   };
 

@@ -4,8 +4,11 @@
  *          stop bench) from the world colliders, and hands them out to NPCs.
  * BUSINESS CONTEXT: AC-5 (NPCs sit and eat). Heights follow the world builders: table sets
  *   have four stools (top 0.60 m, 1.05 m from the centre), benches have a 0.50 m seat.
- * DEPENDENCIES: world.colliders (kind "table" | "bench" | "bus-bench"), world.heightAt,
- *   KQ.Figures.seatDrop (applied by the caller).
+ *   Every seat is checked once (PLAY-018 AC6): a seat whose spot, knees or feet are over a shrub, a hedge, a planter,
+ *   a tree bed or a bush is turned round when that fixes it (a bench facing a hedge) or dropped, so nobody (NPC,
+ *   crowd extra or the hero) ever sits "in a bush"; `rejected` lists what was dropped and why.
+ * DEPENDENCIES: world.colliders (kind "table" | "bench" | "bus-bench" | "bus-bench-n"), world.heightAt, world.group (the
+ *   foliage meshes), KQ.Figures.seatDrop (applied by the caller).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -22,6 +25,118 @@
   const TABLE_R = 0.62;
   /** A stool's centre is this far from the table's centre (world/trees.js and hawker-dress.js draw it there). */
   const STOOL_R = 1.05;
+
+  // ------------------------------------------------------------------ foliage: where nobody may sit
+  /** Meshes of the world that are plants, planting beds or trunks (the "batch:" ones hold world-space triangles). */
+  const FOLIAGE_MESH = /^(batch:hedge|batch:leaf|batch:soil)$/;
+  const ROUND_MESH = /^(shrubs|treeTrunks|treeTrunksStreet)$/;
+  const CELL = 2;
+  /** The plants' footprint (discs for shrubs and trunks, triangles for hedges and beds), once per world. */
+  const indexes = new WeakMap();
+
+  const cellKey = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
+
+  /** Add `item` to every grid cell its box (x0..x1, z0..z1) touches. */
+  function bin(grid, item, x0, x1, z0, z1) {
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx += 1)
+      for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz += 1) {
+        const k = cx * 100003 + cz;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(item);
+      }
+  }
+
+  /** Shrubs and trunks are instanced: one disc per instance (radius from the instance's own scale). */
+  function addRound(idx, mesh) {
+    const m = new THREE.Matrix4();
+    const trunk = mesh.name !== "shrubs";
+    for (let i = 0; i < mesh.count; i += 1) {
+      mesh.getMatrixAt(i, m);
+      const e = m.elements;
+      const sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]));
+      const r = trunk ? 0.5 * sc : 0.95 * sc;
+      bin(idx, { x: e[12], z: e[14], r }, e[12] - r, e[12] + r, e[14] - r, e[14] + r);
+    }
+  }
+
+  /** Hedge, leaf and bed meshes are merged world-space triangles: keep each one's footprint on the ground. */
+  function addTriangles(idx, mesh) {
+    const p = mesh.geometry.attributes.position;
+    const ix = mesh.geometry.index;
+    const n = ix ? ix.count : p.count;
+    const at = (k) => (ix ? ix.getX(k) : k);
+    for (let t = 0; t + 2 < n; t += 3) {
+      const v = [0, 1, 2].map((k) => ({ x: p.getX(at(t + k)), z: p.getZ(at(t + k)) }));
+      const xs = v.map((q) => q.x);
+      const zs = v.map((q) => q.z);
+      bin(idx, { tri: v }, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
+    }
+  }
+
+  /** The plants' footprint index of a world (empty for a world without a scene group, e.g. a test stub). */
+  function foliageIndex(world) {
+    let idx = indexes.get(world);
+    if (idx) return idx;
+    idx = new Map();
+    indexes.set(world, idx);
+    if (!world.group) return idx;
+    world.group.updateMatrixWorld(true);
+    world.group.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (ROUND_MESH.test(o.name) && o.isInstancedMesh) addRound(idx, o);
+      else if (FOLIAGE_MESH.test(o.name)) addTriangles(idx, o);
+    });
+    return idx;
+  }
+
+  /** Is (x, z) inside the triangle (a 15 cm margin each way counts as inside)? */
+  function inTriangle(t, x, z) {
+    const [a, b, c] = t;
+    const d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+    if (Math.abs(d) < 1e-9) return false;
+    const u = ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / d;
+    const v = ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / d;
+    const m = 0.15 / Math.sqrt(Math.abs(d));
+    return u > -m && v > -m && u + v < 1 + m;
+  }
+
+  /** Is the spot (x, z) over a shrub, a hedge, a planting bed or a trunk? */
+  function onFoliage(world, x, z) {
+    const list = foliageIndex(world).get(cellKey(x, z)) || [];
+    return list.some((f) => (f.tri ? inTriangle(f.tri, x, z) : Math.hypot(x - f.x, z - f.z) < f.r));
+  }
+
+  /** Does a person sitting at the seat touch a plant: the hips, the knees or the feet? */
+  function seatInFoliage(world, s) {
+    const dx = Math.sin(s.heading || 0);
+    const dz = Math.cos(s.heading || 0);
+    const reach = [0, (s.front || 0.25) + 0.1, (s.front || 0.25) + 0.45];
+    return reach.some((d) => onFoliage(world, s.x + dx * d, s.z + dz * d));
+  }
+
+  /** Why the seat is no good ("in foliage"), or null. Benches are tried the other way round first. */
+  function check(world, s) {
+    if (!seatInFoliage(world, s)) return null;
+    if (s.kind === "bench") {
+      const turned = Object.assign({}, s, { heading: s.heading + Math.PI });
+      if (!seatInFoliage(world, turned)) {
+        s.heading = turned.heading;
+        return null;
+      }
+    }
+    return "in foliage";
+  }
+
+  /** The seats that are left once those over plants are dropped; `Seats.rejected` says which and why. */
+  function validated(world, seats) {
+    const kept = [];
+    seats.forEach(function (s) {
+      const why = check(world, s);
+      if (why) G.Seats.rejected.push({ x: s.x, z: s.z, kind: s.kind, why });
+      else kept.push(s);
+    });
+    return kept;
+  }
 
   /** The middle point of a collider box. */
   function centre(c) {
@@ -41,6 +156,7 @@
         z,
         y: STOOL_TOP, // the stool meshes sit at absolute heights (world/trees.js), not on the terrain
         heading: Math.atan2(m.x - x, m.z - z),
+        kind: "stool",
         front: STOOL_FRONT,
         table: { x: m.x, z: m.z, top: TABLE_TOP, r: TABLE_R },
       });
@@ -48,30 +164,47 @@
     return out;
   }
 
-  /** Two seats side by side on a bench, facing the given heading (`zc` overrides the slab's centre line). */
+  /**
+   * Two seats side by side on a bench, along its long side and facing out across it (`heading` is the facing for a
+   * bench that runs along x; one that runs along z faces +x / -x). `zc` overrides the slab's centre line.
+   */
   function benchSeats(c, heading, top, zc) {
     const m = centre(c);
-    return [-0.45, 0.45].map((dx) => ({
-      x: m.x + dx,
-      z: zc === undefined ? m.z : zc,
+    const alongZ = c.maxZ - c.minZ > c.maxX - c.minX && zc === undefined;
+    const face = heading === 0 ? Math.PI / 2 : -Math.PI / 2;
+    return [-0.45, 0.45].map((d) => ({
+      x: alongZ ? m.x : m.x + d,
+      z: alongZ ? m.z + d : zc === undefined ? m.z : zc,
       y: top,
-      heading,
+      heading: alongZ ? face : heading,
+      kind: "bench",
       front: BENCH_FRONT,
     }));
+  }
+
+  /** Only a hawker / void-deck table set (a 1.5 m square collider, world/trees.js) has stools; a shop's coffee table has none. */
+  function isTableSet(c) {
+    const w = c.maxX - c.minX;
+    const d = c.maxZ - c.minZ;
+    return w > 1.4 && w < 1.6 && d > 1.4 && d < 1.6;
   }
 
   /** All seats in the world: [{ x, z, y, heading, taken }]. */
   function build(world) {
     const seats = [];
     world.colliders.forEach(function (c, i) {
-      if (c.kind === "table") seats.push(...stools(c));
+      if (c.away || c.lv === "high") return; // a MRT platform bench is parked far away while the hero is down: no seat
+      if (c.kind === "table") seats.push(...(isTableSet(c) ? stools(c) : []));
       else if (c.kind === "bench") seats.push(...benchSeats(c, i % 2 ? 0 : Math.PI, BENCH_TOP));
       else if (c.kind === "bus-bench")
         seats.push(...benchSeats(c, Math.PI, BENCH_TOP, c.maxZ - 0.75)); // the slab is 0.5 m deep, 0.5 to 1.0 m in from the shelter's back
+      else if (c.kind === "bus-bench-n") seats.push(...benchSeats(c, 0, BENCH_TOP, c.minZ + 0.25)); // the north-side shelter is the mirror: back at z0, facing +z
     });
-    (world.seatSpots || []).forEach((s) => seats.push(Object.assign({}, s)));
-    seats.forEach((s) => (s.taken = null));
-    return seats;
+    (world.seatSpots || []).forEach((s) => seats.push(Object.assign({ kind: "chair" }, s)));
+    G.Seats.rejected.length = 0;
+    const real = validated(world, seats);
+    real.forEach((s) => (s.taken = null));
+    return real;
   }
 
   /** Claim the free seat nearest to (x, z) within maxDist for `who`, or null. */
@@ -94,5 +227,5 @@
     });
   }
 
-  G.Seats = { build, claim, release };
+  G.Seats = { build, claim, release, onFoliage, seatInFoliage, rejected: [] };
 })((window.KQ = window.KQ || {}));

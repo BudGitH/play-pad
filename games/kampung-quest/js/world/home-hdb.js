@@ -37,17 +37,17 @@
 
   /** A wooden flat door with a metal gate leaf and a unit-number plate, on the corridor wall at x. */
   function neighbourDoor(K, G, x, unit) {
-    K.box("wood", x, 1.05, 0.07, 0.95, 2.1, 0.06, 0x8a5a34);
-    K.box("metal", x, 1.05, 0.13, 0.99, 2.14, 0.02, 0x7d868e);
-    K.plane("railing", x, 1.05, 0.15, 0.95, 2.05, 0, 0xcfd5da);
-    K.aabb("paint", x - 0.55, 0, 0, x + 0.55, 0.06, 0.2, 0xb9b09c);
+    K.box("wood", x, 1.05, 0.13, 0.95, 2.1, 0.06, 0x8a5a34);
+    K.box("metal", x, 1.05, 0.17, 0.99, 2.14, 0.02, 0x7d868e);
+    K.plane("railing", x, 1.05, 0.19, 0.95, 2.05, 0, 0xcfd5da);
+    K.aabb("paint", x - 0.55, 0, 0.1, x + 0.55, 0.06, 0.2, 0xb9b09c);
     P.HomeKit.plateAt(
       G,
       K,
       { text: unit, w: 160, h: 64, px: 38, edge: "#8a6a3a" },
       x,
       2.32,
-      0.12,
+      0.2,
       0.42,
       0.17,
       0,
@@ -56,18 +56,18 @@
 
   /** Low shoe rack on the corridor wall with a few pairs of shoes. */
   function shoeRack(K, x) {
-    K.box("metal", x, 0.25, 0.14, 0.7, 0.5, 0.26, 0x9aa3ab);
+    K.box("metal", x, 0.25, 0.23, 0.7, 0.5, 0.26, 0x9aa3ab);
     [0x2a2a2a, 0x3f6fb0, 0xd9663a].forEach((c, k) =>
-      K.box("paint", x - 0.22 + k * 0.22, 0.53, 0.14, 0.13, 0.05, 0.22, c),
+      K.box("paint", x - 0.22 + k * 0.22, 0.53, 0.23, 0.13, 0.05, 0.22, c),
     );
-    K.solid(x - 0.35, x + 0.35, 0, 0.27, "prop");
+    K.solid(x - 0.35, x + 0.35, 0, 0.37, "prop");
   }
 
   /** Parapet, railing and the view: a low wall along the open side, other blocks in the distance. */
   function view(K) {
     const c = Plan().CORR;
-    K.aabb("plaster", c.x0, 0, c.z1, c.x1, 1.0, c.z1 + 0.14, 0xf8f4ea);
-    K.aabb("paint", c.x0, 0.82, c.z1 - 0.02, c.x1, 0.9, c.z1 + 0.16, 0x22a892);
+    K.aabb("plaster", c.x0 + 0.1, 0, c.z1, c.x1 - 0.1, 1.0, c.z1 + 0.14, 0xf8f4ea);
+    K.aabb("paint", c.x0 + 0.1, 0.82, c.z1, c.x1 - 0.1, 0.9, c.z1 + 0.16, 0x22a892);
     K.plane("railing", (c.x0 + c.x1) / 2, 1.2, c.z1 + 0.07, c.x1 - c.x0, 0.4, 0, 0x8d949a);
     K.solid(c.x0, c.x1, c.z1 - 0.1, c.z1 + 0.2, "fence");
     [
@@ -92,12 +92,12 @@
     [-3.0, 7.0, 17.9].forEach((x) => shoeRack(K, x));
     Furn().plant(K, 21.3, 0.5, 1.2);
     Furn().plant(K, -5.9, 1.5, 1.0);
-    K.box("metal", -6.4, 1.05, 0.95, 0.06, 2.1, 0.9, 0x7a8a82);
+    K.box("metal", -6.36, 1.05, 0.95, 0.06, 2.1, 0.9, 0x7a8a82);
     P.HomeKit.plateAt(
       G,
       K,
       { text: "STAIRS", sub: "Tangga", w: 192, h: 96, px: 40, edge: "#2f7f55" },
-      -6.36,
+      -6.32,
       2.35,
       0.95,
       0.5,
@@ -110,9 +110,9 @@
 
   /** The hero's own door: gate swung open against the wall, the open wooden door inside, the nameplate. */
   function homeDoor(K, G) {
-    K.aabb("wood", 8.05, 0, -0.12, 8.1, 2.15, 0.12, 0x5a3a22);
-    K.aabb("wood", 9.1, 0, -0.12, 9.15, 2.15, 0.12, 0x5a3a22);
-    K.aabb("wood", 8.1, 2.1, -0.12, 9.1, 2.15, 0.12, 0x5a3a22);
+    K.aabb("wood", 8.1, 0, -0.12, 8.15, 2.15, 0.12, 0x5a3a22);
+    K.aabb("wood", 9.05, 0, -0.12, 9.1, 2.15, 0.12, 0x5a3a22);
+    K.aabb("wood", 8.15, 2.1, -0.12, 9.05, 2.15, 0.12, 0x5a3a22);
     K.box("wood", 8.95, 1.05, -0.62, 0.05, 2.1, 0.9, 0x8a5a34);
     K.plane("railing", 7.55, 1.05, 0.16, 0.9, 2.05, 0, 0xcfd5da);
     P.HomeKit.plateAt(
@@ -142,10 +142,11 @@
     K.plane("railing", x, 1.55, -10.1, 3.2, 1.3, 0, 0xf4f1ea);
     [-0.5, 0.0, 0.5].forEach((o, i) => {
       K.box("wood", x + o, 2.0, -11.2, 0.035, 0.035, 2.2, 0xc9b37a);
+      K.aabb("metal", x + o - 0.03, 1.97, -10.36, x + o + 0.03, 2.5, -10.3, 0x8a9096); // the pole's holder on the wall
       K.box(
         "paint",
         x + o,
-        1.6,
+        1.64,
         -10.9 - i * 0.2,
         0.015,
         0.7,
@@ -212,7 +213,7 @@
     };
     Kit.plateAt(G, K, cal, 4.0, 1.7, -10.09, 0.34, 0.42, 0);
     [3.25, 8.5].forEach((x, i) =>
-      K.box("paint", x, 1.35, -10.0, 0.22, 1.9, 0.06 + (i % 2) * 0.01, 0xe8b4a0),
+      K.box("paint", x, 1.35, -10.06, 0.22, 1.9, 0.08 + (i % 2) * 0.01, 0xe8b4a0),
     );
   }
 
@@ -224,16 +225,16 @@
       K.box("paint", 7.8, 0.53, -0.4 + k * 0.2, 0.2, 0.05, 0.12, c),
     );
     const f = P.HomePlan.BED_DOOR;
-    [f[0] - 0.05, f[1] + 0.05].forEach((x) =>
-      K.aabb("wood", x - 0.05, 0, -3.72, x + 0.05, 2.15, -3.48, 0x5a3a22),
+    [f[0], f[1] - 0.05].forEach((x) =>
+      K.aabb("wood", x, 0, -3.72, x + 0.05, 2.15, -3.48, 0x5a3a22),
     );
-    K.aabb("wood", f[0], 2.1, -3.72, f[1], 2.17, -3.48, 0x5a3a22);
+    K.aabb("wood", f[0] + 0.05, 2.1, -3.72, f[1] - 0.05, 2.15, -3.48, 0x5a3a22);
   }
 
   /** Kitchen corner (south-east of the flat), shoe cabinet by the door. */
   function kitchen(K) {
     const F = Furn();
-    F.kitchen(K, 10.2, 12.5, -0.72, { base: 0xe8e2d4, top: 0xf2ece0, wall: 0xf7f1e4 });
+    F.kitchen(K, 10.2, 12.5, -0.77, { base: 0xe8e2d4, top: 0xf2ece0, wall: 0xf7f1e4 });
     F.fridge(K, 12.6, 13.3, -1.45, -0.75, 0xd8dde2);
     Furn().cabinet(K, 9.35, -0.5, 10.1, -0.12, 0.95, 0x7a5236);
     K.solid(9.35, 10.1, -0.5, -0.12, "prop");

@@ -79,6 +79,7 @@
   function surface(f, y, theta) {
     const r = radiusAt(f, y);
     if (r < 0) return -1;
+    if (f.radiusFn) return f.radiusFn(y, theta); // the hero's skull is not a lathe: its radius depends on the angle
     const w = TAU / f.segs;
     const local = ((((theta - Math.PI) % w) + w) % w) - w / 2;
     return (r * Math.cos(w / 2)) / Math.cos(local);
@@ -94,8 +95,27 @@
   const fields = {};
   /** The head field of the cast ("cast") or the crowd ("crowd"). */
   function fieldFor(kind) {
-    if (!fields[kind]) fields[kind] = headField(profileFor(kind));
+    if (!fields[kind]) {
+      if (kind === "hero") fields[kind] = heroField(F().heroHeadRadius, 0.03);
+      else if (kind === "crowd" && F().HeroBodyData && F().crowdHeadRadius)
+        fields[kind] = heroField(F().crowdHeadRadius, 0.02); // the crowd's 8-sided skull (crowd-geo.js)
+      else fields[kind] = headField(profileFor(kind));
+    }
     return fields[kind];
+  }
+
+  /** A skull given as a radius by height and angle (the hero's Blender head, the crowd's loft through it). */
+  function heroField(radiusFn, y0) {
+    return {
+      rows: [
+        [y0, 0],
+        [0.19, 0],
+      ],
+      segs: 64,
+      y0,
+      y1: 0.19,
+      radiusFn,
+    };
   }
 
   /** The head profile of a kind: "crowd", "human" (a humanoid neighbour: the egg head) or "cast" (the toy hero). */

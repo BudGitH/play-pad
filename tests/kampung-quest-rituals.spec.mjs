@@ -147,7 +147,7 @@ test("Umrah: the dock button opens the rites; Next alone reaches done, in order,
 const look = () =>
   ev(() => {
     const F = window.KQ.Figures;
-    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h)); // the hero's head pieces are the human-fit ones
+    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h, true)); // the hero's head pieces are the human-fit ones on the hero skull (PLAY-020)
     const rig = window.KQ.Game.S.player.rig;
     return {
       wrap: Boolean(rig.ihram && rig.ihram.on),
@@ -169,7 +169,7 @@ async function shaveAtTheSalon() {
   expect(await ev(() => window.KQ.Game.S.sim.umrah.cut)).toBe("shave");
   const bald = await ev(() => {
     const F = window.KQ.Figures;
-    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h));
+    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h, true));
     return window.KQ.Game.S.player.rig.accessory.geometry === hp(F.IHRAM_HEAD.shave);
   });
   expect(bald, "the shaved head shows").toBe(true);

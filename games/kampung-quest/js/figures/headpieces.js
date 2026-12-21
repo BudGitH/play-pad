@@ -480,17 +480,45 @@
     for (let i = 0; i < uv.count; i += 1) uv.setXY(i, 0.5, (b.v0 + b.v1) / 2);
   }
 
+  /** The short hair at the nape of a hat, grown on the hero skull. */
+  function skullNape(hd) {
+    const top = /^(cap|sunhat)$/.test(hd.type) ? 0.146 : 0.15;
+    const strip = F.heroFitHead(F.napeHair(hd.hair, top, top - 0.024), false, undefined, hd.nape); // a fringe under the rim, not a panel
+    if (hd.human) whiteUv(strip);
+    return strip;
+  }
+
+  /** Facial hair that grows on the hero skull (hero-body.js) and not on the toy egg: its surface is the skull's. */
+  function withSkull(facial) {
+    return Object.assign({}, facial, { radius: F.heroHeadRadius });
+  }
+
   /** Geometry for a head-piece spec { type, colour, ... } (cached by its content). Origin = head origin. */
   F.headPieceGeometry = function (hd) {
     const key = JSON.stringify(hd);
     if (pieceCache[key]) return pieceCache[key];
     const make = PIECES[hd.type] || PIECES.hair_short;
+    const real = Boolean(hd.hero && F.heroFitHead);
+    // on the hero's skull the nape hair of a hat is fitted on its own (soft), after the hat: the hat's fitting
+    // (scaled in for the humanoid head, or rigid) would sink the thin strip into the scalp (PLAY-022)
+    const bare = real && hd.hair && hd.nape ? Object.assign({}, hd, { hair: undefined }) : hd;
     G.segScale = hd.human ? 0.5 : 1; // a humanoid neighbour's hat is built with fewer segments
-    pieceCache[key] = G.merge(make(hd));
+    pieceCache[key] = G.merge(make(bare));
     G.segScale = 1;
     if (hd.human) fitHuman(pieceCache[key], hd);
+    if (real)
+      F.heroFitHead(
+        pieceCache[key],
+        /^(songkok|kopiah|kufi|sunhat)$/.test(hd.type),
+        undefined,
+        hd.nape,
+      ); // the hero's own head is not the toy egg (hero-body.js)
+    if (real && hd.hair && hd.nape) pieceCache[key] = G.merge([pieceCache[key], skullNape(hd)]);
     if (hd.human && hd.facial && F.humanFacialHair)
-      pieceCache[key] = G.merge([pieceCache[key], F.humanFacialHair(hd.facial)]);
+      pieceCache[key] = G.merge([
+        pieceCache[key],
+        F.humanFacialHair(hd.hero && F.heroHeadRadius ? withSkull(hd.facial) : hd.facial),
+      ]);
     return pieceCache[key];
   };
 })((window.KQ = window.KQ || {}));

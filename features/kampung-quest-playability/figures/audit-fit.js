@@ -14,6 +14,10 @@
   const HOOD = (th, y) => (th / 0.98) ** 2 + ((y - 0.088) / 0.086) ** 2 > 1.4 && y > 0.012;
   // a humanoid neighbour's hood: the face opening is cut lower (chin and mouth show)
   const HOOD_HUMAN = (th, y) => (th / 0.95) ** 2 + ((y - 0.076) / 0.096) ** 2 > 1.4 && y > 0.024;
+  // the hero's skull overhangs the neck (cheek and nape): cloth bridges an undercut, it does not follow it,
+  // so the surface below y 0.04 (cheek) / 0.05 (nape) is not judged
+  const HOOD_HERO = (th, y) =>
+    (th / 0.95) ** 2 + ((y - 0.076) / 0.096) ** 2 > 1.4 && y > (th > 1.5 ? 0.05 : 0.04);
   const HAIR = (th, y) => y > 0.17 || (th > 1.9 && y > 0.07);
   // a humanoid hair cap stops at the hairline (humanoid-hair.js): high on the forehead, low at the nape
   const HAIR_HUMAN = (th, y) => y > (th < 1.5 ? 0.155 : 0.155 - 0.052 * (th - 1.5));
@@ -32,8 +36,8 @@
     wrap: (th, y) => y > 0.17,
     turban: (th, y) => y > 0.15,
     doppi: (th, y) => y > 0.165,
-    crowd_tudung: (th, y) => (th > 1.05 && y > 0.044) || y > 0.165,
-    crowd_tudung_kid: (th, y) => (th > 1.05 && y > 0.044) || y > 0.165,
+    crowd_tudung: (th, y) => (th > 1.05 && y > 0.056) || y > 0.165, // the skull overhangs the nape: cloth bridges it
+    crowd_tudung_kid: (th, y) => (th > 1.05 && y > 0.056) || y > 0.165,
     crowd_hair: (th, y) => y > 0.153 || (th > 1.9 && y > 0.082),
     crowd_bun: (th, y) => y > 0.153 || (th > 1.9 && y > 0.082),
     // the crowd head tapers to a cone above 0.152; the cloth's brow piece stands well off that cone
@@ -44,6 +48,9 @@
   /** The coverage zone of a piece type (hair styles share one; a shave covers nothing). */
   function zoneOf(kind, type) {
     if (type === "hair_bald" || type === "human_bald" || type === "none") return null;
+    const hero = kind === "hero"; // the hero's own head is measured by its own field (audit-page.js), judged like a humanoid
+    if (hero) kind = "human";
+    if (hero && /^(tudung|tudung_kid|hijab)/.test(type)) return HOOD_HERO;
     if (kind === "human" && /^(tudung|tudung_kid|hijab)/.test(type)) return HOOD_HUMAN;
     if (kind === "crowd" && ZONES["crowd_" + type]) return ZONES["crowd_" + type];
     if (kind === "human" && /^human_/.test(type)) return HAIR_HUMAN;
@@ -55,9 +62,11 @@
   function headPoints(f) {
     const pts = [];
     for (let y = f.y0 + 0.004; y < f.y1 - 0.001; y += 0.005) {
-      const slope = (A.radiusAt(f, y + 0.001) - A.radiusAt(f, y - 0.001)) / 0.002;
       for (let k = 0; k < 64; k += 1) {
         const th = ((k + 0.5) / 64) * TAU;
+        const slope = f.radiusFn
+          ? (f.radiusFn(y + 0.001, th) - f.radiusFn(y - 0.001, th)) / 0.002
+          : (A.radiusAt(f, y + 0.001) - A.radiusAt(f, y - 0.001)) / 0.002;
         const r = A.surface(f, y, th);
         pts.push([Math.sin(th) * r, y, Math.cos(th) * r, Math.sin(th), -slope, Math.cos(th)]);
       }

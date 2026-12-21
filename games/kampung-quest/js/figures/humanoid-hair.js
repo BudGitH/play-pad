@@ -29,6 +29,7 @@
 
   /** Detail of a cut: neighbours (hd.human) get half the columns. */
   function kOf(hd) {
+    if (hd.nape) return 0.6; // a neighbour on the hero skull: more rows down the steep nape, so no chord cuts into the scalp
     return hd.human ? 0.5 : 1;
   }
 
@@ -115,7 +116,7 @@
   function shell(o) {
     const k = o.k || 1;
     const cols = o.radius ? 32 : Math.round(96 * k); // the faceted crowd head: columns on its 8 corners
-    const rows = o.radius ? 8 : k < 0.8 ? 7 : 10;
+    const rows = o.radius ? 8 : k < 0.55 ? 7 : 10;
     const pos = [];
     const col = [];
     for (let j = 0; j <= rows; j += 1) {

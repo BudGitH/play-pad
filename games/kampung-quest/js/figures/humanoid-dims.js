@@ -91,7 +91,11 @@
     const name = spec.proportion || (spec.kid ? "kid" : "adult");
     const d = Object.assign({ human: true, proportion: name }, COMMON, SETS[name] || SETS.adult);
     if (name === "adult" && F.isFemaleSpec && F.isFemaleSpec(spec)) d.scale *= WOMAN_K;
-    if (spec.scale) d.scale *= spec.scale;
+    // the Blender-modelled hero body (hero-body.js) brings its own measurements and height
+    if (spec.heroBody && F.heroBodyDims) F.heroBodyDims(d);
+    else if (spec.scale) d.scale *= spec.scale;
+    // a neighbour with the heroes' shoulders, limbs and head (hero-body.js, PLAY-022)
+    if (spec.heroLook && F.heroHeadRadius) d.heroShape = d.heroLimbs = true;
     d.hipH = d.thigh + d.shin;
     return d;
   };

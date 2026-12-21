@@ -10,3 +10,4 @@ docs/.brain-backup/
 package-lock.json
 test-results/
 playwright-report/
+**/hero-body-data.js

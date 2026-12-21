@@ -141,7 +141,7 @@
 
   /** The leg of a pair of knee-length shorts: a short, slightly flared tube over the thigh (the shin below is skin). */
   function shortsLeg(spec, d) {
-    const k = d.limb;
+    const k = d.hero ? 0.88 : d.limb; // the baked hero thigh is slimmer than the procedural one
     return garment(0.012, -d.thigh * 0.8, 0.059 * k, 0.054 * k, spec.legs, 14);
   }
 
@@ -213,13 +213,9 @@
 
   /** Torso: one oval loft with the print wrapped on it, a neck, an optional neckerchief. */
   function torso(spec, d, kit) {
-    const body = H.tube(
-      H.torsoRings(d, F.isFemaleSpec(spec), LOD),
-      LOD.torso,
-      "#ffffff",
-      "htorso",
-      true,
-    );
+    const body = d.hero
+      ? F.heroTorso() // the baked hero torso (hero-body.js)
+      : H.tube(H.torsoRings(d, F.isFemaleSpec(spec), LOD), LOD.torso, "#ffffff", "htorso", true);
     kit.printFromWaist(body, d);
     return G.merge([body].concat(kit.neckParts(spec, d)));
   }
@@ -275,7 +271,7 @@
       shinL: shin(spec, d, kit, 1),
       shinR: shin(spec, d, kit, -1),
       torso: torso(spec, d, kit),
-      head: kit.partHead(spec),
+      head: (spec.heroBody || spec.heroLook) && F.heroHead ? F.heroHead(spec) : kit.partHead(spec),
       upper: upper(spec, d, kit),
       fore: fore(spec, d, kit),
       hand: hand(spec, d, kit),

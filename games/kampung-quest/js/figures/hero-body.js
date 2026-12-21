@@ -86,28 +86,59 @@
   ];
 
   /** Wrap a builder: the baked part when the body is a hero's, the procedural one otherwise. */
-  function hook(name, baked) {
+  function hook(name, baked, also) {
     const plain = H[name];
     H[name] = function (d) {
-      return d && d.hero ? baked.apply(null, arguments) : plain.apply(this, arguments);
+      return d && (d.hero || (also && d[also]))
+        ? baked.apply(null, arguments)
+        : plain.apply(this, arguments);
     };
   }
 
-  hook("torsoRings", function (d, female, lod) {
-    const rows = lod.pick ? lod.pick.map((i) => TORSO_HERO[i]) : H.smoothTable(TORSO_HERO, lod.sub);
-    const rings = rows.map((r) => ({
-      y: d.torsoH * r[0],
-      rx: (d.torsoWB / 2) * r[1],
-      rz: (d.torsoD / 2) * r[2],
-      z: (d.torsoD / 2) * r[3],
-    }));
-    const hem = rings[0];
-    rings.unshift({ y: hem.y - 0.004, rx: hem.rx * 0.96, rz: hem.rz * 0.96 });
-    rings.unshift({ y: hem.y - 0.011, rx: hem.rx * 0.6, rz: hem.rz * 0.6 });
-    rings.unshift({ y: hem.y - 0.015, rx: 0, rz: 0 });
-    rings.push({ y: d.torsoH * 1.06, rx: 0, rz: 0 });
-    return rings;
-  });
+  /** The crowd's torso keeps these silhouette rows (hem, waist, ribs, shoulder, neck base). */
+  const CROWD_PICK = [0, 2, 4, 6, 8];
+
+  /**
+   * The silhouette rows for a body. The crowd's dims (`d.heroShape`, PLAY-021) put the shoulder joint at
+   * 0.874 of the torso, the heroes' at 0.8: the rows between the chest and the neck are stretched so the
+   * widest row (the shoulder) lands on the joint, and the hero's own rows are not touched.
+   */
+  function silhouette(d) {
+    if (d.hero || !d.shoulderY) return TORSO_HERO;
+    const at = d.shoulderY / d.torsoH;
+    const from = TORSO_HERO[6][0];
+    const k = (y) =>
+      y <= 0.6
+        ? y
+        : y < from
+          ? 0.6 + ((y - 0.6) * (at - 0.6)) / (from - 0.6)
+          : at + ((y - from) * (1.03 - at)) / (1.03 - from);
+    return TORSO_HERO.map((r) => [k(r[0]), r[1], r[2], r[3]]);
+  }
+
+  hook(
+    "torsoRings",
+    function (d, female, lod) {
+      const table = silhouette(d);
+      const pick = d.heroShape && lod.pick ? CROWD_PICK : lod.pick;
+      const rows = pick ? pick.map((i) => table[i]) : H.smoothTable(table, lod.sub);
+      const rings = rows.map((r) => ({
+        y: d.torsoH * r[0],
+        rx: (d.torsoWB / 2) * r[1],
+        rz: (d.torsoD / 2) * r[2],
+        z: (d.torsoD / 2) * r[3],
+      }));
+      const hem = rings[0];
+      if (!lod.noLip) {
+        rings.unshift({ y: hem.y - 0.004, rx: hem.rx * 0.96, rz: hem.rz * 0.96 });
+        rings.unshift({ y: hem.y - 0.011, rx: hem.rx * 0.6, rz: hem.rz * 0.6 });
+      }
+      rings.unshift({ y: hem.y - 0.015, rx: 0, rz: 0 });
+      rings.push({ y: d.torsoH * 1.06, rx: 0, rz: 0 });
+      return rings;
+    },
+    "heroShape",
+  );
   /** The baked torso body, painted white on the torso print region (the caller re-maps the print). */
   F.heroTorso = function () {
     return zoneGeo("torso", "body", "#ffffff", "htorso");
@@ -212,7 +243,8 @@
    * narrower the hero's skull is than the egg at the hat's seat, so they sit on the head instead of floating.
    * Done once per cached piece.
    */
-  F.heroFitHead = function (g, rigid) {
+  F.heroFitHead = function (g, rigid, fade) {
+    const top = fade || [0.15, 0.188]; // where a soft piece stops following the skull (a crown keeps its volume)
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
       const x = pos.getX(i);
@@ -225,7 +257,7 @@
       if (rigid) {
         r = rho * (F.heroHeadRadius(SEAT_Y, a) / F.humanHeadRadius(SEAT_Y));
       } else {
-        const w = smooth(0.012, 0.04, y) * (1 - smooth(0.15, 0.188, y));
+        const w = smooth(0.012, 0.04, y) * (1 - smooth(top[0], top[1], y));
         if (w <= 0) continue;
         const egg = F.humanHeadRadius(y);
         const hero = F.heroHeadRadius(y, a);

@@ -36,8 +36,8 @@
     wrap: (th, y) => y > 0.17,
     turban: (th, y) => y > 0.15,
     doppi: (th, y) => y > 0.165,
-    crowd_tudung: (th, y) => (th > 1.05 && y > 0.044) || y > 0.165,
-    crowd_tudung_kid: (th, y) => (th > 1.05 && y > 0.044) || y > 0.165,
+    crowd_tudung: (th, y) => (th > 1.05 && y > 0.056) || y > 0.165, // the skull overhangs the nape: cloth bridges it
+    crowd_tudung_kid: (th, y) => (th > 1.05 && y > 0.056) || y > 0.165,
     crowd_hair: (th, y) => y > 0.153 || (th > 1.9 && y > 0.082),
     crowd_bun: (th, y) => y > 0.153 || (th > 1.9 && y > 0.082),
     // the crowd head tapers to a cone above 0.152; the cloth's brow piece stands well off that cone

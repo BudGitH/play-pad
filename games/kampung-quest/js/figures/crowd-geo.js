@@ -12,6 +12,7 @@
   /** The adult proportions every crowd part is built to (kids scale the leg parts at pose time). */
   F.CROWD_DIMS = F.humanDims({ id: "crowd", proportion: "adult" });
   F.CROWD_KID_DIMS = F.humanDims({ id: "crowd_kid", proportion: "kid" });
+  F.CROWD_DIMS.heroShape = F.CROWD_KID_DIMS.heroShape = true; // the heroes' shoulders (hero-body.js, PLAY-021)
   const D = F.CROWD_DIMS;
 
   /** A bevelled painted box with one segment of rounding. */
@@ -99,7 +100,57 @@
     return G.merge([tube(H.torsoRings(D, false, L), L.torso)]);
   }
 
-  /** The crowd head's lathe profile [r, y, ...] and segment count (shared with the head-fit checks). */
+  // The crowd skull (PLAY-021): a coarse loft through the hero's skull table (the Blender model's, exported to
+  // hero-body-data.js), so the extras have the same head as the heroes: deeper than wide, a jaw, a chin that
+  // sits forward. 8 sides (the hats and hoods are cut on the same 45 degree facets) and 8 rings, about 130 triangles in the loft (the head part, with neck, ears and nose, is ~230). Without the table the old 8-sided lathe stays.
+  const SKULL_ROWS = [0.02, 0.04, 0.065, 0.092, 0.12, 0.148, 0.168, 0.182];
+  const SKULL_SEGS = 8;
+  const SKULL_TOP = 0.19;
+  const skullData = () => Boolean(F.heroHeadRadius && F.HeroBodyData && F.HeroBodyData.headR);
+
+  /** The skull's ring vertex k (angle from the face, +x = the figure's left) at a height. */
+  function skullVertex(y, k) {
+    const a = (k / SKULL_SEGS) * TAU;
+    const r = Math.max(0.004, F.heroHeadRadius(y, a));
+    return [Math.sin(a) * r, y, Math.cos(a) * r];
+  }
+
+  /** The loft: rings bottom to top, a fan under the chin and a fan over the crown. */
+  function skullLoft() {
+    const up = (i) => i + SKULL_SEGS;
+    const pos = [];
+    SKULL_ROWS.forEach((y) => {
+      for (let k = 0; k < SKULL_SEGS; k += 1) pos.push(...skullVertex(y, k));
+    });
+    const top = pos.length / 3;
+    pos.push(0, SKULL_TOP, -0.003, 0, 0.016, 0.03);
+    const idx = [];
+    for (let j = 0; j < SKULL_ROWS.length - 1; j += 1)
+      for (let k = 0; k < SKULL_SEGS; k += 1) {
+        const a = j * SKULL_SEGS + k;
+        const b = j * SKULL_SEGS + ((k + 1) % SKULL_SEGS);
+        idx.push(a, b, up(a), b, up(b), up(a));
+      }
+    const last = (SKULL_ROWS.length - 1) * SKULL_SEGS;
+    for (let k = 0; k < SKULL_SEGS; k += 1) {
+      const a = last + k;
+      const b = last + ((k + 1) % SKULL_SEGS);
+      idx.push(a, b, top, (k + 1) % SKULL_SEGS, k, top + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  /** The skull's lathe stand-in when the table is missing: the old coarse 8-sided head. */
+  function plainSkull() {
+    const hp = F.crowdHeadProfile();
+    return G.lathe(hp.pairs, hp.segs);
+  }
+
+  /** The crowd head's lathe profile [r, y, ...] and segment count (the old head and the hats' egg space). */
   F.crowdHeadProfile = function () {
     const rows = 5;
     const pairs = [];
@@ -109,6 +160,7 @@
     }
     return { pairs: pairs, segs: HEAD_SEGS };
   };
+
   /**
    * Point the head's uvs at the crowd face atlas cell: the front of the head gets a planar projection of
    * the face (u from x, v from y), everything behind the ears a white skin corner (crowd-face.js).
@@ -125,29 +177,40 @@
     return g;
   }
 
-  /** Head with a neck and two ears; the face is a texture (crowd-face.js). Origin = top of the neck. */
+  /** Head with a neck, a nose and two ears; the face is a texture (crowd-face.js). Origin = top of the neck. */
   function head() {
-    const R = D.headR;
-    const hp = F.crowdHeadProfile();
-    const skull = faceUvs(G.paint(G.lathe(hp.pairs, hp.segs), WHITE));
+    const skull = faceUvs(G.paint(skullData() ? skullLoft() : plainSkull(), WHITE));
     const list = [skull];
     list.push(
       G.place(
-        G.paint(new THREE.CylinderGeometry(0.044, 0.046, D.neckH + 0.034, 5, 1, true), WHITE),
-        [0, -D.neckH / 2 - 0.012, 0],
+        G.paint(new THREE.CylinderGeometry(0.044, 0.046, D.neckH + 0.064, 5, 1, true), WHITE),
+        [0, -D.neckH / 2 + 0.003, 0],
       ),
     );
+    const real = skullData();
     [-1, 1].forEach((s) => {
-      const x = F.humanHeadRadius(0.085) + 0.0005;
-      list.push(H.at(H.blob(0.009, 0.03, 0.022, 5, 2, WHITE), [s * x, 0.085, -0.006]));
+      const x =
+        (real ? F.heroHeadRadius(0.085, (s * Math.PI) / 2) : F.humanHeadRadius(0.085)) + 0.0005;
+      list.push(
+        H.at(H.blob(0.009, 0.03, 0.022, 5, 2, WHITE), [s * x, 0.085, real ? -0.012 : -0.006]),
+      );
     });
+    if (real)
+      list.push(
+        H.at(H.blob(0.011, 0.014, 0.014, 4, 1, WHITE), [
+          0,
+          0.085,
+          F.heroHeadRadius(0.085, 0) + 0.002,
+        ]),
+      );
     return G.merge(list);
   }
 
   // Head fit (checked by features/kampung-quest-playability/figures/audit.mjs and
-  // tests/kampung-quest-figures.spec.mjs): the crowd head is a 14-sided lathe of radius 0.105 (top 0.19).
-  // Full-turn hats use the same 14 segments and seam, so their facets run parallel to the head's; every
-  // open rim is tucked just inside the head (r 0.1035) so no edge stands off it and nothing pokes through.
+  // tests/kampung-quest-figures.spec.mjs): the crowd head is an 8-sided skull (`skullLoft`, below; the old 14-sided lathe
+  // of radius 0.105 is the fallback without the hero table). Hats are built on 8 segments so their facets run
+  // parallel to the head's; every open rim is tucked just inside `crowdHeadRadius` so no edge stands off it
+  // and nothing pokes through.
 
   /** The crowd head's radius at a height (its coarse profile, linear between the rows). */
   function headRAt(y) {
@@ -159,11 +222,30 @@
     return 0;
   }
 
-  /** The crowd head's faceted surface at a height and an angle from the front (the hair rides on it, never inside it). */
+  /**
+   * The crowd head's faceted surface at a height and an angle from the front (the hair rides on it, never
+   * inside it): the chord between the two ring vertices either side of the angle (the 8-sided skull), or
+   * the old 8-sided lathe's.
+   */
   function crowdHeadRadius(y, a) {
-    const step = TAU / HEAD_SEGS;
-    const d = (((a % step) + step) % step) - step / 2;
-    return (headRAt(y) * Math.cos(step / 2)) / Math.cos(d);
+    if (!skullData()) {
+      const step = TAU / HEAD_SEGS;
+      const d = (((a % step) + step) % step) - step / 2;
+      return (headRAt(y) * Math.cos(step / 2)) / Math.cos(d);
+    }
+    const step = TAU / SKULL_SEGS;
+    const aw = ((a % TAU) + TAU) % TAU; // 0..2PI from the face
+    const k = Math.floor(aw / step);
+    const a0 = k * step;
+    const r0 = Math.max(0.004, F.heroHeadRadius(y, a0));
+    const r1 = Math.max(0.004, F.heroHeadRadius(y, a0 + step));
+    return (r0 * r1 * Math.sin(step)) / (r0 * Math.sin(aw - a0) + r1 * Math.sin(a0 + step - aw));
+  }
+  F.crowdHeadRadius = crowdHeadRadius;
+
+  /** The surface a beard hangs from: the skull's chin ring held down below it (under the chin the loft closes to a pole). */
+  function beardSurface(y, a) {
+    return crowdHeadRadius(Math.max(y, SKULL_ROWS[0] + 0.002), a);
   }
 
   /** A white lathe over part of a turn (phi from the face, +z), with smooth normals. */
@@ -187,7 +269,7 @@
       const edge = Math.min(off, TAU - off, Math.abs(phiLength - off));
       if (edge >= width) continue;
       const r = Math.hypot(pos.getX(i), pos.getZ(i));
-      const rIn = (headRAt(y) + 0.001) / (fit || 1);
+      const rIn = ((skullData() ? crowdHeadRadius(y, phi) : headRAt(y)) + 0.001) / (fit || 1);
       const k = (rIn + (r - rIn) * (edge / width)) / r;
       pos.setX(i, pos.getX(i) * k);
       pos.setZ(i, pos.getZ(i) * k);
@@ -195,7 +277,14 @@
     g.computeVertexNormals();
     return g;
   }
-  F.CrowdHood = { partial, tuck };
+  /**
+   * How much narrower a hood's brow band is drawn on the skull than on the old round head: the face is flatter
+   * (front radius 0.081 against 0.098 at the brow), and the band's rim sits on it.
+   */
+  function browK() {
+    return skullData() ? 0.872 : 1;
+  }
+  F.CrowdHood = { partial, tuck, browK };
   F.CROWD_HAT_FIT = HAT_FIT;
 
   /**
@@ -222,8 +311,9 @@
    */
   function tudung() {
     const hood = [0.13, -0.06, 0.127, 0.06, 0.12, 0.15, 0.1, 0.2, 0.06, 0.226, 0, 0.234];
-    const brow = [0.0976, 0.148, 0.115, 0.17, 0.08, 0.222, 0, 0.237];
-    const chin = [0.13, -0.06, 0.11, 0.0, 0.1, 0.02, 0.09, 0.04];
+    const k = browK();
+    const brow = [0.0976 * k, 0.148, 0.115 * k, 0.17, 0.08, 0.222, 0, 0.237];
+    const chin = [0.13, -0.06, 0.11, 0.0, 0.1, 0.02, skullData() ? 0.0875 : 0.09, 0.04];
     const q = Math.PI / 4; // the face opening runs along head corners (the head has 45 degree facets)
     const keep = G.segScale;
     G.segScale = 1; // exact 22.5 degree steps so the cut edges meet the head's corners
@@ -346,6 +436,19 @@
     return G.merge([G.paint(t, "#2b2b30")]);
   }
 
+  const RIGID_HATS = ["cap", "songkok", "kopiah", "doppi"];
+
+  /**
+   * The close-fitting hats were drawn for the old round head: scale each, per angle, to the hero skull
+   * (PLAY-021) the way the cast's are (F.heroFitHead), so the rim sits on the head. Hoods and the ghutra
+   * are tucked to the skull where they are built (`tuck`); bundles (wrap, turban) and the hair shell (built
+   * on the skull) need nothing.
+   */
+  function fitHatsToSkull(geo) {
+    if (!skullData() || !F.heroFitHead) return;
+    RIGID_HATS.forEach((k) => geo["hat_" + k] && F.heroFitHead(geo["hat_" + k], true));
+  }
+
   /** All the crowd's part geometries by name, built once on first use. */
   F.crowdGeometries = function () {
     if (F._crowdGeo) return F._crowdGeo;
@@ -366,12 +469,13 @@
       bikeFrame: bikeFrame(),
       bikeWheel: bikeWheel(),
     };
-    if (F.crowdBeardGeometry) geo.beard = F.crowdBeardGeometry("short", crowdHeadRadius);
+    if (F.crowdBeardGeometry) geo.beard = F.crowdBeardGeometry("short", beardSurface);
     G.segScale = HAT_SEG_SCALE; // low-poly hats: the same fewer segments as the head
     Object.keys(HATS).forEach((k) => (geo["hat_" + k] = G.merge(HATS[k]())));
     G.segScale = 1;
     if (F.crowdExtraGeometries) Object.assign(geo, F.crowdExtraGeometries());
     Object.keys(geo).forEach((k) => /^hat_(?!hair|bun)/.test(k) && fitHat(geo[k]));
+    fitHatsToSkull(geo);
     F._crowdGeo = geo;
     return geo;
   };

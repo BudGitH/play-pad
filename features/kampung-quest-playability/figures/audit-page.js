@@ -95,21 +95,26 @@
   const fields = {};
   /** The head field of the cast ("cast") or the crowd ("crowd"). */
   function fieldFor(kind) {
-    if (!fields[kind]) fields[kind] = kind === "hero" ? heroField() : headField(profileFor(kind));
+    if (!fields[kind]) {
+      if (kind === "hero") fields[kind] = heroField(F().heroHeadRadius, 0.03);
+      else if (kind === "crowd" && F().HeroBodyData && F().crowdHeadRadius)
+        fields[kind] = heroField(F().crowdHeadRadius, 0.02); // the crowd's 8-sided skull (crowd-geo.js)
+      else fields[kind] = headField(profileFor(kind));
+    }
     return fields[kind];
   }
 
-  /** The hero's Blender head (hero-body.js): a radius by height and angle, from the jaw (0.03) to the crown. */
-  function heroField() {
+  /** A skull given as a radius by height and angle (the hero's Blender head, the crowd's loft through it). */
+  function heroField(radiusFn, y0) {
     return {
       rows: [
-        [0.03, 0],
+        [y0, 0],
         [0.19, 0],
       ],
       segs: 64,
-      y0: 0.03,
+      y0,
       y1: 0.19,
-      radiusFn: F().heroHeadRadius,
+      radiusFn,
     };
   }
 

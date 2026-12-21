@@ -119,7 +119,8 @@
     const HAT_FIT = F.CROWD_HAT_FIT;
     const TAU = Math.PI * 2;
     const cloth = [0.136, -0.03, 0.128, 0.12, 0.1, 0.2, 0.06, 0.226, 0, 0.234];
-    const brow = [0.0976, 0.15, 0.115, 0.17, 0.08, 0.224, 0, 0.237];
+    const k = H.browK();
+    const brow = [0.0976 * k, 0.15, 0.115 * k, 0.17, 0.08, 0.224, 0, 0.237];
     const q = Math.PI / 4; // the face opening runs along head corners (45 degree facets)
     const side = H.partial(cloth, 12, q, TAU - 2 * q);
     const agal = new THREE.TorusGeometry(0.111, 0.008, 4, 14);

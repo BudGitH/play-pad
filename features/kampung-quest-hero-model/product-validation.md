@@ -4,10 +4,10 @@ Panel: one Sonnet 5.5 reviewer (effort medium) played the Senior PM and two pers
 
 **PM verdict: PASS.** The head reads as a head (jaw, chin, nose, cheeks, ears); the hood frames the face; shoulders and sleeves are rounder; caps, hair, kopiah and hood sit on the skull; the songkok sits flush on the brow.
 
-| Persona | Baseline | Value | Satisfaction | Why |
-| ------- | :------: | :---: | :----------: | --- |
-| Aisyah, 7 (picks the hero) | 4 | 4 | 4 | Friendly face, pretty hijab. |
-| Parent (sets the game up) | 4 | 4 | 3 | Polished head and hat fit; the jagged collar edge is a doubt. |
+| Persona                    | Baseline | Value | Satisfaction | Why                                                           |
+| -------------------------- | :------: | :---: | :----------: | ------------------------------------------------------------- |
+| Aisyah, 7 (picks the hero) |    4     |   4   |      4       | Friendly face, pretty hijab.                                  |
+| Parent (sets the game up)  |    4     |   4   |      3       | Polished head and hat fit; the jagged collar edge is a doubt. |
 
 Gate (baseline and value met): **met**. No critical goal; no round table needed.
 

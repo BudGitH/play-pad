@@ -30,3 +30,14 @@
 | AC2 | Adult shoulders no longer show a pad above the shoulder line; elbow / wrist joints stay where they were.   |
 | AC3 | Walk: swing knee >= 0.8 rad, stance knee <= 0.2 rad, heel strike with the leg forward, run still works.     |
 | AC4 | Existing figure, NPC, hero-body, characters, seating, quality-scale / humanoid specs stay green.           |
+
+## Round 2 — clothes and faces (same day)
+
+- `humanoid-natural.js` `skirtRows`: the skirt bell's top now sits inside the tunic / baju hem, which overhangs it. The two
+  surfaces used to cross at the hip as a ragged, notched line on every baju kurung, kebaya and sampin.
+- `humanoid-dims.js`: NPCs on the hero look get 0.45x the set's neck (the skull mesh brings its own neck stump), so the
+  head no longer sits on a stalk. Stature drops about 2 cm (inside the ±10 % scale check).
+- Tried and reverted: a thinner thigh cloth panel (to hide the fold at the front knee while walking) lifted the girl hero
+  4.5 cm off the sofa (seating spec) and did not remove the fold. Open: the fold needs the bell to follow the legs.
+- Open: the imam's full beard reads as a dark slab along the jaw from the side (`humanoid-beard.js`).
+- Screens: `clothes-before.png` / `clothes-after.png`.

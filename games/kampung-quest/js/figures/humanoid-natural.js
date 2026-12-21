@@ -40,8 +40,10 @@
         wb * 1.1 + (d.legX + g * 0.8 - wb * 1.1) * 0.5,
         dz * 1.25 + (g * 1.12 - dz * 1.25) * 0.5,
       ],
-      [d.hipBlockH * 0.1, wb * 1.04, dz * 1.1],
-      [d.hipBlockH * 0.9, wb * 0.86, dz * 0.94],
+      // the top stays inside the torso's hem, which overhangs it: the two used to cross at the hip as a
+      // ragged, notched line (PLAY-023)
+      [d.hipBlockH * 0.1 - 0.012, wb * 0.92, dz * 0.97],
+      [d.hipBlockH * 0.9, wb * 0.76, dz * 0.84],
     ];
     return rows;
   }

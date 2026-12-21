@@ -24,12 +24,12 @@
 
 ## Acceptance criteria
 
-| #   | Criterion                                                                                                  |
-| --- | ---------------------------------------------------------------------------------------------------------- |
-| AC1 | Each hand is sided: thumb forward, palm toward the thigh, right = mirror of left.                           |
-| AC2 | Adult shoulders no longer show a pad above the shoulder line; elbow / wrist joints stay where they were.   |
-| AC3 | Walk: swing knee >= 0.8 rad, stance knee <= 0.2 rad, heel strike with the leg forward, run still works.     |
-| AC4 | Existing figure, NPC, hero-body, characters, seating, quality-scale / humanoid specs stay green.           |
+| #   | Criterion                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------- |
+| AC1 | Each hand is sided: thumb forward, palm toward the thigh, right = mirror of left.                        |
+| AC2 | Adult shoulders no longer show a pad above the shoulder line; elbow / wrist joints stay where they were. |
+| AC3 | Walk: swing knee >= 0.8 rad, stance knee <= 0.2 rad, heel strike with the leg forward, run still works.  |
+| AC4 | Existing figure, NPC, hero-body, characters, seating, quality-scale / humanoid specs stay green.         |
 
 ## Round 2 — clothes and faces (same day)
 

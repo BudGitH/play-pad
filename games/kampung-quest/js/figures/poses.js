@@ -196,31 +196,36 @@
    * the hips rock and the whole body rises over the standing leg and sinks at heel strike.
    */
   function strideNatural(p, amp0, knee0, arm, fore, lean, bob, d) {
-    const hem = d.longSkirt ? (amp0 > 0.6 ? 0.42 : 0.62) : 1; // a long skirt takes shorter steps, so its hem sways instead of splitting
+    const running = amp0 > 0.6;
+    // a long skirt takes shorter steps so its hem sways instead of splitting; a runner still lifts her knees
+    const hem = d.longSkirt ? (running ? 0.42 : 0.62) : 1;
     const amp = amp0 * hem;
-    const knee = knee0 * hem;
+    const knee = running ? knee0 : knee0 * hem;
+    const stance = running ? 0.38 : 0.6; // a run has a flight phase: each foot is down for well under half the cycle
     const s = Math.sin(p * TAU);
     const c = Math.cos(p * TAU);
     // each leg's own gait phase, 0 = heel strike (the leg furthest forward); the right leg is half a cycle on
-    const L = gaitLeg((((p - 0.75) % 1) + 1) % 1, amp, knee);
-    const R = gaitLeg((((p - 0.25) % 1) + 1) % 1, amp, knee);
+    const L = gaitLeg((((p - 0.75) % 1) + 1) % 1, amp, knee, stance);
+    const R = gaitLeg((((p - 0.25) % 1) + 1) % 1, amp, knee, stance);
     const lift = Math.max(toeDip(d, L.hip, L.knee), toeDip(d, R.hip, R.knee));
     const swing = arm * 0.8;
+    const out = running ? 0.05 : 0.1; // a runner keeps the arms close to the body (out at the sides read as a waddle)
+    const rock = running ? 0.4 : 1; // and the hips and shoulders barely roll
     const elbow = (x) => fore * 0.4 - 0.12 - 0.25 * Math.max(0, x);
     const up = Math.abs(Math.sin(p * TAU * 2 + 0.6)); // highest over the standing leg, lowest just after heel strike
     return {
       rootY: bob * 1.3 * up + lift,
-      hips: [0, -0.1 * s, 0.04 * s],
-      legL: [L.hip, 0, 0.03],
-      legR: [R.hip, 0, -0.03],
+      hips: [0, -0.1 * s, 0.04 * s * rock],
+      legL: [L.hip, 0, 0.03 * rock],
+      legR: [R.hip, 0, -0.03 * rock],
       kneeL: [L.knee, 0, 0],
       kneeR: [R.knee, 0, 0],
-      armL: [-swing * s, 0, 0.1 + 0.02 * c],
-      armR: [swing * s, 0, -0.1 - 0.02 * c],
+      armL: [-swing * s, 0, out + 0.02 * c],
+      armR: [swing * s, 0, -out - 0.02 * c],
       foreL: [elbow(-s), 0, 0],
       foreR: [elbow(s), 0, 0],
-      torso: [lean + 0.012 * up, 0.16 * s, -0.025 * s],
-      head: [-lean * 0.6 - 0.008 * up, -0.08 * s, 0.012 * s],
+      torso: [lean + 0.012 * up, 0.16 * s, -0.025 * s * rock],
+      head: [-lean * 0.6 - 0.008 * up, -0.08 * s, 0.012 * s * rock],
     };
   }
   /** Ease in and out (0..1). */
@@ -232,10 +237,10 @@
    * leg reaches further forward than back, as people walk (PLAY-023: the old sine scissor looked stiff).
    * Hip angles are figure x-rotations: negative is forward.
    */
-  function gaitLeg(q, amp, knee) {
+  function gaitLeg(q, amp, knee, stance) {
     const fwd = -amp * 1.05;
     const back = amp * 0.75;
-    const STANCE = 0.6;
+    const STANCE = stance || 0.6;
     if (q < STANCE) {
       const t = q / STANCE;
       return {

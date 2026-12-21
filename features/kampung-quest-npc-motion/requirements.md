@@ -50,3 +50,9 @@
 - The round-2 neck (0.45x) put a bowed chin into the chest (clip probe: beard 2.06 cm, du'a); now 0.65x, worst 0.57 cm
   (takbir; PLAY-022 was 0.04 cm). Clip probe thigh-through-skirt (run) 9.71 cm against PLAY-022's 9.45 cm.
 - Screens: `beard-before.png` / `beard-after.png`.
+
+## Video
+
+`video/tpose-rig.mp4` (19 s, 24 fps, 2026-12-21): T-pose turntable, rig skeleton turntable, skeleton walk, skinned walk
+for both heroes, Dani, Iqbal and seven neighbours. The T-pose is made for the video only (joints zeroed, arms at 90
+degrees); the game has none. Not served on the live site (`/features/*` redirects to the hub in `_redirects`).

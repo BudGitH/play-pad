@@ -143,18 +143,76 @@
   F.heroTorso = function () {
     return zoneGeo("torso", "body", "#ffffff", "htorso");
   };
-  hook("thighTube", (d, lod, female, hex) => zoneGeo("thigh", "leg", hex));
-  hook("shinTube", (d, lod, female, hex) => zoneGeo("shin", "leg", hex));
-  hook("shoe", (d, lod, upperHex, soleHex) => [
-    zoneGeo("shin", "shoe", upperHex),
-    zoneGeo("shin", "sole", soleHex || "#f4f1e8"),
-  ]);
-  hook("upperArm", (d, lod, female, hexTop, hexBottom) => [
-    zoneGeo("upper", "top", hexTop),
-    zoneGeo("upper", "bot", hexBottom || hexTop),
-  ]);
-  hook("foreArm", (d, lod, female, hex) => zoneGeo("fore", "fore", hex));
-  hook("handParts", (d, lod, female, hex) => [zoneGeo("hand", "hand", hex)]);
+  /**
+   * Scale a baked part to another body (PLAY-022, a neighbour that is not the hero): `ky` along the limb,
+   * `kt` across it, then moved down by `dy` (a shoe follows the longer shin). Normals follow the stretch.
+   */
+  function fitPart(geo, ky, kt, dy) {
+    const p = geo.attributes.position;
+    const n = geo.attributes.normal;
+    for (let i = 0; i < p.count; i += 1) {
+      p.setXYZ(i, p.getX(i) * kt, p.getY(i) * ky + (dy || 0), p.getZ(i) * kt);
+      const x = n.getX(i) / kt;
+      const y = n.getY(i) / ky;
+      const z = n.getZ(i) / kt;
+      const l = Math.hypot(x, y, z) || 1;
+      n.setXYZ(i, x / l, y / l, z / l);
+    }
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    return geo;
+  }
+
+  const DIM = DATA.dims;
+  /** How much thicker than the hero a body's limbs are (its limb factor and its width, the square root of it). */
+  const limbK = (d) => (d.limb / DIM.limb) * Math.sqrt(d.torsoWB / DIM.torsoWB);
+  /** The same for a leg: by the leg width (the kid set's 0.095 is the hero's). */
+  const legK = (d) => (d.legW * d.limb) / (0.095 * DIM.limb);
+  /** A baked zone fitted to the body `d` (identity for the hero's own). */
+  const part = (d, name, zone, hex, ky, kt, dy) => {
+    const g = zoneGeo(name, zone, hex);
+    return d.hero ? g : fitPart(g, ky, kt, dy);
+  };
+  const shinK = (d) => (d.shin - d.footH) / (DIM.shin - DIM.footH);
+  hook(
+    "thighTube",
+    (d, lod, female, hex) => part(d, "thigh", "leg", hex, d.thigh / DIM.thigh, legK(d)),
+    "heroLimbs",
+  );
+  hook(
+    "shinTube",
+    (d, lod, female, hex) => part(d, "shin", "leg", hex, shinK(d), legK(d)),
+    "heroLimbs",
+  );
+  hook(
+    "shoe",
+    (d, lod, upperHex, soleHex) => {
+      const dy = -(d.shin - DIM.shin); // the foot stays on the floor under a longer shin
+      return [
+        part(d, "shin", "shoe", upperHex, 1, legK(d), dy),
+        part(d, "shin", "sole", soleHex || "#f4f1e8", 1, legK(d), dy),
+      ];
+    },
+    "heroLimbs",
+  );
+  hook(
+    "upperArm",
+    (d, lod, female, hexTop, hexBottom) => [
+      part(d, "upper", "top", hexTop, d.upperArm / DIM.upperArm, limbK(d)),
+      part(d, "upper", "bot", hexBottom || hexTop, d.upperArm / DIM.upperArm, limbK(d)),
+    ],
+    "heroLimbs",
+  );
+  hook(
+    "foreArm",
+    (d, lod, female, hex) => part(d, "fore", "fore", hex, d.forearm / DIM.forearm, limbK(d)),
+    "heroLimbs",
+  );
+  hook(
+    "handParts",
+    (d, lod, female, hex) => [part(d, "hand", "hand", hex, limbK(d), limbK(d))],
+    "heroLimbs",
+  );
 
   /**
    * The hero's head: a skull, jaw, chin, brow, nose and two ears modelled in Blender. The front carries the
@@ -197,7 +255,7 @@
    */
   F.heroReheadFor = function (rig, headSpec) {
     const look = rig.faceSpec;
-    if (!look || !look.heroBody || !headSpec || !rig.head) return;
+    if (!look || !(look.heroBody || look.heroLook) || !headSpec || !rig.head) return;
     const geo = rig.head.geometry;
     if (geo.userData.heroHooded === HOOD_TYPE.test(headSpec.type) || !geo.userData.heroAlt) return;
     rig.head.geometry = geo.userData.heroAlt;
@@ -243,7 +301,7 @@
    * narrower the hero's skull is than the egg at the hat's seat, so they sit on the head instead of floating.
    * Done once per cached piece.
    */
-  F.heroFitHead = function (g, rigid, fade) {
+  F.heroFitHead = function (g, rigid, fade, nape) {
     const top = fade || [0.15, 0.188]; // where a soft piece stops following the skull (a crown keeps its volume)
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
@@ -263,7 +321,8 @@
         const hero = F.heroHeadRadius(y, a);
         // outside the egg: keep the standoff; inside it (a crown, a cap's dome): scale with the skull
         const to = rho >= egg ? hero + (rho - egg) : egg > 1e-4 ? (rho * hero) / egg : rho;
-        r = Math.max(0.004, rho + w * (to - rho + 0.0012)); // 1.2 mm over the skull: the mesh is faceted, the table is smooth
+        const lift = nape ? 0.0007 * (1 - smooth(0.03, 0.095, y)) : 0; // a neighbour's hem stands a little clear at the nape (the skull mesh is faceted)
+        r = Math.max(0.004, rho + w * (to - rho + 0.0012 + lift)); // 1.2 mm over the skull (the mesh is faceted, the table smooth)
         if (y < 0.075) r = Math.max(r, Math.min(rho, NECK_R)); // never inside the neck (a nape, a hood's hem)
       }
       pos.setXYZ(i, (x / rho) * r, y, (z / rho) * r);

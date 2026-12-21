@@ -94,6 +94,8 @@
     // the Blender-modelled hero body (hero-body.js) brings its own measurements and height
     if (spec.heroBody && F.heroBodyDims) F.heroBodyDims(d);
     else if (spec.scale) d.scale *= spec.scale;
+    // a neighbour with the heroes' shoulders, limbs and head (hero-body.js, PLAY-022)
+    if (spec.heroLook && F.heroHeadRadius) d.heroShape = d.heroLimbs = true;
     d.hipH = d.thigh + d.shin;
     return d;
   };

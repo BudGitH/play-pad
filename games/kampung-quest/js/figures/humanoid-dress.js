@@ -161,7 +161,7 @@
   const plainSetHeadPiece = F.setHeadPiece;
   /** A humanoid rig wears the humanoid version of any hair the game asks for (the barber's toy hair types). */
   F.setHeadPiece = function (rig, headSpec) {
-    const hero = Boolean(rig.faceSpec && rig.faceSpec.heroBody); // the heroes' own head is refitted
+    const hero = Boolean(rig.faceSpec && (rig.faceSpec.heroBody || rig.faceSpec.heroLook)); // the heroes' own head is refitted
     plainSetHeadPiece(rig, rig.faceSpec && headSpec ? F.humanizeHead(headSpec, hero) : headSpec);
     if (hero && F.heroReheadFor) F.heroReheadFor(rig, headSpec);
   };

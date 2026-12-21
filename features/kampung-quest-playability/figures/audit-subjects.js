@@ -187,7 +187,7 @@
     const r = g.userData.rig;
     const piece = A.checkPiece(
       r.accessory.geometry,
-      r.dims.human ? "human" : "cast",
+      r.faceSpec && r.faceSpec.heroLook ? "hero" : r.dims.human ? "human" : "cast",
       headType(r, s),
     );
     res.pieces.push(Object.assign({ cat: s.cat, who: s.name, type: headType(r, s) }, piece));

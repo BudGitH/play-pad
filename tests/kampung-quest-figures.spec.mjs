@@ -64,7 +64,7 @@ function everyoneElse() {
       ...A.checkPiece(
         // the hat / hair alone: facial hair (humanoid-beard.js) is a skin-hugging shell checked by the clip probe
         F.headPieceGeometry({ ...F.CAST[id].head, facial: undefined }),
-        F.CAST[id].head.human ? "human" : "cast",
+        F.CAST[id].head.hero ? "hero" : F.CAST[id].head.human ? "human" : "cast",
         F.CAST[id].head.type,
       ),
     }));

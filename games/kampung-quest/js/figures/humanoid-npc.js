@@ -54,7 +54,10 @@
   /** Make a cast spec humanoid, in place. */
   F.humanizeSpec = function (spec) {
     if (!spec) return spec;
-    spec.head = F.humanizeHead(spec.head); // a derived spec may have brought its own toy hair
+    const real = Boolean(F.heroHeadRadius && F.heroHead) && !spec.heroBody;
+    if (real) spec.heroLook = true; // the heroes' own skull, shoulders and limbs (hero-body.js, PLAY-022)
+    spec.head = F.humanizeHead(spec.head, real); // a derived spec may have brought its own toy hair
+    if (real && spec.head) spec.head = Object.assign({}, spec.head, { nape: true }); // the neighbours' hems clear the scalp (hero-body.js)
     attachFacialHair(spec);
     if (spec.body === "human") return spec;
     spec.body = "human";

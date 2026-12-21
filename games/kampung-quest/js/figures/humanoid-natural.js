@@ -271,7 +271,7 @@
       shinL: shin(spec, d, kit, 1),
       shinR: shin(spec, d, kit, -1),
       torso: torso(spec, d, kit),
-      head: spec.heroBody && F.heroHead ? F.heroHead(spec) : kit.partHead(spec),
+      head: (spec.heroBody || spec.heroLook) && F.heroHead ? F.heroHead(spec) : kit.partHead(spec),
       upper: upper(spec, d, kit),
       fore: fore(spec, d, kit),
       hand: hand(spec, d, kit),

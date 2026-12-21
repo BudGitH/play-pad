@@ -97,7 +97,7 @@
     // a neighbour with the heroes' shoulders, limbs and head (hero-body.js, PLAY-022)
     if (spec.heroLook && F.heroHeadRadius) d.heroShape = d.heroLimbs = true;
     // the skull brings its own neck stump, so the set's neck read as a stalk under the jaw (PLAY-023)
-    if (d.heroShape) d.neckH *= 0.45;
+    if (d.heroShape) d.neckH *= 0.65;
     d.hipH = d.thigh + d.shin;
     return d;
   };

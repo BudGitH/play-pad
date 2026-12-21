@@ -36,8 +36,17 @@
 - `humanoid-natural.js` `skirtRows`: the skirt bell's top now sits inside the tunic / baju hem, which overhangs it. The two
   surfaces used to cross at the hip as a ragged, notched line on every baju kurung, kebaya and sampin.
 - `humanoid-dims.js`: NPCs on the hero look get 0.45x the set's neck (the skull mesh brings its own neck stump), so the
-  head no longer sits on a stalk. Stature drops about 2 cm (inside the ±10 % scale check).
+  head no longer sits on a stalk (inside the ±10 % scale check).
 - Tried and reverted: a thinner thigh cloth panel (to hide the fold at the front knee while walking) lifted the girl hero
   4.5 cm off the sofa (seating spec) and did not remove the fold. Open: the fold needs the bell to follow the legs.
-- Open: the imam's full beard reads as a dark slab along the jaw from the side (`humanoid-beard.js`).
 - Screens: `clothes-before.png` / `clothes-after.png`.
+
+## Round 3 — beards
+
+- `humanoid-beard.js` `surface`: the skull table (`F.heroHeadRadius`) reads 0 below its lowest valid row (about 2 cm),
+  so the beard's jaw edge took a collapsed radius and tucked inside the head: the bare chin showed under the beard and
+  from the side it read as a slab. Below `SKULL_JAW_Y` the beard now hangs from the jaw's radius. Covers every bearded
+  NPC and the instanced crowd (both pass a skull table).
+- The round-2 neck (0.45x) put a bowed chin into the chest (clip probe: beard 2.06 cm, du'a); now 0.65x, worst 0.57 cm
+  (takbir; PLAY-022 was 0.04 cm). Clip probe thigh-through-skirt (run) 9.71 cm against PLAY-022's 9.45 cm.
+- Screens: `beard-before.png` / `beard-after.png`.

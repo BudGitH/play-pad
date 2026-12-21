@@ -14,6 +14,8 @@
   /** The head radius just above where the head closes at the chin, and the neck radius it hangs towards. */
   const JAW_Y = 0.014;
   const NECK_R = 0.054;
+  /** The lowest height at which a skull table (F.heroHeadRadius) still gives the jaw's radius. */
+  const SKULL_JAW_Y = 0.02;
   const SIDE = 1.38; // the sideburn ends in front of the ear (the ear sits at 90 degrees)
   /** Cheek line (top edge of the beard) by angle from the front: [|a|, y]. Clear of the mouth and the nose. */
   const CHEEK = [
@@ -60,8 +62,10 @@
 
   /** The head surface radius at height y; below the jaw the beard hangs from a round collar of that size. */
   function surface(y, a, o) {
-    const yy = Math.max(y, JAW_Y);
-    return o && o.radius ? o.radius(yy, a) : F.humanHeadRadius(yy);
+    if (!o || !o.radius) return F.humanHeadRadius(Math.max(y, JAW_Y));
+    // a skull table (the hero / NPC head) reads 0 under its lowest valid row: below it the beard hung from
+    // a collapsed radius, tucked inside the head, and the bare chin showed under it (PLAY-023)
+    return o.radius(Math.max(y, SKULL_JAW_Y), a);
   }
 
   /** Strand ridges (-1..1): they run down the beard and bunch up a little on the chin. */

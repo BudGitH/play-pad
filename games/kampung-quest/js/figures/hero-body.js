@@ -144,19 +144,38 @@
     return zoneGeo("torso", "body", "#ffffff", "htorso");
   };
   /**
-   * Scale a baked part to another body (PLAY-022, a neighbour that is not the hero): `ky` along the limb,
-   * `kt` across it, then moved down by `dy` (a shoe follows the longer shin). Normals follow the stretch.
+   * Scale a baked part to another body (PLAY-022, a neighbour that is not the hero): `kt` across the limb, then
+   * moved down by `dy` (a shoe follows the longer shin). Along the limb only the shaft between the two joint
+   * caps is stretched (`cap`: [top, bottom] lengths kept as baked), so a long adult arm keeps a round shoulder
+   * instead of a tall pad (PLAY-023). Without `cap` the whole part is stretched by `ky`. Normals follow.
    */
-  function fitPart(geo, ky, kt, dy) {
+  function fitPart(geo, ky, kt, dy, cap) {
     const p = geo.attributes.position;
     const n = geo.attributes.normal;
+    const y0 = cap ? cap[2] : 0;
+    const y1 = cap ? cap[3] : 0;
+    const top = cap ? Math.min(cap[0], (y0 - y1) * 0.4) : 0;
+    const bot = cap ? Math.min(cap[1], (y0 - y1) * 0.4) : 0;
+    const shaft = y0 - y1 - top - bot;
+    // the far joint (cap[4] below the pivot) lands where the plain stretch put it: -cap[4] * ky
+    const kShaft = cap && shaft > 1e-4 ? 1 + (cap[4] * (ky - 1)) / shaft : ky;
+    const mapY = (y) => {
+      if (!cap) return y * ky;
+      const a = y0 - top;
+      const b = y1 + bot;
+      if (y >= a) return y; // the top cap (a shoulder, a hip) stays as modelled
+      if (y > b) return a - (a - y) * kShaft;
+      return a - shaft * kShaft - (b - y); // the bottom cap rides the end of the stretched shaft
+    };
     for (let i = 0; i < p.count; i += 1) {
-      p.setXYZ(i, p.getX(i) * kt, p.getY(i) * ky + (dy || 0), p.getZ(i) * kt);
+      const y = p.getY(i);
+      p.setXYZ(i, p.getX(i) * kt, mapY(y) + (dy || 0), p.getZ(i) * kt);
+      const k = cap ? (y < y0 - top && y > y1 + bot ? kShaft : 1) : ky;
       const x = n.getX(i) / kt;
-      const y = n.getY(i) / ky;
+      const ny = n.getY(i) / k;
       const z = n.getZ(i) / kt;
-      const l = Math.hypot(x, y, z) || 1;
-      n.setXYZ(i, x / l, y / l, z / l);
+      const l = Math.hypot(x, ny, z) || 1;
+      n.setXYZ(i, x / l, ny / l, z / l);
     }
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
@@ -165,14 +184,31 @@
 
   const DIM = DATA.dims;
   /** How much thicker than the hero a body's limbs are (its limb factor and its width, the square root of it). */
-  const limbK = (d) => (d.limb / DIM.limb) * Math.sqrt(d.torsoWB / DIM.torsoWB);
+  // A grown-up's arm is slimmer for its body than a child's (PLAY-023: the widened kid arm read as shoulder pads).
+  const limbK = (d) =>
+    (d.limb / DIM.limb) * (d.proportion !== "adult" ? Math.sqrt(d.torsoWB / DIM.torsoWB) : 0.9);
   /** The same for a leg: by the leg width (the kid set's 0.095 is the hero's). */
   const legK = (d) => (d.legW * d.limb) / (0.095 * DIM.limb);
   /** A baked zone fitted to the body `d` (identity for the hero's own). */
-  const part = (d, name, zone, hex, ky, kt, dy) => {
+  const part = (d, name, zone, hex, ky, kt, dy, cap) => {
     const g = zoneGeo(name, zone, hex);
-    return d.hero ? g : fitPart(g, ky, kt, dy);
+    return d.hero ? g : fitPart(g, ky, kt, dy, cap);
   };
+  /** The vertical span [top, bottom] of a baked part over all its zones (the zones must stretch alike). */
+  function span(name) {
+    let hi = -9;
+    let lo = 9;
+    Object.keys(DATA.parts[name]).forEach((zone) => {
+      const a = zoneArrays(name, zone).pos;
+      for (let i = 1; i < a.length; i += 3) {
+        hi = Math.max(hi, a[i]);
+        lo = Math.min(lo, a[i]);
+      }
+    });
+    return [hi, lo];
+  }
+  /** The joint caps of a baked arm segment kept unstretched (about the joint ball's radius), its span and length. */
+  const armCap = (name, len) => [0.03, 0.022].concat(span(name), [len]);
   const shinK = (d) => (d.shin - d.footH) / (DIM.shin - DIM.footH);
   hook(
     "thighTube",
@@ -198,21 +234,105 @@
   hook(
     "upperArm",
     (d, lod, female, hexTop, hexBottom) => [
-      part(d, "upper", "top", hexTop, d.upperArm / DIM.upperArm, limbK(d)),
-      part(d, "upper", "bot", hexBottom || hexTop, d.upperArm / DIM.upperArm, limbK(d)),
+      part(
+        d,
+        "upper",
+        "top",
+        hexTop,
+        d.upperArm / DIM.upperArm,
+        limbK(d),
+        0,
+        armCap("upper", DIM.upperArm),
+      ),
+      part(
+        d,
+        "upper",
+        "bot",
+        hexBottom || hexTop,
+        d.upperArm / DIM.upperArm,
+        limbK(d),
+        0,
+        armCap("upper", DIM.upperArm),
+      ),
     ],
     "heroLimbs",
   );
   hook(
     "foreArm",
-    (d, lod, female, hex) => part(d, "fore", "fore", hex, d.forearm / DIM.forearm, limbK(d)),
+    (d, lod, female, hex) =>
+      part(
+        d,
+        "fore",
+        "fore",
+        hex,
+        d.forearm / DIM.forearm,
+        limbK(d),
+        0,
+        armCap("fore", DIM.forearm),
+      ),
     "heroLimbs",
   );
+  /**
+   * The baked mitten has its thumb in the middle of a palm that faces forward, so from the front every figure
+   * showed a flat paddle with a thumb pointing at the camera (PLAY-023, "inverted hands"). Reshape it into a
+   * LEFT hand: the thumb moves to the palm's edge and the hand turns so the palm faces the thigh, thumb forward
+   * (a relaxed arm). The right hand is its mirror (F.mirrorHand, applied by build.js and rig-merge.js).
+   */
+  function leftHand(geo) {
+    const p = geo.attributes.position;
+    const n = geo.attributes.normal;
+    const turn = -Math.PI / 2 + 0.22; // palm to the thigh, turned a little back, as a hanging hand rests
+    const c = Math.cos(turn);
+    const sn = Math.sin(turn);
+    for (let i = 0; i < p.count; i += 1) {
+      let x = p.getX(i);
+      let z = p.getZ(i);
+      const w = smooth(0.006, 0.02, z); // the thumb stands out of the palm's front
+      x += 0.026 * w;
+      z -= 0.011 * w;
+      p.setXYZ(i, x * c + z * sn, p.getY(i), -x * sn + z * c);
+      const nx = n.getX(i);
+      const nz = n.getZ(i);
+      n.setXYZ(i, nx * c + nz * sn, n.getY(i), -nx * sn + nz * c);
+    }
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    return geo;
+  }
   hook(
     "handParts",
-    (d, lod, female, hex) => [part(d, "hand", "hand", hex, limbK(d), limbK(d))],
+    (d, lod, female, hex) => [
+      leftHand(
+        d.hero ? zoneGeo("hand", "hand", hex) : part(d, "hand", "hand", hex, limbK(d), limbK(d)),
+      ),
+    ],
     "heroLimbs",
   );
+
+  /** The right hand of a sided (left) hand geometry: mirrored across x, winding flipped; cached on the left one. */
+  F.mirrorHand = function (geo) {
+    if (!geo || !geo.userData.sidedHand) return geo;
+    if (geo.userData.mirrorHand) return geo.userData.mirrorHand;
+    const m = geo.clone();
+    m.userData = {};
+    const p = m.attributes.position;
+    const n = m.attributes.normal;
+    for (let i = 0; i < p.count; i += 1) {
+      p.setX(i, -p.getX(i));
+      if (n) n.setX(i, -n.getX(i));
+    }
+    const idx = m.index;
+    if (idx)
+      for (let i = 0; i < idx.count; i += 3) {
+        const a = idx.getX(i + 1);
+        idx.setX(i + 1, idx.getX(i + 2));
+        idx.setX(i + 2, a);
+      }
+    m.computeBoundingSphere();
+    m.computeBoundingBox();
+    geo.userData.mirrorHand = m;
+    return m;
+  };
 
   /**
    * The hero's head: a skull, jaw, chin, brow, nose and two ears modelled in Blender. The front carries the

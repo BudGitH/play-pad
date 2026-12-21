@@ -106,7 +106,8 @@
     const arm = node("arm" + side, rig.torso, s * d.shoulderX, d.shoulderY, 0, p.upper, mat);
     const fore = node("fore" + side, arm, 0, -d.upperArm, 0, p.fore, mat);
     fore.rotation.order = "YXZ";
-    const hand = node("hand" + side, fore, 0, -d.forearm - 0.004, 0, p.hand, mat);
+    const handGeo = side === "R" && F.mirrorHand ? F.mirrorHand(p.hand) : p.hand; // a sided hand
+    const hand = node("hand" + side, fore, 0, -d.forearm - 0.004, 0, handGeo, mat);
     rig["arm" + side] = arm;
     rig["fore" + side] = fore;
     rig["hand" + side] = hand;

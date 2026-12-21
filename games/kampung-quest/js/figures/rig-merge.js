@@ -119,7 +119,8 @@
     live.forEach(function ({ o, bone }) {
       let m = mats.indexOf(o.material);
       if (m === -1) m = mats.push(o.material) - 1;
-      const count = appendPart(acc, o.geometry, bone, attrs);
+      const geo = o.name === "handR" && F.mirrorHand ? F.mirrorHand(o.geometry) : o.geometry; // a sided hand
+      const count = appendPart(acc, geo, bone, attrs);
       const last = groups[groups.length - 1];
       if (last && last.m === m) last.count += count;
       else groups.push({ start, count, m });

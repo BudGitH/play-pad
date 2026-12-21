@@ -201,25 +201,51 @@
     const knee = knee0 * hem;
     const s = Math.sin(p * TAU);
     const c = Math.cos(p * TAU);
-    const kL = knee * Math.max(0, -c) * 1.1 + 0.06 * Math.max(0, c);
-    const kR = knee * Math.max(0, c) * 1.1 + 0.06 * Math.max(0, -c);
-    const lift = Math.max(toeDip(d, amp * s, kL), toeDip(d, -amp * s, kR));
+    // each leg's own gait phase, 0 = heel strike (the leg furthest forward); the right leg is half a cycle on
+    const L = gaitLeg((((p - 0.75) % 1) + 1) % 1, amp, knee);
+    const R = gaitLeg((((p - 0.25) % 1) + 1) % 1, amp, knee);
+    const lift = Math.max(toeDip(d, L.hip, L.knee), toeDip(d, R.hip, R.knee));
     const swing = arm * 0.8;
     const elbow = (x) => fore * 0.4 - 0.12 - 0.25 * Math.max(0, x);
+    const up = Math.abs(Math.sin(p * TAU * 2 + 0.6)); // highest over the standing leg, lowest just after heel strike
     return {
-      rootY: bob * 1.3 * Math.abs(c) + lift,
+      rootY: bob * 1.3 * up + lift,
       hips: [0, -0.1 * s, 0.04 * s],
-      legL: [amp * s, 0, 0.03],
-      legR: [-amp * s, 0, -0.03],
-      kneeL: [kL, 0, 0],
-      kneeR: [kR, 0, 0],
+      legL: [L.hip, 0, 0.03],
+      legR: [R.hip, 0, -0.03],
+      kneeL: [L.knee, 0, 0],
+      kneeR: [R.knee, 0, 0],
       armL: [-swing * s, 0, 0.1 + 0.02 * c],
       armR: [swing * s, 0, -0.1 - 0.02 * c],
       foreL: [elbow(-s), 0, 0],
       foreR: [elbow(s), 0, 0],
-      torso: [lean + 0.01 * Math.abs(c), 0.2 * s, -0.03 * s],
-      head: [-lean * 0.6, -0.1 * s, 0.015 * s],
+      torso: [lean + 0.012 * up, 0.16 * s, -0.025 * s],
+      head: [-lean * 0.6 - 0.008 * up, -0.08 * s, 0.012 * s],
     };
+  }
+  /** Ease in and out (0..1). */
+  const ease = (t) => t * t * (3 - 2 * t);
+  /**
+   * One leg through a gait cycle at its own phase q (0 = heel strike): 60 % stance, the hip sweeping from
+   * forward to behind with the knee nearly straight (a small give as the weight lands), then 40 % swing, the
+   * knee folding to its deepest just after toe-off and straightening to reach for the next heel strike. The
+   * leg reaches further forward than back, as people walk (PLAY-023: the old sine scissor looked stiff).
+   * Hip angles are figure x-rotations: negative is forward.
+   */
+  function gaitLeg(q, amp, knee) {
+    const fwd = -amp * 1.05;
+    const back = amp * 0.75;
+    const STANCE = 0.6;
+    if (q < STANCE) {
+      const t = q / STANCE;
+      return {
+        hip: fwd + (back - fwd) * t,
+        knee: knee * 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.6)) + 0.03,
+      };
+    }
+    const t = (q - STANCE) / (1 - STANCE);
+    const bend = Math.sin(Math.PI * Math.min(1, t / 0.85)) * (1 - 0.35 * t);
+    return { hip: back + (fwd - back) * ease(t), knee: 0.03 + knee * 2.6 * Math.max(0, bend) };
   }
   /**
    * How far (figure units) the toe or heel of the foot block dips below the floor for a leg swung by

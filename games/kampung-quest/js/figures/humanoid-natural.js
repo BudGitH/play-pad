@@ -247,7 +247,9 @@
 
   /** Hand: a flattened mitten with a thumb. */
   function hand(spec, d, kit) {
-    return G.merge(H.handParts(d, LOD, fem(spec), spec.hands || kit.skinOf(spec)));
+    const g = G.merge(H.handParts(d, LOD, fem(spec), spec.hands || kit.skinOf(spec)));
+    if ((d.hero || d.heroLimbs) && F.mirrorHand) g.userData.sidedHand = true; // a left hand: build / merge mirror it
+    return g;
   }
 
   /** The seated twins of a skirt's hips (and of a kain's shins): swapped in by F.pose while sitting (animator.js). */

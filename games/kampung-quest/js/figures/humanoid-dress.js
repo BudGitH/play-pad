@@ -161,7 +161,9 @@
   const plainSetHeadPiece = F.setHeadPiece;
   /** A humanoid rig wears the humanoid version of any hair the game asks for (the barber's toy hair types). */
   F.setHeadPiece = function (rig, headSpec) {
-    plainSetHeadPiece(rig, rig.faceSpec && headSpec ? F.humanizeHead(headSpec) : headSpec);
+    const hero = Boolean(rig.faceSpec && rig.faceSpec.heroBody); // the heroes' own head is refitted
+    plainSetHeadPiece(rig, rig.faceSpec && headSpec ? F.humanizeHead(headSpec, hero) : headSpec);
+    if (hero && F.heroReheadFor) F.heroReheadFor(rig, headSpec);
   };
 
   // ---------- the ihram on a natural humanoid body (the heroes' own build) ----------

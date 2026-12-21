@@ -1,0 +1,14 @@
+{"job": "H2OeQP9LSxdw8SkGX7V1", "pass": "p1 blockout", "status": "done", "worker_s": 6.9, "sent_utc": null, "finished_utc": null, "source": "client", "note": "originals not hidden: stacked lower body (fix-up 1 needed)"}
+{"job": "W8lwj9ctGhI550NlSEGY", "pass": "p1 blockout fix-up 1", "status": "done", "worker_s": 7.1, "sent_utc": null, "finished_utc": null, "source": "client", "note": "hid originals; body reads"}
+{"job": "TzjvTVI7Ktn8lk9uP50z", "pass": "p2 blockout fix-up 2", "status": "done", "worker_s": 7.1, "sent_utc": null, "finished_utc": null, "source": "client", "note": "thinner thighs, waist taper"}
+{"job": "qxVrZuQsCr3cm4QdolmX", "pass": "p3 reshape (stub patch)", "status": "failed", "worker_s": null, "sent_utc": null, "finished_utc": null, "source": "client", "note": "gen.py in the worker was empty (self-copy truncated it)"}
+{"job": "al6Nfp5ebtM4P8jgf1Yf", "pass": "diagnostic", "status": "done", "worker_s": null, "sent_utc": null, "finished_utc": null, "source": "client", "note": "listed worker files"}
+{"job": "uJuHZlc3RXtAvR5qZzn0", "pass": "p3 owner feedback: humanoid shoulders, real stature", "status": "done", "worker_s": 7.0, "sent_utc": null, "finished_utc": null, "source": "client", "note": "shoulder yoke, longer legs, head 0.95"}
+{"job": "gd15tvIDxyTDRrgBqTeZ", "pass": "p4 collar, shoe segs, scale 1.66", "status": "done", "worker_s": 7.0, "sent_utc": null, "finished_utc": null, "source": "client", "note": "boy 1.378 m in game"}
+{"job": "eC56EFN6HEmgSOzatuks", "pass": "p5 fingers (stub patch)", "status": "failed", "worker_s": null, "sent_utc": null, "finished_utc": null, "source": "client", "note": "patch list assumed the p4 file; worker copy was p3"}
+{"job": "tKO5QkEYWMIRKn4n1eXs", "pass": "p5 fingers 5 segs (final)", "status": "done", "worker_s": 7.0, "sent_utc": null, "finished_utc": null, "source": "client", "note": "girl 7,962 tris"}
+{"job": "Ai7rTKtAdGbyDgz6seA6", "pass": "p6 head (patch)", "status": "failed", "worker_s": null, "sent_utc": null, "finished_utc": null, "source": "client", "note": "worker assemble() put() had no scale argument"}
+{"job": "VfRmw408EmL5UolLA1OA", "pass": "p6 head", "status": "done", "worker_s": 11.0, "sent_utc": null, "finished_utc": null, "source": "worker", "note": "head 1,478 tris"}
+{"job": "3MlE6i5FOtOBC4tCjC1t", "pass": "p7 chin, forehead, zones", "status": "done", "worker_s": 7.4, "sent_utc": null, "finished_utc": null, "source": "worker", "note": "head 1,498 tris"}
+{"job": "4R6d5QVWEjqF7j7wdxHr", "pass": "p8 crown, nose", "status": "done", "worker_s": 7.4, "sent_utc": null, "finished_utc": null, "source": "worker", "note": "head 1,574 tris"}
+{"job": "JwZp2a0Nbs1mctz8UcYB", "pass": "p9 smaller nose", "status": "done", "worker_s": 7.4, "sent_utc": null, "finished_utc": null, "source": "worker", "note": "final data"}

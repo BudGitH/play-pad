@@ -489,6 +489,8 @@
     pieceCache[key] = G.merge(make(hd));
     G.segScale = 1;
     if (hd.human) fitHuman(pieceCache[key], hd);
+    if (hd.hero && F.heroFitHead)
+      F.heroFitHead(pieceCache[key], /^(songkok|kopiah|kufi|sunhat)$/.test(hd.type)); // the hero's own head is not the toy egg (hero-body.js)
     if (hd.human && hd.facial && F.humanFacialHair)
       pieceCache[key] = G.merge([pieceCache[key], F.humanFacialHair(hd.facial)]);
     return pieceCache[key];

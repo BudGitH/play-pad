@@ -29,9 +29,10 @@
   const ELDERS = { nenek: 0.97, atuk: 0.94 };
 
   /** Swap a toy hair head spec for the humanoid hair and mark every piece `human` (fewer segments; hoods are cut for the humanoid face). */
-  F.humanizeHead = function (head) {
-    if (!head || head.human) return head;
+  F.humanizeHead = function (head, hero) {
+    if (!head || (head.human && (!hero || head.hero))) return head;
     const out = Object.assign({}, head, { human: true }); // human: low-poly build, hoods cut for the face
+    if (hero) out.hero = true; // the hero's own Blender head: hats and hair are refitted to it (hero-body.js)
     if (HAIR[head.type]) out.type = HAIR[head.type];
     return out;
   };
@@ -77,7 +78,7 @@
    */
   F.humanizeHero = function (spec) {
     if (!spec || spec.body === "human") return spec;
-    spec.head = F.humanizeHead(spec.head);
+    spec.head = F.humanizeHead(spec.head, true);
     Object.assign(spec, {
       body: "human",
       proportion: "kid",
@@ -86,6 +87,7 @@
       shorts: false,
       detail: 1,
       band: null,
+      heroBody: true, // the Blender-modelled body of hero-body.js (PLAY-020)
     });
     if (spec.sleeves === "bare") Object.assign(spec, { sleeves: "short", arms: spec.torso }); // a jacket has sleeves
     if (spec.face) spec.face = Object.assign({}, spec.face, { mouth: "smile", focused: false }); // a calm smile, no toy grin

@@ -6,7 +6,7 @@
 
 **Stack:** Vanilla HTML/CSS/JS, no build step (static; runs from file:// or any static host)
 
-_Last updated: 2026-12-20 (Kampung Quest quality pass, PLAY-018: real scale, MRT and escalator, grounded props and seats, interiors, humanoids, home family, wardrobe, phone landscape / rotation / wake lock)._
+_Last updated: 2026-12-21 (Kampung Quest hero body, PLAY-020: Blender-modelled boy / girl; earlier: Kampung Quest quality pass, PLAY-018: real scale, MRT and escalator, grounded props and seats, interiors, humanoids, home family, wardrobe, phone landscape / rotation / wake lock)._
 
 ---
 
@@ -111,3 +111,5 @@ _Last updated: 2026-12-20 (Kampung Quest quality pass, PLAY-018: real scale, MRT
 ## Stores (shop fit-outs and shopkeepers)
 
 `js/world/store-reg.js` (`KQ.Stores`: id, type, rect, door, hours, shutter, pieces, staff, guests) is filled by `store-fit.js` (minimart, barber, klinik), `store-stalls.js` (the 5 hawker stalls, tailor dress-up), `souq.js` (Makkah / Madinah kiosks, Makkah salon); stock helpers in `store-kit.js`. People: `game/crowd-stores.js` makes `kind: "store"` crowd slots (staff while open, customers by the shop occupancy curve), shutters are drawn while closed; worker poses / props in `figures/crowd-worker-{poses,props}.js`. Spec `tests/kampung-quest-stores.spec.mjs` (play3).
+
+- **Hero body (PLAY-020, 2026-12-21):** the boy and girl heroes use `spec.heroBody` (set in `F.humanizeHero`): `js/figures/hero-body.js` decodes `hero-body-data.js` (generated from `features/kampung-quest-hero-model/models/kq-hero-body/kq-hero-body_model.py` in Blender) and hooks `H.torsoRings / thighTube / shinTube / shoe / upperArm / foreArm / handParts` when `d.hero`; dims come from the data (`F.heroBodyDims`, stature 1.38 m); spec `tests/kampung-quest-hero-body.spec.mjs`. The head is baked too (`F.heroHead`, part `head` of the data: skull, jaw, chin, nose, ears; the face print is projected straight on as before) with a skull-radius table `DATA.headR` (`F.heroHeadRadius(y, angle)`); `headPieceGeometry` refits hair, hoods, cap and the rigid hats to it when the head spec has `hero` (`F.heroFitHead`, set by `humanizeHead(head, true)`). Garments and the atlas are unchanged.

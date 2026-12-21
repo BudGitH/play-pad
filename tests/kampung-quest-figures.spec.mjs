@@ -45,10 +45,10 @@ function heroHeads() {
   H.STYLES.forEach((s) => heads.push(H.headFor({ gender: "girl", style: s.id, scarf: "rose" })));
   // both heroes are humanoid kid bodies now, so their head pieces are the human-fit ones
   return heads.map((hd) => {
-    const human = F.humanizeHead(hd);
+    const human = F.humanizeHead(hd, true);
     return {
       type: hd.type,
-      ...window.KQAudit.checkPiece(F.headPieceGeometry(human), "human", human.type),
+      ...window.KQAudit.checkPiece(F.headPieceGeometry(human), "hero", human.type),
     };
   });
 }

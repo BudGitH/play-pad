@@ -22,17 +22,21 @@
   const cache = new Map();
 
   /** The figure-space extents of a set of vertex lists. */
-  function extents(parts, floorLike) {
+  function extents(parts, floorLike, drawn) {
     let low = Infinity;
     const pelvis = [];
     let rearZ = Infinity;
     let frontZ = -Infinity;
     let shinZ = Infinity;
     const lower = [];
+    // a villager's shins hang past the seat's edge, and so does the cloth over the knees: it does not carry the weight
+    const calves = drawn && !floorLike ? parts.filter((p) => p.shin) : [];
+    calves.forEach((p) => p.pts.forEach((v) => (shinZ = Math.min(shinZ, v[2]))));
+    const edge = calves.length ? shinZ : Infinity;
     parts.forEach(function (p) {
       p.pts.forEach(function (v) {
         if (p.front || p.band) lower.push([v[1], v[2]]);
-        if (p.low && (floorLike || p.thigh)) {
+        if (p.low && (floorLike || p.thigh) && v[2] <= edge) {
           if (p.pelvis) pelvis.push(v[1]);
           else low = Math.min(low, v[1]);
         }
@@ -85,6 +89,7 @@
 
   /** The vertices of feet that have their own ankle joint (Dani v2, dani-body.js); other rigs' feet are in the shins. */
   function feet(rig, inv) {
+    if (rig.drawnPoints) return ["footL", "footR"].map((k) => rig.drawnPoints()[k]);
     const m = new THREE.Matrix4();
     return ["footL", "footR"]
       .filter(() => rig.measureFeet)
@@ -100,10 +105,12 @@
     g.updateMatrixWorld(true);
     const inv = g.matrixWorld.clone().invert();
     const m = new THREE.Matrix4();
+    const drawn = rig.drawnPoints ? rig.drawnPoints() : null; // a villager: the skin as it is drawn
     /** The vertices of the node's OWN mesh (its children are other body parts). */
     const own = (node, tag) => {
       const out = Object.assign({ pts: [] }, tag);
       if (!node.isMesh) return out;
+      if (drawn) return Object.assign(out, { pts: drawn[node.name] });
       m.multiplyMatrices(inv, node.matrixWorld);
       out.pts = transformed(node.geometry, m.elements, 2);
       return out;
@@ -135,7 +142,7 @@
     rig.group.position.set(0, 0, 0);
     rig.group.rotation.set(0, 0, 0);
     F.pose(rig, pose, 0.3, 1);
-    const sil = extents(castParts(rig), floorLike);
+    const sil = extents(castParts(rig), floorLike, Boolean(rig.drawnPoints));
     restore(rig, snap);
     rig.group.position.copy(keepPos);
     rig.group.rotation.copy(keepRot);
@@ -285,6 +292,11 @@
   function bedPoints(rig) {
     rig.group.updateMatrixWorld(true);
     const inv = rig.group.matrixWorld.clone().invert();
+    const drawn = rig.drawnPoints ? rig.drawnPoints() : null;
+    if (drawn) {
+      const names = Object.keys(drawn).filter((k) => k !== "head");
+      return { head: drawn.head, body: [].concat(...names.map((k) => drawn[k])) };
+    }
     const m = new THREE.Matrix4();
     const head = [];
     const body = [].concat(...feet(rig, inv));

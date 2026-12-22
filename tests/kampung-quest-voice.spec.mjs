@@ -293,7 +293,11 @@ test("a natural device voice is chosen over a robotic one, and the choice is rep
 
 test("every role's pitch and rate stay in the natural ranges (children never above 1.25)", async () => {
   const r = await kq(page, () => window.__kq.voices());
-  const kids = ["kid_irfan", "kid_aisyah", "kid_wei", "hero", "guide"];
+  const villagers = await kq(page, () => {
+    const V = window.KQ.Sim.Villagers;
+    return V.IDS.filter((id) => window.KQ.Sim.NPC_PROFILE[id].adult === false);
+  });
+  const kids = ["kid_irfan", "kid_aisyah", "kid_wei", "hero", "guide"].concat(villagers);
   Object.entries(r.roles).forEach(([id, ro]) => {
     expect(within(ro.rate, ADULT.rate), `${id} rate`).toBe(true);
     const range = kids.includes(id) ? KID.pitch : ADULT.pitch;

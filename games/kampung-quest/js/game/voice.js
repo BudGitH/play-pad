@@ -65,6 +65,9 @@
     postman_dan: { pitch: 1.02, rate: 0.97, sex: "m" },
   };
 
+  const VILLAGERS = KQ.Sim.Villagers;
+  VILLAGERS.IDS.forEach((id) => (PROFILES[id] = VILLAGERS.PEOPLE[id].voice));
+
   const V = {
     voices: [],
     now: 0,
@@ -159,7 +162,7 @@
   /** A cast id for an id or a display name ("Nenek"), or null. */
   function castId(key) {
     if (PROFILES[key]) return key;
-    const ids = KQ.Sim.NPC_IDS || [];
+    const ids = (KQ.Sim.NPC_IDS || []).concat(VILLAGERS.IDS);
     return (
       ids.find((id) => KQ.Sim.NPC_PROFILE[id].name === key) ||
       (key === "Adam" || key === "Aina" ? "hero" : null)

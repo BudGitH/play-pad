@@ -1,0 +1,469 @@
+/* ============================================================================
+ * FILE: villager-rig.js
+ * PURPOSE: Builds a villager figure: F.build(spec) with `spec.villager` gives the game's own rig (same joints,
+ *          same fields as every other figure) wearing ONE skinned mesh made by villager-mesh.js.
+ * BUSINESS CONTEXT: features/kampung-quest-villagers/requirements.md (AC-3, AC-5, AC-6).
+ * HOW IT WORKS: as Dani (dani-body.js), but every joint comes from the villager's own build, so an elder and a
+ *   small girl each bend where their own body does. The rig's parts are measure-only slices (seats, beds and
+ *   prayer rows measure them, nothing draws them). After a pose, two ankles set the feet on the ground.
+ * DEPENDENCIES: THREE (r147), villager-kit-data.js, villager-builds.js, villager-mesh.js, villager-paint.js,
+ *   build.js, animator.js. Must load after dani-look.js. Classic script. Dani's own files are not touched.
+ * ========================================================================== */
+(function (KQ) {
+  "use strict";
+  const F = (KQ.Figures = KQ.Figures || {});
+  /** Figure units to metres, as the other humanoids: props held in the hand keep their size. */
+  const SCALE = 1.57;
+  const HEAD_R = 0.105;
+  /** The arms hang this far out from straight down at rest (rad). */
+  const SPLAY = 0.1;
+  /** How much of a skirt's depth behind the calves is left when its wearer sits. */
+  const CALF_CLOTH = 0.35;
+  const HIDDEN_LAYER = 31;
+  const ARM = /^(arm|fore|hand)/;
+  const PARTS = "hips legL legR kneeL kneeR torso head armL armR foreL foreR handL handR".split(
+    " ",
+  );
+  const JOINT_PARENT = {
+    torso: "hips",
+    head: "torso",
+    leg: "hips",
+    knee: "leg",
+    foot: "knee",
+    arm: "torso",
+    fore: "arm",
+    hand: "fore",
+  };
+  const Z_AXIS = new THREE.Vector3(0, 0, 1);
+  /** Everything a look shares between figures: geometry, slices, joints. Keyed by spec id. */
+  const made = new Map();
+
+  // ---------- geometry ----------
+  /** Colour of each zone of a look, as linear rgb; zones with their own picture stay white. */
+  function tints(spec) {
+    const h = Object.assign({ skin: spec.skin, ear: spec.skin }, spec.villager.hues);
+    return F.VillagerKit.zones.map(function (z) {
+      if (/^(face|top|sleeve|low|hat|white)$/.test(z)) return [1, 1, 1];
+      const c = F.lin(h[z] || "#ffffff");
+      return [c.r, c.g, c.b];
+    });
+  }
+
+  /** How much brighter a strand of hair shows: a soft band of light under the crown, broken by locks. */
+  function sheen(m, i) {
+    const up = m.normal[i * 3 + 1];
+    const turn = Math.atan2(m.position[i * 3], m.position[i * 3 + 2]);
+    const band = Math.exp(-(((up - 0.55) / 0.24) ** 2));
+    return 0.85 + band * (0.95 + 0.45 * Math.sin(turn * 9) * Math.sin(turn * 4 + 1));
+  }
+
+  /** The skinned geometry of a look in its T-pose (metres). */
+  function geometryOf(spec, m) {
+    const zones = F.VillagerKit.zones;
+    const tint = tints(spec);
+    const uv = new Float32Array(m.uv.length);
+    const colour = new Float32Array(m.zone.length * 3);
+    m.zone.forEach(function (z, i) {
+      uv.set(F.VillagerPaint.place(zones[z], m.uv[i * 2], m.uv[i * 2 + 1]), i * 2);
+      const k = (0.12 + 0.88 * m.light[i]) * (zones[z] === "hair" ? sheen(m, i) : 1);
+      tint[z].forEach((v, c) => (colour[i * 3 + c] = v * k));
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(m.position, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(m.normal, 3));
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    g.setAttribute("color", new THREE.BufferAttribute(colour, 3));
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(m.bones), 4));
+    g.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(m.shares), 4, true));
+    g.setIndex(m.index);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.4);
+    return g;
+  }
+
+  /** The rotation that takes a T-pose arm down to its rest (none for the other bones). */
+  function restTurn(name) {
+    const side = name.slice(-1) === "L" ? -1 : 1;
+    return ARM.test(name) ? side * (Math.PI / 2 - SPLAY) : 0;
+  }
+
+  /** T-pose point (metres) to the bone's own space (figure units; the head node has its own scale). */
+  function inverseOf(name, J, headScale) {
+    const k = 1 / SCALE / (name === "head" ? headScale : 1);
+    const j = name === "hips" ? [0, J.legL[1], J.hips[2]] : J[name];
+    return new THREE.Matrix4()
+      .makeRotationZ(restTurn(name))
+      .multiply(new THREE.Matrix4().makeScale(k, k, k))
+      .multiply(new THREE.Matrix4().makeTranslation(-j[0], -j[1], -j[2]));
+  }
+
+  /** The strongest bone of a vertex. */
+  function mainBone(m, i) {
+    let best = 0;
+    for (let c = 1; c < 4; c += 1) if (m.shares[i * 4 + c] > m.shares[i * 4 + best]) best = c;
+    return m.bones[i * 4 + best];
+  }
+
+  /** The body cut up by joint, each piece in its joint's space, for the code that measures parts. */
+  function slices(m, inverses) {
+    const names = F.VillagerKit.bones;
+    const pts = names.map(() => []);
+    const p = new THREE.Vector3();
+    const used = new Set(m.index);
+    used.forEach(function (i) {
+      const b = mainBone(m, i);
+      p.fromArray(m.position, i * 3).applyMatrix4(inverses[b]);
+      pts[b].push(p.x, p.y, p.z);
+    });
+    const out = {};
+    names.forEach(function (n, b) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts[b]), 3));
+      g.userData.measureOnly = true;
+      out[n] = g;
+    });
+    return out;
+  }
+
+  /**
+   * The drawn body of a posed figure in its own space, every second vertex, by its strongest bone. Seats and beds
+   * are fitted to this (seat-fit.js): a rigid slice reaches lower than the blended skin of a bent hip.
+   */
+  function drawnPoints(rig) {
+    const mesh = rig.villagerBody;
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    const names = F.VillagerKit.bones;
+    const m = { bones: skinIndex.array, shares: skinWeight.array };
+    const out = {};
+    names.forEach((n) => (out[n] = []));
+    rig.group.updateMatrixWorld(true);
+    mesh.skeleton.update();
+    const p = new THREE.Vector3();
+    for (let i = 0; i < position.count; i += 2) {
+      mesh.boneTransform(i, p.fromBufferAttribute(position, i));
+      out[names[mainBone(m, i)]].push([p.x, p.y, p.z]);
+    }
+    return out;
+  }
+
+  /** The sole in the side plane: [z, height] of the lowest point of eight slices of a foot. */
+  function soleOf(m) {
+    const foot = [];
+    new Set(m.index).forEach(function (i) {
+      const [x, y, z] = [0, 1, 2].map((c) => m.position[i * 3 + c]);
+      if (x > 0 && y < 0.05) foot.push([z, y]);
+    });
+    foot.sort((a, b) => a[0] - b[0]);
+    const n = Math.ceil(foot.length / 8);
+    const out = [];
+    for (let i = 0; i < foot.length; i += n)
+      out.push(foot.slice(i, i + n).reduce((a, b) => (b[1] < a[1] ? b : a)));
+    return out;
+  }
+
+  /** Half width of a head and its real size, for the poses that touch the face or the floor. */
+  function headWidth(b) {
+    const T = F.VillagerMesh;
+    return 0.242 * T.table(T.KNOTS.head, b.headWide, 1.1);
+  }
+
+  /**
+   * Where the hands rest when seated, from the hip joint (figure units): [height over the thigh, how far forward],
+   * past the belly, so no hand sinks into a robe or a round middle.
+   */
+  function lapOf(parts, J) {
+    const each = (g, f) => {
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i += 1) f(pos.getY(i), pos.getZ(i));
+    };
+    const thigh = (J.legL[1] - J.kneeL[1]) / SCALE;
+    let [top, belly] = [0, 0];
+    each(parts.legL, (y, z) => y < -0.3 * thigh && y > -0.9 * thigh && (top = Math.max(top, z)));
+    each(parts.hips, (y, z) => y > 0 && (belly = Math.max(belly, z)));
+    each(parts.torso, (y, z) => y < 0.06 && (belly = Math.max(belly, z)));
+    return [top + 0.02, Math.max(thigh * 0.75, belly + 0.03)];
+  }
+
+  /** A long skirt while seated: the cloth behind the calves falls in instead of standing in the seat. */
+  function seatedGeometry(L) {
+    const g = L.geo.clone();
+    const { position: p, skinIndex, skinWeight } = g.attributes;
+    const m = { bones: skinIndex.array, shares: skinWeight.array };
+    const z0 = L.J.kneeL[2] - 0.02;
+    for (let i = 0; i < p.count; i += 1) {
+      const shin = /^knee/.test(F.VillagerKit.bones[mainBone(m, i)]);
+      if (shin && p.getZ(i) < z0) p.setZ(i, z0 + (p.getZ(i) - z0) * CALF_CLOTH);
+    }
+    return g;
+  }
+
+  /** Everything shared by the figures of one look. */
+  function look(spec) {
+    if (made.has(spec.id)) return made.get(spec.id);
+    const build = F.VillagerBuilds[spec.villager.build];
+    const mesh = F.VillagerMesh.compose(build, spec.villager.wear);
+    const J = F.VillagerMesh.joints(build);
+    const headScale = headWidth(build) / SCALE / HEAD_R;
+    const inverses = F.VillagerKit.bones.map((n) => inverseOf(n, J, headScale));
+    const L = { J, headScale, inverses, geo: geometryOf(spec, mesh) };
+    L.parts = slices(mesh, inverses);
+    L.sole = soleOf(mesh);
+    L.lap = lapOf(L.parts, J);
+    L.seated = spec.skirt ? seatedGeometry(L) : L.geo;
+    L.contour = F.headContour(L.parts.head, false);
+    made.set(spec.id, L);
+    return L;
+  }
+
+  // ---------- the rig ----------
+  /** The measurements the poses read (figure units), from the joints. */
+  function dimsOf(spec, L) {
+    const J = L.J;
+    const u = (v) => v / SCALE;
+    const len = (a, b) => u(Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1]));
+    const d = F.humanDims({ id: spec.id, proportion: "chibi" });
+    return Object.assign(d, {
+      scale: SCALE,
+      human: true,
+      proportion: "villager",
+      neckH: 0.004,
+      thigh: u(J.legL[1] - J.kneeL[1]),
+      shin: u(J.kneeL[1]),
+      legX: u(J.legL[0]),
+      hipH: u(J.legL[1]),
+      hipBlockH: u(J.torso[1] - J.legL[1]),
+      torsoH: u(J.head[1] - J.torso[1]) - 0.004,
+      shoulderX: u(J.armL[0]),
+      shoulderY: u(J.armL[1] - J.torso[1]),
+      upperArm: len("armL", "foreL"),
+      forearm: len("foreL", "handL") - 0.004,
+      headScale: L.headScale,
+      armOut: spec.villager.armOut === undefined ? 0.06 : spec.villager.armOut,
+      tall: F.VillagerBuilds[spec.villager.build].y[6],
+      lap: L.lap,
+      ankles: true,
+      brow: [0.15, 0.102],
+      cross: { lift: -1.15, spread: 0.5, fold: 2.35, yaw: 0.9 },
+      kneelHalf: 0,
+      longSkirt: Boolean(spec.skirt),
+      headContour: L.contour,
+    });
+  }
+
+  /** One joint: a mesh that only carries a slice to measure. */
+  function joint(rig, name, parent, L) {
+    const kind = name.replace(/[LR]$/, "");
+    const side = kind === name ? "" : name.slice(-1);
+    const from = JOINT_PARENT[kind] + (/^(leg|arm|torso|head)$/.test(kind) ? "" : side);
+    const o = new THREE.Mesh(L.parts[name], rig.material);
+    o.name = name;
+    o.castShadow = true;
+    o.layers.set(HIDDEN_LAYER);
+    const at = new THREE.Vector3().fromArray(L.J[name]);
+    const base = from === "hips" ? [0, L.J.legL[1], L.J.hips[2]] : L.J[from];
+    at.sub(new THREE.Vector3().fromArray(base)).multiplyScalar(1 / SCALE);
+    o.position.copy(at.applyAxisAngle(Z_AXIS, restTurn(from)));
+    parent.add(o);
+    rig[name] = o;
+    return o;
+  }
+
+  /** The joints of a figure, with a hold point in each hand. */
+  function skeletonOf(rig, L) {
+    const d = rig.dims;
+    rig.root = new THREE.Group();
+    rig.root.name = "root";
+    rig.root.scale.setScalar(SCALE);
+    rig.group.add(rig.root);
+    rig.hips = new THREE.Mesh(L.parts.hips, rig.material);
+    rig.hips.name = "hips";
+    rig.hips.castShadow = true;
+    rig.hips.layers.set(HIDDEN_LAYER);
+    rig.hips.position.set(0, d.hipH, L.J.hips[2] / SCALE);
+    rig.root.add(rig.hips);
+    joint(rig, "torso", rig.hips, L);
+    joint(rig, "head", rig.torso, L).scale.setScalar(L.headScale);
+    ["L", "R"].forEach(function (s) {
+      joint(rig, "leg" + s, rig.hips, L);
+      joint(rig, "knee" + s, rig["leg" + s], L);
+      joint(rig, "foot" + s, rig["knee" + s], L);
+      joint(rig, "arm" + s, rig.torso, L);
+      joint(rig, "fore" + s, rig["arm" + s], L).rotation.order = "YXZ";
+      const hand = joint(rig, "hand" + s, rig["fore" + s], L);
+      rig["hold" + s] = new THREE.Group();
+      rig["hold" + s].name = "hold" + s;
+      rig["hold" + s].position.set(0, -0.045, 0.004);
+      hand.add(rig["hold" + s]);
+    });
+    rig.accessory = new THREE.Mesh(emptyPiece(), rig.material);
+    rig.accessory.name = "headPiece";
+    rig.accessory.layers.set(HIDDEN_LAYER);
+    rig.head.add(rig.accessory);
+  }
+
+  /** The head piece is part of the mesh: the rig's own one has nothing to draw or to measure. */
+  function emptyPiece() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0.1, 0], 3));
+    g.userData.measureOnly = true;
+    return g;
+  }
+
+  /** The satin material with the look's picture; each figure has its own, so faces are its own too. */
+  function material(spec) {
+    const map = new THREE.CanvasTexture(F.VillagerPaint.paint(spec, "happy"));
+    map.encoding = THREE.sRGBEncoding;
+    map.anisotropy = 4;
+    const mat = new THREE.MeshPhysicalMaterial({
+      map,
+      vertexColors: true,
+      roughness: 0.7,
+      metalness: 0,
+    });
+    mat.envMapIntensity = 0.2;
+    if (F.humanEnv) mat.envMap = F.humanEnv;
+    mat.name = "kq-villager";
+    return mat;
+  }
+
+  /** The one mesh that is drawn; its shadow follows the parts' flags, as a merged rig's does. */
+  function skin(rig, L) {
+    const mesh = new THREE.SkinnedMesh(L.geo, rig.material);
+    mesh.name = "villagerBody";
+    mesh.castShadow = mesh.receiveShadow = true;
+    rig.group.add(mesh);
+    const bones = F.VillagerKit.bones.map((n) => rig[n]);
+    mesh.bind(new THREE.Skeleton(bones, L.inverses), new THREE.Matrix4());
+    const parts = PARTS.map((k) => rig[k]);
+    mesh.onBeforeRender = () => (mesh.castShadow = parts.some((o) => o.castShadow));
+    // already one draw: F.mergeRig and F.refreshRig find nothing left to do
+    const last = parts.concat(parts).map(() => null);
+    rig.merged = { group: rig.group, rig, parts, mesh, last, old: null };
+    return mesh;
+  }
+
+  /** Build a villager (same return as F.build). */
+  function buildVillager(spec) {
+    const L = look(spec);
+    const group = new THREE.Group();
+    group.name = "figure-" + spec.id;
+    const rig = { spec, group, dims: dimsOf(spec, L), material: material(spec), faceSpec: spec };
+    rig.villager = L;
+    rig.expression = "happy";
+    skeletonOf(rig, L);
+    rig.hipsStand = L.parts.hips;
+    rig.hipsSeated = null;
+    rig.shinSeated = null;
+    rig.shinStand = [L.parts.kneeL, L.parts.kneeR];
+    rig.measureFeet = L.parts;
+    rig.headSpec = spec.head;
+    rig.villagerBody = skin(rig, L);
+    rig.drawnPoints = () => drawnPoints(rig);
+    group.userData.rig = rig;
+    F.pose(rig, "idle", 0, 1);
+    return group;
+  }
+
+  const plainBuild = F.build;
+  F.build = function (spec) {
+    const s = typeof spec === "string" ? F.CAST[spec] : spec;
+    return s && s.villager ? buildVillager(s) : plainBuild(s);
+  };
+
+  const plainExpression = F.setExpression;
+  /** A villager's face is a cell of its own picture. */
+  F.setExpression = function (rig, name) {
+    if (!rig.villager) return plainExpression(rig, name);
+    if (rig.expression === name || (F.EXPRESSIONS.indexOf(name) === -1 && name !== "blink"))
+      return false;
+    rig.expression = name;
+    F.VillagerPaint.paintFace(rig.material.map.image, rig.spec, name);
+    rig.material.map.needsUpdate = true;
+    return true;
+  };
+
+  // ---------- the feet ----------
+  /** Ankle angle (rad) where the sole is not meant for the ground: toes tucked, or the instep down. */
+  const ANKLE = {
+    lie: 0,
+    sujud: 1.2,
+    sit_cross: 0.8,
+    julus: 1.2,
+    salam_r: 1.2,
+    salam_l: 1.2,
+    doa: 1.2,
+  };
+  const DOWN = /^(sujud|julus|salam_[rl]|doa|sit_cross)$/;
+  const GROUNDED = /^(idle|walk|carry|wave|talk|eat_stand|wudu_\w+|takbir|qiyam|ruku|itidal)$/;
+  const v = new THREE.Vector3();
+  const m4 = new THREE.Matrix4();
+
+  /** Height (m) of the lowest point of a sole above the figure's origin. */
+  function soleHeight(rig, side) {
+    const { J, sole } = rig.villager;
+    const chain = [rig["foot" + side], rig["knee" + side], rig["leg" + side], rig.hips, rig.root];
+    chain.forEach((o) => o.updateMatrix());
+    return sole.reduce(function (low, p) {
+      v.set(0, (p[1] - J.footL[1]) / SCALE, (p[0] - J.footL[2]) / SCALE);
+      chain.forEach((o) => v.applyMatrix4(o.matrix));
+      return Math.min(low, v.y);
+    }, Infinity);
+  }
+
+  /** Height (m) of the lowest point of the shins and feet above the figure's origin (a kneel). */
+  function kneelHeight(rig) {
+    let low = Infinity;
+    ["kneeL", "footL", "kneeR", "footR"].forEach(function (k) {
+      const pos = rig.villager.parts[k].attributes.position;
+      m4.identity();
+      for (let o = rig[k]; o !== rig.group; o = o.parent) {
+        o.updateMatrix();
+        m4.premultiply(o.matrix);
+      }
+      for (let i = 0; i < pos.count; i += 4)
+        low = Math.min(low, v.fromBufferAttribute(pos, i).applyMatrix4(m4).y);
+    });
+    return Number.isFinite(low) ? low : 0;
+  }
+
+  /** The two ankles after a pose, then the body's height so the lower sole (or the shins) rests. */
+  function setFeet(rig, name, w) {
+    ["L", "R"].forEach(function (s) {
+      const pitch = rig.hips.rotation.x + rig["leg" + s].rotation.x + rig["knee" + s].rotation.x;
+      const flat = -Math.max(-0.32, Math.min(0.5, pitch));
+      const r = rig["foot" + s].rotation;
+      r.x += ((ANKLE[name] === undefined ? flat : ANKLE[name]) - r.x) * w;
+    });
+    if (DOWN.test(name)) rig.root.position.y -= kneelHeight(rig) * w;
+    else if (GROUNDED.test(name))
+      rig.root.position.y -= Math.min(soleHeight(rig, "L"), soleHeight(rig, "R")) * w;
+  }
+
+  const plainPose = F.pose;
+  F.pose = function (rig, name, phase01, weight) {
+    plainPose(rig, name, phase01, weight);
+    if (!rig.villager) return;
+    const seated = rig.legL.rotation.x < -1.2 && rig.kneeL.rotation.x > 1 && !DOWN.test(name);
+    rig.villagerBody.geometry = seated ? rig.villager.seated : rig.villager.geo;
+    setFeet(rig, name, weight === undefined ? 1 : Math.max(0, Math.min(1, weight)));
+  };
+
+  /** Put another look of the same person on a figure: the joints stay, the mesh and the picture change. */
+  F.wearVillager = function (rig, spec) {
+    const L = look(spec);
+    rig.spec = rig.faceSpec = spec;
+    rig.villager = L;
+    rig.villagerBody.geometry = L.geo;
+    PARTS.concat(["footL", "footR"]).forEach((k) => (rig[k].geometry = L.parts[k]));
+    rig.hipsStand = L.parts.hips;
+    rig.shinStand = [L.parts.kneeL, L.parts.kneeR];
+    rig.measureFeet = L.parts;
+    rig.headSpec = spec.head;
+    rig.dims.longSkirt = Boolean(spec.skirt);
+    rig.dims.headContour = L.contour;
+    rig.dims.lap = L.lap;
+    rig.expression = "happy";
+    rig._seatSil = null; // seat-fit.js measures the new clothes
+    rig.material.map.image = F.VillagerPaint.paint(spec, "happy");
+    rig.material.map.needsUpdate = true;
+  };
+})((window.KQ = window.KQ || {}));

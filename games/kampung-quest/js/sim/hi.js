@@ -67,7 +67,7 @@
     const p = profile || {};
     return {
       kid: p.adult === false,
-      age: ELDERS[id] ? "elder" : "adult",
+      age: ELDERS[id] || p.elder ? "elder" : "adult",
       muslim: Boolean(p.muslim),
     };
   }

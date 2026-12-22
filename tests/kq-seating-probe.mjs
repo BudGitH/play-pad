@@ -247,7 +247,10 @@ export function installSeatProbe() {
   function rigOf(id) {
     if (rigs[id]) return rigs[id];
     const v2 = id === "dani_v2"; // the skinned body, worn on the hero's rig as the game does
-    const spec = id === "hero_girl" ? F.HERO_GIRL : F.HUMAN_HEROES[id] || F.CAST[v2 ? "hero" : id];
+    const spec =
+      id === "hero_girl"
+        ? F.HERO_GIRL
+        : F.HUMAN_HEROES[id] || F.VILLAGERS[id] || F.CAST[v2 ? "hero" : id];
     const group = F.build(spec);
     const rig = group.userData.rig;
     if (v2) {
@@ -271,14 +274,14 @@ export function installSeatProbe() {
   }
 
   /** Every vertex of a skinned body as drawn (world), with the part of its heaviest bone (a foot = its shin). */
-  function skinnedPoints(rig, mesh, step) {
+  function skinnedPoints(rig, mesh, step, bones) {
     const p = new window.THREE.Vector3();
     const { position: pos, skinIndex, skinWeight } = mesh.geometry.attributes;
     mesh.skeleton.update();
     const out = [];
     for (let i = 0; i < pos.count; i += step) {
       const w = [0, 1, 2, 3].map((c) => skinWeight.array[i * 4 + c]);
-      const bone = F.DaniBodyData.bones[skinIndex.array[i * 4 + w.indexOf(Math.max(...w))]];
+      const bone = bones[skinIndex.array[i * 4 + w.indexOf(Math.max(...w))]];
       mesh.boneTransform(i, p.fromBufferAttribute(pos, i)).applyMatrix4(mesh.matrixWorld);
       out.push([p.x, p.y, p.z, bone.replace("foot", "knee")]);
     }
@@ -288,7 +291,11 @@ export function installSeatProbe() {
   /** Every vertex of a posed cast rig (world), with the body part it belongs to. */
   function rigPoints(rig, step) {
     rig.group.updateMatrixWorld(true);
-    const out = F.isDaniV2(rig) ? skinnedPoints(rig, rig.daniBody, step) : [];
+    const out = F.isDaniV2(rig)
+      ? skinnedPoints(rig, rig.daniBody, step, F.DaniBodyData.bones)
+      : rig.villager
+        ? skinnedPoints(rig, rig.villagerBody, step, F.VillagerKit.bones)
+        : [];
     rig.group.traverse((o) => {
       if (!o.isMesh || !o.visible || !o.geometry || skipped0(o)) return;
       const pos = o.geometry.attributes.position;
@@ -311,6 +318,7 @@ export function installSeatProbe() {
   const skipped0 = (o) =>
     (o.name || "").indexOf("prop-") === 0 ||
     o.name === "daniBody" ||
+    o.name === "villagerBody" ||
     o.geometry.userData.measureOnly ||
     o.isSprite ||
     o.isPoints;

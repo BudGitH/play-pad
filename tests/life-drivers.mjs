@@ -108,6 +108,14 @@ export function castStage(id) {
   G.UI.closeSheet("test");
   k.setMinute(600);
   k.teleport("playground");
+  // the villagers (PLAY-028) play here too: send them home, or one may stand nearer than the neighbour under test
+  G.S.npcs.agents
+    .filter((v) => v.villager && v.id !== id)
+    .forEach((v) => {
+      v.hidden = true;
+      v.path = [];
+      v.goal = { kind: "hide", x: v.x, z: v.z };
+    });
   run(2);
   const A = G.S.npcs.byId[id];
   const hero = G.S.player.pos;

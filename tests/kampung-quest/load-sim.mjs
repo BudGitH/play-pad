@@ -33,6 +33,7 @@ export const SIM_FILES = [
   "missions-hajj",
   "missions",
   "schedule",
+  "villagers",
   "greet",
   "hi",
   "home-life",

@@ -316,6 +316,7 @@
       A.goal &&
       A.goal.kind === "sit" &&
       A.show > 0.9 &&
+      !A.culled &&
       A.seat;
     const near = env.hero && U.dist(A.x, A.z, env.hero.x, env.hero.z) < 16;
     if (A.dine && !(eating && near)) {

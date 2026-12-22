@@ -97,7 +97,7 @@
   function lapArm(d, side, t) {
     const r = Math.max(d.legD, d.legW * (d.limb || 1)) / 2;
     const S = shoulderAt(d, 0, 0, t);
-    let sol = reach(d, S, [r + 0.014, d.thigh * 0.62], t);
+    let sol = reach(d, S, d.lap || [r + 0.014, d.thigh * 0.62], t); // a villager brings a measured lap
     if (!Number.isFinite(sol[0] + sol[1])) sol = [-0.45, -0.7]; // a bare dims object without the arm sizes
     const s = side === "L" ? 1 : -1;
     return { arm: [sol[0], 0, s * 0.09], fore: [sol[1], -s * 0.18, 0] };

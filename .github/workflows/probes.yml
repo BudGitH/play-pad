@@ -99,15 +99,22 @@ jobs:
             # webServer starts tools/serve.mjs on :5599 itself. The AC and phone specs run on every PR in ci.yml.
             run: npm run perf:kq
             slug: kq-perf
-          - name: Kampung Quest (realism)
-            # The realism round's browser specs (guided tawaf, wardrobe / tailor, every vehicle, Makkah outskirts,
-            # the crowd and its draw budget): several minutes of software-GL 3D, so they run here, only when the
-            # `changes` job saw a relevant change. Playwright's webServer starts tools/serve.mjs on :5599 itself.
-            run: npm run smoke:kq:realism
-            slug: kq-realism
+          # The realism round's browser specs: several minutes of software-GL 3D, so they run here, only when the
+          # `changes` job saw a relevant change. Playwright's webServer starts tools/serve.mjs on :5599 itself.
+          # Two legs: as one it took 13-18 minutes, and a slow runner pushed it past the 20-minute limit.
+          - name: Kampung Quest (realism 1)
+            # guided tawaf, wardrobe / tailor
+            run: npm run smoke:kq:realism1
+            slug: kq-realism1
+            timeout: 25
+          - name: Kampung Quest (realism 2)
+            # every vehicle, the Makkah outskirts, the crowd and its draw budget
+            run: npm run smoke:kq:realism2
+            slug: kq-realism2
+            timeout: 25
           # The playability and core rounds are split into legs of at most 5 spec files each. One job with
           # 13 (or 9) software-GL 3D specs ran 29 minutes and lost unrelated tests to starvation (pages
-          # closing, 4-minute timeouts) while the same specs passed locally and in the 5-spec realism leg.
+          # closing, 4-minute timeouts) while the same specs passed locally and in the then 5-spec realism leg.
           - name: Kampung Quest (playability 1)
             # the Action control, the full map, the stepper cards
             run: npm run smoke:kq:play1

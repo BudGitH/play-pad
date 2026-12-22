@@ -247,7 +247,32 @@
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i += 1)
       p.setZ(i, p.getZ(i) + kneltShift(L.J, m.hung[i], p.getY(i), p.getZ(i)));
+    if (g.attributes.normal) smoothFold(L.geo, g); // the crowd's hidden bodies are only measured
     return g;
+  }
+
+  /** New light for the cloth a fold has moved: the mean normal of all corners that share a place. */
+  function smoothFold(from, g) {
+    const old = from.attributes.position;
+    const own = g.attributes.normal.clone();
+    g.computeVertexNormals();
+    const n = g.attributes.normal;
+    const sums = new Map();
+    // the inside of a folded hem shares its places with the outside, but looks the other way
+    const keyOf = (i) =>
+      [old.getX(i), old.getY(i), old.getZ(i)].map((c) => c.toFixed(4)).join() +
+      (own.getX(i) * old.getX(i) + own.getZ(i) * old.getZ(i) > 0);
+    for (let i = 0; i < n.count; i += 1) {
+      const key = keyOf(i);
+      if (!sums.has(key)) sums.set(key, new THREE.Vector3());
+      sums.get(key).add(v.fromBufferAttribute(n, i));
+    }
+    for (let i = 0; i < n.count; i += 1) {
+      const moved = Math.abs(old.getZ(i) - g.attributes.position.getZ(i)) > 0.002;
+      v.copy(sums.get(keyOf(i))).normalize();
+      if (!moved) v.fromBufferAttribute(own, i);
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
   }
 
   /**
@@ -628,10 +653,19 @@
   }
 
   /** The postures in which the hands rest on the figure itself, and the one each is fitted in. */
-  const RESTS = { qiyam: "qiyam", julus: "julus", salam_r: "julus", salam_l: "julus" };
+  const RESTS = {
+    qiyam: "qiyam",
+    julus: "julus",
+    salam_r: "julus",
+    salam_l: "julus",
+    ruku: "ruku",
+  };
   ["doa", "sit_doa", "dua_stand"].forEach((k) => (RESTS[k] = k));
   /** The hands lie this far (m) off the cloth: they touch it, and the cloth may breathe. */
   const TOUCH = 0.004;
+  /** A hand from wrist to fingertips (m), and how steeply it lies on the thigh. */
+  const HAND_LONG = 0.13;
+  const SLOPE = Math.tan(ON_THIGH.pitch);
 
   /** The highest (axis 1) or foremost (axis 2) drawn point of some bones near a spot (m). */
   function surface(points, bones, axis, near) {
@@ -677,10 +711,26 @@
     return [rig.villager.J.armL[0] * CUP[0], y, off + CUP[2]];
   }
 
+  /** Ruku: the palms on the kneecaps, the fingers below them. */
+  function kneeSpot(rig, points) {
+    const knee = rig.group.worldToLocal(rig.kneeL.getWorldPosition(new THREE.Vector3()));
+    const frontOf = (low, high) =>
+      surface(points, ["hips", "torso", "legL", "kneeL"], 2, function (q) {
+        const up = q[1] - knee.y;
+        return Math.abs(q[0] - knee.x) < 0.07 && up > low && up < high;
+      });
+    const front = frontOf(-0.08, 0.08);
+    // a round thigh or an apron over the knee: the forearm goes round it, so the hand comes forward a little
+    const over = Math.min(frontOf(0.08, 0.16) - 0.045, front + 0.03);
+    const z = Number.isFinite(front) ? Math.max(front, over) : knee.z + 0.08;
+    return [knee.x, knee.y - 0.05, z - 0.006]; // the thumb and the heel of the hand reach round the knee
+  }
+
   /** Where the hand should rest (as handAt), read off the drawn body. */
   function restSpot(rig, name, now) {
     const points = rig.drawnPoints();
     if (PALMS[name] === CUPPED) return cupSpot(rig, points);
+    if (name === "ruku") return kneeSpot(rig, points);
     const [x, y] = now;
     const J = rig.villager.J;
     if (name === "qiyam") {
@@ -688,14 +738,22 @@
       const front = surface(points, ["hips", "torso"], 2, near);
       return [x, y, Number.isFinite(front) ? front + TOUCH : now[2]];
     }
-    const side = (J.legL[0] + J.armL[0]) / 2;
+    const side = 0.3 * J.legL[0] + 0.7 * J.armL[0]; // the outer half: the forearm clears the waist
     const beside = (q) => Math.abs(q[0] - side) < 0.05;
     const hip = rig.group.worldToLocal(rig.legL.getWorldPosition(new THREE.Vector3()));
     // on the thigh, past the belly
     const belly = surface(points, ["hips", "torso"], 2, (q) => beside(q) && q[1] > hip.y + 0.08);
-    const z = Math.max(hip.z + 0.4 * (J.legL[1] - J.kneeL[1]), belly - 0.02);
-    const under = (q) => beside(q) && q[2] > z + 0.05 && q[2] < z + 0.13;
-    const top = surface(points, ["legL", "kneeL"], 1, under);
+    const low = (q) => beside(q) && q[1] < hip.y + 0.06;
+    const knee = surface(points, ["hips", "legL", "kneeL"], 2, low);
+    // the wrist on the thigh, before the belly; the fingers end at the knee unless a big belly pushes them on
+    const thigh = hip.z + 0.4 * (J.legL[1] - J.kneeL[1]);
+    const z = Math.max(Math.min(Math.max(thigh, belly - 0.02), knee - 0.1), belly - 0.055);
+    // the palm slopes to the fingertips: the lowest it can lie without a corner of the lap coming through
+    const tip = z + HAND_LONG;
+    const lap = ["hips", "legL", "kneeL"].flatMap((b) => points[b]);
+    const top = lap
+      .filter((q) => low(q) && q[1] > hip.y - 0.12 && q[2] > z && q[2] < tip)
+      .reduce((most, q) => Math.max(most, q[1] - (tip - q[2]) * SLOPE), -Infinity);
     return [side, Number.isFinite(top) ? top + TOUCH : y, z];
   }
 
@@ -709,28 +767,51 @@
     return [det(r, b, c) / d, det(a, r, c) / d, det(a, b, r) / d];
   }
 
-  /** The turns of shoulder, elbow and forearm that bring the hand to a spot (damped least squares). */
-  function reachSpot(rig, name, base, to) {
-    const fit = [0, 0, 0];
+  /** One damped least squares step of the arm towards a spot, from a fit; `off` = what is missing. */
+  function reachStep(rig, name, base, fit, at, off) {
     const h = 0.02;
-    for (let i = 0; i < 10; i += 1) {
+    const J = [0, 1, 2].map(function (k) {
+      const more = fit.map((f, e) => (e === k ? f + h : f));
+      return handAt(rig, name, base, more).map((c, e) => (c - at[e]) / h);
+    });
+    const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const N = J.map((p, r) => J.map((q, c) => dot(p, q) + (r === c ? 0.0015 : 0)));
+    const right = J.map((p) => dot(p, off));
+    return solve3(N[0], N[1], N[2], right);
+  }
+
+  /** The turns of shoulder, elbow and forearm that bring the hand nearest to a spot, and how far it still is (m). */
+  function reachFrom(rig, name, base, to, start) {
+    let best = { fit: start, miss: Infinity };
+    let fit = start;
+    for (let i = 0; i < 14; i += 1) {
       const at = handAt(rig, name, base, fit);
       const off = to.map((c, e) => c - at[e]);
-      const J = [0, 1, 2].map(function (k) {
-        const more = fit.map((f, e) => (e === k ? f + h : f));
-        return handAt(rig, name, base, more).map((c, e) => (c - at[e]) / h);
+      const miss = Math.hypot(...off);
+      if (miss < best.miss) best = { fit, miss };
+      if (miss < 0.002) break;
+      const step = reachStep(rig, name, base, fit, at, off);
+      fit = fit.map(function (f, k) {
+        const t = Math.max(-0.35, Math.min(0.35, step[k]));
+        return Math.max(-1.3, Math.min(1.3, f + t));
       });
-      const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-      const N = J.map((p, r) => J.map((q, c) => dot(p, q) + (r === c ? 0.0015 : 0)));
-      const step = solve3(
-        N[0],
-        N[1],
-        N[2],
-        J.map((p) => dot(p, off)),
-      );
-      step.forEach((t, k) => (fit[k] = Math.max(-0.9, Math.min(0.9, fit[k] + t))));
     }
-    return fit;
+    return best;
+  }
+
+  /** As reachFrom, from the pose as it is and, when that falls short, from a bent and from a straighter arm. */
+  function reachSpot(rig, name, base, to) {
+    let best = { miss: Infinity };
+    [
+      [0, 0, 0],
+      [0.5, -0.8, 0],
+      [-0.5, 0.6, 0],
+    ].forEach(function (start) {
+      if (best.miss < 0.01) return;
+      const got = reachFrom(rig, name, base, to, start);
+      if (got.miss < best.miss) best = got;
+    });
+    return best.fit;
   }
 
   /** Once per look: how much the arms turn so both hands rest on the thighs, or on the chest, as it is drawn. */
@@ -922,6 +1003,7 @@
       rig.kitBody = mesh;
     }
     rig.kitBody.visible = true;
+    if (rig.kitBody.skeleton) rig.kitBody.skeleton.dispose(); // its bone texture on the graphics card
     rig.kitBody.bind(new THREE.Skeleton(bones, L.inverses), new THREE.Matrix4());
     return rig.kitBody;
   }

@@ -143,6 +143,19 @@ function changes() {
   return out;
 }
 
+/** Browser-side: the hands of a bowing figure: how far (m) their middle is from the height of the knee. */
+function bowHands(rig) {
+  const F = window.KQ.Figures;
+  F.pose(rig, "ruku", 0.3, 1);
+  rig.group.updateMatrixWorld(true);
+  const p = rig.drawnPoints();
+  const knee = rig.group.worldToLocal(rig.kneeL.getWorldPosition(new window.THREE.Vector3()));
+  const mid = (e) => p.handL.reduce((a, q) => a + q[e], 0) / p.handL.length;
+  const body = ["hips", "legL", "kneeL"].flatMap((b) => p[b]);
+  const near = body.filter((q) => Math.abs(q[0] - mid(0)) < 0.07 && Math.abs(q[1] - mid(1)) < 0.06);
+  return { up: mid(1) - knee.y, ahead: mid(2) - Math.max(...near.map((q) => q[2])) };
+}
+
 /** Browser-side: the lowest drawn point (m) of everyone in the postures of the prayer. */
 function everyFloor() {
   const F = window.KQ.Figures;
@@ -154,7 +167,7 @@ function everyFloor() {
     ["sujud", "julus", "salam_r", "doa", "sit_doa", "dua_stand"].forEach(
       (p) => (palms[p] = window.__hk.palms(rig, p)),
     );
-    return { id, low, palms };
+    return { id, low, palms, bow: window.bowHands(rig) };
   });
 }
 
@@ -260,6 +273,7 @@ test("AC-13 everyone rests on the floor in ruku, sujud and julus: palms down, pa
   baseURL,
 }) => {
   await figuresPage(page, baseURL);
+  await page.addScriptTag({ content: `window.bowHands = ${bowHands}` });
   const rows = await page.evaluate(everyFloor);
   expect(rows.length).toBeGreaterThan(45);
   for (const { id, palms } of rows) {
@@ -270,6 +284,11 @@ test("AC-13 everyone rests on the floor in ruku, sujud and julus: palms down, pa
       expect(y, id + ": palms up in doa").toBeGreaterThan(0.55);
       expect(z, id + ": tilted back to the face, not flat").toBeLessThan(-0.45);
     }
+  }
+  for (const { id, bow } of rows) {
+    expect(Math.abs(bow.up), id + ": the hands at the knees in ruku").toBeLessThan(0.09);
+    expect(bow.ahead, id + ": the hands on the cloth, not in it").toBeGreaterThan(-0.03);
+    expect(bow.ahead, id + ": the hands on the cloth, not off it").toBeLessThan(0.09);
   }
   for (const { id, low } of rows)
     for (const p of Object.keys(low)) {

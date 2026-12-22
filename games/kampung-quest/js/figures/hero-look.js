@@ -222,8 +222,10 @@
     const c = inIhram ? ihram() : clothes(Object.assign({}, s, { female: girl }));
     const h = headOf(head || {}, girl);
     const v = Object.assign(c, { build: "hero_" + who, face: FACE[who], hat: h.hat });
-    // a hijab with a flower keeps the bag its own colours when both are worn
-    v.hues = Object.assign({}, h.hues, c.hues, h.hues);
+    // the flower of a hijab shares its colours with a bag: with both on, the bag keeps its own
+    const bag = c.wear.some((w) => /^(bag|backpack)$/.test(w));
+    v.hues = Object.assign({}, c.hues, h.hues);
+    if (bag) Object.assign(v.hues, { acc: c.hues.acc, acc2: c.hues.acc2 });
     const hooded = h.wear.some((w) => /^tudung/.test(w)); // no coat hood on top of a hijab
     v.wear = c.wear.filter((w) => !(hooded && w === "hood")).concat(h.wear);
     const long = v.wear.some((w) => /^(sarong|skirt|thobe|abaya)$/.test(w));

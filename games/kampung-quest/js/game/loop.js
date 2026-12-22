@@ -208,6 +208,12 @@
     const k = 0.9 * (1 - 0.6 * s.world.night());
     s.figureMats.forEach((m) => (m.envMapIntensity = k));
     KQ.Figures.eachHumanMaterial((m) => (m.envMapIntensity = k * 0.9));
+    const kit = s.player.rig.kitBody; // the boy or girl: made at boot or at the tailor's
+    if (!kit) return;
+    kit.material.envMapIntensity = k;
+    if (kit.material.envMap) return;
+    kit.material.envMap = KQ.Figures.humanEnv;
+    kit.material.needsUpdate = true;
   }
 
   /** Every mesh under a figure, remembered with its current castShadow state. */

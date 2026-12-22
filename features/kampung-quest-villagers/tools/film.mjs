@@ -1,4 +1,4 @@
-/* eslint-disable max-lines-per-function, max-depth -- dev-only: the page function must be self-contained */
+/* eslint-disable max-lines-per-function -- dev-only: the page function must be self-contained */
 /* global KQ */
 // Dev-only: the film of how a villager is made, drawn by the game's own figure code. JPEG frames for ffmpeg.
 // Usage: node tools/serve.mjs 5611 & then
@@ -204,22 +204,11 @@ const total = await page.evaluate(async () => {
     look(5.4, 0.74, 0.3, x);
     return [
       "Beside Iqbal",
-      "Iqbal first (untouched), then the ten new people, same renderer and light",
+      "Iqbal first (untouched), then the ten new people from the sheet, same renderer and light",
     ];
   };
-  const close = (n) => {
-    const i = Math.floor(n / 40);
-    const id = [null].concat(IDS)[i];
-    const g = id ? make(id + "_" + FIRST[id]) : dani;
-    const k = (n % 40) / 40;
-    show(g, "idle", k, -0.9 + 1.8 * smooth(k));
-    const hy = id ? F.VillagerBuilds[id].y[6] * 0.8 : 1.12;
-    const own = id && F.VILLAGERS[id + "_" + FIRST[id]].name;
-    look(1.9, hy, 0.02);
-    return ["Close up", id ? own : "Iqbal (the benchmark)"];
-  };
   const wardrobe = (n) => {
-    const [id, keys] = LOOKS[Math.floor(n / 60)];
+    const [, keys] = LOOKS[Math.floor(n / 60)];
     const gap = 0.95;
     keys.forEach((k, i) =>
       show(
@@ -286,20 +275,156 @@ const total = await page.evaluate(async () => {
     look(4.6, 0.9, 0.05);
     return ["Expressions", f];
   };
-  const card = (title, sub) => () => {
-    ["ling_kurung", "samad_jacket", "adi_kite", "tokwan_baju", "veer_blue"].forEach((k, i) =>
-      show(make(k), "wave", 0.3 + i * 0.1, 0, (i - 2) * 0.8),
+  // ---- the two heroes, dressed by the game's own wardrobe
+  const hero = (who, pick, style) => {
+    const key = [who, pick, style].join(" ");
+    if (figs[key]) return figs[key];
+    const [H, W] = [KQ.Sim.Hero, who === "girl" ? KQ.Sim.Hero.GIRL : KQ.Sim.Wardrobe];
+    const g = F.build("hero");
+    const { rig } = g.userData;
+    const f = W.fill(Object.assign({}, W.DEFAULT, pick === "ihram" ? {} : { wear: pick }));
+    const ihram = pick === "ihram";
+    if (who === "girl") {
+      F.dressHero(rig, ihram ? H.ihramSpec() : W.specFor(f), F.HERO_GIRL);
+      F.setHeadPiece(rig, ihram ? H.ihramHead() : H.headFor({ gender: "girl", style }, f));
+    } else {
+      F.dressHero(rig, ihram || W.isDefault(f) ? null : W.specFor(f));
+      F.setIhram(rig, ihram);
+      const own = W.isDefault(f) ? F.CAST.hero.head : W.headFor(f);
+      F.setHeadPiece(rig, ihram ? F.IHRAM_HEAD.none : own);
+    }
+    F.mergeRig(g);
+    return (figs[key] = shadow(g));
+  };
+  const BOY = KQ.Sim.Wardrobe.OUTFITS.map((o) => ["boy", o.id]).concat([["boy", "ihram"]]);
+  const STYLES = KQ.Sim.Hero.STYLES.map((x) => x.id);
+  const GIRL = KQ.Sim.Hero.GIRL.OUTFITS.map((o, i) => ["girl", o.id, STYLES[i % STYLES.length]]);
+  GIRL.push(["girl", "ihram", STYLES[0]]);
+  const HERO_TIME = 80;
+  const heroes = (all, name) => (n) => {
+    const page = Math.floor(n / HERO_TIME);
+    const some = all.slice(page * 5, page * 5 + 5);
+    some.forEach((a, i) => {
+      const x = (i - (some.length - 1) / 2) * 0.95;
+      show(hero(...a), "idle", n / 50 + i * 0.2, ((n % HERO_TIME) / HERO_TIME) * 6.283, x);
+    });
+    look(5.6, 0.76, 0.3);
+    return [
+      name,
+      some
+        .map((a) => a[1].replace("_", " ") + (a[2] ? " + " + a[2].replace("_", " ") : ""))
+        .join(", "),
+    ];
+  };
+
+  // ---- everybody else: the neighbours one by one, then the crowd
+  const CAST = Object.keys(F.CAST).filter((id) => id !== "hero");
+  const cast = (n) => {
+    const x = 1.6 + n / 14;
+    CAST.forEach(function (id, i) {
+      if (Math.abs(i * 0.9 - x) > 3.6) return;
+      if (!figs[id]) {
+        figs[id] = shadow(F.build(F.CAST[id]));
+        F.mergeRig(figs[id]);
+      }
+      show(figs[id], "idle", n / 60 + i * 0.13, 0.5 * Math.sin(n / 40 + i), i * 0.9);
+    });
+    look(5.6, 0.86, 0.3, x);
+    const mid = F.CAST[CAST[Math.min(CAST.length - 1, Math.round(x / 0.9))]];
+    return ["The neighbours, guides, helpers and families: all new", mid.name || ""];
+  };
+  const kit = F.CrowdKit.create(scene, 80);
+  const PEOPLE = Array.from({ length: 48 }, (_, i) => {
+    const seed = ["tawaf:", "pray:", "tawaf:tour3:", "street:"][i % 4] + i;
+    if (i < 24) return KQ.Sim.Crowd.outfit("film:" + i, ["adult", "elder", "kid", "teen"][i % 4]);
+    const code = ["ihram", "thobe", "ihram", "mix"][i % 4];
+    return KQ.Sim.Crowd.PilgrimDress.dress(KQ.Sim.Crowd.outfit(seed, "any"), seed, code);
+  });
+  const crowd = (n) => {
+    F.CrowdKit.begin(kit);
+    PEOPLE.slice(n < 100 ? 0 : 24, n < 100 ? 24 : 48).forEach((f, i) => {
+      const [col, row] = [i % 8, Math.floor(i / 8)];
+      F.CrowdKit.add(kit, {
+        ...{ x: (col - 3.5) * 0.95 + (row % 2) * 0.4, y: 0, z: -row * 1.3 },
+        ...{ heading: 0.5, scale: f.scale, girth: f.girth, pose: "walk", kid: f.kid },
+        ...{ phase: n / 30 + i * 0.17, outfit: f, prop: null },
+      });
+    });
+    F.CrowdKit.end(kit);
+    kit.group.visible = true;
+    look(8.4, 0.7, 1.6);
+    return [
+      "The crowd on the street and in the holy cities",
+      "Same people, lighter copies: men, women, children, elders",
+    ];
+  };
+  const PALMS = [
+    ["qiyam", "Prayer: qiyam, hands folded on the chest"],
+    ["ruku", "Prayer: ruku, hands on the knees"],
+    ["sujud", "Prayer: sujud, palms flat on the mat"],
+    ["julus", "Prayer: julus, palms flat on the thighs"],
+    ["doa", "Doa: palms together, tilted to the face"],
+  ];
+  const palms = (n) => {
+    const [pose, name] = PALMS[Math.floor(n / 75)];
+    const team = [
+      hero("boy", "baju_melayu"),
+      hero("girl", "abaya", "hijab"),
+      figs.makcik_siti,
+      figs.atuk,
+    ];
+    const turn = 0.2 + 1.2 * smooth((n % 75) / 70);
+    team.forEach((g, i) => show(g, pose, n / 120 + i * 0.1, turn, (i - 1.5) * 1.05));
+    look(4.7, 0.6, 0.45);
+    return [name, "The same for everyone: the wrists follow the mat, the lap or the face"];
+  };
+  const running = (n) => {
+    [
+      hero("boy", "classic"),
+      hero("girl", "tracksuit", "ponytail"),
+      make("bakri_vest"),
+      make("adi_kite"),
+    ].forEach((g, i) =>
+      show(g, n < 90 ? "run" : "wave", n / (n < 90 ? 19 : 34) + i * 0.17, 0.8, (i - 1.5) * 1.05),
     );
+    look(5.2, 0.7, 0.35);
+    return n < 90
+      ? ["Run", "Softer bounce"]
+      : ["Say hi", "The arm keeps clear of the head and hair"];
+  };
+  const card = (title, sub) => (n) => {
+    const all = [
+      hero("boy", "classic"),
+      hero("girl", "kurung", "hijab"),
+      make("bakri_vest"),
+      make("samad_jacket"),
+      make("ling_kurung"),
+    ];
+    all.forEach((g, i) => show(g, "wave", n / 34 + i * 0.1, 0, (i - 2) * 0.8));
     look(5.2, 0.9, 0.2);
     return [title, sub];
   };
   const scenes = [
-    [48, card("Kampung Quest: ten new villagers", "Drawn by the game's own code")],
-    ...["ling", "tokwan", "bakri"].map((id) => [makingLength(id), (n) => making(id, n)]),
-    [260, lineup],
-    [440, close],
+    [
+      60,
+      card(
+        "Kampung Quest: everyone remade",
+        "Drawn by the game's own code; only Iqbal keeps his own model",
+      ),
+    ],
+    ...["tokwan", "bakri"].map((id) => [makingLength(id), (n) => making(id, n)]),
+    [240, lineup],
     [600, wardrobe],
-    [MOVES.length * 48, moves],
+    [HERO_TIME * Math.ceil(BOY.length / 5), heroes(BOY, "The boy hero, every outfit")],
+    [
+      HERO_TIME * Math.ceil(GIRL.length / 5),
+      heroes(GIRL, "The girl hero, every outfit and head style"),
+    ],
+    [Math.round((CAST.length * 0.9 - 3) * 14), cast],
+    [200, crowd],
+    [180, running],
+    [PALMS.length * 75, palms],
+    [4 * 48, (n) => moves(n + 3 * 48)],
     [98, faces],
   ];
   window.kqFrame = (n) => {
@@ -316,12 +441,13 @@ const total = await page.evaluate(async () => {
     ctx.fillText(words[0], 32, H - 46);
     ctx.font = "20px sans-serif";
     ctx.fillText(words[1], 32, H - 17);
+    kit.group.visible = false;
     temp.forEach((o) => {
       scene.remove(o);
       o.geometry.dispose();
     });
     temp = [];
-    scene.children.filter((o) => o.isGroup).forEach((o) => scene.remove(o));
+    scene.children.filter((o) => o.isGroup && o !== kit.group).forEach((o) => scene.remove(o));
     return c.toDataURL("image/jpeg", 0.92);
   };
   return scenes.reduce((a, s) => a + s[0], 0);

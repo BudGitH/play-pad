@@ -61,14 +61,36 @@
     return ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
   }
 
+  /** The same knots joined by a smooth curve that never overshoots them: round bodies have no creases. */
+  function smooth(xs, ys, x) {
+    const n = xs.length - 1;
+    if (x <= xs[0] || x >= xs[n]) return x <= xs[0] ? ys[0] : ys[n];
+    let i = 1;
+    while (x > xs[i]) i += 1;
+    const slope = (k) => (ys[k] - ys[k - 1]) / (xs[k] - xs[k - 1]);
+    const at = function (k) {
+      if (k === 0 || k === n) return 0;
+      const [a, b] = [slope(k), slope(k + 1)];
+      return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+    };
+    const h = xs[i] - xs[i - 1];
+    const t = (x - xs[i - 1]) / h;
+    const [t2, t3] = [t * t, t * t * t];
+    return (
+      ys[i - 1] * (2 * t3 - 3 * t2 + 1) +
+      ys[i] * (3 * t2 - 2 * t3) +
+      h * (at(i - 1) * (t3 - 2 * t2 + t) + at(i) * (t3 - t2))
+    );
+  }
+
   const heightOf = (b, y) =>
     table(KNOTS.y, b.y, y, y > 1 ? (b.y[6] - b.y[5]) / (KNOTS.y[6] - KNOTS.y[5]) : 1);
 
   /** A point of the trunk, or of a skirt. */
   function trunkPoint(b, x, y, z) {
     const d = z - MID_Z;
-    const depth = table(KNOTS.trunk, d > 0 ? b.front : b.back, y);
-    return [x * table(KNOTS.trunk, b.wide, y), heightOf(b, y), MID_Z + d * depth];
+    const depth = smooth(KNOTS.trunk, d > 0 ? b.front : b.back, y);
+    return [x * smooth(KNOTS.trunk, b.wide, y), heightOf(b, y), MID_Z + d * depth];
   }
 
   /** A point of a leg or foot: scaled round the middle of its own leg. */
@@ -195,10 +217,11 @@
   /** The build a skirt or a robe hangs on: below the hips it falls straight, whatever the legs do. */
   function robeOf(b) {
     if (robed.has(b)) return robed.get(b);
-    const fall = (t, i) => t[4] * (1.06 - 0.015 * i);
+    // from the belly if that is the fullest part, so the cloth has no crease under it
+    const fall = (t, i) => Math.max(t[4], 0.94 * t[5]) * (1.06 - 0.015 * i);
     const out = Object.assign({}, b, {
-      wide: b.wide.map((v, i) => (i < 4 ? fall(b.wide, i) : v)),
-      front: b.front.map((v, i) => (i < 4 ? fall(b.front, i) : v)),
+      wide: b.wide.map((v, i) => (i < 5 ? fall(b.wide, i) : v)),
+      front: b.front.map((v, i) => (i < 5 ? fall(b.front, i) : v)),
       // the seat keeps its own depth (it carries the figure on a bench) and the cloth falls from there
       back: b.back.map((v, i) => (i < 4 ? Math.max(fall(b.back, i), b.back[3] * SEAT_FALL[i]) : v)),
     });
@@ -276,6 +299,7 @@
       acc.zone.push(q.zone[i]);
       acc.light.push(q.light[v] / 255);
       acc.ear.push(q.ear ? bit(q.ear, v) : 0);
+      acc.hung.push(SKIRTED.test(name) ? 1 : 0);
     }
     for (let k = 0; k < q.t.length; k += 3)
       if (!hidden || !bit(hidden, k / 3))
@@ -295,10 +319,11 @@
    * The mesh of a look on a build, in the T-pose (metres).
    * @param {object} b the build (villager-builds.js)
    * @param {string[]} names the kit pieces worn over the body
-   * @returns {object} flat arrays: position, normal, uv (inside the zone's picture), zone, light, bones, shares, index
+   * @returns {object} flat arrays: position, normal, uv (inside the zone's picture), zone, light, bones, shares, index,
+   *   hung (1 on a skirt or robe)
    */
   function compose(b, names) {
-    const acc = { position: [], normal: [], uv: [], zone: [], light: [], ear: [] };
+    const acc = { position: [], normal: [], uv: [], zone: [], light: [], ear: [], hung: [] };
     Object.assign(acc, { bones: [], shares: [], index: [] });
     append(acc, b, "body", hiddenBy(names));
     names.forEach(function (n) {

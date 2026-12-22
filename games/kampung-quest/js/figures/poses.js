@@ -267,10 +267,12 @@
   }
   /** Walk cycle at phase p: a gentle stride. */
   function walk(p, d) {
+    if (d && d.folk) return F.folkWalk(p, d); // the kit-built people (gait-folk.js)
     return stride(p, 0.5, 0.35, 0.45, -0.38, 0.02, 0.008, d);
   }
   /** Run cycle at phase p: a longer stride, high arm swing, forward lean and more bounce. */
   function run(p, d) {
+    if (d && d.folk) return F.folkRun(p, d);
     if (d && d.proportion === "dani") return F.daniRun(p, d); // his own keyed run (gait-dani.js)
     return stride(p, 0.85, 0.75, 0.9, -1.35, 0.18, 0.022, d);
   }
@@ -393,7 +395,8 @@
     return P;
   }
   /** Wave: right arm raised, forearm and hand swaying. */
-  function wave(p) {
+  function wave(p, d) {
+    if (d && d.folk) return F.folkWave(p, d);
     const s = Math.sin(p * TAU * 2);
     return {
       armR: [-0.15, 0, -2.45],

@@ -19,6 +19,8 @@
   const SPLAY = 0.1;
   /** How much of a skirt's depth behind the calves is left when its wearer sits. */
   const CALF_CLOTH = 0.35;
+  /** While walking, a skirt hangs from the hips by up to the last share where it is this far (m) from the middle. */
+  const HANG = [0.1, 0.24, 0.85];
   const HIDDEN_LAYER = 31;
   const ARM = /^(arm|fore|hand)/;
   const PARTS = "hips legL legR kneeL kneeR torso head armL armR foreL foreR handL handR".split(
@@ -160,6 +162,15 @@
     return out;
   }
 
+  /** How far (m) the cloth reaches behind and in front of the shins. */
+  function hemOf(m) {
+    let r = 0;
+    for (let i = 0; i < m.position.length; i += 3)
+      if (m.position[i + 1] > 0.05 && m.position[i + 1] < 0.18)
+        r = Math.max(r, Math.abs(m.position[i + 2] - 0.02));
+    return r;
+  }
+
   /** Half width of a head and its real size, for the poses that touch the face or the floor. */
   function headWidth(b) {
     const T = F.VillagerMesh;
@@ -196,6 +207,46 @@
     return g;
   }
 
+  /**
+   * A long skirt while walking: the further its hem stands from the shins, the more it hangs from the hips, so a
+   * wide robe sways instead of dipping into the ground with the lower legs. Shares everything but the weights.
+   */
+  function strideGeometry(L, m) {
+    const g = new THREE.BufferGeometry();
+    Object.keys(L.geo.attributes).forEach((k) => g.setAttribute(k, L.geo.attributes[k]));
+    g.setIndex(L.geo.index);
+    g.boundingSphere = L.geo.boundingSphere;
+    const names = F.VillagerKit.bones;
+    const hips = names.indexOf("hips");
+    const [bones, shares] = [new Uint8Array(m.bones), new Uint8Array(m.shares)];
+    m.hung.forEach(function (on, i) {
+      const [y, z] = [m.position[i * 3 + 1], m.position[i * 3 + 2]];
+      if (!on || y > L.J.kneeL[1]) return;
+      const reach = (Math.hypot(m.position[i * 3], z) - HANG[0]) / (HANG[1] - HANG[0]);
+      const free = HANG[2] * Math.max(0, Math.min(1, reach));
+      for (let c = 0; c < 4; c += 1)
+        if (/^(knee|foot|leg)/.test(names[bones[i * 4 + c]]))
+          toHips(bones, shares, i * 4, c, free, hips);
+    });
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(bones, 4));
+    g.setAttribute("skinWeight", new THREE.BufferAttribute(shares, 4, true));
+    return g;
+  }
+
+  /** Give the share `free` of one bone's weight to the hips (into their slot, an empty one, or this one). */
+  function toHips(bones, shares, at, c, free, hips) {
+    const give = Math.round(shares[at + c] * free);
+    if (!give) return;
+    let to = -1;
+    for (let k = 0; k < 4; k += 1) if (shares[at + k] && bones[at + k] === hips) to = k;
+    for (let k = 0; k < 4 && to < 0; k += 1) if (!shares[at + k]) to = k;
+    if (to < 0) to = c;
+    if (to === c) return void (bones[at + c] = free > 0.5 ? hips : bones[at + c]);
+    bones[at + to] = hips;
+    shares[at + c] -= give;
+    shares[at + to] += give;
+  }
+
   /** Everything shared by the figures of one look. */
   function look(spec) {
     if (made.has(spec.id)) return made.get(spec.id);
@@ -207,8 +258,10 @@
     const L = { J, headScale, inverses, geo: geometryOf(spec, mesh) };
     L.parts = slices(mesh, inverses);
     L.sole = soleOf(mesh);
+    L.hemR = hemOf(mesh) / SCALE;
     L.lap = lapOf(L.parts, J);
     L.seated = spec.skirt ? seatedGeometry(L) : L.geo;
+    L.stride = spec.skirt ? strideGeometry(L, mesh) : L.geo;
     L.contour = F.headContour(L.parts.head, false);
     made.set(spec.id, L);
     return L;
@@ -224,6 +277,11 @@
     return Object.assign(d, {
       scale: SCALE,
       human: true,
+      folk: true,
+      ankleH: u(J.footL[1]),
+      toe: u(L.sole[L.sole.length - 1][0] - J.footL[2]),
+      heel: u(J.footL[2] - L.sole[0][0]),
+      hemR: L.hemR,
       proportion: "villager",
       neckH: 0.004,
       thigh: u(J.legL[1] - J.kneeL[1]),
@@ -426,7 +484,15 @@
   }
 
   /** The two ankles after a pose, then the body's height so the lower sole (or the shins) rests. */
-  function setFeet(rig, name, w) {
+  function setFeet(rig, name, w, phase) {
+    if (OWN_FEET[name]) {
+      const P = OWN_FEET[name](phase || 0, rig.dims);
+      ["L", "R"].forEach(function (s) {
+        const r = rig["foot" + s].rotation;
+        r.x += (P["foot" + s][0] - r.x) * w;
+      });
+      return;
+    }
     ["L", "R"].forEach(function (s) {
       const pitch = rig.hips.rotation.x + rig["leg" + s].rotation.x + rig["knee" + s].rotation.x;
       const flat = -Math.max(-0.32, Math.min(0.5, pitch));
@@ -438,13 +504,17 @@
       rig.root.position.y -= Math.min(soleHeight(rig, "L"), soleHeight(rig, "R")) * w;
   }
 
+  /** The gaits bring their own ankles and height (gait-folk.js). */
+  const OWN_FEET = { walk: F.folkWalk, run: F.folkRun };
+
   const plainPose = F.pose;
   F.pose = function (rig, name, phase01, weight) {
     plainPose(rig, name, phase01, weight);
     if (!rig.villager) return;
     const seated = rig.legL.rotation.x < -1.2 && rig.kneeL.rotation.x > 1 && !DOWN.test(name);
-    rig.villagerBody.geometry = seated ? rig.villager.seated : rig.villager.geo;
-    setFeet(rig, name, weight === undefined ? 1 : Math.max(0, Math.min(1, weight)));
+    const L = rig.villager;
+    rig.villagerBody.geometry = seated ? L.seated : OWN_FEET[name] ? L.stride : L.geo;
+    setFeet(rig, name, weight === undefined ? 1 : Math.max(0, Math.min(1, weight)), phase01);
   };
 
   /** Put another look of the same person on a figure: the joints stay, the mesh and the picture change. */
@@ -461,6 +531,7 @@
     rig.dims.longSkirt = Boolean(spec.skirt);
     rig.dims.headContour = L.contour;
     rig.dims.lap = L.lap;
+    rig.dims.hemR = L.hemR;
     rig.expression = "happy";
     rig._seatSil = null; // seat-fit.js measures the new clothes
     rig.material.map.image = F.VillagerPaint.paint(spec, "happy");

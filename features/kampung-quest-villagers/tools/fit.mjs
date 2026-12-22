@@ -132,6 +132,19 @@ const PEOPLE = {
     wear: ["tee", "shorthem", "slippers", "underhat", "kopiah"],
   },
 };
+/* Set by eye after the fit, by the owner's word: a big child is round, fullest at the belly, with soft shoulders,
+ * arms that taper and legs that carry him. (The outline of the sheet's open vest had read as his shoulders.) */
+const SHAPE = {
+  bakri: {
+    wide: [0.55, 0.55, 0.92, 1.36, 1.5, 1.7, 1.6, 1.3, 1.1],
+    front: [0.55, 0.55, 0.85, 1.4, 1.8, 2.25, 2.0, 1.5, 1.2],
+    back: [0.6, 0.65, 0.95, 1.45, 1.4, 1.42, 1.4, 1.3, 1.2],
+    armFat: [1.35, 1.55, 1.3, 1.25],
+    leg: 1.5,
+    stance: 1.25,
+    tip: 0.665,
+  },
+};
 /* The sheet's children have a rounder jaw than the shared skull: the lowest knots of the head come in. */
 const JAW = [0.8, 0.88, 0.95, 0.99, 1];
 const SS = 2;
@@ -478,6 +491,7 @@ const out = {},
   dir = process.argv[2];
 for (const [id, p] of Object.entries(PEOPLE)) {
   const { b, q, tf, ts } = fit(p);
+  if (SHAPE[id]) setArm(Object.assign(b, SHAPE[id]));
   delete b.tip;
   const r = (v) => (Array.isArray(v) ? v.map(r) : Math.round(v * 1000) / 1000);
   out[id] = Object.fromEntries(Object.entries(b).map(([k, v]) => [k, r(v)]));

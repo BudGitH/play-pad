@@ -1,12 +1,12 @@
 // Kampung Quest — fit any body onto any seat. Every rig has its own hip height, thigh length and torso depth
 // (the toy, the chibi Dani, the kid and adult humanoids, and the instanced crowd's two bodies), so one
 // "seat top less a constant" put some people inside the seat and left others floating. SeatFit measures the
-// body itself: it poses a scratch copy of the joints (or evaluates the crowd's baked pose matrices), reads the
+// body itself: it poses a scratch copy of the joints (for a crowd extra, those of the body it wears), reads the
 // real mesh vertices, and returns where the figure's origin must go so that
 //   - the lowest point of the hips and thighs rests on the seat top (cross-legged / kneeling: the lowest leg point),
 //   - the back of the pelvis and torso stops at the seat's backrest (`seat.back`, distance from the seat centre),
 //   - the knees stop before an obstacle in front (`seat.clear`), when the seat has one.
-// A seat record: { x, y (top), z, heading, back?, clear?, floor?, pose? }. Used by the hero's Sit, the NPC agents,
+// A seat record: { x, y (top), z, heading, back?, front?, flat?, clear?, floor?, pose? }. Used by the hero's Sit, the NPC agents,
 // the home family, the crowd members and the probe (tests/kq-seating-probe.mjs). Also fits a body onto the bed
 // (F.SeatFit.lie) and shrink-wraps the sleeping duvet over it (F.SeatFit.duvetTop).
 (function (KQ) {
@@ -19,7 +19,6 @@
   const FRONT_MARGIN = 0.035;
   /** How far below the thighs the pelvis (not its skirt) may reach and still carry the weight. */
   const PELVIS_SAG = 0.03;
-  const cache = new Map();
 
   /** The figure-space extents of a set of vertex lists. */
   function extents(parts, floorLike, drawn) {
@@ -29,6 +28,7 @@
     let frontZ = -Infinity;
     let shinZ = Infinity;
     const lower = [];
+    const under = [];
     // a villager's shins hang past the seat's edge, and so does the cloth over the knees: it does not carry the weight
     const calves = drawn && !floorLike ? parts.filter((p) => p.shin) : [];
     calves.forEach((p) => p.pts.forEach((v) => (shinZ = Math.min(shinZ, v[2]))));
@@ -38,7 +38,10 @@
         if (p.front || p.band) lower.push([v[1], v[2]]);
         if (p.low && (floorLike || p.thigh) && v[2] <= edge) {
           if (p.pelvis) pelvis.push(v[1]);
-          else low = Math.min(low, v[1]);
+          else {
+            low = Math.min(low, v[1]);
+            if (drawn) under.push([v[1], v[2]]);
+          }
         }
         if (p.rear) rearZ = Math.min(rearZ, v[2]);
         if (p.front) frontZ = Math.max(frontZ, v[2]);
@@ -49,7 +52,7 @@
     pelvis.forEach(function (y) {
       if (y >= low - PELVIS_SAG) low = Math.min(low, y);
     });
-    return { low, rear: -rearZ, front: frontZ, shinRear: shinZ, lower };
+    return { low, rear: -rearZ, front: frontZ, shinRear: shinZ, lower, under };
   }
 
   /** Vertices of a geometry through a matrix (array of [x, y, z]); every `step`th vertex. */
@@ -115,7 +118,7 @@
       out.pts = transformed(node.geometry, m.elements, 2);
       return out;
     };
-    const footParts = feet(rig, inv).map((pts) => ({ pts, low: true, front: true }));
+    const footParts = feet(rig, inv).map((pts) => ({ pts, low: true, front: true, shin: Boolean(drawn) }));
     return footParts.concat([
       own(rig.hips, { low: true, thigh: true, rear: true, pelvis: true }),
       own(rig.legL, { low: true, thigh: true, front: true }),
@@ -151,51 +154,12 @@
     return sil;
   }
 
-  /** The crowd kit's part slots we measure: [geometry name, matrix slot, tags] (a skirt swaps the leg meshes). */
-  function crowdPartList(skirt) {
-    const thigh = skirt ? "skThigh" : "thigh";
-    const shin = skirt ? "skShin" : "shin";
-    const legs = { low: true, thigh: true, front: true };
-    const shins = { low: true, front: true, shin: true };
-    const band = { band: true };
-    return [
-      ["hips", 0, { low: true, thigh: true, rear: true, pelvis: true }],
-      [thigh, 1, legs],
-      [thigh, 2, legs],
-      [shin, 3, shins],
-      [shin, 4, shins],
-      ["torso", 5, { rear: true, band: true }],
-      ["upper", 8, band],
-      ["upper", 9, band],
-      ["fore", 10, band],
-      ["fore", 11, band],
-      ["hand", 12, band],
-      ["hand", 13, band],
-    ];
-  }
-
-  /** The silhouette of a crowd body (kid or adult, with or without a long skirt) in a pose. */
-  function crowdSilhouette(subject, pose, floorLike) {
-    const o = subject.outfit || {};
-    const key = [pose, subject.kid ? "k" : "a", o.skirt ? "s" : "t"].join(":");
-    if (cache.has(key)) return cache.get(key);
-    const geo = F.crowdGeometries();
-    const mats = F.CrowdKit.evalPose(pose, 0.3, subject.kid, undefined);
-    const parts = crowdPartList(o.skirt).map(function (c) {
-      const m = Array.from(mats.subarray(c[1] * 16, c[1] * 16 + 16));
-      return Object.assign({ pts: geo[c[0]] ? transformed(geo[c[0]], m, 2) : [] }, c[2]);
-    });
-    const sil = extents(parts, floorLike);
-    cache.set(key, sil);
-    return sil;
-  }
-
   /** The silhouette of `subject` (a cast rig, or { kid, outfit, dims, scale } for a crowd extra) in a pose. */
   function silhouette(subject, pose) {
     const floorLike = Boolean(FLOOR[pose]);
     return subject.root
       ? castSilhouette(subject, pose, floorLike)
-      : crowdSilhouette(subject, pose, floorLike);
+      : castSilhouette(F.CrowdBody.rigFor(subject.outfit || {}, subject.kid), pose, floorLike);
   }
 
   /** The poses a seated person at a table holds (the arms and chest reach furthest in these). */
@@ -240,6 +204,14 @@
     return { lo, hi: Math.min(hi, Math.max(tableHi, lo)) };
   }
 
+  /** The lowest point of the thighs that is over the seat, once the body sits `off` forward: the rest hangs past its edge. */
+  function carried(sil, seat, k, off) {
+    const edge = typeof seat.flat === "number" ? seat.flat : seat.front; // a rounded cushion carries only on its flat
+    if (typeof edge !== "number") return sil.low;
+    const over = sil.under.filter((v) => v[1] * k + off <= edge).map((v) => v[0]);
+    return over.length ? Math.min(...over) : sil.low;
+  }
+
   /**
    * Where a figure sits on a seat: { x, y, z, heading } of its origin. `pose` is the pose it will hold (the
    * seated poses share one pair of legs, so the silhouette is measured in "sit" for chairs and in the pose
@@ -250,11 +222,12 @@
     const use = floorLike ? (FLOOR[pose] ? pose : "sit_cross") : "sit";
     const sil = silhouette(subject, use);
     const k = subject.root ? 1 : subject.scale || 1;
-    const low = sil.low * k;
+    let low = sil.low * k;
     let off = 0;
     if (!floorLike) {
       const r = reach(subject, seat, k, sil, seat.y - low);
       off = Math.max(Math.min(Math.max(0, r.lo), r.hi), -0.12);
+      low = carried(sil, seat, k, off) * k;
     }
     return {
       x: seat.x + Math.sin(seat.heading) * off,
@@ -284,7 +257,7 @@
 
   /** Drop from a crowd extra's origin to the seat top (m = { kid, outfit, scale }). */
   function crowdDrop(m) {
-    return crowdSilhouette({ kid: m.kid, outfit: m.outfit }, "sit", false).low * (m.scale || 1);
+    return silhouette({ kid: m.kid, outfit: m.outfit }, "sit").low * (m.scale || 1);
   }
 
   // ------------------------------------------------------------------ the bed

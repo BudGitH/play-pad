@@ -106,78 +106,10 @@
       }));
   }
 
-  const SKIN = "#c98e62";
-  /** A representative crowd outfit with a hat (the hat is what the check is about). */
-  function outfit(head, female, ihram) {
-    const o = {
-      skin: SKIN,
-      top: "#3f74e8",
-      legs: "#3b3f4a",
-      long: true,
-      skirt: female,
-      shorts: false,
-    };
-    if (ihram) Object.assign(o, { top: "#f6f4ee", legs: "#f6f4ee", long: false, skirt: true });
-    return Object.assign(o, { head, headColour: female ? "#7b56a8" : "#2a1c14" });
-  }
-
-  const CROWD = [
-    ["crowd", "hair", false],
-    ["crowd", "bun", true],
-    ["crowd", "tudung", true],
-    ["crowd", "cap", false],
-    ["crowd", "songkok", false],
-    ["crowd", "kopiah", false],
-    ["crowd", "none", false],
-    ["pilgrims", "ghutra", false],
-    ["pilgrims", "wrap", true],
-    ["pilgrims", "turban", false],
-    ["pilgrims", "doppi", false],
-  ];
-  /** One crowd person per hat type (adults), the kids' hats, and the ihram man. */
-  function crowdSubjects() {
-    const list = CROWD.map((c) => ({
-      name: c[0] + "-" + c[1],
-      cat: c[0],
-      hat: c[1],
-      kid: false,
-      o: outfit(c[1], c[2]),
-    }));
-    list.push({
-      name: "crowd-kid-tudung_kid",
-      cat: "crowd",
-      hat: "tudung_kid",
-      kid: true,
-      o: outfit("tudung_kid", true),
-    });
-    list.push({
-      name: "crowd-kid-hair",
-      cat: "crowd",
-      hat: "hair",
-      kid: true,
-      o: outfit("hair", false),
-    });
-    list.push({
-      name: "pilgrims-ihram-hair",
-      cat: "pilgrims",
-      hat: "hair",
-      kid: false,
-      o: outfit("hair", false, true),
-    });
-    list.push({
-      name: "pilgrims-ihram-cap",
-      cat: "pilgrims",
-      hat: "cap",
-      kid: false,
-      o: outfit("cap", false, true),
-    });
-    return list;
-  }
-
   let all = null;
   /** Every subject, built lazily. */
   function subjects() {
-    if (!all) all = heroSubjects().concat(castSubjects(), crowdSubjects());
+    if (!all) all = heroSubjects().concat(castSubjects());
     return all;
   }
 
@@ -201,36 +133,18 @@
     return r.headType || (s && r.spec.head.type);
   }
 
-  /** Head-space and pose checks for one crowd subject. */
-  function crowdChecks(s, res) {
-    const geo = F.crowdGeometries()["hat_" + s.hat];
-    if (geo) {
-      const piece = A.checkPiece(geo, "crowd", s.hat);
-      res.pieces.push(Object.assign({ cat: s.cat, who: s.name, type: s.hat }, piece));
-    }
-    CROWD_POSES.forEach((p) =>
-      res.poses.push(
-        Object.assign(
-          { cat: s.cat, who: s.name, pose: p },
-          A.checkCrowdPose(s.hat, p, s.kid, s.o.skirt),
-        ),
-      ),
-    );
-  }
-
   window.KQAuditSubjects = {
     names: () => subjects().map((s) => s.name),
     /** All geometry checks: { faceBand, pieces: [...], poses: [...] }. */
     checks() {
       const res = { faceBand: A.checkFaceBand(), pieces: [], poses: [] };
-      subjects().forEach((s) => (s.make ? rigChecks(s, res) : crowdChecks(s, res)));
+      subjects().forEach((s) => rigChecks(s, res));
       return res;
     },
     /** The contact sheet (JPEG data URL) of one subject. */
     sheet(name) {
       const s = subjects().find((x) => x.name === name);
-      if (s.make) return A.sheet(A.rigSubject(s.make()), RIG_TILES);
-      return A.sheet(A.crowdSubject(s.o, s.kid), CROWD_TILES);
+      return A.sheet(A.rigSubject(s.make()), RIG_TILES);
     },
   };
 })();

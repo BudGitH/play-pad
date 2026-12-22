@@ -10,6 +10,9 @@
 // A person on a seat is placed with the game's own function (`KQ.Figures.SeatFit` when it exists, the old
 // "seat top less the seat drop" formula otherwise), so the same probe measures before and after a fix.
 /* eslint-disable max-lines-per-function -- in-page measuring code reads best in one piece */
+import { fileURLToPath } from "node:url";
+
+const CROWD_POINTS = fileURLToPath(new URL("./kq-crowd-points.js", import.meta.url));
 
 /** The page-side probe: installs `window.__sp` (run through `page.evaluate`, so it must stay self-contained). */
 export function installSeatProbe() {
@@ -325,67 +328,19 @@ export function installSeatProbe() {
 
   /** Vertices of one crowd person drawn by a one-person CrowdKit (parts and the body they belong to). */
   function crowdPoints(spec, seat, pose, step) {
-    const T = window.THREE;
     const key = "kit";
     if (!kits[key]) {
       kits[key] = F.CrowdKit.create(S().scene, 1);
       kits[key].group.userData.seatProbe = true;
     }
     const kit = kits[key];
-    const place = placeOf(spec, seat, pose);
+    const { x, y, z, heading } = placeOf(spec, seat, pose);
+    const { scale, kid, outfit } = spec;
     F.CrowdKit.begin(kit);
-    F.CrowdKit.add(kit, {
-      x: place.x,
-      y: place.y,
-      z: place.z,
-      heading: place.heading,
-      scale: spec.scale,
-      pose,
-      phase: 0.3,
-      kid: spec.kid,
-      outfit: spec.outfit,
-      prop: null,
-    });
+    F.CrowdKit.add(kit, { x, y, z, heading, scale, pose, phase: 0.3, kid, outfit, prop: null });
     F.CrowdKit.end(kit);
     kit.group.updateMatrixWorld(true);
-    const out = [];
-    const m = new T.Matrix4();
-    const names = ["hips", "legL", "legR", "kneeL", "kneeR", "torso", "head"];
-    Object.keys(kit.meshes).forEach((k) => {
-      const mesh = kit.meshes[k];
-      if (k === "blobs" || !mesh.count) return;
-      const pos = mesh.geometry.attributes.position;
-      for (let n = 0; n < mesh.count; n += 1) {
-        mesh.getMatrixAt(n, m);
-        const e = m.elements;
-        const part = crowdPart(k, n, names);
-        for (let i = 0; i < pos.count; i += step) {
-          const x = pos.getX(i);
-          const y = pos.getY(i);
-          const z = pos.getZ(i);
-          out.push([
-            e[0] * x + e[4] * y + e[8] * z + e[12],
-            e[1] * x + e[5] * y + e[9] * z + e[13],
-            e[2] * x + e[6] * y + e[10] * z + e[14],
-            part,
-          ]);
-        }
-      }
-    });
-    return out;
-  }
-
-  /** Crowd mesh name -> the body part names the cast uses (instance 0 = left, 1 = right for pairs). */
-  function crowdPart(mesh, n) {
-    const side = n % 2 ? "R" : "L";
-    if (mesh === "hips") return "hips";
-    if (mesh === "thigh" || mesh === "skThigh") return "leg" + side;
-    if (mesh === "shin" || mesh === "skShin") return "knee" + side;
-    if (mesh === "torso") return "torso";
-    if (mesh.indexOf("head") === 0 || mesh.indexOf("hat") === 0) return "head";
-    if (mesh === "upper") return "arm" + side;
-    if (mesh === "fore") return "fore" + side;
-    return "hand" + side;
+    return window.KQCrowd.posed(kit).flatMap((m) => m.points.filter((_, i) => i % step === 0));
   }
 
   // ------------------------------------------------------------------ placing a person
@@ -710,7 +665,6 @@ export function installSeatProbe() {
       kid,
       outfit,
       scale: outfit.scale || 1,
-      dims: kid ? F.CROWD_KID_DIMS : F.CROWD_DIMS,
     };
     const pts = crowdPoints(subject, desc.seat, pose, 1); // every vertex: a skirt hem has an odd ring count, and every 2nd one missed the lowest line
     const spot = placeOf(subject, desc.seat, pose);
@@ -899,5 +853,6 @@ export async function bootKq(page, url) {
   await page.locator("#kqStart").click({ timeout: 120_000 });
   await page.waitForFunction(() => window.__kq.ready, null, { timeout: 60_000 });
   await page.evaluate(() => window.__kq.step(200));
+  await page.addScriptTag({ path: CROWD_POINTS });
   await page.evaluate(installSeatProbe);
 }

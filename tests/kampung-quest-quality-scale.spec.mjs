@@ -63,21 +63,27 @@ function measureCrowd(page) {
     const KQ = window.KQ;
     const F = KQ.Figures;
     const T = window.THREE;
-    const unit = (id, dims) => {
-      const rig = F.build(id);
-      rig.updateMatrixWorld(true);
-      const box = new T.Box3().setFromObject(rig);
-      return (box.max.y - box.min.y) / dims.scale;
+    const kit = F.CrowdKit.create(new T.Scene(), 1);
+    const unit = {};
+    /** The drawn height of the body an outfit wears, head piece included, at scale 1. */
+    const bodyOf = (o) => {
+      const id = F.CrowdCast.bodyOf(o);
+      if (unit[id]) return unit[id];
+      F.CrowdKit.begin(kit);
+      const at = { x: 0, y: 0, z: 0, heading: 0, scale: 1, pose: "idle", phase: 0, kid: o.kid };
+      F.CrowdKit.add(kit, {
+        ...at,
+        outfit: { ...o, head: /^tudung/.test(o.head) ? o.head : "none" },
+      });
+      const ys = window.KQCrowd.posed(kit).flatMap((m) => m.points.map((p) => p[1]));
+      return (unit[id] = Math.max(...ys) - Math.min(...ys));
     };
-    const man = unit("pakcik_rahman", F.humanDims({ id: "pakcik_rahman", proportion: "adult" }));
-    const kid = unit("kid_irfan", F.humanDims({ id: "kid_irfan", proportion: "kid" }));
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     const stat = (age, female) => {
       const hs = [];
       for (let i = 0; i < 80; i += 1) {
         const o = KQ.Sim.Crowd.outfit("scale:" + age + female + i, age, female);
-        const base = age === "kid" ? F.CROWD_KID_DIMS : F.CROWD_DIMS;
-        hs.push((age === "kid" ? kid : man) * base.scale * (o.scale || 1));
+        hs.push(bodyOf(o) * (o.scale || 1));
       }
       return { mean: mean(hs), min: Math.min(...hs), max: Math.max(...hs) };
     };

@@ -82,6 +82,16 @@
     return g;
   }
 
+  /** Only what posing and measuring need. */
+  function bareGeometry(m) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(m.position, 3));
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(m.bones), 4));
+    g.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(m.shares), 4, true));
+    g.setIndex(m.index);
+    return g;
+  }
+
   /** The rotation that takes a T-pose arm down to its rest (none for the other bones). */
   function restTurn(name) {
     const side = name.slice(-1) === "L" ? -1 : 1;
@@ -109,18 +119,21 @@
   function slices(m, inverses) {
     const names = F.VillagerKit.bones;
     const pts = names.map(() => []);
+    const firm = names.map(() => []);
     const p = new THREE.Vector3();
     const used = new Set(m.index);
     used.forEach(function (i) {
       const b = mainBone(m, i);
       p.fromArray(m.position, i * 3).applyMatrix4(inverses[b]);
       pts[b].push(p.x, p.y, p.z);
+      if (!m.hung[i]) firm[b].push(p.x, p.y, p.z);
     });
     const out = {};
     names.forEach(function (n, b) {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts[b]), 3));
       g.userData.measureOnly = true;
+      g.userData.firm = firm[b]; // without a skirt or robe: what a body can kneel on
       out[n] = g;
     });
     return out;
@@ -247,15 +260,32 @@
     shares[at + to] += give;
   }
 
+  /**
+   * How a skirt is worn while walking and sitting, per corner: the share its legs' weights give to the hips
+   * (strideGeometry) and how far (m) the cloth behind the calves moves (seatedGeometry). For the crowd's shader.
+   */
+  F.villagerHang = function (m, J) {
+    const names = F.VillagerKit.bones;
+    const z0 = J.kneeL[2] - 0.02;
+    return m.zone.map(function (_, i) {
+      const [x, y, z] = [0, 1, 2].map((e) => m.position[i * 3 + e]);
+      const reach = (Math.hypot(x, z) - HANG[0]) / (HANG[1] - HANG[0]);
+      const free = m.hung[i] && y <= J.kneeL[1] ? Math.max(0, Math.min(1, reach)) * HANG[2] : 0;
+      const calf = /^knee/.test(names[mainBone(m, i)]) && z < z0;
+      return [free, calf ? (z0 - z) * (1 - CALF_CLOTH) : 0];
+    });
+  };
+
   /** Everything shared by the figures of one look. */
   function look(spec) {
     if (made.has(spec.id)) return made.get(spec.id);
     const build = F.VillagerBuilds[spec.villager.build];
-    const mesh = F.VillagerMesh.compose(build, spec.villager.wear);
+    const ready = spec.villager.mesh; // a crowd body, already thinned (crowd-body.js): posed and measured, never drawn
+    const mesh = ready || F.VillagerMesh.compose(build, spec.villager.wear);
     const J = F.VillagerMesh.joints(build);
     const headScale = headWidth(build) / SCALE / HEAD_R;
     const inverses = F.VillagerKit.bones.map((n) => inverseOf(n, J, headScale));
-    const L = { J, headScale, inverses, geo: geometryOf(spec, mesh) };
+    const L = { J, headScale, inverses, geo: ready ? bareGeometry(mesh) : geometryOf(spec, mesh) };
     L.parts = slices(mesh, inverses);
     L.sole = soleOf(mesh);
     L.hemR = hemOf(mesh) / SCALE;
@@ -368,6 +398,7 @@
 
   /** The satin material with the look's picture; each figure has its own, so faces are its own too. */
   function material(spec) {
+    if (spec.villager.mesh) return new THREE.MeshBasicMaterial();
     const map = new THREE.CanvasTexture(F.VillagerPaint.paint(spec, "happy"));
     map.encoding = THREE.sRGBEncoding;
     map.anisotropy = 4;
@@ -467,18 +498,26 @@
     }, Infinity);
   }
 
-  /** Height (m) of the lowest point of the shins and feet above the figure's origin (a kneel). */
-  function kneelHeight(rig) {
+  /** Radius (m) of a bare knee, for a leg whose own skin is not there because a skirt hides it. */
+  const KNEE = 0.05;
+
+  /**
+   * Height (m) of the lowest point of the shins and feet above the figure's origin (a kneel). `firm` leaves out the
+   * cloth of a skirt or robe: it folds under the knees and does not lift the body.
+   */
+  function kneelHeight(rig, firm) {
     let low = Infinity;
     ["kneeL", "footL", "kneeR", "footR"].forEach(function (k) {
-      const pos = rig.villager.parts[k].attributes.position;
+      const g = rig.villager.parts[k];
+      const pts = firm ? g.userData.firm : g.attributes.position.array;
       m4.identity();
       for (let o = rig[k]; o !== rig.group; o = o.parent) {
         o.updateMatrix();
         m4.premultiply(o.matrix);
       }
-      for (let i = 0; i < pos.count; i += 4)
-        low = Math.min(low, v.fromBufferAttribute(pos, i).applyMatrix4(m4).y);
+      if (firm && k.startsWith("knee")) low = Math.min(low, m4.elements[13] - KNEE);
+      for (let i = 0; i < pts.length; i += 12)
+        low = Math.min(low, v.fromArray(pts, i).applyMatrix4(m4).y);
     });
     return Number.isFinite(low) ? low : 0;
   }
@@ -499,7 +538,7 @@
       const r = rig["foot" + s].rotation;
       r.x += ((ANKLE[name] === undefined ? flat : ANKLE[name]) - r.x) * w;
     });
-    if (DOWN.test(name)) rig.root.position.y -= kneelHeight(rig) * w;
+    if (DOWN.test(name)) rig.root.position.y -= kneelHeight(rig, name === "sujud") * w;
     else if (GROUNDED.test(name))
       rig.root.position.y -= Math.min(soleHeight(rig, "L"), soleHeight(rig, "R")) * w;
   }
@@ -508,7 +547,52 @@
   const OWN_FEET = { walk: F.folkWalk, run: F.folkRun };
 
   const plainPose = F.pose;
+  /** The lowest of some of a joint's vertices, or of its [y, z] outline, above the figure's origin. */
+  function lowestOf(rig, key, outline) {
+    const pos = rig.villager.parts[key].attributes.position;
+    const n = outline ? outline.length : Math.ceil(pos.count / 3);
+    m4.identity();
+    for (let o = rig[key]; o !== rig.group; o = o.parent) {
+      o.updateMatrix();
+      m4.premultiply(o.matrix);
+    }
+    let low = Infinity;
+    for (let i = 0; i < n; i += 1) {
+      if (outline) v.set(0, outline[i][0], outline[i][1]);
+      else v.fromBufferAttribute(pos, i * 3);
+      low = Math.min(low, v.applyMatrix4(m4).y);
+    }
+    return low;
+  }
+
+  /**
+   * Fit the prostration to the drawn body, once per look and hat: how far the hips move to rest the real shins
+   * (cloth, shoes), and what the solver must be told so the forehead and the palms come to rest on the floor.
+   */
+  function fitKneel(rig, phase) {
+    const fits = (rig.villager.kneels = rig.villager.kneels || new Map());
+    const { headContour } = rig.dims;
+    if (!fits.has(headContour)) {
+      const fit = (rig.dims.kneel = { hip: 0, head: 0, palm: 0 });
+      for (let i = 0; i < 12; i += 1) {
+        plainPose(rig, "sujud", phase, 1);
+        rig.footL.rotation.x = rig.footR.rotation.x = ANKLE.sujud;
+        const down = kneelHeight(rig, true);
+        rig.root.position.y -= down;
+        const head = Math.min(lowestOf(rig, "head"), lowestOf(rig, "head", headContour));
+        fit.palm -= (lowestOf(rig, "handL") - REST) * 0.6;
+        fit.head += (head - REST) * 0.45;
+        fit.hip = -down;
+      }
+      fits.set(headContour, fit);
+    }
+    rig.dims.kneel = fits.get(headContour);
+  }
+  /** Forehead and palms rest this high (m): the thickness of a mat. */
+  const REST = 0.006;
+
   F.pose = function (rig, name, phase01, weight) {
+    if (rig.villager && name === "sujud") fitKneel(rig, phase01);
     plainPose(rig, name, phase01, weight);
     if (!rig.villager) return;
     const seated = rig.legL.rotation.x < -1.2 && rig.kneeL.rotation.x > 1 && !DOWN.test(name);

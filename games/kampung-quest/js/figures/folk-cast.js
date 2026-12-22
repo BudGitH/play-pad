@@ -390,6 +390,7 @@
       own: { h: 1.62 },
       wear: ["sarong"],
       hair: GREY,
+      hues: { dark: "#3a2c22" },
       head: ["slick", "glassesbold"],
       face: face(MAN, OLD),
     },

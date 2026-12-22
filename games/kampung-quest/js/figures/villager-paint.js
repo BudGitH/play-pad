@@ -366,5 +366,5 @@
     ];
   }
 
-  F.VillagerPaint = { paint, paintFace, place, CELLS, PRINTS, BADGES };
+  F.VillagerPaint = { paint, paintFace, faceFrame, place, CELLS, PRINTS, BADGES };
 })((window.KQ = window.KQ || {}));

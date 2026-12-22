@@ -53,26 +53,43 @@ function heroHeads() {
   });
 }
 
-/** Browser-side: every other rig's head piece and every crowd / pilgrim hat. */
+/**
+ * Browser-side: every neighbour, guide, helper, actor and family member with a hat, hood or hair: the share of rays
+ * over the crown that end on the head's own skin instead of what is worn on it (their merged mesh, zone by zone).
+ */
 function everyoneElse() {
+  const T = window.THREE;
   const F = window.KQ.Figures;
-  const A = window.KQAudit;
-  const rows = Object.keys(F.CAST)
-    .filter((id) => id !== "hero")
-    .map((id) => ({
-      who: id,
-      ...A.checkPiece(
-        // the hat / hair alone: facial hair (humanoid-beard.js) is a skin-hugging shell checked by the clip probe
-        F.headPieceGeometry({ ...F.CAST[id].head, facial: undefined }),
-        F.CAST[id].head.hero ? "hero" : F.CAST[id].head.human ? "human" : "cast",
-        F.CAST[id].head.type,
-      ),
-    }));
-  const geo = F.crowdGeometries();
-  Object.keys(geo)
-    .filter((k) => k.startsWith("hat_"))
-    .forEach((k) => rows.push({ who: k, ...A.checkPiece(geo[k], "crowd", k.slice(4)) }));
-  return rows;
+  const zones = F.VillagerKit.zones;
+  const skin = /^(skin|face|ear)$/;
+  const rays = [];
+  for (let i = 0; i < 48 * 5; i += 1) {
+    const [t, up] = [((i % 48) / 48) * Math.PI * 2, 0.8 + (Math.floor(i / 48) / 5) * 0.75];
+    const flat = Math.cos(up);
+    rays.push(new T.Vector3(Math.sin(t) * flat, Math.sin(up), Math.cos(t) * flat));
+  }
+  return Object.keys(F.CAST)
+    .filter((id) => F.CAST[id].villager)
+    .map((id) => {
+      const { build, wear } = F.CAST[id].villager;
+      const b = F.VillagerBuilds[build];
+      const m = F.VillagerMesh.compose(b, wear);
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(m.position, 3));
+      g.setIndex(m.index);
+      const mesh = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+      const top = m.position.reduce(
+        (a, v, i) =>
+          i % 3 === 1 && m.zone[(i - 1) / 3] === zones.indexOf("face") ? Math.max(a, v) : a,
+        0,
+      );
+      const from = new T.Vector3(0, top - 0.06, 0);
+      const ends = rays
+        .map((d) => new T.Raycaster(from, d).intersectObject(mesh).pop())
+        .filter(Boolean);
+      const bare = ends.filter((h) => skin.test(zones[m.zone[h.face.a]])).length;
+      return { who: id, seen: ends.length, bare: bare / ends.length, hat: wear.join("+") };
+    });
 }
 
 /** Browser-side: samples below the floor for the hero boy and girl in the prayer postures. */
@@ -106,18 +123,12 @@ test("every hero head style fits the head: nothing pokes through, nothing floats
   }
 });
 
-test("every neighbour, guide, event actor and crowd hat fits the head", async ({
-  page,
-  baseURL,
-}) => {
+test("every neighbour, guide, and event actor hat fits the head", async ({ page, baseURL }) => {
   await figuresPage(page, baseURL);
   const rows = await page.evaluate(everyoneElse);
   expect(rows.length).toBeGreaterThan(40);
-  for (const r of rows) {
-    expect(r.poke, `${r.who}: head showing through`).toBeLessThanOrEqual(LIMIT);
-    expect(r.bare, `${r.who}: head left uncovered`).toBeLessThanOrEqual(LIMIT);
-    expect(r.floating, `${r.who}: rim floating`).toBe(0);
-  }
+  expect(rows.every((r) => r.seen > 200)).toBe(true);
+  expect(rows.filter((r) => r.bare > 0.02)).toEqual([]);
 });
 
 test("nothing goes through the floor in ruku, sujud and julus", async ({ page, baseURL }) => {

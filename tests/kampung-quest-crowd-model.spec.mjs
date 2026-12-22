@@ -1,197 +1,208 @@
-// Kampung Quest PLAY-021: the crowd's people have the heroes' skull and shoulders (features/kampung-quest-crowd-model/).
-// Measured from the real built crowd geometry (`F.crowdGeometries()`), never from the constants that produced it:
-//   AC1  the head is a skull (deeper than wide, a jaw narrower than the cranium, a chin forward, a nose, two ears);
-//   AC2  the torso has shoulders (wide at the shoulder row, the arm pivots on the shoulder line);
-//   AC3  every close hat sits on the skull (rim -4 .. +16 mm), hair, beard and hoods leave no scalp through;
-//   AC4  the face atlas still maps (uvs inside the cell, the face on the front, white skin behind);
-//   AC5  a crowd person stays <= 700 triangles (it was 574) and keeps its parts.
+// Kampung Quest PLAY-028 (AC-11): the people of the crowd are the neighbours' kind of people.
+// Measured on what the crowd renderer really draws (tests/kq-crowd-points.js), never on the tables behind it:
+//   - no figure of the crowd comes from the old toy parts;
+//   - every hat, hair and hood covers the skull (rays from inside the head meet cloth, not skin);
+//   - standing, walking, bowing and prostrating people keep their feet, or forehead, on the floor;
+//   - long clothes cover, ihram is white and bare-headed, a stout person keeps a normal head;
+//   - a person stays within the triangle budget and the whole crowd within its draw calls.
 // Run: PW_PORT=5626 npx playwright test tests/kampung-quest-crowd-model.spec.mjs --project=kampung-quest
+import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
-import {
-  figureScripts,
-  auditSources,
-} from "../features/kampung-quest-playability/figures/audit-lib.mjs";
+import { figureScripts } from "../features/kampung-quest-playability/figures/audit-lib.mjs";
 
-/** A blank page with three.js and the figures (data, sim, figures layers) loaded. */
-async function figuresPage(page, baseURL) {
+const POINTS = fileURLToPath(new URL("./kq-crowd-points.js", import.meta.url));
+
+/** Kneeling people are placed by their shins, so a shoe may differ from the floor by its sole (m). */
+const SOLE = 0.036;
+
+/** Browser-side: `window.crowd(outfit, pose, girth)` draws one person and returns the posed meshes. */
+function installCrowd() {
+  const F = window.KQ.Figures;
+  const kit = F.CrowdKit.create(new window.THREE.Scene(), 1);
+  const base = { skin: "#c98e62", top: "#3f74e8", legs: "#3b3f4a", headColour: "#2a1c14" };
+  window.crowdKit = kit;
+  window.crowd = function (outfit, pose, girth, phase) {
+    F.CrowdKit.begin(kit);
+    const at = { x: 0, y: 0, z: 0, heading: 0, scale: 1, girth: girth || 1, phase: phase || 0.3 };
+    F.CrowdKit.add(kit, { ...at, pose: pose || "idle", outfit: { ...base, ...outfit } });
+    F.CrowdKit.end(kit);
+    return window.KQCrowd.posed(kit);
+  };
+  window.wearers = [
+    { long: false, head: "hair" },
+    { long: true, head: "cap" },
+    { long: true, skirt: true, head: "ghutra" },
+    { long: true, skirt: true, head: "turban" },
+    { long: true, head: "songkok" },
+    { long: true, head: "kopiah" },
+    { long: true, head: "doppi" },
+    { long: false, skirt: true, head: "none", top: "#f6f4ee", legs: "#f6f4ee" },
+    { female: true, long: true, skirt: true, head: "tudung" },
+    { female: true, long: true, skirt: true, head: "wrap" },
+    { female: true, long: true, head: "tudung" },
+    { female: true, long: true, head: "bun" },
+    { female: true, long: true, skirt: true, head: "hair" },
+    { kid: true, shorts: true, head: "hair" },
+    { kid: true, shorts: true, head: "cap" },
+    { kid: true, female: true, long: true, skirt: true, head: "tudung_kid" },
+    { kid: true, long: true, skirt: true, head: "kopiah" },
+  ].map((o) => ({ age: o.kid ? "kid" : "adult", ...o }));
+}
+
+async function crowdPage(page, baseURL) {
   await page.goto("/games/kampung-quest/assets/audio/azan_license.txt");
   const scripts = figureScripts(baseURL.replace(/\/$/, "")).join("");
   await page.setContent(`<!doctype html><html><body>${scripts}</body></html>`, {
     waitUntil: "load",
   });
-  for (const content of auditSources()) await page.addScriptTag({ content });
+  await page.addScriptTag({ path: POINTS });
+  await page.evaluate(installCrowd);
+  await page.evaluate(installRays);
 }
 
-/** Browser-side: uvs outside the face atlas cell, and the horizontal span the front vertices cover. */
-function headUvs() {
-  const g = window.KQ.Figures.crowdGeometries().head;
-  const p = g.attributes.position;
-  const uv = g.attributes.uv;
-  let uvBad = 0;
-  let frontSpread = [9, -9];
-  for (let i = 0; i < p.count; i += 1) {
-    const u = uv.getX(i);
-    const v = uv.getY(i);
-    if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) uvBad += 1;
-    if (p.getZ(i) > 0.05) frontSpread = [Math.min(frontSpread[0], u), Math.max(frontSpread[1], u)];
+/** Browser-side: installs `window.meshOf`, a posed crowd mesh as something a ray can hit. */
+function installRays() {
+  const T = window.THREE;
+  window.meshOf = function (m, name) {
+    const g = new T.BufferGeometry();
+    const flat = m.points.flatMap((p) => p.slice(0, 3));
+    g.setAttribute("position", new T.Float32BufferAttribute(flat, 3));
+    g.setIndex([...m.index]);
+    const mesh = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    mesh.name = name;
+    return mesh;
+  };
+}
+
+/** Browser-side: for every covered head, the share of rays over the crown that end on skin, not on the cloth. */
+function skinThroughHats() {
+  const T = window.THREE;
+  const crown = [];
+  for (let i = 0; i < 48 * 6; i += 1) {
+    const [t, up] = [((i % 48) / 48) * Math.PI * 2, 0.75 + (Math.floor(i / 48) / 6) * 0.8];
+    const flat = Math.cos(up);
+    crown.push(new T.Vector3(Math.sin(t) * flat, Math.sin(up), Math.cos(t) * flat));
   }
-  return { tris: g.index.count / 3, uvBad, frontSpread };
+  const shareOf = (o) => {
+    const drawn = window.crowd(o);
+    const hat = drawn.find((m) => m.name.startsWith("on_") && m.name !== "on_beard");
+    const box = new T.Box3().setFromPoints(hat.points.map((p) => new T.Vector3(...p)));
+    const from = new T.Vector3(0, box.max.y - 0.12, box.getCenter(new T.Vector3()).z);
+    const body = drawn.find((m) => m.name.startsWith("body_"));
+    const meshes = [window.meshOf(body, "body"), window.meshOf(hat, "hat")];
+    const ends = crown
+      .map((dir) => new T.Raycaster(from, dir).intersectObjects(meshes).pop())
+      .filter(Boolean);
+    const bare = ends.filter((h) => h.object.name === "body").length / ends.length;
+    const who = (o.kid ? "kid " : "") + (o.female ? "f " : "m ") + o.head;
+    return { who, seen: ends.length, bare };
+  };
+  return window.wearers.filter((o) => !/^(none|tudung)/.test(o.head)).map(shareOf);
 }
 
-/** Browser-side: the extent of the head's skull vertices (the loft, not the ears / nose) by height band. */
-function headShape() {
-  const F = window.KQ.Figures;
-  const g = F.crowdGeometries().head;
-  const p = g.attributes.position;
-  const band = (y0, y1) => {
-    const b = { xmax: 0, zmax: -9, zmin: 9 };
-    for (let i = 0; i < p.count; i += 1) {
-      const y = p.getY(i);
-      const r = Math.hypot(p.getX(i), p.getZ(i));
-      if (y < y0 || y > y1 || r < 0.02 || r > 0.12) continue; // not the neck (r < 0.05 below y 0.02) or the ears
-      b.xmax = Math.max(b.xmax, Math.abs(p.getX(i)));
-      b.zmax = Math.max(b.zmax, p.getZ(i));
-      b.zmin = Math.min(b.zmin, p.getZ(i));
-    }
-    return b;
+/** Browser-side: dress 600 tawaf pilgrims and list everyone whose body or head breaks the rules. */
+function wrongPilgrims() {
+  const { CrowdCast, CrowdPaint } = window.KQ.Figures;
+  const C = window.KQ.Sim.Crowd;
+  const bad = [];
+  let ihram = 0;
+  const man = (o, seed) => {
+    ihram += 1;
+    if (CrowdCast.bodyOf(o) !== "ihram") bad.push(seed + " body");
+    if (!/^(parted|curls|null)$/.test(String(CrowdCast.headOf(o)))) bad.push(seed + " hat");
+    if (CrowdPaint.printOf(o)) bad.push(seed + " print");
   };
-  const brow = band(0.1, 0.13);
-  const jaw = band(0.03, 0.045);
-  const ears = [0, 0];
-  let nose = 0;
-  for (let i = 0; i < p.count; i += 1) {
-    if (Math.abs(p.getX(i)) > 0.083 && p.getY(i) > 0.06 && p.getY(i) < 0.11)
-      ears[p.getX(i) > 0 ? 0 : 1] += 1;
-    if (p.getZ(i) > 0.09 && Math.abs(p.getX(i)) < 0.02 && p.getY(i) > 0.07 && p.getY(i) < 0.1)
-      nose += 1;
+  for (let i = 0; i < 600; i += 1) {
+    const seed = "tawaf:" + i;
+    const o = C.PilgrimDress.dress(C.outfit(seed, "any"), seed, "ihram");
+    if (!o.female && !o.kid) man(o, seed);
+    const hooded = /^(lady|ladytrousers|girl)$/.test(CrowdCast.bodyOf(o));
+    if (o.female && /^tudung/.test(o.head) && !hooded) bad.push(seed + " uncovered");
   }
-  return {
-    depthAtBrow: brow.zmax - brow.zmin,
-    widthAtBrow: brow.xmax * 2,
-    widthAtJaw: jaw.xmax * 2,
-    frontAtJaw: jaw.zmax,
-    backAtJaw: jaw.zmin,
-    ears,
-    nose,
-  };
+  return { bad, ihram };
 }
 
-/** Browser-side: the torso's width by height, and the shoulder joint height of an adult. */
-function torsoShape() {
-  const F = window.KQ.Figures;
-  const D = F.CROWD_DIMS;
-  const p = F.crowdGeometries().torso.attributes.position;
-  const widthAt = (y) => {
-    let w = 0;
-    for (let i = 0; i < p.count; i += 1)
-      if (Math.abs(p.getY(i) - y) < 0.012) w = Math.max(w, Math.abs(p.getX(i)));
-    return w * 2;
-  };
-  return {
-    waist: widthAt(D.torsoH * 0.55),
-    shoulder: widthAt(D.shoulderY),
-    neck: widthAt(D.torsoH * 1.0),
-    shoulderY: D.shoulderY,
-    torsoH: D.torsoH,
-  };
-}
-
-/** Browser-side: triangles of one crowd person (every part once, the pairs twice). */
-function personTris() {
-  const g = window.KQ.Figures.crowdGeometries();
-  const t = (k) => g[k].index.count / 3;
-  const pairs = ["thigh", "shin", "upper", "fore", "hand"];
-  const single = ["hips", "torso", "head"];
-  return single.reduce((a, k) => a + t(k), 0) + pairs.reduce((a, k) => a + 2 * t(k), 0);
-}
-
-/** Browser-side: how far each close hat's rim stands from the skull, in metres (lowest ring, every vertex). */
-function hatGaps() {
-  const F = window.KQ.Figures;
-  const geo = F.crowdGeometries();
-  const out = {};
-  ["cap", "songkok", "kopiah"].forEach((type) => {
-    const p = geo["hat_" + type].attributes.position;
-    let yMin = 9;
-    for (let i = 0; i < p.count; i += 1)
-      if (Math.hypot(p.getX(i), p.getZ(i)) > 0.06) yMin = Math.min(yMin, p.getY(i));
-    let lo = 9;
-    let hi = -9;
-    for (let i = 0; i < p.count; i += 1) {
-      const rho = Math.hypot(p.getX(i), p.getZ(i));
-      if (p.getY(i) > yMin + 0.002 || rho < 0.06 || rho > 0.115) continue; // the lowest ring (a cap's peak is not the rim)
-      const gap = rho - F.crowdHeadRadius(p.getY(i), Math.atan2(p.getX(i), p.getZ(i)));
-      lo = Math.min(lo, gap);
-      hi = Math.max(hi, gap);
-    }
-    out[type] = { lo, hi };
-  });
-  return out;
-}
-
-/** Browser-side: poke / bare / floating of every crowd head piece against the crowd skull (the figures audit). */
-function pieceFit() {
-  const A = window.KQAudit;
-  return ["hair", "bun", "tudung", "cap", "songkok", "kopiah", "ghutra", "doppi"].map((type) => {
-    const g = window.KQ.Figures.crowdGeometries()["hat_" + type];
-    return Object.assign({ type }, A.checkPiece(g, "crowd", type));
+/** Browser-side: the lowest point of everyone in a pose, and of the head. */
+function lowestIn(pose) {
+  return window.wearers.map((o) => {
+    let low = 9;
+    let head = 9;
+    [0.1, 0.35, 0.6, 0.85].forEach((phase) =>
+      window.crowd(o, pose, 1, phase).forEach((m) =>
+        m.points.forEach((p) => {
+          if (pose !== "sujud" || /head|hand/.test(p[3])) low = Math.min(low, p[1]); // a robe folds under the knees
+          if (p[3] === "head") head = Math.min(head, p[1]);
+        }),
+      ),
+    );
+    return { who: (o.kid ? "kid " : "") + (o.female ? "f " : "m ") + o.head, low, head };
   });
 }
 
-test.describe("PLAY-021 crowd skull", () => {
-  test("AC1 AC4 the crowd head is a skull and the face atlas still maps", async ({
-    page,
-    baseURL,
-  }) => {
-    await figuresPage(page, baseURL);
-    const s = { ...(await page.evaluate(headShape)), ...(await page.evaluate(headUvs)) };
-    expect(s.depthAtBrow, "deeper than wide (not a ball)").toBeGreaterThan(s.widthAtBrow * 1.03);
-    expect(s.widthAtJaw, "a jaw narrower than the cranium").toBeLessThan(s.widthAtBrow * 0.85);
-    expect(s.frontAtJaw, "a chin: the jaw sits forward, not back").toBeGreaterThan(-s.backAtJaw);
-    expect(Math.min(...s.ears), "an ear on each side").toBeGreaterThanOrEqual(3);
-    expect(s.nose, "a nose").toBeGreaterThan(2);
-    expect(s.uvBad, "every uv inside the face atlas").toBe(0);
-    expect(s.frontSpread[1] - s.frontSpread[0], "the face fills the front").toBeGreaterThan(0.4);
-  });
-});
-
-test.describe("PLAY-021 crowd shoulders and budget", () => {
-  test("AC2 the torso has shoulders", async ({ page, baseURL }) => {
-    await figuresPage(page, baseURL);
-    const t = await page.evaluate(torsoShape);
-    expect(t.shoulder, "wide at the shoulder row").toBeGreaterThan(t.waist * 1.15);
-    expect(t.neck, "the neck is narrow").toBeLessThan(t.shoulder * 0.8);
-  });
-
-  test("AC5 a crowd person stays within the triangle budget", async ({ page, baseURL }) => {
-    await figuresPage(page, baseURL);
-    const n = await page.evaluate(personTris);
-    expect(n).toBeLessThanOrEqual(700);
-    expect(n, "the new head and torso are really in").toBeGreaterThan(600);
-  });
-});
-
-test.describe("PLAY-021 crowd hats", () => {
-  test("AC3 close hats sit on the skull", async ({ page, baseURL }) => {
-    await figuresPage(page, baseURL);
-    const gaps = await page.evaluate(hatGaps);
-    for (const [type, g] of Object.entries(gaps)) {
-      expect(g.lo, type + " does not sink into the head").toBeGreaterThan(-0.004);
-      expect(g.hi, type + " does not float off the head").toBeLessThan(0.016);
-    }
-  });
-
-  test("AC3 hair, beard, hoods and hats: nothing pokes through, nothing floats", async ({
-    page,
-    baseURL,
-  }) => {
-    await figuresPage(page, baseURL);
-    const rows = await page.evaluate(pieceFit);
-    expect(rows.length).toBe(8);
+test.describe("the crowd's bodies", () => {
+  test("no hat, hair or wrap lets the skull through", async ({ page, baseURL }) => {
+    await crowdPage(page, baseURL);
+    const rows = await page.evaluate(skinThroughHats);
+    expect(rows.length).toBeGreaterThan(12);
     for (const r of rows) {
-      expect(r.poke, r.type + ": head showing through").toBeLessThanOrEqual(4);
-      expect(r.bare, r.type + ": head left uncovered").toBeLessThanOrEqual(4);
-      expect(r.floating, r.type + ": rim floating").toBe(0);
+      expect(r.seen, r.who + ": rays met").toBeGreaterThan(200);
+      expect(r.bare, r.who + ": skin outside the cloth").toBeLessThan(0.02);
     }
+  });
+
+  for (const pose of ["idle", "walk", "ruku", "sujud", "julus"])
+    test(`${pose}: on the floor, not in it`, async ({ page, baseURL }) => {
+      await crowdPage(page, baseURL);
+      for (const r of await page.evaluate(lowestIn, pose)) {
+        expect(r.low, `${r.who} sinks`).toBeGreaterThan(-SOLE);
+        expect(r.low, `${r.who} floats`).toBeLessThan(SOLE);
+        if (pose === "sujud") expect(r.head, `${r.who} forehead`).toBeLessThan(0.05);
+      }
+    });
+
+  test("stout people are broader but keep a normal head", async ({ page, baseURL }) => {
+    await crowdPage(page, baseURL);
+    const r = await page.evaluate(() => {
+      const wide = (girth, head) => {
+        const xs = window
+          .crowd({ long: true, head: "none", age: "adult" }, "idle", girth)
+          .flatMap((m) =>
+            m.points.filter((p) => (p[3] === "head") === head && /head|hips/.test(p[3])),
+          );
+        return Math.max(...xs.map((p) => p[0])) - Math.min(...xs.map((p) => p[0]));
+      };
+      return { head: wide(1.2, true) / wide(1, true), hips: wide(1.2, false) / wide(1, false) };
+    });
+    expect(r.head).toBeCloseTo(1, 1);
+    expect(r.hips).toBeGreaterThan(1.15);
+  });
+});
+
+test.describe("the crowd's cost and look", () => {
+  test("a person is one body plus head pieces, within the budget, and nothing old is left", async ({
+    page,
+    baseURL,
+  }) => {
+    await crowdPage(page, baseURL);
+    const r = await page.evaluate(() => ({
+      tris: window.wearers.map((o) => window.crowd(o).reduce((a, m) => a + m.index.length / 3, 0)),
+      parts: window.wearers.map((o) => window.crowd(o).length),
+      old: Object.keys(window.crowdKit.meshes).filter((k) =>
+        /^(hat_|hips|torso|head|thigh|shin|upper|fore|hand)/.test(k),
+      ),
+    }));
+    expect(Math.max(...r.tris)).toBeLessThanOrEqual(2050);
+    expect(Math.max(...r.parts)).toBeLessThanOrEqual(3);
+    expect(r.old).toEqual([]);
+  });
+
+  test("men in ihram are bare-headed in the white cloths; hooded women get the hooded body", async ({
+    page,
+    baseURL,
+  }) => {
+    await crowdPage(page, baseURL);
+    const r = await page.evaluate(wrongPilgrims);
+    expect(r.ihram).toBeGreaterThan(50);
+    expect(r.bad).toEqual([]);
   });
 });

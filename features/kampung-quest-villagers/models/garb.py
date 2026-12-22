@@ -155,3 +155,35 @@ def packs():
         straps.append(K.tube(P, .016, 6, flat=.4, up=U))
     st = K.join(*straps); st.w = G["near_w"](st.v)
     G["piece"]("backpack", [(m, "acc"), (pocket, "acc2"), (st, "acc2")], 0)
+
+
+def crowd_heads():
+    """Head cloths that only the people of the crowd wear (they go to crowd-pieces.json, not into the game's kit)."""
+    at, on, shell, piece = G["at"], G["on"], G["shell"], G["piece"]
+    rad = math.radians
+    # turban: wound in slanting folds, a peak over the brow
+    wound = lambda deg, t: .030 + .034 * math.sin(math.pi * min(1, t * 1.05)) + .009 * math.sin(t * 13 + 1.6 * math.sin(rad(deg)))
+    piece("turban", [(shell(lambda d: 1.175 + .06 * math.cos(rad(d)), wound, 28, 9), "hat")], 0)
+    # gele: a tall wrap with a knot at the side, worn over a tudung
+    tall = lambda deg, t: .040 + .075 * (1 - t) ** .6 + .010 * math.sin(rad(deg) * 5 + t * 4) * t
+    knot = K.ellipsoid(at(48, 1.36, .085), [.060, .042, .050], 8, 5)
+    piece("gele", [(shell(lambda d: 1.20 + .05 * math.cos(rad(d)), tall, 28, 8), "hat"), (on("head", knot), "hat")], 0)
+    # doppi: a low square cap
+    square = lambda deg: .012 * abs(math.sin(rad(deg) * 2))
+    piece("doppi", [(shell(lambda d: 1.27 + .035 * math.cos(rad(d)), lambda d, t: .026 + square(d) + .016 * math.sin(math.pi * min(1, t)), 28, 7), "hat")], 0)
+    # ghutra: a cloth over the crown that falls down the back and beside the cheeks, held by a cord
+    dome = shell(lambda d: 1.20 + .062 * math.cos(rad(d)), lambda d, t: .024, 32, 7)
+    degs = np.linspace(72, 288, 23); rows = np.linspace(0, 1, 7); P = np.zeros((7, 23, 3)); C = np.zeros((7, 23, 3))
+    for j, deg in enumerate(degs):
+        top = at(deg if deg <= 180 else deg - 360, 1.21, .026); d = np.array([top[0], 0, top[2]]); d /= np.linalg.norm(d)
+        back = max(0, -math.cos(rad(deg)))
+        for i, k in enumerate(rows):
+            r = .012 * math.sin(deg * .32) * k + .020 * math.sin(math.pi * k)
+            P[i, j] = top + d * r + [0, -(.36 + .05 * back) * k, 0]; C[i, j] = P[i, j] - d * .008
+    out, lining = K.grid(P, False), K.grid(C, False)
+    for m, sign in ((out, 1), (lining, -1)):
+        a, b, c = (m.v[m.t[:, i]] for i in range(3)); mid = (a + b + c) / 3 * [1, 0, 1]
+        if np.einsum("ij,ij->i", mid, np.cross(b - a, c - a)).sum() * sign < 0:
+            m.t = m.t[:, ::-1]
+    cord = K.tube([at(d, 1.315 + .02 * math.cos(rad(d)), .030) for d in np.arange(20) * 18 - 180], .011, 5, True)
+    piece("ghutra", [(dome, "hat"), (on("head", K.join(out, lining)), "hat"), (on("head", cord), "dark")], 0)

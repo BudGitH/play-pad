@@ -9,6 +9,7 @@
 // Run: npx playwright test tests/kampung-quest-prayer.spec.mjs
 // Opened with `?still=1` (time moves only through __kq.step) like the acceptance spec.
 import { test, expect } from "@playwright/test";
+import { recordPills, expectPillShown } from "./toast-drivers.mjs";
 
 const GAME = "/games/kampung-quest/index.html";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
@@ -106,13 +107,14 @@ async function checkPromptZone(page) {
 async function checkNeedsWuduFirst(page) {
   await kq(page, () => window.__kq.place(-36, -40, -Math.PI / 2));
   await step(page, 400);
+  await recordPills(page);
   await page.keyboard.press("e");
   await step(page, 300);
   await expect(page.getByRole("dialog", { name: "Wudu steps" })).toBeHidden();
   expect((await state(page)).prayer.flow, "no flow starts away from water").toBeNull();
   const target = await kq(page, () => window.KQ.Game.MapTarget.active());
   expect(target.id).toMatch(/^water:wudu_tap_/);
-  await expect(page.locator("#kq")).toContainText("Find water for wudu");
+  await expectPillShown(page, "Find water for wudu");
   await kq(page, () => window.KQ.Game.MapTarget.clear());
 }
 

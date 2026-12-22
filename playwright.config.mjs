@@ -1,9 +1,10 @@
 // Playwright config for PlayPad's browser tests (dev-only; see tests/smoke.spec.mjs).
 //
-// Two projects so CI can run them as separate jobs with their own time budgets (R2-Q-01):
+// Two projects with their own settings (R2-Q-01):
 //   core          the hub, every game's smoke test and the other games' specs (fast)
 //   kampung-quest the Kampung Quest acceptance and phone specs (software-GL 3D, several minutes)
-// `npm run smoke` runs both (everything except @slow); see package.json for the per-project scripts.
+// `npm run smoke` runs both (everything except @slow); see package.json for the
+// per-project scripts. CI runs them as the balanced legs of tools/ci-legs.mjs.
 import { defineConfig, devices } from "@playwright/test";
 
 // PW_PORT lets parallel checkouts (git worktrees) each run their own server instead of reusing another tree's.
@@ -14,9 +15,12 @@ export default defineConfig({
   testDir: "tests",
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
-  // One worker on CI: the 2-core runners cannot share software-GL 3D between two browsers (PLAY-015).
-  workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? "github" : "list",
+  // One worker on CI: two browsers sharing a runner's CPU for software-GL 3D lost tests to timeouts (PLAY-015).
+  // PW_WORKERS is a trial switch, set per leg or per manual run of probes.yml (features/ci-speed/requirements.md).
+  workers: Number(process.env.PW_WORKERS) || (process.env.CI ? 1 : undefined),
+  // `list` prints each test as it ends, so the log of a leg that hits its time limit shows where it hung;
+  // `github` adds the failure annotations.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
     ...devices["Desktop Chrome"],

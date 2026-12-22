@@ -1,0 +1,703 @@
+brick-buddies-help.spec.mjs › brick-buddies coach (desktop keyboard) › a hut filled with planks: the coach says to break the plank; the wrong item only nudges
+brick-buddies-help.spec.mjs › brick-buddies coach (desktop keyboard) › with no mouse, a digit then F places the bed on the glow without aiming
+brick-buddies-help.spec.mjs › brick-buddies coach (phone) › the coach says what to do next and rings the control, then a tap on the glow places the bed
+brick-buddies-help.spec.mjs › brick-buddies help at desktop 1280x800 › can be dismissed, stays dismissed after a reload, and reopens from the ? button
+brick-buddies-help.spec.mjs › brick-buddies help at desktop 1280x800 › shows on first run with at most 4 picture steps and has the floor
+brick-buddies-help.spec.mjs › brick-buddies help at desktop 1280x800 › the title screen has its own How to play button, and the close X works
+brick-buddies-help.spec.mjs › brick-buddies help at desktop 1280x800 › with storage blocked the help still works (shows once per visit, no errors)
+brick-buddies-help.spec.mjs › brick-buddies help at phone 390x844 › can be dismissed, stays dismissed after a reload, and reopens from the ? button
+brick-buddies-help.spec.mjs › brick-buddies help at phone 390x844 › shows on first run with at most 4 picture steps and has the floor
+brick-buddies-help.spec.mjs › brick-buddies help at phone 390x844 › the title screen has its own How to play button, and the close X works
+brick-buddies-help.spec.mjs › brick-buddies help at phone 390x844 › with storage blocked the help still works (shows once per visit, no errors)
+brick-buddies-v2.spec.mjs › brick-buddies v2 (desktop) › AC-23.2 the mouse wheel zooms about the cursor and + / - still work
+brick-buddies-v2.spec.mjs › brick-buddies v2 (desktop) › AC-23.4 on a desktop the tray starts open; the held block is shown
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.1 a single joystick replaces the four arrow buttons and drives movement
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.10 buddies stroll, turn and idle inside their range; ambient critters are capped
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.11 colour: the dot opens a swatch picker; tinted blocks render, save, and still count
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.2 two-finger pinch zooms within limits, two-finger drag pans, recenter resets
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.3 the goal is a small chip, folded by default here, and the choice is remembered
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.4 compact controls keep a 48px hit area (slots, chip, tray toggle, view buttons, dot); swatches are 44px+
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.4 the bottom chrome is small; the tray folds away and keeps every function reachable
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.5 a tap previews, a second tap on the preview places; pinches never build
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.5 a waiting preview goes away when the item, Build / Break, the menu or the mode changes
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.5 an invalid tile previews red and places nothing
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.6 goals say what to do with which block, and the open gap glows red
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.7 an old save without a mode loads as Goals
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.7 the mode choice is a radiogroup with a roving tabindex and arrow keys
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.7 the mode choice: Open play hides goals, unlocks everything, and switches both ways
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.8 normal motion pops, and the effect particles stay under the cap
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.8 reduced motion: no pop, no ambient critters
+brick-buddies-v2.spec.mjs › brick-buddies v2 (phone landscape 915x412) › AC-23.9 the rain is softer: lower gain, darker filter, no hiss layer
+features/brick-buddies/probe.mjs
+features/sparkle-salon/probe.mjs
+kampung-quest-ac.spec.mjs › AC-1 boots over http and over file:// with zero console errors
+kampung-quest-ac.spec.mjs › AC-13 save › a corrupt save (a hostile blob) falls back to a new game
+kampung-quest-ac.spec.mjs › AC-13 save › a corrupt save (broken JSON) falls back to a new game
+kampung-quest-ac.spec.mjs › AC-13 save › a corrupt save (wrong shape) falls back to a new game
+kampung-quest-ac.spec.mjs › AC-13 save › progress survives a reload
+kampung-quest-ac.spec.mjs › AC-14 / AC-6 slow device: auto-downgrade without a recompile; the game day keeps real time
+kampung-quest-ac.spec.mjs › AC-14 @slow main-thread frame at 4x CPU throttle: 50 fps budget at the hawker and the mosque
+kampung-quest-ac.spec.mjs › AC-14 phone layout: at most 400 draw calls per frame on the low tier, shadows included
+kampung-quest-ac.spec.mjs › AC-15 accessibility › playable by keyboard alone, 48 px controls, visible focus
+kampung-quest-ac.spec.mjs › AC-15 accessibility › prefers-reduced-motion is respected and captions are on
+kampung-quest-ac.spec.mjs › AC-16 a hidden tab and the pause dialog stop the clock and all sound
+kampung-quest-ac.spec.mjs › PM-01 a low meter gets a soft highlight and words, a one-time toast, and Subuh is 'Prayed at home'
+kampung-quest-ac.spec.mjs › PM-01 a new player who finishes Nenek's errand is nudged to eat, can eat, and the marker clears
+kampung-quest-ac.spec.mjs › RISK2-02 a newer save from another tab toasts once and this tab never overwrites it
+kampung-quest-ac.spec.mjs › a texture that fails to load falls back to a stand-in: no black world, no errors
+kampung-quest-ac.spec.mjs › persona polish (one shared page at 1180 x 820) › Sound keeps a fixed name, announces, and live text does not go stale
+kampung-quest-ac.spec.mjs › persona polish (one shared page at 1180 x 820) › no console or page errors in the polish run
+kampung-quest-ac.spec.mjs › persona polish (one shared page at 1180 x 820) › tall sheets scroll inside the stage; the barber shows two columns
+kampung-quest-ac.spec.mjs › persona polish (one shared page at 1180 x 820) › the azan card's Pray button moves focus to Pray; Esc from a dock sheet returns to its button
+kampung-quest-ac.spec.mjs › persona polish (one shared page at 1180 x 820) › the first-step toast names Nenek and is retired once her mission is accepted
+kampung-quest-ac.spec.mjs › regressions of the QA fixes (one shared page) › ACC2-01 setMinute resets the azan card only when the tracker rebuilt
+kampung-quest-ac.spec.mjs › regressions of the QA fixes (one shared page) › ACC2-02 forcePrayer backwards still makes the named prayer due
+kampung-quest-ac.spec.mjs › regressions of the QA fixes (one shared page) › ACC3-02/03 the imam's own line comes first, the thanks are Atuk's, the reply is Thank you
+kampung-quest-ac.spec.mjs › regressions of the QA fixes (one shared page) › R2-PERF-01/04 after the pause-menu warm-up, tier changes compile no shader program
+kampung-quest-ac.spec.mjs › regressions of the QA fixes (one shared page) › hawker talk falls back to the counter after Later, and returns when the hero walks away
+kampung-quest-ac.spec.mjs › regressions of the QA fixes (one shared page) › no console or page errors in the regression run
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-10 eating at a stall refills hunger; coins never go negative
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-11 Nenek's prata mission end to end: accept, tracker, buy, deliver, reward
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-12 a Talk prompt within 2 m, none far away; dialogue greets politely
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-2 keyboard movement; colliders stop the hero; the camera stays out of walls
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-3 the world has every required place, 8 crossings and trees
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-4 at least 12 distinct NPC figures plus a humanoid hero (the neighbours are humanoid too)
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-5 / AC-7 at Zohor: NPCs head to the mosque; the azan card shows captions
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-6 night is dark: lighting follows the clock
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-6 one game minute is 2 real seconds; light follows the clock
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › AC-8 the full wudu and prayer flow through the UI; a wrong tap is gentle
+kampung-quest-ac.spec.mjs › world and play (one shared page, forward in game time) › no console or page errors in the whole run
+kampung-quest-actions.spec.mjs › AC-P24.1 the Action control has one fixed place, whatever the target; the world only has a pointer
+kampung-quest-actions.spec.mjs › AC-P24.2 a neighbour a few steps away is never a button: only the arrow points at her
+kampung-quest-actions.spec.mjs › AC-P24.3 a camel or pony: Ride is the big button, Say hi is the second tile
+kampung-quest-actions.spec.mjs › AC-P24.3 a neighbour and the ice-cream cart: both are offered, each runs its own action
+kampung-quest-actions.spec.mjs › AC-P24.3 keys: 2 runs the next tile, 1 and E run the big button
+kampung-quest-actions.spec.mjs › AC-P24.4 one word table: known words, and an unknown action degrades to the hand picture
+kampung-quest-actions.spec.mjs › AC-P24.5 a spoken hint once per kind, never twice, and not while muted
+kampung-quest-actions.spec.mjs › AC-P25.1 Rest from the Tired bar refuses, with a kind line, while driving, riding or held by something else
+kampung-quest-actions.spec.mjs › AC-P25.1 Rest is not offered at full energy, and the Tired bar is a one-tap Rest anywhere
+kampung-quest-actions.spec.mjs › AC-P25.1 Rest is refused while a fard prayer is due (Pray comes first)
+kampung-quest-actions.spec.mjs › AC-P25.1 Rest: one tap on the Tired bar, no question, energy full and the clock 30 minutes on
+kampung-quest-actions.spec.mjs › AC-P25.2 / .3 Pray from the status card at the taps: wudu there, then the prayer, in one flow; no Sunat / Show me the way
+kampung-quest-actions.spec.mjs › AC-P25.2 Pray from far away: one tap points to water (footprints + blue arrow); Pray here comes once wudu is done
+kampung-quest-actions.spec.mjs › AC-P25.2 the azan card's button is Pray, and the nothing-owed day card says 'Pray a little extra'
+kampung-quest-actions.spec.mjs › a hero held by a sheet (a shop menu) has no Action control
+kampung-quest-actions.spec.mjs › a11y: Space presses a keyboard-focused HUD button instead of jumping; after a tap it still jumps
+kampung-quest-actions.spec.mjs › a11y: Tab to a button, then Space activates it and does not jump
+kampung-quest-actions.spec.mjs › a11y: after a mouse click on a HUD button, Space still jumps and does not press it again
+kampung-quest-actions.spec.mjs › a11y: after a mouse click on the Action control (and a dock button), Space jumps
+kampung-quest-actions.spec.mjs › a11y: the accessible name starts with the visible word, and a rebuild keeps keyboard focus
+kampung-quest-actions.spec.mjs › placement, iPad 1180x820: Action control and tray overlap neither the joystick, Jump, dock, radar, cards nor the chip
+kampung-quest-actions.spec.mjs › placement, phone landscape 844x390: Action control and tray overlap neither the joystick, Jump, dock, radar, cards nor the chip
+kampung-quest-actions.spec.mjs › placement, phone portrait (Pixel 7): Action control and tray overlap neither the joystick, Jump, dock, radar, cards nor the chip
+kampung-quest-actions.spec.mjs › the loading screen uses kid words, never 'shaders' or 'textures'
+kampung-quest-actions.spec.mjs › the minimised card's Hide button shows the word on a phone and stays a 48 px target
+kampung-quest-ambience.spec.mjs › AMB-1 ambience starts after Start: beds wired, bus fades up, birds sing by day
+kampung-quest-ambience.spec.mjs › AMB-2 the mix follows the clock: birds by day, crickets from Maghrib to Subuh
+kampung-quest-ambience.spec.mjs › AMB-3 the mix follows the hero: hawker murmur near it, a muffled mosque hall
+kampung-quest-ambience.spec.mjs › AMB-4 muted, paused and hidden each stop it, and it comes back
+kampung-quest-ambience.spec.mjs › AMB-5 nothing under the azan: the bed ducks to zero, no events, back afterwards
+kampung-quest-ambience.spec.mjs › AMB-6 nothing during a prayer flow, and it fades back in after
+kampung-quest-ambience.spec.mjs › AMB-7 footsteps: walk, run, land and jump all sound, and are gated like every sound
+kampung-quest-bus-model.spec.mjs › a ray from the side meets the wheel first at all four wheels (nothing in front of the tyre)
+kampung-quest-bus-model.spec.mjs › bus wheels turn with the distance travelled; the front pair steers
+kampung-quest-bus-model.spec.mjs › bus wheels: about 1 m across, upright, every tyre bottom within 2 cm of the ground
+kampung-quest-bus-model.spec.mjs › the bus stays within budget: few draw calls, bounded triangles
+kampung-quest-bus-model.spec.mjs › the mudflaps clear the road by 15 cm; the wheels sit inside the body side
+kampung-quest-bus-model.spec.mjs › the rear axle is dual: an inner tyre shows behind each outer wheel
+kampung-quest-camera.spec.mjs › a thin piece of scenery that blocks the camera fades to 75% and comes back
+kampung-quest-camera.spec.mjs › a walk along a railing: at each step the railing does not come between the camera and the head
+kampung-quest-camera.spec.mjs › flat corners (all four): a ritual camera in the corner pulls in and the head stays on screen
+kampung-quest-camera.spec.mjs › lift corridor while praying: the camera stays out of the walls and the hero's head is on screen
+kampung-quest-camera.spec.mjs › shop interior: a shop's back wall never comes between the camera and the hero
+kampung-quest-camera.spec.mjs › the occlusion cast stays under 0.3 ms a frame on the low tier
+kampung-quest-camera.spec.mjs › void deck pillars: the pillar behind the hero never comes between the camera and the head
+kampung-quest-camera.spec.mjs › wudu (bathroom) wall corner: the camera stays behind the wall's near side and the head is clear
+kampung-quest-cards.spec.mjs › Hide key while Pause is open does nothing: Pause stays, the game stays paused, the wudu progress is kept
+kampung-quest-cards.spec.mjs › I'll walk myself tucks the card into the chip and it returns when the legs are counted
+kampung-quest-cards.spec.mjs › Not now on a rite closes the card but keeps the same chip, which brings it back
+kampung-quest-cards.spec.mjs › Pixel 7 portrait 412x915: a minimised tawaf chip overlaps neither the hero, the joystick, Jump, Talk, the dock nor the HUD
+kampung-quest-cards.spec.mjs › Walk for me tucks the card away by itself, then brings it back at the next tap
+kampung-quest-cards.spec.mjs › a card the child hid by hand stays hidden when the walk ends, and the chip pulses
+kampung-quest-cards.spec.mjs › every chip cue is six words or fewer and the chip has a name for screen readers
+kampung-quest-cards.spec.mjs › iPad landscape 1180x820: a minimised tawaf chip overlaps neither the hero, the joystick, Jump, Talk, the dock nor the HUD
+kampung-quest-cards.spec.mjs › iPhone 13 landscape 844x390: a minimised tawaf chip overlaps neither the hero, the joystick, Jump, Talk, the dock nor the HUD
+kampung-quest-cards.spec.mjs › keyboard: H and - hide and show the card, Enter on the chip brings it back
+kampung-quest-cards.spec.mjs › prayer: Hide gives a 'Rakaat n/m' chip that follows the postures; tap restores
+kampung-quest-cards.spec.mjs › rotating the screen keeps the card (and a minimised card stays minimised)
+kampung-quest-cards.spec.mjs › tawaf: Hide, then walk the round by hand: the chip counts, the card stays hidden until the step needs a tap
+kampung-quest-cards.spec.mjs › the dock's Pray button brings a hidden card back instead of starting a second one
+kampung-quest-cards.spec.mjs › the haircut scene (a do-it-for-me moment) tucks the card away and returns it afterwards
+kampung-quest-cards.spec.mjs › wudu: Hide gives a chip with the step and counter, the card is gone, the count goes on, tap restores
+kampung-quest-characters.spec.mjs › choosing dani builds the humanoid rig, saves, and reloads
+kampung-quest-characters.spec.mjs › the face switches by repainting, and the poses still work on the humanoid body
+kampung-quest-characters.spec.mjs › the picker shows three heroes with Dani chosen; ?hero= picks another
+kampung-quest-characters.spec.mjs › the tailor switches the hero to Dani and back to the humanoid boy (kid)
+kampung-quest-collision.spec.mjs › NPCs and walls › a day of walking: no NPC inside a wall, stacked or facing one, at five hubs
+kampung-quest-collision.spec.mjs › NPCs and walls › the BLK 120 lift lobby: NPCs step out clear of the wall, not stacked, facing open space
+kampung-quest-collision.spec.mjs › hero, camera and the lift wall › the hero cannot walk into the lift wall and the camera stays out of it
+kampung-quest-collision.spec.mjs › hero, camera and the lift wall › with the wall behind the hero the camera pulls in instead of sitting in the wall
+kampung-quest-collision.spec.mjs › jump limits › Space does not jump while a menu is open
+kampung-quest-collision.spec.mjs › jump limits › jumping into the lift wall does not carry the hero into or onto it
+kampung-quest-collision.spec.mjs › jump on a phone › the Jump button is a 48 px target and a tap makes the hero hop
+kampung-quest-collision.spec.mjs › jump › Space raises the hero in the jump pose and lands back on the ground
+kampung-quest-collision.spec.mjs › jump › a second Space in the air does not jump again (no double jump)
+kampung-quest-crowd-model.spec.mjs › PLAY-021 crowd hats › AC3 close hats sit on the skull
+kampung-quest-crowd-model.spec.mjs › PLAY-021 crowd hats › AC3 hair, beard, hoods and hats: nothing pokes through, nothing floats
+kampung-quest-crowd-model.spec.mjs › PLAY-021 crowd shoulders and budget › AC2 the torso has shoulders
+kampung-quest-crowd-model.spec.mjs › PLAY-021 crowd shoulders and budget › AC5 a crowd person stays within the triangle budget
+kampung-quest-crowd-model.spec.mjs › PLAY-021 crowd skull › AC1 AC4 the crowd head is a skull and the face atlas still maps
+kampung-quest-crowd.spec.mjs › a busy hawker still fits the phone draw-call budget on the low tier
+kampung-quest-crowd.spec.mjs › a varied crowd: skin tones, ages, body sizes and headwear
+kampung-quest-crowd.spec.mjs › extras never take a seat the cast neighbours hold, and free it when they leave
+kampung-quest-crowd.spec.mjs › more characters doing more things: shops, picnics, kids at play, pavement loners, families and pupils
+kampung-quest-crowd.spec.mjs › the crowd exists, follows the time of day and fills the hawker at lunch
+kampung-quest-crowd.spec.mjs › the crowd stays under the tier cap and nobody stands in a wall
+kampung-quest-crowd.spec.mjs › the headcount follows the quality tier
+kampung-quest-dani-default.spec.mjs › AC-1 the leg has an ankle: clearly narrower than the calf above and the foot below
+kampung-quest-dani-default.spec.mjs › AC-2 the run: the knee folds behind and is never straight in front, feet stay out of the ground
+kampung-quest-dani-default.spec.mjs › AC-3 a first visit offers three heroes with Dani chosen; an Iqbal save opens as Dani
+kampung-quest-dani-default.spec.mjs › AC-4 every outfit with every extra is worn on Dani's own body
+kampung-quest-dani-default.spec.mjs › AC-6 on the bicycle he sits on the saddle, holds the grips and pushes the pedals
+kampung-quest-dani-default.spec.mjs › AC-7 the wardrobe on a phone, landscape
+kampung-quest-dani-default.spec.mjs › AC-7 the wardrobe on a phone, portrait
+kampung-quest-dani-default.spec.mjs › AC-7 the wardrobe on a phone, small portrait
+kampung-quest-dani-v2.spec.mjs › Bald is in the wardrobe, and survives a reload on the new body
+kampung-quest-dani-v2.spec.mjs › another hero takes the new body off; it comes back
+kampung-quest-dani-v2.spec.mjs › baked data: budget, indices, weights, face pictures
+kampung-quest-dani-v2.spec.mjs › every expression and the blink repaint the face, and happy comes back exactly
+kampung-quest-dani-v2.spec.mjs › every haircut and hat is refitted over his skull
+kampung-quest-dani-v2.spec.mjs › ihram and every tailor outfit are worn on the same body
+kampung-quest-dani-v2.spec.mjs › in the game: worn, no more draw calls, fits the seats and the floor
+kampung-quest-dani-v2.spec.mjs › poses: soles on the ground, kneeling and sitting on the floor
+kampung-quest-figures.spec.mjs › every hero head style fits the head: nothing pokes through, nothing floats
+kampung-quest-figures.spec.mjs › every neighbour, guide, event actor and crowd hat fits the head
+kampung-quest-figures.spec.mjs › nothing goes through the floor in ruku, sujud and julus
+kampung-quest-figures.spec.mjs › speech bubbles never overlap and at most three show at once
+kampung-quest-greetings.spec.mjs › a neighbour who passes the hero says salaam and the hero's reply shows
+kampung-quest-greetings.spec.mjs › bubbles cost no draw calls: the same walk with and without greetings draws the same
+kampung-quest-greetings.spec.mjs › strollers greet each other, but never spam the screen
+kampung-quest-haramain-outskirts.spec.mjs › camels and outskirts keep the draw-call budget on the low tier
+kampung-quest-haramain-outskirts.spec.mjs › camels: a herd with handlers is in Makkah as six instanced meshes, and none sit on a street
+kampung-quest-haramain-outskirts.spec.mjs › camels: the hero is pushed out of a standing camel and a walking camel moves
+kampung-quest-haramain-outskirts.spec.mjs › outskirts: the Haramain world still has no console errors after all of that
+kampung-quest-haramain-outskirts.spec.mjs › outskirts: the photo textures are loaded and the facades, mountains and palms exist
+kampung-quest-haramain-world.spec.mjs › AC-H1: loads with no console errors; Makkah, the Haram and the Prophet's Mosque all exist
+kampung-quest-haramain-world.spec.mjs › AC-H1: the haramain world also loads from file:// with no console errors
+kampung-quest-haramain-world.spec.mjs › AC-H2: Quran readers sit in Nabawi; the crowd stays inside its cap, out of walls, with few draw calls
+kampung-quest-haramain-world.spec.mjs › AC-H2: prayer rows face the qibla (the Kaaba in Makkah, south in Madinah) and move together
+kampung-quest-haramain-world.spec.mjs › AC-H2: tawaf walkers in ihram circle the Kaaba anticlockwise
+kampung-quest-haramain-world.spec.mjs › KQ.Holy: qibla, goTo (Safa, Rawdah), travel (Madinah and back) and the POI aliases
+kampung-quest-haramain-world.spec.mjs › each region keeps its own save slot, and the pause menu changes region
+kampung-quest-haramain-world.spec.mjs › every stand spot, point of interest and walk-graph path is clear of colliders (nobody stands in a wall)
+kampung-quest-haramain-world.spec.mjs › owner follow-up: a varied crowd (skin tones, ages, body sizes, wheelchairs, sticks, babies, tour guides)
+kampung-quest-haramain-world.spec.mjs › owner follow-up: more happening: sa'i both ways, Zamzam drinkers, rests, photo groups, vendors, guards, cleaners, pigeons
+kampung-quest-haramain-world.spec.mjs › owner follow-up: the holy cities keep a bigger crowd than the kampung, inside the cap and the draw-call budget
+kampung-quest-haramain-world.spec.mjs › owner follow-up: the welcome line names the city the hero is in (Makkah, then Madinah, then Makkah)
+kampung-quest-haramain-world.spec.mjs › the Sa'i lane has walkers between Safa and Marwa; Arafah has people in dua
+kampung-quest-haramain-world.spec.mjs › the haramain world still has the game's contract: time of day, hall prayer prompt and prayer spot
+kampung-quest-haramain-world.spec.mjs › the kampung default still loads and plays: its own prayer times, cast and world
+kampung-quest-haramain-world.spec.mjs › the title offers one picture card per region; picking the other region reloads into it
+kampung-quest-haramain-world.spec.mjs › vehicle hooks: vehicleSpots lie on streets and noDrive covers the mosques, mataf and mas'a
+kampung-quest-hero-body.spec.mjs › PLAY-020 girl head › AC9 the girl's head has a scalp and ears under hair, and none under a hood
+kampung-quest-hero-body.spec.mjs › PLAY-020 hero body data › AC7 the body data decodes and the loader needs no fetch
+kampung-quest-hero-body.spec.mjs › PLAY-020 hero body › AC5 AC6 AC4 the heroes are on the baked body, in height and budget
+kampung-quest-hero-body.spec.mjs › PLAY-020 hero body › AC8 Dani keeps his build
+kampung-quest-hero-body.spec.mjs › PLAY-020 hero head › AC9 hats sit on the head and hair does not let the scalp through
+kampung-quest-hero-body.spec.mjs › PLAY-020 hero head › AC9 the hero head is a head, not an egg
+kampung-quest-hero.spec.mjs › first run: the picker is up, Dani is chosen, arrow keys pick Girl, Start makes a girl hero
+kampung-quest-hero.spec.mjs › the choice survives a reload; New game puts the picker up again first
+kampung-quest-hero.spec.mjs › the girl prays in the women's rows of the kampung mosque
+kampung-quest-hero.spec.mjs › the girl's ihram is white modest clothes and a hijab (no men's cloths); her look comes back
+kampung-quest-hero.spec.mjs › the tailor switches Boy / Girl and offers the girl's hair and hijab styles
+kampung-quest-homes.spec.mjs › Sleep after Isyak wakes the hero just before Subuh
+kampung-quest-homes.spec.mjs › kampung › Home is a place on the map
+kampung-quest-homes.spec.mjs › kampung › Leave and the lift down arrive at the street lobby, and the street is back
+kampung-quest-homes.spec.mjs › kampung › Sleep says no kindly while a prayer is due
+kampung-quest-homes.spec.mjs › kampung › Sleep: the hero lies on the bed in the lie pose, time passes and the energy is full
+kampung-quest-homes.spec.mjs › kampung › Wardrobe opens the clothes sheet
+kampung-quest-homes.spec.mjs › kampung › inside the flat the draw calls stay well under the budget
+kampung-quest-homes.spec.mjs › kampung › the interior has colliders: the hero cannot walk through the flat's walls
+kampung-quest-homes.spec.mjs › kampung › the lobby offers the Lift and the trip ends in the corridor on the home floor
+kampung-quest-homes.spec.mjs › makkah › Home is a place on the map
+kampung-quest-homes.spec.mjs › makkah › Leave and the lift down arrive at the street lobby, and the street is back
+kampung-quest-homes.spec.mjs › makkah › Sleep says no kindly while a prayer is due
+kampung-quest-homes.spec.mjs › makkah › Sleep: the hero lies on the bed in the lie pose, time passes and the energy is full
+kampung-quest-homes.spec.mjs › makkah › Wardrobe opens the clothes sheet
+kampung-quest-homes.spec.mjs › makkah › inside the flat the draw calls stay well under the budget
+kampung-quest-homes.spec.mjs › makkah › the interior has colliders: the hero cannot walk through the flat's walls
+kampung-quest-homes.spec.mjs › makkah › the lobby offers the Lift and the trip ends in the corridor on the home floor
+kampung-quest-hud-clutter.spec.mjs › HUD stays clear on desktop-1100 1100x620
+kampung-quest-hud-clutter.spec.mjs › HUD stays clear on desktop-1440 1440x900
+kampung-quest-hud-clutter.spec.mjs › HUD stays clear on ipad-landscape 1180x820
+kampung-quest-hud-clutter.spec.mjs › HUD stays clear on ipad-portrait 820x1180
+kampung-quest-hud-clutter.spec.mjs › HUD stays clear on phone-landscape 844x390
+kampung-quest-hud-clutter.spec.mjs › HUD stays clear on phone-portrait 390x844
+kampung-quest-hud-clutter.spec.mjs › phone portrait 412x915: wudu strip, status row, Home chip and wardrobe keep the hero in view
+kampung-quest-hud-clutter.spec.mjs › ritual camera in the flat's lift corridor: the camera stays out of walls and the hero is on screen
+kampung-quest-hud-move.spec.mjs › Shift + W + Space together: the hero runs, hops and keeps going without stopping
+kampung-quest-hud-move.spec.mjs › food and energy bars: icon, bar, word; 'Hungry' and 'Tired' when low; Missions badge counts
+kampung-quest-hud-move.spec.mjs › letting go of W in the air carries the hero a little (a running jump keeps its momentum)
+kampung-quest-hud-move.spec.mjs › one control per action: no Run button, no duplicate names, Map = the radar, Pray = the prayer card, Pause = the corner
+kampung-quest-hud-move.spec.mjs › radar: blips for the objective, mosque, food and mission givers; the radar turns with the hero
+kampung-quest-interactions.spec.mjs › Makkah majlis: Eat sits the hero at a free place beside the family, fills food, then stands up
+kampung-quest-interactions.spec.mjs › Makkah majlis: at breakfast the family sits on its own seats and eats with props
+kampung-quest-interactions.spec.mjs › Makkah majlis: the family walks to the table when a meal starts, and Say hi gets the salaam
+kampung-quest-interactions.spec.mjs › a bench takes the hero down and up smoothly (never a snap), seat height true
+kampung-quest-interactions.spec.mjs › a bike driven into a shrub row stops or slides, never passes
+kampung-quest-interactions.spec.mjs › a car driven into a shrub row stops or slides, never passes
+kampung-quest-interactions.spec.mjs › a neighbour who sits with food at the hawker eats a real meal at table height
+kampung-quest-interactions.spec.mjs › boy: in a car both hands are on the steering wheel and turn with it
+kampung-quest-interactions.spec.mjs › boy: on a bicycle both hands are on the grips
+kampung-quest-interactions.spec.mjs › boy: walks to a stool, sits with the hips on the seat facing the table, eats and stands up
+kampung-quest-interactions.spec.mjs › dani: in a car both hands are on the steering wheel and turn with it
+kampung-quest-interactions.spec.mjs › dani: on a bicycle both hands are on the grips
+kampung-quest-interactions.spec.mjs › dani: walks to a stool, sits with the hips on the seat facing the table, eats and stands up
+kampung-quest-interactions.spec.mjs › kampung flat: Eat sits the hero at a free place beside the family, fills food, then stands up
+kampung-quest-interactions.spec.mjs › kampung flat: at breakfast the family sits on its own seats and eats with props
+kampung-quest-interactions.spec.mjs › kampung flat: the family walks to the table when a meal starts, and Say hi gets the salaam
+kampung-quest-ipad.spec.mjs › a Mac (Mac UA, no touch points) › is not taken for an iPad: keyboard hints, no touch controls
+kampung-quest-ipad.spec.mjs › iPad (touch, iPadOS desktop UA) › AC-P21/P22/P23: detected as a touch tablet, low tier, real progress, no stall after Start
+kampung-quest-ipad.spec.mjs › iPad (touch, iPadOS desktop UA) › AC-P23: a lost WebGL context shows the friendly card; restoring it closes the card
+kampung-quest-ipad.spec.mjs › iPad with a Magic Keyboard (fine pointer, touch points) › AC-P21: still gets the touch controls and the low tier
+kampung-quest-life-holy.spec.mjs › a guide gives the missions and a hello to a pilgrim is the salaam
+kampung-quest-life.spec.mjs › Say hi to Nenek: the salaam, a reply bubble, a wave on her rig, no dialogue (AC-P17)
+kampung-quest-life.spec.mjs › Say hi to a crowd extra: a prompt, the hero's hello, a reply bubble and a wave (AC-P17)
+kampung-quest-life.spec.mjs › Say hi to a non-Muslim neighbour is a plain Hello, and Talk still opens the dialogue (AC-P17)
+kampung-quest-life.spec.mjs › a free cast neighbour offers Talk and Say hi; Talk stays the big button (AC-P17)
+kampung-quest-life.spec.mjs › a neighbour who is praying, hidden indoors or in a dialogue gets no Say hi of her own (AC-P17)
+kampung-quest-life.spec.mjs › a11y: the chip's status region exists from boot; the bubble countdown is not in it and is announced twice only
+kampung-quest-life.spec.mjs › an event starts on request, runs one at a time, and tidies itself away (AC-P18)
+kampung-quest-life.spec.mjs › kids sometimes call out first (a forced chance), counted in the tally
+kampung-quest-life.spec.mjs › missions: Photo and Push work in the real game (AC-P19)
+kampung-quest-life.spec.mjs › missions: an escorted kid follows the hero home, and 'ride to' counts on any ride (AC-P19)
+kampung-quest-life.spec.mjs › missions: real hellos count towards 'say hi to five people'
+kampung-quest-life.spec.mjs › no event starts, and a running one stops, during a prayer or the azan (AC-P18)
+kampung-quest-life.spec.mjs › the hero's wave never frees a hold that a prayer or rite took meanwhile, nor starts on top of one
+kampung-quest-life.spec.mjs › the ice-cream cart: a prompt near the cart, 2 coins, never forced
+kampung-quest-life.spec.mjs › the playground pose and the dates pose are timed holds: they never free a later hold, nor start on one
+kampung-quest-life.spec.mjs › the salaam is only for Muslim people; everyone else gets a plain hello
+kampung-quest-looks.spec.mjs › looks: haramain daylight is bright and colourful, 21:00 reads as night
+kampung-quest-looks.spec.mjs › looks: kampung daylight is bright and colourful, 21:00 reads as night
+kampung-quest-map.spec.mjs › AC-P1 / P2: Makkah's full map shows the Kaaba, tailor, camels, oasis, Safa and Marwa, Zamzam, hotel
+kampung-quest-map.spec.mjs › AC-P1 / P2: every registry place the kampung has is on the full map, with its name
+kampung-quest-map.spec.mjs › AC-P1: the radar shows establishment icons in range (tailor, shops, food), not the small stuff
+kampung-quest-map.spec.mjs › AC-P1: the radar shows the camel yard when the hero is near it
+kampung-quest-map.spec.mjs › AC-P2: tap the radar or press M opens the full map; M, Escape, Close and the backdrop close it
+kampung-quest-map.spec.mjs › AC-P3: + / - buttons, the wheel and the keys zoom; the arrow keys pan; zoom is limited
+kampung-quest-map.spec.mjs › AC-P3: dragging pans the map and it never leaves the world; centre on me brings the hero back
+kampung-quest-map.spec.mjs › AC-P4: go here to the camel yard: the beacon shows; arriving near the big yard clears it
+kampung-quest-map.spec.mjs › AC-P4: tap a place: name card + Go here; the radar arrow and the ground beacon show; Stop clears
+kampung-quest-map.spec.mjs › AC-P4: the target clears itself when the hero arrives (within 4 m)
+kampung-quest-map.spec.mjs › Go here keeps focus on its toggle (the card is rebuilt), and the canvas is a labelled map
+kampung-quest-map.spec.mjs › Makkah / Madinah switch: Madinah shows the Prophet's Mosque, tailor, bus stop; no Go here across cities
+kampung-quest-map.spec.mjs › a landscape phone's overview still draws the horse, camel, tailor and mosque, and says how many wait
+kampung-quest-map.spec.mjs › a11y: Tab stays inside the map, Escape returns focus to the radar
+kampung-quest-map.spec.mjs › every icon the overview keeps lies fully inside the canvas (390x844 and 844x390, kampung and Makkah)
+kampung-quest-map.spec.mjs › phone portrait (Pixel 7) › the map's controls are >= 48 px and in view; the Places list selects; two fingers pinch-zoom
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › a helper at Mina asks for water for the pilgrims; Madinah dates from the souq
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › a helper at Mina asks for water for the pilgrims; Madinah dates from the souq
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › pebbles at Muzdalifah are picked up, then Jamarat
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › pebbles at Muzdalifah are picked up, then Jamarat
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › shuttle to Arafat, then a quiet du'a with the Du'a action
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › shuttle to Arafat, then a quiet du'a with the Du'a action
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › the road in any order: Mina, Arafat, Muzdalifah, Jamarat by shuttle or on foot
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Makkah and Madinah › the road in any order: Mina, Arafat, Muzdalifah, Jamarat by shuttle or on foot
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › a neighbour calls out, the hero waves back and the mission is offered
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › a neighbour calls out, the hero waves back and the mission is offered
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › a picnic takes any two of three buys, in either order
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › a picnic takes any two of three buys, in either order
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › a quiet mission nudges and is only put on hold, never failed
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › a quiet mission nudges and is only put on hold, never failed
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › cat treats are fed with the Feed action at a cat spot
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › cat treats are fed with the Feed action at a cat spot
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › find Coco: not here at the wrong place, found at today's spot, then she follows
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › find Coco: not here at the wrong place, found at today's spot, then she follows
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › the town gift can be done by bus instead of the MRT, with a side photo
+kampung-quest-missions.spec.mjs › PLAY-019 missions: Singapore › the town gift can be done by bus instead of the MRT, with a side photo
+kampung-quest-mobile.spec.mjs › HUD layout android-portrait-360 360x640 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout desktop 1280x720 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout ipad-landscape 1180x820 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout ipad-portrait 820x1180 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout iphone-se-landscape 667x375 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout iphone13-landscape 844x390 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout iphone13-landscape-notch 750x342 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout iphone13-portrait 390x844 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout narrow-phone 360x740 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout pixel7-landscape 915x412 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout pixel7-portrait 412x915 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout short-phone-landscape 568x280 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout short-phone-landscape-640x300 640x300 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout short-phone-landscape-wide 667x280 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout small-phone-landscape 568x320 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › HUD layout small-phone-portrait-320 320x568 › no HUD box covers another; toast, Talk, azan stay clear; sheets and wudu fit
+kampung-quest-mobile.spec.mjs › accessibility: announcements and focus (A11Y-07, A11Y-12) › screen readers hear the azan card, captions and toasts; focus returns sensibly (A11Y-07, A11Y-12)
+kampung-quest-mobile.spec.mjs › accessibility: contrast (A11Y-05) › action buttons have AA contrast (A11Y-05)
+kampung-quest-mobile.spec.mjs › accessibility: pause dialog and credits (A11Y-08, COMP-002) › pause dialog: every button >= 48 px; Credits shows the azan attribution (A11Y-08, COMP-002)
+kampung-quest-mobile.spec.mjs › accessibility: wudu doa caption › wudu doa shows its caption on the last step and is hidden before
+kampung-quest-mobile.spec.mjs › layout on Pixel 7 landscape › fits the screen with touch-sized controls
+kampung-quest-mobile.spec.mjs › layout on iPad Mini landscape › fits the screen with touch-sized controls
+kampung-quest-mobile.spec.mjs › layout on iPad Mini › fits the screen with touch-sized controls
+kampung-quest-mobile.spec.mjs › layout on iPhone 13 › fits the screen with touch-sized controls
+kampung-quest-mobile.spec.mjs › mission card peek (R3-Q-02) › a new mission peeks; a collected can does not; the next step does
+kampung-quest-mobile.spec.mjs › touch play on Pixel 7 › joystick, look, pinch, run, talk, wudu and a prayer step by touch
+kampung-quest-mobile.spec.mjs › touch play on Pixel 7 › the stick keeps steering while a second finger taps Jump
+kampung-quest-mobile.spec.mjs › touch play on iPhone 13 landscape › joystick, look, pinch, run, talk, wudu and a prayer step by touch
+kampung-quest-mobile.spec.mjs › touch play on iPhone 13 landscape › the stick keeps steering while a second finger taps Jump
+kampung-quest-mounts.spec.mjs › Exit: the hero is set down on free ground and the camel stands solid again
+kampung-quest-mounts.spec.mjs › Say hi: the camel offers Ride and Say hi as two tiles; the camel turns its head and calls
+kampung-quest-mounts.spec.mjs › animals near the stable keep the low-tier draw calls under 400; far ones are not drawn
+kampung-quest-mounts.spec.mjs › camel and horse: hooves / pads on the ground and the rider on the saddle, standing and moving
+kampung-quest-mounts.spec.mjs › camels and horses stand at the yard, oasis and stable, with map POIs
+kampung-quest-mounts.spec.mjs › greet and ride a pony, faster than running, and get down on free ground
+kampung-quest-mounts.spec.mjs › no console errors in Makkah
+kampung-quest-mounts.spec.mjs › no console errors in the kampung
+kampung-quest-mounts.spec.mjs › no riding into the Haram: the camel stops at the plaza edge with a friendly line
+kampung-quest-mounts.spec.mjs › ponies stand in the pony corner by the park, with a pony_ride POI
+kampung-quest-mounts.spec.mjs › pony: hooves on the ground and the rider on the saddle while riding
+kampung-quest-mounts.spec.mjs › ride a camel: seated high on the hump, faster than running, legs moving, on the ground
+kampung-quest-mounts.spec.mjs › ride a horse at the stable: about twice a run, trotting / cantering
+kampung-quest-mounts.spec.mjs › the animal's call obeys mute (and the same gate as every sound)
+kampung-quest-mounts.spec.mjs › the pony corner keeps the low-tier draw calls under 400
+kampung-quest-npc-model.spec.mjs › PLAY-022 NPC hair › AC3 hair, beards and close hats do not sink into the skull
+kampung-quest-npc-model.spec.mjs › PLAY-022 NPC skull › AC1 AC2 AC4 AC7 every neighbour is on the look, has shoulders, maps its face, fits the budget
+kampung-quest-npc-model.spec.mjs › PLAY-022 NPC skull › AC1 a neighbour's head is a skull
+kampung-quest-npc-model.spec.mjs › PLAY-022 who is left alone › AC6 the heroes and Dani are not on the NPC look
+kampung-quest-prayer-mat.spec.mjs › prayer mat › Cancel in the sheet undoes the try-on
+kampung-quest-prayer-mat.spec.mjs › prayer mat › Lay mat turns the mat to the qibla and the hero stands on it
+kampung-quest-prayer-mat.spec.mjs › prayer mat › My prayer mat restyles it live, fits a phone and persists
+kampung-quest-prayer-mat.spec.mjs › prayer mat › a carpeted mosque hall starts without the mat but allows it
+kampung-quest-prayer-mat.spec.mjs › prayer mat › sujud is on the mat and it is rolled up afterwards
+kampung-quest-prayer-mat.spec.mjs › prayer mat › the next prayer lays it by itself; Skip mat is remembered
+kampung-quest-prayer.spec.mjs › 4. Pray is always available in the mosque › Not now on a sunat screen ends the optional prayer
+kampung-quest-prayer.spec.mjs › 4. Pray is always available in the mosque › a fard prayer falling due takes over an idle sunat flow: azan, HUD and Pray
+kampung-quest-prayer.spec.mjs › 4. Pray is always available in the mosque › a sunat prayer the hero walks away from is let go, and the wudu stays clean
+kampung-quest-prayer.spec.mjs › 4. Pray is always available in the mosque › at a non-prayer minute the hall offers a 2-raka'at sunat prayer; the tracker is untouched
+kampung-quest-prayer.spec.mjs › 4. Pray is always available in the mosque › the hall's Pray starts the due fard prayer even over a still-open sunat flow
+kampung-quest-prayer.spec.mjs › 4. Pray is always available in the mosque › when a prayer is due the same prompt is the fard prayer, and sunat never replaces it
+kampung-quest-prayer.spec.mjs › 5. the azan and the HUD follow the game clock › a skip across several prayers starts ONE azan, for the prayer that is actually due
+kampung-quest-prayer.spec.mjs › 5. the azan and the HUD follow the game clock › resting (a 30 minute skip) stops at the start time and the azan sounds there
+kampung-quest-prayer.spec.mjs › 5. the azan and the HUD follow the game clock › save and reload just before a start: the azan still comes on time, from the saved game clock
+kampung-quest-prayer.spec.mjs › 5. the azan and the HUD follow the game clock › setMinute just before Asar, then step: the azan goes live on the step that crosses 16:17
+kampung-quest-prayer.spec.mjs › 5. the azan and the HUD follow the game clock › the next-prayer note counts down in game minutes
+kampung-quest-quality-family.spec.mjs › kampung › Get up frees the hero and lets the family go on
+kampung-quest-quality-family.spec.mjs › kampung › a change of routine is one clean walk, not a back-and-forth
+kampung-quest-quality-family.spec.mjs › kampung › no sitting together during a prayer call
+kampung-quest-quality-family.spec.mjs › kampung › settled people stay put: nobody paces back and forth
+kampung-quest-quality-family.spec.mjs › kampung › the TV picture moves
+kampung-quest-quality-family.spec.mjs › kampung › the family sits together and the hero joins them
+kampung-quest-quality-family.spec.mjs › makkah › Get up frees the hero and lets the family go on
+kampung-quest-quality-family.spec.mjs › makkah › a change of routine is one clean walk, not a back-and-forth
+kampung-quest-quality-family.spec.mjs › makkah › no sitting together during a prayer call
+kampung-quest-quality-family.spec.mjs › makkah › settled people stay put: nobody paces back and forth
+kampung-quest-quality-family.spec.mjs › makkah › the TV picture moves
+kampung-quest-quality-family.spec.mjs › makkah › the family sits together and the hero joins them
+kampung-quest-quality-grounding.spec.mjs › AC6 a seat dropped in a bush is refused (the validator itself)
+kampung-quest-quality-grounding.spec.mjs › AC6 every seat is a real seat: none over a bush, hedge, bed or grass
+kampung-quest-quality-grounding.spec.mjs › AC6 picnic circles sit on a rug and not in the plants
+kampung-quest-quality-humanoid.spec.mjs › both heroes are humanoid kids: head, neck, hands (boy's white gloves, girl's skin), shoes, human-fit head pieces
+kampung-quest-quality-humanoid.spec.mjs › every boy outfit: nothing goes through the floor in ruku, sujud and julus
+kampung-quest-quality-humanoid.spec.mjs › every girl hair and hijab style fits the head
+kampung-quest-quality-humanoid.spec.mjs › every girl outfit: nothing goes through the floor in ruku, sujud and julus
+kampung-quest-quality-humanoid.spec.mjs › the ihram fits the humanoid body, stays off the floor and comes off again
+kampung-quest-quality-interiors.spec.mjs › HDB walk-in paths › no shrub spot and no planter sits on a linkway
+kampung-quest-quality-interiors.spec.mjs › HDB walk-in paths › the hero walks block A's back linkway into the void deck and nothing blocks the way
+kampung-quest-quality-interiors.spec.mjs › every car style's cabin: seats and console stand on the floor, nothing clips
+kampung-quest-quality-interiors.spec.mjs › the Makkah and Madinah wudu rows: taps, counter, drain and stools do not clip and nothing hovers
+kampung-quest-quality-interiors.spec.mjs › the bus cabin: seats, poles, driver's cab and floor do not clip and nothing hovers
+kampung-quest-quality-interiors.spec.mjs › the camera keeps a clear sight line with a wall right behind the hero (wudu places, prayer hall)
+kampung-quest-quality-interiors.spec.mjs › the hdb flat: no prop pokes into a wall or another prop, nothing hovers
+kampung-quest-quality-interiors.spec.mjs › the makkah flat: no prop pokes into a wall or another prop, nothing hovers
+kampung-quest-quality-interiors.spec.mjs › the mosque: hall, men's wudu and women's wudu have no clipping prop and nothing hovers
+kampung-quest-quality-mrt.spec.mjs › AC3 deck commuters stand on the platform, clear of the escalator opening
+kampung-quest-quality-mrt.spec.mjs › AC3 on the platform the hero cannot step onto the track
+kampung-quest-quality-mrt.spec.mjs › AC3 the four views draw: concourse, escalator, platform, train
+kampung-quest-quality-mrt.spec.mjs › AC3 the scripted ride rides the escalator: the hero's height rises while she stands still
+kampung-quest-quality-mrt.spec.mjs › AC4 standing still on the down escalator carries the hero down
+kampung-quest-quality-mrt.spec.mjs › AC4 standing still on the up escalator carries the hero up to the platform
+kampung-quest-quality-mrt.spec.mjs › AC4 treads scroll along the direction of travel every frame
+kampung-quest-quality-mrt.spec.mjs › the world builds with no console error and the sign atlas for the centre has room
+kampung-quest-quality-phone.spec.mjs › AC10: no wake lock support is not an error
+kampung-quest-quality-phone.spec.mjs › AC8: a toast never overlaps the open side card in phone landscape
+kampung-quest-quality-phone.spec.mjs › AC8: guided wudu card is width-capped and the scene stays visible in phone landscape
+kampung-quest-quality-phone.spec.mjs › AC9 + AC10: rotation re-fits, no orientation lock, wake lock follows play and idle
+kampung-quest-quality-scale.spec.mjs › relative scale: people, furniture and doors in one real-metre world › figures stand at real heights (men 1.70, women 1.58, elders, kids, hero)
+kampung-quest-quality-scale.spec.mjs › relative scale: people, furniture and doors in one real-metre world › hawker stools are 0.45 m and tables 0.75 m above their own floor
+kampung-quest-quality-scale.spec.mjs › relative scale: people, furniture and doors in one real-metre world › the flat: counter 0.90 m, door 2.1 m, and the cook fits between them
+kampung-quest-quality-scale.spec.mjs › relative scale: people, furniture and doors in one real-metre world › the instanced crowd matches the same statures
+kampung-quest-quality-wardrobe.spec.mjs › Cancel restores exactly the look the hero had, Surprise me and saved looks stay single
+kampung-quest-quality-wardrobe.spec.mjs › ten quick Character switches leave exactly one rig and a fresh merged mesh
+kampung-quest-rituals.spec.mjs › Change view cycles the camera with smooth transitions (at a tap: side and over-the-shoulder); the hero stays clear of the panel
+kampung-quest-rituals.spec.mjs › Go there moves the hero (KQ.Holy.goTo) and the button hides when the region cannot
+kampung-quest-rituals.spec.mjs › Hajj highlights and Ziarah reach done by Next alone
+kampung-quest-rituals.spec.mjs › I'll walk myself: the card folds into a chip (Minimise), the mission card shows the step, and it reopens when the count is full
+kampung-quest-rituals.spec.mjs › Umrah: the dock button opens the rites; Next alone reaches done, in order, in ihram and out of it
+kampung-quest-rituals.spec.mjs › eating is a stepper: wash hands, Bismillah, bites with the right hand, Alhamdulillah
+kampung-quest-rituals.spec.mjs › ihram goes on at the miqat step and off after tahallul; the hero's look follows
+kampung-quest-rituals.spec.mjs › recitation is shown word by word: Next word, tap a word, back, and Auto advance the highlight
+kampung-quest-rituals.spec.mjs › sa'i by hand: reaching Marwa from Safa counts leg 1, Safa again leg 2
+kampung-quest-rituals.spec.mjs › sa'i starts at Safa and ends at Marwa: 7 legs, brisk only between the green lights
+kampung-quest-rituals.spec.mjs › tahallul by Next alone gives the default trim and ends ihram (no choice needed)
+kampung-quest-rituals.spec.mjs › tawaf by Walk for me: the hero circles anticlockwise with the Kaaba on the left and every round is counted
+kampung-quest-rituals.spec.mjs › tawaf by hand: walking anticlockwise round the Kaaba from the Black Stone is counted, clockwise is not
+kampung-quest-rituals.spec.mjs › tawaf: the big button counts +1 round up to 7, then becomes Next
+kampung-quest-rituals.spec.mjs › the eating card reads the Bismillah and the dua after eating word by word
+kampung-quest-rituals.spec.mjs › the full surah is one tap away and scrolls: Al-Fatihah on the Rawdah card, the short surahs by chip
+kampung-quest-rituals.spec.mjs › the prayer card reads word by word, with the full Al-Fatihah and the short surahs
+kampung-quest-rituals.spec.mjs › the rites survive a save: the saved section round-trips and a hostile one is clamped
+kampung-quest-rituals.spec.mjs › wudu (at the tap) and Subuh complete by Next alone, with the right poses
+kampung-quest-seating.spec.mjs › seating fit: nobody clips into seats, floors or beds › Makkah flat: sufra, floor cushions, bed
+kampung-quest-seating.spec.mjs › seating fit: nobody clips into seats, floors or beds › kampung HDB flat: dining chairs, sofa, desk chair, bed
+kampung-quest-seating.spec.mjs › seating fit: nobody clips into seats, floors or beds › kampung street: stools, benches, bus bench, mosque floor
+kampung-quest-stores.spec.mjs › Makkah and Madinah souq kiosks, salon and tailors are stocked and staffed
+kampung-quest-stores.spec.mjs › every Singapore store is stocked, staffed, clear at the door and under the draw-call budget
+kampung-quest-stores.spec.mjs › shops shut at night: shutters down, no shopkeepers
+kampung-quest-tawaf-guide.spec.mjs › Walk for me is calm: about half a minute a round, the guide stays up and goes when done
+kampung-quest-tawaf-guide.spec.mjs › sa'i shows a dotted lane with a line at each hill, only while that step is active
+kampung-quest-tawaf-guide.spec.mjs › the dotted guide appears while the tawaf step is active and is gone on other steps
+kampung-quest-tawaf-guide.spec.mjs › the guide follows the hero: the dots ahead glow, the arrow leads anticlockwise, and it survives closing the card
+kampung-quest-tawaf-guide.spec.mjs › the hint is gentle: start line first, then keep the Kaaba on the left, 'Other way, please' for clockwise
+kampung-quest-vehicle-life.spec.mjs › haramain › Makkah: every outer lane stays 6 m clear of the Haram, the mataf, the mas'a and the plazas
+kampung-quest-vehicle-life.spec.mjs › haramain › Makkah: the budget holds with cars and their people in view (low tier)
+kampung-quest-vehicle-life.spec.mjs › haramain › Makkah: traffic drives only the outer streets, clear of every no-drive zone, driver on the left
+kampung-quest-vehicle-life.spec.mjs › kampung › a bicycle and a scooter: a short step and swing, no door, input locked meanwhile
+kampung-quest-vehicle-life.spec.mjs › kampung › a scooter: Ride from 1.5 - 2.2 m on any side always ends in the saddle (a pushing neighbour does not abort it)
+kampung-quest-vehicle-life.spec.mjs › kampung › draw calls on the low tier stay under 400 at the bus stop with traffic on
+kampung-quest-vehicle-life.spec.mjs › kampung › draw calls on the low tier stay under 400 on the kampung street with traffic on
+kampung-quest-vehicle-life.spec.mjs › kampung › exhaust: a petrol car puffs, a diesel lorry puffs, an electric car never; one Points
+kampung-quest-vehicle-life.spec.mjs › kampung › exhaust: nothing is made for a vehicle far from the hero
+kampung-quest-vehicle-life.spec.mjs › kampung › getting in: walk to the right-hand door, it opens, he climbs in, it shuts; input is locked
+kampung-quest-vehicle-life.spec.mjs › kampung › getting out: the door opens, he steps out on the driver's side onto free ground
+kampung-quest-vehicle-life.spec.mjs › kampung › lights: brake when stopped or slowing with the engine on, not while speeding up; reverse light
+kampung-quest-vehicle-life.spec.mjs › kampung › lights: headlights from dusk, off by day; everything off once he gets out
+kampung-quest-vehicle-life.spec.mjs › kampung › pressing the button again skips the scene in both directions
+kampung-quest-vehicle-life.spec.mjs › kampung › sound: a bicycle ticks while it coasts and whirrs while pedalled
+kampung-quest-vehicle-life.spec.mjs › kampung › sound: door clunks, the engine starts and hums while driving, and stops when he gets out
+kampung-quest-vehicle-life.spec.mjs › kampung › sound: nothing under mute, pause or the azan (hum, door clunks, horn)
+kampung-quest-vehicle-life.spec.mjs › kampung › sound: the nearest traffic car is a faint hum that fades with distance
+kampung-quest-vehicle-life.spec.mjs › kampung › the bus: brake lights at the stop, the left indicator pulling in, the right pulling out
+kampung-quest-vehicle-life.spec.mjs › kampung › the bus: seated passengers, doors open at the stop, 1-3 get off and walk away, 1-3 get on
+kampung-quest-vehicle-life.spec.mjs › kampung › traffic: a car pulls into a bay, its people step out through their doors, others get in, it drives off
+kampung-quest-vehicle-life.spec.mjs › kampung › traffic: a person on the zebra crossing (even off its lane) stops the car before it
+kampung-quest-vehicle-life.spec.mjs › kampung › traffic: cars drive the road with a driver (and sometimes passengers), up to the tier's count
+kampung-quest-vehicle-life.spec.mjs › kampung › traffic: each car is a moving solid (an oriented box), not counted among the parked vehicles
+kampung-quest-vehicle-life.spec.mjs › kampung › traffic: it stops short of a scripted-event actor in its lane and goes on when the actor leaves
+kampung-quest-vehicle-life.spec.mjs › kampung › traffic: it stops short of the hero in its lane, honks once, and goes on when he steps aside
+kampung-quest-vehicle-rig.spec.mjs › bicycles pedal, steer and spin; scooters fold their stand; a rider can wear a helmet
+kampung-quest-vehicle-rig.spec.mjs › brake lamps light while slowing and stopped with a driver, reverse lamps going back
+kampung-quest-vehicle-rig.spec.mjs › brake, head, indicator and reverse lamps change the trim's emissive levels
+kampung-quest-vehicle-rig.spec.mjs › car doors swing open about 65 degrees and close; the body is cut only while a door is open
+kampung-quest-vehicle-rig.spec.mjs › every vehicle has the rig: doors, seats inside the body, lights, exhaust by fuel, interior
+kampung-quest-vehicle-rig.spec.mjs › lorry cab doors and bus fold / slide doors open and close
+kampung-quest-vehicles-all.spec.mjs › haramain › a car, a bicycle and a scooter each drive away and the hero rides with them
+kampung-quest-vehicles-all.spec.mjs › haramain › a street full of vehicles stays inside the draw-call budget
+kampung-quest-vehicles-all.spec.mjs › haramain › every single vehicle shows Drive / Ride, can be mounted, seats the hero and can be left
+kampung-quest-vehicles-all.spec.mjs › haramain › every spot is free ground, outside every no-drive zone, and ids are unique
+kampung-quest-vehicles-all.spec.mjs › haramain › lots of vehicles of every kind and several car styles, none of them decoration
+kampung-quest-vehicles-all.spec.mjs › kampung › a car, a bicycle and a scooter each drive away and the hero rides with them
+kampung-quest-vehicles-all.spec.mjs › kampung › a street full of vehicles stays inside the draw-call budget
+kampung-quest-vehicles-all.spec.mjs › kampung › every single vehicle shows Drive / Ride, can be mounted, seats the hero and can be left
+kampung-quest-vehicles-all.spec.mjs › kampung › every spot is free ground, outside every no-drive zone, and ids are unique
+kampung-quest-vehicles-all.spec.mjs › kampung › lots of vehicles of every kind and several car styles, none of them decoration
+kampung-quest-vehicles-ground.spec.mjs › haramain › AC-P11: a car and a scooter stay on the ground while driven in Makkah
+kampung-quest-vehicles-ground.spec.mjs › haramain › AC-P11: every parked vehicle in Makkah and Madinah rests on the ground (within 3 cm)
+kampung-quest-vehicles-ground.spec.mjs › kampung › AC-P11: a car, a bicycle and a scooter stay on the ground while driven
+kampung-quest-vehicles-ground.spec.mjs › kampung › AC-P11: every parked vehicle rests its wheels on the ground (within 3 cm)
+kampung-quest-vehicles-ground.spec.mjs › kampung › AC-P12: a driven car stops at a parked one and never drives into it
+kampung-quest-vehicles-ground.spec.mjs › kampung › AC-P12: every car is one solid body: its middle and its flank block a person
+kampung-quest-vehicles-ground.spec.mjs › kampung › AC-P12: the hero walking at the middle of a parked car stops at its side
+kampung-quest-vehicles-ground.spec.mjs › kampung › AC-P13: top speeds beat the hero's run (car 2.5x, scooter 2x, bicycle 1.5x), smoothly, camera behind
+kampung-quest-vehicles-ground.spec.mjs › kampung › the bus brakes for the hero standing in its lane and never touches him
+kampung-quest-vehicles-ground.spec.mjs › kampung › the bus leaves town at the end of the road and comes back the other way
+kampung-quest-vehicles-ground.spec.mjs › kampung › the bus pulls in at the stop, opens its left doors, waits, then drives on
+kampung-quest-vehicles-ground.spec.mjs › kampung › vehicles are placed while loading (before Start), and every parked car has a solid roof
+kampung-quest-vehicles.spec.mjs › a bicycle: pedal pose, faster than running, bell on the Jump button
+kampung-quest-vehicles.spec.mjs › a car stops gently at a wall: it never ends inside a collider
+kampung-quest-vehicles.spec.mjs › a no-drive zone stops the car (and the bicycle) with a friendly line
+kampung-quest-vehicles.spec.mjs › a person in the way: the car brakes and stops short, and nobody is touched
+kampung-quest-vehicles.spec.mjs › a vehicle left far away goes back to its parking spot
+kampung-quest-vehicles.spec.mjs › beside a car the prompt says Drive, beside a bicycle Ride, and far away there is none
+kampung-quest-vehicles.spec.mjs › moving the hero any other way (a teleport) puts him out of the seat
+kampung-quest-vehicles.spec.mjs › one vehicle adds only a few draw calls, and the whole street stays inside the budget
+kampung-quest-vehicles.spec.mjs › phone landscape (touch): Drive, Exit and Honk fit, and the joystick drives the car
+kampung-quest-vehicles.spec.mjs › press Drive: the hero sits in the car, the stick drives it, the camera drops back, Exit gets out
+kampung-quest-vehicles.spec.mjs › the horn and the engine obey mute, pause and the azan
+kampung-quest-vehicles.spec.mjs › the kampung's cars, bicycles and scooters are all vehicles, each in a free spot
+kampung-quest-vehicles.spec.mjs › the real mosque compound is a no-drive zone
+kampung-quest-voice.spec.mjs › Next speaks the next line (replacing the first); closing the dialogue stops the voice
+kampung-quest-voice.spec.mjs › a Malay sentence uses a Malay voice when the device has one; English stays English
+kampung-quest-voice.spec.mjs › a bubble never talks over a dialogue
+kampung-quest-voice.spec.mjs › a device with no speechSynthesis: the game still talks on screen, silently, with no error
+kampung-quest-voice.spec.mjs › a full heard-hint list forgets the OLDEST key for a new hint, and the word table stays under MAX_SEEN
+kampung-quest-voice.spec.mjs › a long line is spoken one sentence at a time, in one speaker's voice, with emoji and hints left out
+kampung-quest-voice.spec.mjs › a natural device voice is chosen over a robotic one, and the choice is reported per role
+kampung-quest-voice.spec.mjs › a neighbour's salaam bubble is spoken, then the hero's reply, each in their own voice
+kampung-quest-voice.spec.mjs › a new line replaces the one being said (no queue stacks up behind it)
+kampung-quest-voice.spec.mjs › a real conversation: talking to Nenek speaks her line in her own voice
+kampung-quest-voice.spec.mjs › a saved 'voices off' is honoured on load and a junk value falls back to on
+kampung-quest-voice.spec.mjs › each character sounds different: children a little higher, adults natural, women and men get matching voices
+kampung-quest-voice.spec.mjs › every role's pitch and rate stay in the natural ranges (children never above 1.25)
+kampung-quest-voice.spec.mjs › muted, paused, under the azan, or switched off: nothing is spoken, and each refusal is counted
+kampung-quest-voice.spec.mjs › overlapping bubbles: out of earshot is dropped, a nearer one cuts in, the latest waits its turn
+kampung-quest-voice.spec.mjs › saved heard-hints are clean: no inherited keys, at most MAX_SEEN keys, and the blob always fits its cap
+kampung-quest-voice.spec.mjs › speech is available and on by default, with the device's English voices found
+kampung-quest-voice.spec.mjs › the Pause menu has a Character voices switch, and Off silences the dialogue
+kampung-quest-voice.spec.mjs › the azan starting cuts a line that is being spoken
+kampung-quest-voice.spec.mjs › the dialogue's name also works when only the name is known
+kampung-quest-walkable.spec.mjs › a hero shut in a closed pocket who keeps pushing is lifted out after 3 s (safety net)
+kampung-quest-walkable.spec.mjs › entrances stay clear of planting: the street lift (both cities) and the flat door
+kampung-quest-walkable.spec.mjs › every four-wheeler shows its wheels from the side (bus, lorry, five cars; both tiers)
+kampung-quest-walkable.spec.mjs › every hijab style fits the head: hood close to the skull, the face open to the chin, the drape no wider than the shoulders
+kampung-quest-walkable.spec.mjs › kampung: every spot in the flat is on the front door's floor and no pocket can shut the hero in
+kampung-quest-walkable.spec.mjs › kampung: the boy and Dani reach the bed side and the wardrobe from the flat door and come back
+kampung-quest-walkable.spec.mjs › kampung: the girl walks every room, to the bed and back, and down the lift
+kampung-quest-walkable.spec.mjs › leaning on a wall in the open does not move the hero (the safety net is only for closed pockets)
+kampung-quest-walkable.spec.mjs › makkah: every spot in the flat is on the front door's floor and no pocket can shut the hero in
+kampung-quest-walkable.spec.mjs › makkah: the girl walks every room, to the bed and back, and down the lift
+kampung-quest-wardrobe.spec.mjs › Makkah and Madinah each have a tailor; the look is shared, saved, and the ihram overrides it
+kampung-quest-wardrobe.spec.mjs › Surprise me gives a valid modest look every time
+kampung-quest-wardrobe.spec.mjs › a haircut and glasses change the hero live, and Cancel undoes them
+kampung-quest-wardrobe.spec.mjs › ihram overrides the look and restores it: boy
+kampung-quest-wardrobe.spec.mjs › ihram overrides the look and restores it: dani
+kampung-quest-wardrobe.spec.mjs › ihram overrides the look and restores it: girl
+kampung-quest-wardrobe.spec.mjs › kampung: the Butik opens the wardrobe; try on, Cancel undoes, Save persists through a reload
+kampung-quest-wardrobe.spec.mjs › phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save in view
+kampung-quest-wardrobe.spec.mjs › saved looks: Store fills a slot, tapping wears it, and the slots persist
+kampung-quest-wardrobe.spec.mjs › the sheet has seven tabs with picture tiles, and the arrow keys walk the tab bar
+kampung-quest-wardrobe.spec.mjs › the wardrobe is keyboard friendly: focus stays inside, Escape closes and undoes the try-on
+kampung-quest-world-sg.spec.mjs › MRT mrt_kampung -> mrt_town: gate, escalator, board, ride inside, arrive, walk out
+kampung-quest-world-sg.spec.mjs › MRT mrt_town -> mrt_kampung: gate, escalator, board, ride inside, arrive, walk out
+kampung-quest-world-sg.spec.mjs › bus 21 kampung -> town centre: doors, card reader, seat, ride the road, middle door
+kampung-quest-world-sg.spec.mjs › bus 21 town centre -> kampung: doors, card reader, seat, ride the road, middle door
+kampung-quest-world-sg.spec.mjs › every new place stays under 400 draw calls on the low tier, four ways, day and night
+kampung-quest-world-sg.spec.mjs › no console errors during the whole run
+kampung-quest-world-sg.spec.mjs › the NEW outer edge stops the hero (a wall, not the old box)
+kampung-quest-world-sg.spec.mjs › the full map lists the new places and its extent covers the town centre
+kampung-quest-world-sg.spec.mjs › the walkable area is at least twice the old square and the boundary is rectangular
+kampung-quest-world-sg.spec.mjs › walk from the kampung into the town centre: no wall at the old edge
+kampung-quest-wudu-water.spec.mjs › Haram: taps near the outer courtyard (outside the mataf), men's and women's rows
+kampung-quest-wudu-water.spec.mjs › boy: at the mosque taps wudu runs, facing the tap, and the stream stops after
+kampung-quest-wudu-water.spec.mjs › boy: refused away from water with a go-here target
+kampung-quest-wudu-water.spec.mjs › girl: the women's room taps only; men's taps offer her nothing
+kampung-quest-wudu-water.spec.mjs › home: the bathroom sink is the water; the flat's other rooms are not
+smoke.spec.mjs › every live game opens without errors
+smoke.spec.mjs › filter chips narrow the list and the choice is remembered
+smoke.spec.mjs › games.js lists live games to run rounds in (a game with no driver is flagged)
+smoke.spec.mjs › hub has no errors and no sideways scroll at 1366x800
+smoke.spec.mjs › hub has no errors and no sideways scroll at 360x740
+smoke.spec.mjs › hub has no errors and no sideways scroll at 390x844
+smoke.spec.mjs › hub has no errors and no sideways scroll at 768x1024
+smoke.spec.mjs › hub loads and shows a card for every live game
+smoke.spec.mjs › hub plays no entrance animation when the player asks for reduced motion
+smoke.spec.mjs › start a round at desktop 1366x800 › Brick Buddies reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Claw Catch reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Colour Rush reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Kampung Quest reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Snap reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Sparkle Salon reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Sunset Stride reaches its in-round state
+smoke.spec.mjs › start a round at desktop 1366x800 › Super Decoder reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Brick Buddies reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Claw Catch reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Colour Rush reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Kampung Quest reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Snap reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Sparkle Salon reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Sunset Stride reaches its in-round state
+smoke.spec.mjs › start a round at phone 390x844 › Super Decoder reaches its in-round state
+smoke.spec.mjs › the theme toggle flips the theme, and the choice survives a reload with no flash
+sparkle-salon-v2.spec.mjs › My Album sheet: iPad landscape 1366x1024 › opens from the title, draws the saved looks locally, and is keyboard operable (AC-22.12)
+sparkle-salon-v2.spec.mjs › My Album sheet: iPad portrait 1024x1366 › opens from the title, draws the saved looks locally, and is keyboard operable (AC-22.12)
+sparkle-salon-v2.spec.mjs › My Album sheet: phone 390x844 › opens from the title, draws the saved looks locally, and is keyboard operable (AC-22.12)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: iPad landscape 1024x768 › All looks does not rebuild or redraw; closing mid-generation leaves nothing behind (ACC-2, ACC-8)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: iPad landscape 1024x768 › Close stays on screen without scrolling, and a tap on the dim backdrop closes too (ACC-3)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: iPad landscape 1024x768 › the frames show at once, the pictures follow one per frame, the title princess is untouched (ACC-2)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: iPad portrait 768x1024 › All looks does not rebuild or redraw; closing mid-generation leaves nothing behind (ACC-2, ACC-8)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: iPad portrait 768x1024 › Close stays on screen without scrolling, and a tap on the dim backdrop closes too (ACC-3)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: iPad portrait 768x1024 › the frames show at once, the pictures follow one per frame, the title princess is untouched (ACC-2)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: phone 390x844 › All looks does not rebuild or redraw; closing mid-generation leaves nothing behind (ACC-2, ACC-8)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: phone 390x844 › Close stays on screen without scrolling, and a tap on the dim backdrop closes too (ACC-3)
+sparkle-salon-v2.spec.mjs › My Album, 12 looks: phone 390x844 › the frames show at once, the pictures follow one per frame, the title princess is untouched (ACC-2)
+sparkle-salon-v2.spec.mjs › My Album, reduced motion (AC-22.12) › the sheet and the big picture do not animate
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › a finished makeover saves a recipe of option ids; it survives a reload and shows in the album
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › a finished step is remembered with the colour it ended with (ACC-1 control)
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › a step that was Redo'd is not in the saved look (ACC-1)
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › a step that was only half painted, then skipped is not in the saved look (ACC-1)
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › an old save loads unchanged: coins, unlocks, sound and best are kept
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › at most 12 looks are kept
+sparkle-salon-v2.spec.mjs › My Album: saving and sanitising (AC-22.12) › hostile or unknown recipe data is dropped; old looks without a recipe load unchanged
+sparkle-salon-v2.spec.mjs › My Album: stale pictures never land (ACC-8) and a changed save is redrawn (ACC-2) › going back or closing before the big picture decodes leaves its canvas empty and says nothing
+sparkle-salon-v2.spec.mjs › My Album: stale pictures never land (ACC-8) and a changed save is redrawn (ACC-2) › when the saved looks change, the old pictures are forgotten and only the new look is drawn
+sparkle-salon-v2.spec.mjs › accessories: iPad landscape 1366x1024 › each piece is fully in view when it is chosen, and it pops on (AC-22.11)
+sparkle-salon-v2.spec.mjs › accessories: iPad landscape 1366x1024 › the tiara worn a step earlier stays in view on the stickers step (product-panel U1)
+sparkle-salon-v2.spec.mjs › accessories: iPad portrait 1024x1366 › each piece is fully in view when it is chosen, and it pops on (AC-22.11)
+sparkle-salon-v2.spec.mjs › accessories: iPad portrait 1024x1366 › the tiara worn a step earlier stays in view on the stickers step (product-panel U1)
+sparkle-salon-v2.spec.mjs › accessories: phone 390x844 › each piece is fully in view when it is chosen, and it pops on (AC-22.11)
+sparkle-salon-v2.spec.mjs › accessories: phone 390x844 › the tiara worn a step earlier stays in view on the stickers step (product-panel U1)
+sparkle-salon-v2.spec.mjs › calm sound (AC-22.4) › hiding the page closes the brush voice at once, so no noise tail returns on resume (U-1)
+sparkle-salon-v2.spec.mjs › client card, reduced motion (AC-22.9) › no glow ring on the wished circle
+sparkle-salon-v2.spec.mjs › client card: iPad landscape 1366x1024 › each wish is the tray's own picture, with a short label; the wished circle glows (AC-22.9)
+sparkle-salon-v2.spec.mjs › client card: iPad portrait 1024x1366 › each wish is the tray's own picture, with a short label; the wished circle glows (AC-22.9)
+sparkle-salon-v2.spec.mjs › client card: phone 390x844 › each wish is the tray's own picture, with a short label; the wished circle glows (AC-22.9)
+sparkle-salon-v2.spec.mjs › heart progress meter (AC-22.8) › Skip, Next and Photo! keep their words; the floating tool ring is off on touch
+sparkle-salon-v2.spec.mjs › heart progress meter (AC-22.8) › a heart fills with the rub; the percentage is only in its accessible name; done = full + tick; Next hops
+sparkle-salon-v2.spec.mjs › heart progress meter (AC-22.8) › accessories fill the heart by thirds (a first piece still completes the step)
+sparkle-salon-v2.spec.mjs › heart progress meter, reduced motion (AC-22.8) › no Next hop, no milestone star pops; the meter, the words and the tick still work
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1024x768 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1024x768 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1024x768 › landscape tablet: the tools, Redo, the heart and Next sit in a right-hand bar (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1080x810 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1080x810 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1080x810 › landscape tablet: the tools, Redo, the heart and Next sit in a right-hand bar (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1180x820 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1180x820 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1180x820 › landscape tablet: the tools, Redo, the heart and Next sit in a right-hand bar (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1194x834 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1194x834 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1194x834 › landscape tablet: the tools, Redo, the heart and Next sit in a right-hand bar (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1366x1024 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1366x1024 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad landscape 1366x1024 › landscape tablet: the tools, Redo, the heart and Next sit in a right-hand bar (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 1024x1366 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 1024x1366 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 768x1024 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 768x1024 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 810x1080 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 810x1080 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 820x1180 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 820x1180 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 834x1194 › a wider column, a bigger tablet zoom and finger-sized controls (AC-22.5, AC-22.6)
+sparkle-salon-v2.spec.mjs › layout: iPad portrait 834x1194 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › layout: phone 390x844 › a phone keeps the 62 px tray and 48 px buttons (AC-22.6 only grows tablets)
+sparkle-salon-v2.spec.mjs › layout: phone 390x844 › everything is on screen, nothing scrolls sideways (AC-22.5)
+sparkle-salon-v2.spec.mjs › performance guards (AC-22.2) › idle play does no style writes on the tool, its ring or the nudge ring (ACC-9)
+sparkle-salon-v2.spec.mjs › performance guards (AC-22.2) › no <filter> in the page, #fx hidden while nothing sparkles, its backing store within 3 Mpx
+sparkle-salon-v2.spec.mjs › pointing-hand demo (AC-22.7) › a press that starts the step stops the demo from ever showing there
+sparkle-salon-v2.spec.mjs › pointing-hand demo (AC-22.7) › a resize does not lose the demo: it starts again on the new layout (ACC-10)
+sparkle-salon-v2.spec.mjs › pointing-hand demo (AC-22.7) › pick steps: the hand taps the circle the client wished for, with a ripple
+sparkle-salon-v2.spec.mjs › pointing-hand demo (AC-22.7) › plays out on its own without painting, then never repeats on that step
+sparkle-salon-v2.spec.mjs › pointing-hand demo (AC-22.7) › shows on the first paint step, never paints, and any press cancels it at once
+sparkle-salon-v2.spec.mjs › pointing-hand demo, reduced motion (AC-22.7) › a still hand with an arrow, for about two seconds, nothing animating
+sparkle-salon-v2.spec.mjs › results: iPad landscape 1366x1024 › the photo is the hero, Play again the one big button, the hub an icon (AC-22.10)
+sparkle-salon-v2.spec.mjs › results: iPad portrait 1024x1366 › the photo is the hero, Play again the one big button, the hub an icon (AC-22.10)
+sparkle-salon-v2.spec.mjs › results: phone 390x844 › the photo is the hero, Play again the one big button, the hub an icon (AC-22.10)
+sparkle-salon-v2.spec.mjs › stickers: drag and drop (AC-22.11) › a grab that the system cancels is not a tap: nothing is placed (ACC-5)
+sparkle-salon-v2.spec.mjs › stickers: drag and drop (AC-22.11) › a placed sticker can be dragged to move it; a tap on it still adds another
+sparkle-salon-v2.spec.mjs › stickers: drag and drop (AC-22.11) › a sticker dragged from the tray lands on the face; off the face it cancels; tap still adds one
+sparkle-salon-v2.spec.mjs › stickers: drag and drop (AC-22.11) › dropping a dragged sticker beside the face changes nothing, not even the selection (ACC-6)
+sparkle-salon-v2.spec.mjs › stickers: drag and drop (AC-22.11) › holding a placed sticker for 600 ms shrinks it away
+tests/probes/stride-probe.mjs
+viewport-fit.spec.mjs › a browser that over-reports its height never makes the shell taller than the screen
+viewport-fit.spec.mjs › a change in visible height makes canvas games re-measure (window resize is fired)
+viewport-fit.spec.mjs › brick-buddies: the hotbar and touch pads stay inside the visible area while building
+viewport-fit.spec.mjs › games/brick-buddies/: "Start building" stays inside the visible area
+viewport-fit.spec.mjs › games/claw-catch/: "Start" stays inside the visible area
+viewport-fit.spec.mjs › games/colour-rush/: "Start" stays inside the visible area
+viewport-fit.spec.mjs › games/kampung-quest/: "Start" stays inside the visible area
+viewport-fit.spec.mjs › games/snap/: "Start" stays inside the visible area
+viewport-fit.spec.mjs › games/sparkle-salon/: "Start makeover" stays inside the visible area
+viewport-fit.spec.mjs › games/sunset-stride/: "Start running" stays inside the visible area
+viewport-fit.spec.mjs › games/super-decoder/: "Start" stays inside the visible area
+viewport-fit.spec.mjs › sparkle-salon: the step bar and tool tray stay inside the visible area during a makeover
+viewport-fit.spec.mjs › super-decoder: Submit and Clear stay inside the visible area during a round
+viewport-fit.spec.mjs › the shell follows the visible area when it changes (toolbar / chin moves)

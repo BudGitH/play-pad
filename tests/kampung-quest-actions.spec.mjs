@@ -7,6 +7,7 @@
 // Run: PW_PORT=5614 npx playwright test tests/kampung-quest-actions.spec.mjs --project=kampung-quest
 // The page runs with `?still=1` (time moves only through __kq.step), like the other Kampung Quest specs.
 import { test, expect, devices } from "@playwright/test";
+import { clearPills, recordPills, expectPillShown } from "./toast-drivers.mjs";
 
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
@@ -352,19 +353,22 @@ test("AC-P25.1 Rest is refused while a fard prayer is due (Pray comes first)", a
   await kq(page, () => window.__kq.forcePrayer("zohor"));
   await step(page, 400);
   expect((await state(page)).target?.label ?? "").not.toBe("Rest");
+  await recordPills(page);
   await page.locator("#kqNeeds").click();
   await step(page, 300);
   expect((await state(page)).energy, "no rest happened").toBeLessThan(30);
-  await expect(page.locator(".kq-toast", { hasText: /Prayer time first/ })).toBeVisible();
+  await expectPillShown(page, /Prayer time first/);
 });
 
 /** Hold the hero as `hold` says, tap the Tired bar, expect the kind line and no rest; then `release`. */
 async function restRefusedWhile(pg, hold, release, pattern) {
   await kq(pg, hold);
   const before = (await state(pg)).energy;
+  await clearPills(pg); // two refusals in a row say the same words: each must raise its own pill
+  await recordPills(pg);
   await pg.locator("#kqNeeds").click();
   await step(pg, 300);
-  await expect(pg.locator(".kq-toast", { hasText: pattern }).last()).toBeVisible();
+  await expectPillShown(pg, pattern);
   expect((await state(pg)).energy, "no rest happened").toBe(before);
   const resting = await kq(pg, () => window.KQ.Game.S.root.classList.contains("kq-resting"));
   expect(resting, "no rest scene started").toBe(false);

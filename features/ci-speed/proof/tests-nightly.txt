@@ -1,0 +1,20 @@
+kampung-quest-ipad.spec.mjs › iPad at a 4x CPU throttle › AC-P22 @slow boot to Start enabled, then the deferred work finishes behind the pause menu
+kampung-quest-quality-family.spec.mjs › kampung › a parent cooks for a hungry hero with no coins, then the family eats together @slow
+kampung-quest-quality-family.spec.mjs › makkah › a parent cooks for a hungry hero with no coins, then the family eats together @slow
+kampung-quest-quality-grounding.spec.mjs › AC1 @slow no prop floats in Makkah and Madinah
+kampung-quest-quality-grounding.spec.mjs › AC1 @slow no prop floats in the kampung and the town centre
+kampung-quest-quality-humanoid.spec.mjs › a hero stays inside the cast triangle budget @slow
+kampung-quest-quality-humanoid.spec.mjs › in the game the boy hero boots as a humanoid kid @slow
+kampung-quest-quality-humanoid.spec.mjs › in the game the girl hero boots as a humanoid kid @slow
+kampung-quest-world-makkah.spec.mjs › M1/W2: a walk Haram -> Jamarat -> Mina -> Muzdalifah -> Arafah meets no wall
+kampung-quest-world-makkah.spec.mjs › M1: Holy.goTo(site) lands on the site (rituals and the tawaf guide use these keys)
+kampung-quest-world-makkah.spec.mjs › M1: the sites are east of the Haram in the true order along one road, and the area is 2x
+kampung-quest-world-makkah.spec.mjs › M2: the map is a true top view: +x is right, north (-z) is up; Arafat sits below and right of the Haram
+kampung-quest-world-makkah.spec.mjs › M3: inside the bus the camera frames the seated hero from the aisle: on screen, nothing in front of him
+kampung-quest-world-makkah.spec.mjs › M3: the fountains, the oasis pond and the Zamzam streams flow: time-driven shaders, three draw calls in all
+kampung-quest-world-makkah.spec.mjs › M3: the shuttle chooser offers the other three stops; a trip stays under the draw-call budget
+kampung-quest-world-makkah.spec.mjs › M3: the shuttle runs every way, Skip jumps to the stop, and the wheels are real, visible meshes
+kampung-quest-world-makkah.spec.mjs › M3: the shuttle: board at the Haram, sit inside among pilgrims, ride, get off at Mina (stops, doors)
+kampung-quest-world-makkah.spec.mjs › W2: no wall at the old east edge; the new outer edge stops the hero; the old west ground is open desert
+kampung-quest-world-makkah.spec.mjs › W3: the map lists the four sites on the east road
+kampung-quest-world-makkah.spec.mjs › W4/Q1: each site loads with < 450 draw calls and no errors; the sites' STAND spots are walkable

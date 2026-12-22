@@ -1,0 +1,157 @@
+"""More pieces for the villager kit: what the neighbours and the two heroes wear that the ten on the sheet do not.
+
+Aprons, an open coat, a sampin, a pinafore, a zip and collar, a hood, a tie, gloves, socks, the two ihram cloths, a bun,
+a sun hat, more ways to fold a tudung, a backpack and a watch. Loaded by kit.py: add(k) gets kit.py's own names.
+"""
+import math
+import numpy as np
+from mathutils import Vector
+import cloth as K
+from cloth import Mesh, ramp
+
+TAU = 2 * math.pi
+
+
+def add(k):
+    global G
+    G = k
+    fronts(); coats(); wraps(); hands_feet(); neckwear(); heads(); packs()
+
+
+def out_z(x, y, push):
+    """How far forward the cloth over the trunk comes at (x, y): the body plus `push`, or a straight shirt's front."""
+    hit = G["surf"](x, y, push)[2]
+    bell = G["BELL"]
+    bx = np.interp(y, [.30, .44, .70], [np.interp(.30, bell[:, 0], bell[:, 1]) + .012, .182, .158])
+    bz = np.interp(y, [.30, .44, .70], [np.interp(.30, bell[:, 0], bell[:, 2]) + .012, .140, .116])
+    if y > .72 or abs(x) >= bx:
+        return hit
+    return max(hit, G["MID_Z"] + bz * math.sqrt(1 - (x / bx) ** 2) + push * .8)
+
+
+def panel(rows, push, cols=9):
+    """A flat piece of cloth on the front: rows = [(height, half width)] from the top down."""
+    P = np.array([[[x, y, out_z(x, y, push)] for x in np.linspace(-h, h, cols)] for y, h in rows])
+    m = K.grid(P, False); a, b, c = (m.v[m.t[:, i]] for i in range(3))
+    if np.cross(b - a, c - a)[:, 2].sum() < 0:
+        m.t = m.t[:, ::-1]
+    rim = K.loops(m)
+    for r in rim:
+        K.hem(m, r, .008)
+    m.w = trunk_w(m.v)
+    return m
+
+
+def trunk_w(v):
+    """Bone weights of cloth: the nearest skin above the waist, a skirt's below it."""
+    near = G["near_w"](v); near[:, G["B"]["head"]] *= .3
+    near /= near.sum(1, keepdims=True)
+    s = (1 - ramp(v[:, 1], .46, .54))[:, None]
+    return near * (1 - s) + G["skirt_w"](v[:, 0], np.minimum(v[:, 1], .47)) * s
+
+
+def fronts():
+    bib = panel([(.735, .070), (.69, .078), (.64, .088), (.60, .125), (.55, .142), (.50, .145), (.45, .145), (.40, .142), (.35, .135), (.31, .120)], .026)
+    loops = []
+    for s in (1, -1):
+        pts = [[s * .066, .735, out_z(.066, .735, .028)], [s * .078, .79, .098], [s * .080, .835, .035], [s * .045, .845, -.045], [0, .842, -.058]]
+        loops.append(K.tube(pts, .008, 5, flat=.5))
+    a = np.linspace(-2.2, 2.2, 15) + math.pi
+    loops.append(K.tube([[.186 * math.sin(t), .53, .03 + .128 * math.cos(t)] for t in a], .009, 5, flat=.5))
+    st = K.join(*loops); st.w = trunk_w(st.v)
+    G["piece"]("apron", [(bib, "over"), (st, "trim")], 0)
+
+
+def coats():
+    m = G["hems"](G["open_front"](G["drape_short"](G["shirt"](.325, .47, .022), .25, .012), .040, .0), .012)
+    G["piece"]("coat", [G["split_zones"](m, G["top_rules"](.325, .016), "top"), G["collar"]()], .07, G["cover_top"](.325, .25, .05))
+    # a pinafore's top: a sleeveless front and back over the blouse
+    neck = lambda p: .765 - .25 * (p[:, 2] - .03) - p[:, 1] + .9 * np.maximum(0, np.abs(p[:, 0]) - .055)
+    m = G["cut"](neck, lambda p: p[:, 1] - .445, lambda p: .118 + 1.6 * np.maximum(0, .690 - p[:, 1]) - np.abs(p[:, 0]))
+    K.inflate(m, .021); K.smooth(m, 3); G["straighten"](m, 1.04)
+    G["piece"]("pinafore", [(G["lite"](G["hems"](m, .008), .5), "over")], 0)
+
+
+def wraps():
+    m = G["drape"](G["band"](.475, .51, .010), .255, .004, .004, .008, .05)
+    G["piece"]("sampin", [(G["lite"](m, G["LITE"]["low"]), "over")], 0)
+    # ihram: the upper cloth lies over the left shoulder and leaves the right one free
+    m = G["cut"](lambda p: .835 - .1 * (p[:, 2] - .03) - p[:, 1], lambda p: p[:, 1] - .53, lambda p: .225 - p[:, 0], lambda p: p[:, 0] + .170,
+                 lambda p: .755 + .95 * (p[:, 0] - .02) - p[:, 1])
+    K.inflate(m, .018); K.smooth(m, 4)
+    v = m.v; far = ramp(v[:, 0], .13, .22); v[:, 1] -= .035 * far * (v[:, 1] < .752)  # it hangs from the arm
+    G["hems"](m, .010)
+    fold = K.tube([[x, .755 + .95 * (x - .02), out_z(x, .755 + .95 * (x - .02), .020)] for x in np.linspace(-.125, .085, 8)], .012, 6, flat=.6, up=(0, 0, 1))
+    fold.w = trunk_w(fold.v)
+    G["piece"]("rida", [(G["lite"](m, .6), "over"), (fold, "over")], .06)
+
+
+def hands_feet():
+    B = G["B"]
+    m = G["cut"](lambda p: np.abs(p[:, 0]) - .338); K.inflate(m, .0055)
+    cuffs = [K.tube([[s * .340, .7435 + .031 * math.cos(a), .0355 + .033 * math.sin(a)] for a in np.arange(12) / 12 * TAU], .009, 5, True, up=(1, 0, 0)) for s in (1, -1)]
+    for c, s in zip(cuffs, "LR"):
+        c.w = np.zeros((len(c.v), 15)); c.w[:, B["hand" + s]] = .5; c.w[:, B["fore" + s]] = .5
+    G["piece"]("gloves", [(G["lite"](m, .5), "glove"), (K.join(*cuffs), "glove")], .02, lambda p: np.abs(p[:, 0]) - .350)
+    m = G["cut"](lambda p: p[:, 1] - .07, lambda p: .165 - p[:, 1], lambda p: .25 - np.abs(p[:, 0])); K.inflate(m, .006)
+    G["piece"]("socks", [(G["lite"](G["hems"](m, .005), .5), "sock")], .02)
+    m = K.tube([[.330, .7435 + .031 * math.cos(a), .0355 + .033 * math.sin(a)] for a in np.arange(12) / 12 * TAU], .008, 5, True, up=(1, 0, 0), flat=.5)
+    face = K.ellipsoid([.330, .7435 + .036, .0355], [.016, .007, .016], 8, 4)
+    for q in (m, face):
+        q.w = np.zeros((len(q.v), 15)); q.w[:, B["foreL"]] = 1
+    G["piece"]("watch", [(m, "acc2"), (face, "acc")], 0)
+
+
+def neckwear():
+    def strip(top, low, r, push):
+        ys = np.linspace(top, low, 8); m = K.tube([[0, y, out_z(0, y, push)] for y in ys], r, 5, flat=.45, up=(0, 0, 1)); m.w = trunk_w(m.v)
+        return m
+    G["piece"]("zip", [(strip(.805, .455, .009, .016), "trim"), G["collar"]()], 0)
+    G["piece"]("zipcoat", [(strip(.805, .315, .010, .018), "trim"), G["collar"]()], 0)
+    G["piece"]("collar", [G["collar"](), (strip(.80, .66, .010, .014), "trim")], 0)
+    tie = panel([(.795, .016), (.775, .012), (.74, .016), (.66, .024), (.60, .027), (.565, .004)], .020, 5)
+    G["piece"]("tie", [(tie, "tie")], 0)
+    a = np.linspace(-1.75, 1.75, 13)
+    hood = K.tube([[.098 * math.sin(t), .815 - .015 * math.cos(t), .015 - .100 * math.cos(t)] for t in a], [.012, .024, .034, .040, .043, .045, .045, .045, .043, .040, .034, .024, .012], 8, flat=.75)
+    hood.w = G["near_w"](hood.v); hood.w[:, G["B"]["head"]] = 0; hood.w /= hood.w.sum(1, keepdims=True)
+    pocket = panel([(.580, .062), (.55, .078), (.50, .092), (.475, .092)], .020, 7)
+    G["piece"]("hood", [(hood, "over"), (pocket, "over")], 0)
+
+
+def heads():
+    at, on, shell = G["at"], G["on"], G["shell"]
+    r, t = G["fringe"](14); q = np.array([0, 1.245, -.262])
+    G["piece"]("bun", [(shell(r, t, 64, 10), "hair"), (on("head", K.ellipsoid(q, [.072, .066, .060], 12, 8)), "hair"), (on("head", G["ring"](q, G["C0"], .050, .012, .030)), "tie")])
+    tilt = lambda deg: 1.215 + .045 * math.cos(math.radians(deg))
+    dome = shell(tilt, lambda d, t: .026 + .020 * math.sin(math.pi * min(1, t)) + .02 * (1 - t), 40, 8)
+    cols = 32; P = np.zeros((5, cols, 3))
+    for c in range(cols):
+        deg = -180 + 360 * c / cols; p = at(deg, tilt(deg) + .012, .020); d = np.array([p[0], 0, p[2]]); d /= np.linalg.norm(d)
+        for i, (o, h) in enumerate(((0, 0), (.055, -.010), (.115, -.034), (.112, -.044), (0, -.012))):
+            P[i, c] = p + d * o + [0, h, 0]
+    brim = K.grid(P, True); a, b, c3 = (brim.v[brim.t[:, i]] for i in range(3))
+    if np.cross(b - a, c3 - a)[: cols * 2, 1].sum() < 0:
+        brim.t = brim.t[:, ::-1]
+    G["piece"]("sunhat", [G["split_zones"](dome, [("hat2", lambda p: 1.262 + .20 * p[:, 2] - p[:, 1])], "hat"), (on("head", brim), "hat")])
+    G["tudung"]("tudungsport", .755, .800, 0, .9, True)
+    G["tudung"]("tudungbawal", .600, .760, .045, 1.13, False)
+    G["tudung"]("tudungband", .665, .775, 0, 1.10, True)
+    base = G["PIECES"]["tudung"]
+    pts = [[.13, .86, .10], [.06, .815, .175], [-.03, .775, .185], [-.11, .745, .145], [-.155, .74, .05], [-.12, .75, -.06]]
+    fold = K.tube(np.array(pts), [.012, .030, .036, .034, .028, .010], 8, flat=.42, up=(0, .4, 1)); fold.w = trunk_w(fold.v)
+    G["piece"]("tudungshawl", [(base["m"], base["z"]), (fold, "hat")], .09)
+
+
+def packs():
+    c = np.array([0, .640, -.150]); m = K.ellipsoid(c, [1, 1, 1], 16, 10)
+    d = m.v - c; m.v = c + np.sign(d) * np.abs(d) ** .55 * [.105, .135, .058]; m.w = np.zeros((len(m.v), 15)); m.w[:, G["B"]["torso"]] = 1
+    pocket = K.ellipsoid([0, .585, -.205], [.070, .052, .022], 12, 6); pocket.w = np.zeros((len(pocket.v), 15)); pocket.w[:, G["B"]["torso"]] = 1
+    straps = []
+    for s in (1, -1):
+        P = [[s * .072, .775, -.115], [s * .080, .832, -.045], [s * .084, .836, .03]]
+        P += [[s * (.082 + .25 * max(0, .72 - y)), y, out_z(.082 + .25 * max(0, .72 - y), y, .026)] for y in (.78, .72, .66)]
+        P += [[s * .160, .600, .075], [s * .172, .565, .01], [s * .120, .555, -.105]]
+        U = [[0, 1, -.5], [0, 1, -.3], [0, 1, .2], [0, .5, 1], [0, .2, 1], [s * .3, 0, 1], [s, 0, .5], [s, 0, 0], [s, 0, -1]]
+        straps.append(K.tube(P, .016, 6, flat=.4, up=U))
+    st = K.join(*straps); st.w = G["near_w"](st.v)
+    G["piece"]("backpack", [(m, "acc"), (pocket, "acc2"), (st, "acc2")], 0)

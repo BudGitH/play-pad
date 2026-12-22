@@ -35,8 +35,8 @@
     [0.33, 0.088],
   ];
   /** Pieces that follow the two legs below the shorts; every other piece hangs as one shape. */
-  const LEGGY = /^(body|trousers|threeq|shorthem|slippers|shoes)$/;
-  const SKIRTED = /^(sarong|skirt|thobe|abaya|baju|kurung|kurunglong)$/;
+  const LEGGY = /^(body|trousers|threeq|shorthem|slippers|shoes|socks)$/;
+  const SKIRTED = /^(sarong|skirt|thobe|abaya|baju|kurung|kurunglong|apron|coat|sampin|pinafore)$/;
   /** Pieces that hang open, so their inside shows. */
   const OPEN = /^vest$/;
   /** How far (m) covered skin is pulled in at the edge of a garment. */

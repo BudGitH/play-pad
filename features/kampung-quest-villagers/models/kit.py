@@ -10,6 +10,7 @@ import numpy as np
 import bpy  # noqa: F401 (brings mathutils)
 from mathutils import Vector
 import cloth as K
+import garb
 from cloth import Mesh, ramp
 
 HERE = Path(__file__).resolve().parent
@@ -24,7 +25,7 @@ exec(_src, D)
 BONES, B = D["BONES"], D["B"]
 
 ZONES = ["skin", "face", "top", "sleeve", "trim", "low", "low2", "hair", "hat", "hat2", "sole", "strap",
-         "white", "dark", "inner", "acc", "acc2", "tie", "ear"]
+         "white", "dark", "inner", "acc", "acc2", "tie", "ear", "over", "glove", "sock"]
 Z = {k: i for i, k in enumerate(ZONES)}
 ARMHOLE, MID_Z, WAIST = 0.135, 0.03, 0.5
 NECK = lambda p: 0.822 - 0.1 * (p[:, 2] - MID_Z) - p[:, 1]
@@ -208,7 +209,7 @@ def tops():
     top("kurung", drape_short(shirt(.245, .47, .014), .385, .006), top_rules(.245, .012), .385, .245)
     top("kurunglong", drape_short(shirt(.33, .47, .014), .30, .01), top_rules(.33, .012), .30, .33)
     for n, hem, fl in (("thobe", .06, 0.0), ("abaya", .05, .02)):
-        m = drape(straighten(shirt(.332, .478, .014)), hem, .004, fl)
+        m = drape(straighten(shirt(.332, .478, .014)), hem, .012, fl)
         top(n, m, top_rules(.332, .014, hem, .012), hem, .332, [placket(.6)] if n == "thobe" else [], .25)
     m = hems(drape_short(open_front(shirt(.325, .47, .022), .042, .0), .40, .004), .012)
     piece("jacket", [split_zones(m, top_rules(.325, .02), "top"), collar()], .07, cover_top(.325, .40, .05))
@@ -655,20 +656,28 @@ def tall(tilt):
 
 
 def hijab():
-    """A tudung: the head skin pushed out and ironed, an oval left open for the face, a soft cape below."""
+    tudung("tudung", .665, .775, 0, 1, False)
+
+
+def tudung(name, low, side_y, point, wide, rim_band):
+    """A tudung: the head skin pushed out and ironed, an oval left open for the face, a soft cape below. low / side_y = its
+    hem in front and over the shoulders, point = a deeper corner in front, rim_band = a band round the face."""
     oval = lambda p: np.where(p[:, 2] > .02, np.hypot(p[:, 0] / .205, (p[:, 1] - 1.075) / .195) - 1, 1.0)
     m = cut(lambda p: p[:, 1] - .86, oval)
     K.inflate(m, lambda p: .024); K.smooth(m, 8)
     rim = [r for r in K.loops(m) if m.v[r][:, 1].mean() < .95]
     face = [r for r in K.loops(m) if m.v[r][:, 1].mean() >= .95]
     m = on("head", m)
+    band_ = []
     for r in face:
+        if rim_band:
+            t = K.tube(m.v[r][:: max(1, len(r) // 26)] + [0, 0, .004], .010, 4, True); band_.append((on("head", t), "hat2"))
         K.hem(m, r, .014)
     for r in rim:
         def make(p, s):
             a = np.arctan2(p[:, 0], p[:, 2] - .03); side = np.abs(np.sin(a)) ** 1.5; k = s
-            y1 = .665 + (.775 - .665) * side - .02 * (np.cos(a) < 0)
-            rx = .118 + (.178 - .118) * np.sin(k * 1.57); rz = .118 + (.140 - .118) * np.sin(k * 1.57)
+            y1 = low + (side_y - low) * side - .02 * (np.cos(a) < 0) - point * np.exp(-(a / .5) ** 2)
+            rx = .118 + (.178 * wide - .118) * np.sin(k * 1.57); rz = .118 + (.140 * wide + .016 * (np.cos(a) < 0) - .118) * np.sin(k * 1.57)
             f = 1 + .025 * np.sin(a * 7) * k
             y = .845 + (y1 - .845) * k ** 1.25
             w = np.zeros((len(p), 15)); w[:, B["head"]] = .5 * (1 - k); arm = .35 * side * k
@@ -677,7 +686,7 @@ def hijab():
             return np.stack([rx * f * np.sin(a), y, .03 + rz * f * np.cos(a)], 1), w
         last = K.extrude(m, r, [0, .25, .5, .75, 1.0], make)
         K.hem(m, last, .01)
-    piece("tudung", [split_zones(m, [], "hat")], .09)
+    piece(name, [split_zones(m, [], "hat"), *band_], .09)
 
 
 # ---------- face pieces and bags
@@ -888,7 +897,7 @@ def slim_body():
 
 
 def build():
-    tops(); lowers(); feet(); hair(); extras()
+    tops(); lowers(); feet(); hair(); extras(); garb.add(globals())
 
 
 def main():
@@ -899,7 +908,7 @@ def main():
     data["body"]["ear"] = b64(np.packbits(EAR, bitorder="little"))
     for k, p in PIECES.items():
         h = hidden(p["m"], p["reach"], p["cover"])
-        if k == "tudung":
+        if k.startswith("tudung"):
             h |= EAR[BODY.t].any(1)
         tree = K.join(BODY, p["m"]).bvh()
         data["pieces"][k] = pack(p["m"], p["z"], h if h.any() else None, tree)

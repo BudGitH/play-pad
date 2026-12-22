@@ -138,8 +138,10 @@ export const LEGS = [
     name: "Sunset Stride; KQ frame time, looks",
     steps: [
       probe("tests/probes/stride-probe.mjs", 344, { needsServer: true }),
-      // The 4x-throttle frame probe measures CPU time, so it is a step of its own: one test, nothing beside it.
-      part(AC, "slow", 145, { slow: true }),
+      // The 4x-throttle frame probe measures CPU time, so it is a step of its own: nothing runs beside it.
+      // ESTIMATE: 145 s measured for the budget test plus ~50 s for the self-check (28-40 s locally, so 35-60 s in
+      // CI). Replace it with the seconds of the first CI runs that have both.
+      part(AC, "slow", 195, { slow: true }),
       kq({ looks: 39 }),
     ],
   },

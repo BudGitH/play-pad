@@ -12,6 +12,10 @@
 # TRIAL SWITCH: a manual run can set the number of Playwright workers (`gh workflow run probes.yml --ref <branch>
 # -f workers=2`) to compare time and flakiness; a leg can also set `workers` in the manifest. The default is 1.
 #
+# ONE LEG, MANY RUNNERS: a manual run can start a single leg, up to 20 copies side by side, each on its own runner
+# (`gh workflow run probes.yml --ref <branch> -f leg=stride -f repeat=10`), to measure how a test varies between
+# runners. The gate then covers those copies only: such a run does not show that the other legs pass.
+#
 # Fork-safe like ci.yml: `pull_request` (not pull_request_target), read-only token, no secrets.
 # On failure a leg uploads its test-results/ (screenshots) as an artifact (retention-days: 7, capped by the repo's
 # Actions setting, 1 day today). PW_CHROMIUM_PATH is unset, so everything uses Playwright's own browser.
@@ -29,6 +33,14 @@ on:
         description: "Playwright workers per leg (trial; empty = as in tools/ci-legs.mjs, normally 1)"
         required: false
         default: ""
+      leg:
+        description: "Run only this leg (an id from tools/ci-legs.mjs; empty = every leg)"
+        required: false
+        default: ""
+      repeat:
+        description: "Copies of that leg, each on its own runner (1-20; more than 1 needs a leg)"
+        required: false
+        default: "1"
 
 permissions:
   contents: read
@@ -67,9 +79,11 @@ jobs:
         name: Legs from tools/ci-legs.mjs
         env:
           EVENT: ${{ github.event_name }}
+          ONLY_LEG: ${{ inputs.leg }} # both empty unless this is a manual run
+          REPEAT: ${{ inputs.repeat }}
         run: |
           set -euo pipefail
-          legs="$(node tools/run-ci-leg.mjs --matrix "$EVENT")"
+          legs="$(node tools/run-ci-leg.mjs --matrix "$EVENT" "$ONLY_LEG" "$REPEAT")"
           echo "legs=$legs" >> "$GITHUB_OUTPUT"
 
   probes:
@@ -96,7 +110,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: probes-${{ matrix.id }}
+          name: probes-${{ matrix.id }}${{ matrix.suffix }} # suffix: only copies of one leg have it
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore

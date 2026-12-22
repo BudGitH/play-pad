@@ -43,6 +43,24 @@
 4. Recompute `refMs = ratio x CAL_REFERENCE_MS`. Wanted: the slowest plain row at most about 24.5 ms and every `proof: "slowed"` row at least about 29.5 ms, so noise crosses the 27 ms line from neither side.
 5. If plain rows sit above 24.5 ms, the game has too little head-room on a median runner. That is a decision for the owner (make the frame cheaper, or accept a stated limit), not a reason to pick another reference.
 
+### How to collect CI samples
+
+One manual run starts only the leg that holds AC-14, ten times side by side, each copy on its own runner (an estimated 10 to 15 minutes). The branch must be pushed. One such run at a time per commit: a second waits for the first.
+
+```
+gh workflow run probes.yml --ref <branch> -f leg=stride -f repeat=10
+# or, where only the REST API works:
+gh api -X POST repos/budgith/play-pad/actions/workflows/probes.yml/dispatches \
+  -f ref=<branch> -f 'inputs[leg]=stride' -f 'inputs[repeat]=10'
+# the run id:
+gh api 'repos/budgith/play-pad/actions/workflows/probes.yml/runs?event=workflow_dispatch&per_page=5' \
+  --jq '.workflow_runs[] | [.id, .head_branch, .status] | @tsv'
+# when it has finished, steps 1 to 4 above, with PASS or FAIL (several run ids are pooled):
+node tools/ac14-harvest.mjs <run id>
+```
+
+A red copy still counts: its first attempt is a sample. Do not re-run failed jobs (GitHub then lists only the new attempt); start another run.
+
 Do not use the speed factor of `npm run ci:rebalance` for this. It is wall time, mostly software rasterising: over the five runs it ranged 0.66 to 1.15 while the slowest row ranged only 22.3 to 28.8 ms.
 
 ## Edge cases & error states

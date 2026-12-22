@@ -6,7 +6,8 @@
 // Run:    npx playwright test tests/kampung-quest-ac.spec.mjs
 // Slow:   the perf probe (AC-14, 4x CPU throttle) is tagged @slow. `npm run smoke` skips it
 //         (--grep-invert @slow); `npm run perf:kq` runs only it, and so does the CI leg `stride`.
-// CI:     this file is long, so tools/ci-legs.mjs divides it over three legs by title. Keep each
+// CI:     this file is long, so tools/ci-legs.mjs divides it into four parts (boot, shared, budget and
+//         slow = @slow), each in its own leg: the first three by title, the last by tag. Keep each
 //         "(one shared page)" block whole: its tests hand one page on, in order.
 //
 // The game is opened with `?still=1` (no rAF loop; time moves only through __kq.step, so every test

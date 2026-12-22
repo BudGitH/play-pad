@@ -183,15 +183,19 @@
     });
   }
 
-  /** How low (m) and how far back from the seat's middle the boy or girl sits: a big head clears the windscreen. */
-  const KIT_SEAT = [0.11, 0.07];
-  /** The wheel comes to the boy or girl (the column is adjustable) instead of the driver going to the glass. */
-  function wheelToDriver(rig, w) {
+  /** A hero with a big head sits low and back, so that the head clears the windscreen: all three do. */
+  const sitsBack = (rig) => Boolean(rig.villager) || isDani(rig);
+  /** How low (m) that is, and how far back from the seat's middle: further where the glass slopes back further. */
+  const SEAT_LOW = 0.11;
+  const SEAT_BACK = { hatch: 0.27, sedan: 0.11, taxi: 0.11 };
+  const SEAT_BACK_ELSE = 0.07;
+  /** The wheel comes to the hero (the column is adjustable) instead of the driver going to the glass. */
+  function wheelToDriver(rig, w, style) {
     const home = (w.userData.home = w.userData.home || w.position.clone());
     w.position.copy(home);
     rig.wheel = w;
-    rig.root.position.y -= KIT_SEAT[0];
-    rig.root.position.z -= KIT_SEAT[1];
+    rig.root.position.y -= SEAT_LOW;
+    rig.root.position.z -= SEAT_BACK[style] || SEAT_BACK_ELSE;
     rig.group.updateMatrixWorld(true);
     w.updateWorldMatrix(true, false);
     const need = armShort(rig, w, 0.34);
@@ -224,10 +228,10 @@
     A.sway = U.damp(A.sway, U.clamp(accel, -3, 3), 4, dt);
     rig.torso.rotation.x += -A.sway * 0.012;
     body(rig, v, dt, 0.7);
-    rig.torso.rotation.x += rig.villager ? 0 : 0.12; // lean in to the wheel
+    rig.torso.rotation.x += sitsBack(rig) ? 0 : 0.12; // lean in to the wheel
     rig.group.updateMatrixWorld(true);
     w.updateWorldMatrix(true, false);
-    if (rig.villager) wheelToDriver(rig, w);
+    if (sitsBack(rig)) wheelToDriver(rig, w, v.mesh.style);
     else sitForward(rig, w);
     [1, -1].forEach(function (side) {
       const a = Math.PI / 2 - side * WHEEL.a; // the left hand (+x) takes the ten o'clock point

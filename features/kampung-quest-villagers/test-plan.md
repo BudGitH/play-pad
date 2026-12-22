@@ -5,6 +5,7 @@
 | Who they are, looks by day and hour, holy cities, routines, chat (AC-2, AC-4, AC-5, AC-8) | `tests/kampung-quest/villagers.test.mjs` (`npm run test:kq`)                           |
 | Triangles, draws, weights, height, every pose, faces, town life, low tier (AC-1..AC-7)    | `tests/kampung-quest-villagers.spec.mjs` (leg play4)                                   |
 | Every villager on every street seat (AC-6)                                                | `tests/kampung-quest-seating.spec.mjs` (leg play5; `KQ_SEAT_ALL=1` for every body)     |
+| Dani's prayer hands in every outfit, all heroes behind the windscreen (AC-13)             | `tests/kampung-quest-dani-default.spec.mjs`                                            |
 | No older body in the cast, heroes' outfits, heads, ihram, floor and palms (AC-11..AC-13)  | `tests/kampung-quest-hero-kit.spec.mjs` (leg play2)                                    |
 | The instanced crowd on the kit (AC-11)                                                    | `tests/kampung-quest-crowd-model.spec.mjs` (leg play2)                                 |
 | Outline against the sheet (AC-1)                                                          | `node tools/fit.mjs [dir]` prints the overlap; `models/compare.py` draws it in Blender |

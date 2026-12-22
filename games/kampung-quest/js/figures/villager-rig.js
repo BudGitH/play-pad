@@ -7,7 +7,7 @@
  *   small girl each bend where their own body does. The rig's parts are measure-only slices (seats, beds and
  *   prayer rows measure them, nothing draws them). After a pose, two ankles set the feet on the ground.
  * DEPENDENCIES: THREE (r147), villager-kit-data.js, villager-builds.js, villager-mesh.js, villager-paint.js,
- *   build.js, animator.js. Must load after dani-look.js. Classic script. Dani's own files are not touched.
+ *   build.js, animator.js. prayer-hands.js. Must load after dani-look.js. Classic script.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -36,8 +36,6 @@
     fore: "arm",
     hand: "fore",
   };
-  const X_AXIS = new THREE.Vector3(1, 0, 0);
-  const Y_AXIS = new THREE.Vector3(0, 1, 0);
   const Z_AXIS = new THREE.Vector3(0, 0, 1);
   /** Everything a look shares between figures: geometry, slices, joints. Keyed by spec id. */
   const made = new Map();
@@ -146,20 +144,7 @@
    * are fitted to this (seat-fit.js): a rigid slice reaches lower than the blended skin of a bent hip.
    */
   function drawnPoints(rig) {
-    return fullSize(rig, () => measured(rig));
-  }
-
-  /** Measure a figure at its own size: someone who is just appearing is drawn at (almost) none. */
-  function fullSize(rig, work) {
-    const { scale } = rig.group;
-    const now = scale.clone();
-    if (now.x > 0.99) return work();
-    scale.setScalar(1);
-    rig.group.updateMatrixWorld(true);
-    const out = work();
-    scale.copy(now);
-    rig.group.updateMatrixWorld(true);
-    return out;
+    return F.PrayerHands.fullSize(rig, () => measured(rig));
   }
 
   /** The points of drawnPoints, from the pose as it is. */
@@ -627,238 +612,6 @@
       rig.root.position.y -= Math.min(soleHeight(rig, "L"), soleHeight(rig, "R")) * w;
   }
 
-  // ---------- the palms in the prayer ----------
-  /**
-   * How a hand lies, as turns of the T-pose hand (palm down, fingers out to the side; left hand, the right one
-   * mirrors it): `roll` about the fingers, then `yaw` about the upright, then `pitch` tips the fingers down.
-   * Qiyam: across the body, palm to the chest. Ruku: over the knees, fingers down. Sujud: flat on the mat, fingers
-   * forward. Julus and salam: flat on the thighs, which slope down a little. Doa: tilted
-   * back so the palms look up at the face, their little fingers together like a cup.
-   */
-  const AHEAD = -Math.PI / 2;
-  const ON_THIGH = { roll: 0, yaw: AHEAD, pitch: 0.32 };
-  const CUPPED = { roll: Math.PI + 0.3, yaw: AHEAD, pitch: -0.78 };
-  const PALMS = {
-    qiyam: { roll: AHEAD, yaw: -Math.PI, pitch: 0 },
-    ruku: { roll: 0, yaw: AHEAD, pitch: 1.35 },
-    sujud: { roll: 0, yaw: AHEAD, pitch: 0 },
-    julus: ON_THIGH,
-    salam_r: ON_THIGH,
-    salam_l: ON_THIGH,
-    doa: CUPPED,
-    sit_doa: CUPPED,
-    dua_stand: CUPPED,
-  };
-  const ARM_CHAIN = ["root", "hips", "torso", "arm", "fore"];
-  const [turn, up, flat] = [0, 1, 2].map(() => new THREE.Quaternion());
-
-  /** Turn both wrists so the palms face down onto the mat or the thighs, whatever the arms had to do. */
-  function setPalms(rig, name, w) {
-    const P = PALMS[name];
-    if (!P) return;
-    [
-      ["L", 1],
-      ["R", -1],
-    ].forEach(function ([s, side]) {
-      up.identity();
-      ARM_CHAIN.forEach((k) => up.multiply(rig[/^(arm|fore)$/.test(k) ? k + s : k].quaternion));
-      flat.setFromAxisAngle(X_AXIS, P.pitch);
-      flat.multiply(turn.setFromAxisAngle(Y_AXIS, side * P.yaw));
-      flat.multiply(turn.setFromAxisAngle(X_AXIS, P.roll));
-      flat.multiply(turn.setFromAxisAngle(Z_AXIS, -restTurn("hand" + s)));
-      rig["hand" + s].quaternion.slerp(up.invert().multiply(flat), w);
-    });
-  }
-
-  /** The postures in which the hands rest on the figure itself, and the one each is fitted in. */
-  const RESTS = {
-    qiyam: "qiyam",
-    julus: "julus",
-    salam_r: "julus",
-    salam_l: "julus",
-    ruku: "ruku",
-  };
-  ["doa", "sit_doa", "dua_stand"].forEach((k) => (RESTS[k] = k));
-  /** The hands lie this far (m) off the cloth: they touch it, and the cloth may breathe. */
-  const TOUCH = 0.004;
-  /** A hand from wrist to fingertips (m), and how steeply it lies on the thigh. */
-  const HAND_LONG = 0.13;
-  const SLOPE = Math.tan(ON_THIGH.pitch);
-
-  /** The highest (axis 1) or foremost (axis 2) drawn point of some bones near a spot (m). */
-  function surface(points, bones, axis, near) {
-    let most = -Infinity;
-    bones.forEach((b) =>
-      points[b].forEach(function (q) {
-        if (near(q) && q[axis] > most) most = q[axis];
-      }),
-    );
-    return most;
-  }
-
-  /** Where the left hand is, with some turns added to the arm: its middle x, its lowest y, its rearmost z (m). */
-  function handAt(rig, name, base, fit) {
-    rig.armL.rotation.copy(base.arm);
-    rig.foreL.rotation.copy(base.fore);
-    rig.armL.rotation.x += fit[0];
-    rig.foreL.rotation.x += fit[1];
-    rig.foreL.rotation.y += fit[2];
-    setPalms(rig, name, 1);
-    rig.armL.updateMatrixWorld(true);
-    const pos = rig.villager.parts.handL.attributes.position;
-    m4.copy(rig.group.matrixWorld).invert().multiply(rig.handL.matrixWorld);
-    const out = [0, Infinity, Infinity];
-    for (let i = 0; i < pos.count; i += 1) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(m4);
-      out[0] += v.x / pos.count;
-      out[1] = Math.min(out[1], v.y);
-      out[2] = Math.min(out[2], v.z);
-    }
-    return out;
-  }
-
-  /** Doa: the hands side by side in front of the chest: [x as a share of the shoulder's, below it, off the chest]. */
-  const CUP = [0.25, 0.17, 0.07];
-  /** Where the hands are held in doa (as handAt). */
-  function cupSpot(rig, points) {
-    const chest = rig.group.worldToLocal(rig.armL.getWorldPosition(new THREE.Vector3()));
-    const y = chest.y - CUP[1];
-    const near = (q) => Math.abs(q[0]) < 0.1 && Math.abs(q[1] - y) < 0.06;
-    const front = surface(points, ["hips", "torso"], 2, near);
-    const off = Number.isFinite(front) ? front : chest.z + 0.1;
-    return [rig.villager.J.armL[0] * CUP[0], y, off + CUP[2]];
-  }
-
-  /** Ruku: the palms on the kneecaps, the fingers below them. */
-  function kneeSpot(rig, points) {
-    const knee = rig.group.worldToLocal(rig.kneeL.getWorldPosition(new THREE.Vector3()));
-    const frontOf = (low, high) =>
-      surface(points, ["hips", "torso", "legL", "kneeL"], 2, function (q) {
-        const up = q[1] - knee.y;
-        return Math.abs(q[0] - knee.x) < 0.07 && up > low && up < high;
-      });
-    const front = frontOf(-0.08, 0.08);
-    // a round thigh or an apron over the knee: the forearm goes round it, so the hand comes forward a little
-    const over = Math.min(frontOf(0.08, 0.16) - 0.045, front + 0.03);
-    const z = Number.isFinite(front) ? Math.max(front, over) : knee.z + 0.08;
-    return [knee.x, knee.y - 0.05, z - 0.006]; // the thumb and the heel of the hand reach round the knee
-  }
-
-  /** Where the hand should rest (as handAt), read off the drawn body. */
-  function restSpot(rig, name, now) {
-    const points = rig.drawnPoints();
-    if (PALMS[name] === CUPPED) return cupSpot(rig, points);
-    if (name === "ruku") return kneeSpot(rig, points);
-    const [x, y] = now;
-    const J = rig.villager.J;
-    if (name === "qiyam") {
-      const near = (q) => Math.abs(q[0]) < 0.1 && q[1] > y - 0.02 && q[1] < y + 0.1;
-      const front = surface(points, ["hips", "torso"], 2, near);
-      return [x, y, Number.isFinite(front) ? front + TOUCH : now[2]];
-    }
-    const side = 0.3 * J.legL[0] + 0.7 * J.armL[0]; // the outer half: the forearm clears the waist
-    const beside = (q) => Math.abs(q[0] - side) < 0.05;
-    const hip = rig.group.worldToLocal(rig.legL.getWorldPosition(new THREE.Vector3()));
-    // on the thigh, past the belly
-    const belly = surface(points, ["hips", "torso"], 2, (q) => beside(q) && q[1] > hip.y + 0.08);
-    const low = (q) => beside(q) && q[1] < hip.y + 0.06;
-    const knee = surface(points, ["hips", "legL", "kneeL"], 2, low);
-    // the wrist on the thigh, before the belly; the fingers end at the knee unless a big belly pushes them on
-    const thigh = hip.z + 0.4 * (J.legL[1] - J.kneeL[1]);
-    const z = Math.max(Math.min(Math.max(thigh, belly - 0.02), knee - 0.1), belly - 0.055);
-    // the palm slopes to the fingertips: the lowest it can lie without a corner of the lap coming through
-    const tip = z + HAND_LONG;
-    const lap = ["hips", "legL", "kneeL"].flatMap((b) => points[b]);
-    const top = lap
-      .filter((q) => low(q) && q[1] > hip.y - 0.12 && q[2] > z && q[2] < tip)
-      .reduce((most, q) => Math.max(most, q[1] - (tip - q[2]) * SLOPE), -Infinity);
-    return [side, Number.isFinite(top) ? top + TOUCH : y, z];
-  }
-
-  /** Solve three equations by Cramer's rule: the columns a, b, c and the right-hand side r. */
-  function solve3(a, b, c, r) {
-    const det = (p, q, s) =>
-      p[0] * (q[1] * s[2] - q[2] * s[1]) -
-      q[0] * (p[1] * s[2] - p[2] * s[1]) +
-      s[0] * (p[1] * q[2] - p[2] * q[1]);
-    const d = det(a, b, c);
-    return [det(r, b, c) / d, det(a, r, c) / d, det(a, b, r) / d];
-  }
-
-  /** One damped least squares step of the arm towards a spot, from a fit; `off` = what is missing. */
-  function reachStep(rig, name, base, fit, at, off) {
-    const h = 0.02;
-    const J = [0, 1, 2].map(function (k) {
-      const more = fit.map((f, e) => (e === k ? f + h : f));
-      return handAt(rig, name, base, more).map((c, e) => (c - at[e]) / h);
-    });
-    const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-    const N = J.map((p, r) => J.map((q, c) => dot(p, q) + (r === c ? 0.0015 : 0)));
-    const right = J.map((p) => dot(p, off));
-    return solve3(N[0], N[1], N[2], right);
-  }
-
-  /** The turns of shoulder, elbow and forearm that bring the hand nearest to a spot, and how far it still is (m). */
-  function reachFrom(rig, name, base, to, start) {
-    let best = { fit: start, miss: Infinity };
-    let fit = start;
-    for (let i = 0; i < 14; i += 1) {
-      const at = handAt(rig, name, base, fit);
-      const off = to.map((c, e) => c - at[e]);
-      const miss = Math.hypot(...off);
-      if (miss < best.miss) best = { fit, miss };
-      if (miss < 0.002) break;
-      const step = reachStep(rig, name, base, fit, at, off);
-      fit = fit.map(function (f, k) {
-        const t = Math.max(-0.35, Math.min(0.35, step[k]));
-        return Math.max(-1.3, Math.min(1.3, f + t));
-      });
-    }
-    return best;
-  }
-
-  /** As reachFrom, from the pose as it is and, when that falls short, from a bent and from a straighter arm. */
-  function reachSpot(rig, name, base, to) {
-    let best = { fit: [0, 0, 0], miss: Infinity };
-    [
-      [0, 0, 0],
-      [0.5, -0.8, 0],
-      [-0.5, 0.6, 0],
-    ].forEach(function (start) {
-      if (best.miss < 0.01) return;
-      const got = reachFrom(rig, name, base, to, start);
-      if (got.miss < best.miss) best = got;
-    });
-    return best.fit;
-  }
-
-  /** Once per look: how much the arms turn so both hands rest on the thighs, or on the chest, as it is drawn. */
-  function fitRest(rig, name, phase) {
-    const fits = (rig.villager.rests = rig.villager.rests || {});
-    if (fits[name]) return;
-    fits[name] = fullSize(rig, () => measureRest(rig, name, phase));
-  }
-
-  /** The turns of the arms for fitRest, from the pose as it is drawn. */
-  function measureRest(rig, name, phase) {
-    plainPose(rig, name, phase, 1);
-    setPalms(rig, name, 1);
-    setFeet(rig, name, 1, phase);
-    const base = { arm: rig.armL.rotation.clone(), fore: rig.foreL.rotation.clone() };
-    rig.group.updateMatrixWorld(true);
-    const to = restSpot(rig, name, handAt(rig, name, base, [0, 0, 0]));
-    return reachSpot(rig, name, base, to);
-  }
-
-  /** Turn both arms by a fit. */
-  function turnArms(rig, fit, w) {
-    ["L", "R"].forEach(function (s) {
-      rig["arm" + s].rotation.x += fit[0] * w;
-      rig["fore" + s].rotation.x += fit[1] * w;
-      rig["fore" + s].rotation.y += (s === "L" ? fit[2] : -fit[2]) * w;
-    });
-  }
-
   /** The gaits bring their own ankles and height (gait-folk.js). */
   const OWN_FEET = { walk: F.folkWalk, run: F.folkRun };
 
@@ -881,6 +634,22 @@
     return low;
   }
 
+  /** Bring the fit of a prostration to rest, a step at a time. */
+  function settle(rig, phase, fit) {
+    const { headContour } = rig.dims;
+    for (let i = 0; i < 12; i += 1) {
+      plainPose(rig, "sujud", phase, 1);
+      F.PrayerHands.palms(rig, "sujud", 1);
+      rig.footL.rotation.x = rig.footR.rotation.x = ANKLE.sujud;
+      const down = kneelHeight(rig, true);
+      rig.root.position.y -= down;
+      const head = Math.min(lowestOf(rig, "head"), lowestOf(rig, "head", headContour));
+      fit.palm -= (lowestOf(rig, "handL") - REST) * 0.6;
+      fit.head += (head - REST) * 0.45;
+      fit.hip = -down;
+    }
+  }
+
   /**
    * Fit the prostration to the drawn body, once per look and hat: how far the hips move to rest the real shins
    * (cloth, shoes), and what the solver must be told so the forehead and the palms come to rest on the floor.
@@ -890,17 +659,7 @@
     const { headContour } = rig.dims;
     if (!fits.has(headContour)) {
       const fit = (rig.dims.kneel = { hip: 0, head: 0, palm: 0 });
-      for (let i = 0; i < 12; i += 1) {
-        plainPose(rig, "sujud", phase, 1);
-        setPalms(rig, "sujud", 1);
-        rig.footL.rotation.x = rig.footR.rotation.x = ANKLE.sujud;
-        const down = kneelHeight(rig, true);
-        rig.root.position.y -= down;
-        const head = Math.min(lowestOf(rig, "head"), lowestOf(rig, "head", headContour));
-        fit.palm -= (lowestOf(rig, "handL") - REST) * 0.6;
-        fit.head += (head - REST) * 0.45;
-        fit.hip = -down;
-      }
+      F.PrayerHands.aside(rig, () => settle(rig, phase, fit));
       fits.set(headContour, fit);
     }
     rig.dims.kneel = fits.get(headContour);
@@ -908,13 +667,27 @@
   /** Forehead and palms rest this high (m): the thickness of a mat. */
   const REST = 0.006;
 
+  /** What the hand solver (prayer-hands.js) needs to know of a look; the fits are kept with the look. */
+  function handsOf(rig) {
+    const L = rig.villager;
+    L.pose = poseForHands;
+    L.round = 0.03;
+    return L;
+  }
+  /** The plain posture on its feet or shins, for the hand solver. */
+  function poseForHands(rig, name, phase) {
+    plainPose(rig, name, phase, 1);
+    F.PrayerHands.palms(rig, name, 1);
+    setFeet(rig, name, 1, phase);
+  }
+
   F.pose = function (rig, name, phase01, weight) {
     if (rig.villager) {
       const fn = F.POSES[name];
       if (weight === undefined || weight >= 0.5)
         F.villagerCapOff(rig, rig.helmet || (fn && fn.capBack));
       if (name === "sujud") fitKneel(rig, phase01);
-      if (RESTS[name]) fitRest(rig, RESTS[name], phase01);
+      F.PrayerHands.fit(rig, name, phase01, handsOf(rig));
     }
     plainPose(rig, name, phase01, weight);
     if (!rig.villager) return;
@@ -923,8 +696,7 @@
     if (DOWN.test(name) && name !== "sit_cross") rig.villagerBody.geometry = L.knelt;
     else rig.villagerBody.geometry = seated ? L.seated : OWN_FEET[name] ? L.stride : L.geo;
     const w = weight === undefined ? 1 : Math.max(0, Math.min(1, weight));
-    if (RESTS[name]) turnArms(rig, rig.villager.rests[RESTS[name]], w);
-    setPalms(rig, name, w);
+    F.PrayerHands.rest(rig, name, w, rig.villager);
     setFeet(rig, name, w, phase01);
   };
 

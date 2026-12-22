@@ -1,6 +1,6 @@
 # Feature: faster CI (every PR green in under 15 minutes)
 
-**Status:** IMPLEMENTED; run 1 green in 13.9 min, rebalanced from its timings, waiting for run 2
+**Status:** IMPLEMENTED; run 1 green in 13.9 min, run 2 green in 15.1 min. Rebalanced on speed-normalised times and apt cached; waiting for run 3
 **Owner:** @BudGitH
 **Ticket:** none assigned
 **Created:** 2026-12-22
@@ -31,7 +31,7 @@
 
 ## Acceptance criteria
 
-- [x] AC-1: a PR that runs everything is all green in under 15 minutes. _Run 1: 13.9 min. Predicted after the rebalance: 11-13 min, see below._
+- [ ] AC-1: a PR that runs everything is all green in under 15 minutes. _Run 1: 13.9 min. Run 2: 15.1 min, so not met. Run 3 decides, see below._
 - [x] AC-2: CI selects the same set of tests as before; only the missions spec's second run is gone (`proof/`).
 - [x] AC-3: every spec and probe is in exactly one leg, or named with a reason as not in CI; `npm run check` enforces it.
 - [ ] AC-4: at most 20 jobs at once at the default setting. **Stated exception:** at one worker a PR starts 25 jobs (27 before) and wants about 22 at once for the first minute or two, so a few legs start late (run 1: the longest wait was 1.5 min).
@@ -62,43 +62,69 @@ Commit a477890, Probes run 51036933950 and CI run 51036934017: all green, no ret
 
 Seconds per file: `proof/timings-run1.json`.
 
+## Run 2, measured (2026-12-22)
+
+Commit 5cbb0e9, Probes run 51048044861, after a rebalance on run 1's raw seconds: all green, no retries, **15.1 min** from push to green against a prediction of 11-13. The slowest legs:
+
+| Leg (run 2)  | Min  | Runner factor | Also                                       |
+| ------------ | ---- | ------------- | ------------------------------------------ |
+| guided tawaf | 14.3 | 1.18          | apt stalled on a slow mirror: about +165 s |
+| AC boot      | 13.8 | 1.23          |                                            |
+| collision    | 13.1 | 1.20          |                                            |
+
+**Why the prediction missed: runners differ in speed.** Over 801 test timings from both runs, `log(seconds) = test + job` fits with a median error of 1.3 %. The job part, which is the machine, explains 92 % of the variation left between the two runs of a test. It ranges from **0.72 to 1.35** per job. Where a spec stands in its leg makes no difference. Run 1's raw seconds were therefore biased by whichever machine each spec had, and specs measured on fast machines had been put together.
+
+## Normalised times
+
+`npm run ci:rebalance -- <run id> <run id>` reads finished runs, fits the runner factors, and prints each spec's seconds on an average runner and a packing (longest first, then moves and swaps). Copy the result into `tools/ci-legs.mjs` by hand. The output for runs 1 and 2 is `proof/timings-normalised.json`. Three limits:
+
+- **At least two runs, with different legs.** One run cannot tell a slow spec from a slow runner. The phone portrait leg (portrait, cards, quality-phone, quality-interiors: 442 s) was the same in both runs, so its numbers assume that its two runners were average. The command names such jobs. These specs are now in four different legs, so run 3 settles it.
+- **The probe scripts** are scaled by their job's factor like the rest, but may not scale with it: Sparkle Salon took 169 and 167 s at factors 1.33 and 1.10. Its leg and the Brick Buddies leg could be 30-40 s longer than stated on an average runner.
+- **`smoke`** is in the CI workflow, not in these runs. It keeps its run 1 number.
+
 ## The legs now
 
-Still 18 legs, regrouped by a bin-packing pass (longest first, then swaps). `smoke` is unchanged. In the AC spec, two tests moved from the "rest" part to the boot part (RISK2-02 and AC-16).
+Still 18 legs with `smoke`, which is unchanged. The total is 8961 s, so 527 s a leg is the ideal; the heaviest is **531 s**. Job minutes include 0.7 min for setup and clean-up.
 
-Run 1 is one sample per file, and each leg ran on a different machine. Balanced on run 1 alone, two legs came out at about 12 min by the medians of earlier runs. So the grouping is even by **both** sets of numbers. Predicted job minutes, with 0.7 min for setup and clean-up (the average of run 1):
+| Leg               | What runs                                                                       | Normalised s | Min at 1.0 | Min at 1.35 |
+| ----------------- | ------------------------------------------------------------------------------- | ------------ | ---------- | ----------- |
+| `hud-clutter`     | hud-clutter, ipad, quality-mrt                                                  | 531          | 9.5        | 12.6        |
+| `ac-boot`         | ac (boot), homes, hero-body, bus-model                                          | 530          | 9.5        | 12.6        |
+| `vehicles`        | vehicles-all, crowd, hero, quality-wardrobe                                     | 530          | 9.5        | 12.6        |
+| `wardrobe`        | wardrobe, missions, quality-phone, seating                                      | 529          | 9.5        | 12.6        |
+| `tawaf`           | tawaf-guide, walkable, vehicle-life, life-holy                                  | 529          | 9.5        | 12.6        |
+| `phone-portrait`  | mobile (portrait), interactions, wudu-water, quality-family                     | 529          | 9.5        | 12.6        |
+| `salon`           | `sparkle-salon/probe.mjs`, rituals, vehicles-ground                             | 528          | 9.5        | 12.6        |
+| `stride`          | `probes/stride-probe.mjs`, ac (slow), looks                                     | 528          | 9.5        | 12.6        |
+| `phone-landscape` | mobile (landscape), dani-v2, voice, haramain-outskirts                          | 528          | 9.5        | 12.6        |
+| `buddies`         | `brick-buddies/probe.mjs`, collision, dani-default, figures                     | 528          | 9.5        | 12.6        |
+| `prayer`          | prayer, prayer-mat, ambience, world-sg                                          | 527          | 9.5        | 12.6        |
+| `ac-budget`       | ac (budget), quality-scale, vehicle-rig                                         | 526          | 9.5        | 12.5        |
+| `actions`         | actions, haramain-world, quality-interiors                                      | 524          | 9.4        | 12.5        |
+| `greetings`       | greetings, mounts, characters, quality-grounding                                | 524          | 9.4        | 12.5        |
+| `life`            | life, cards, stores                                                             | 524          | 9.4        | 12.5        |
+| `camera`          | camera, map, hud-move                                                           | 523          | 9.4        | 12.5        |
+| `ac-shared`       | ac (shared), mobile (touch), vehicles, crowd-model, quality-humanoid, npc-model | 523          | 9.4        | 12.5        |
 
-| Leg               | What runs                                                                                         | By run 1 | By earlier medians |
-| ----------------- | ------------------------------------------------------------------------------------------------- | -------- | ------------------ |
-| `smoke`           | brick-buddies-help, brick-buddies-v2, smoke, sparkle-salon-v2, viewport-fit                       | 8.7      | 7.2                |
-| `ac-budget`       | ac (part), bus-model                                                                              | 10.3     | 10.2               |
-| `ac-boot`         | ac (part), life, vehicles, ambience                                                               | 10.3     | 10.4               |
-| `ac-shared`       | ac (part), dani-v2, dani-default, quality-family, looks, world-sg                                 | 10.2     | 10.5               |
-| `phone-landscape` | mobile (part), stores, ipad                                                                       | 10.3     | 10.0               |
-| `phone-portrait`  | mobile (part), cards, quality-phone, quality-interiors                                            | 9.4      | 10.4               |
-| `phone-touch`     | mobile (part), missions, haramain-world, vehicles-ground, life-holy, npc-model                    | 10.3     | 9.6                |
-| `stride`          | `probes/stride-probe.mjs`, ac (`@slow`), characters                                               | 9.9      | 10.4               |
-| `salon`           | `sparkle-salon/probe.mjs`, camera, map                                                            | 10.3     | 10.7               |
-| `buddies`         | `brick-buddies/probe.mjs`, greetings, figures                                                     | 9.7      | 10.6               |
-| `homes`           | vehicles-all, interactions, homes                                                                 | 10.3     | 10.0               |
-| `collision`       | collision, mounts, crowd, seating, haramain-outskirts                                             | 10.2     | 10.4               |
-| `tawaf`           | tawaf-guide, vehicle-life, quality-scale, voice, quality-grounding, quality-wardrobe, vehicle-rig | 9.0      | 10.6               |
-| `wardrobe`        | wardrobe, hero, hero-body, quality-mrt                                                            | 10.2     | 10.6               |
-| `actions`         | actions, hud-move                                                                                 | 10.2     | 9.0                |
-| `prayer`          | prayer, prayer-mat, quality-humanoid                                                              | 10.3     | 9.8                |
-| `rituals`         | rituals, wudu-water, crowd-model                                                                  | 10.2     | 9.4                |
-| `hud-clutter`     | hud-clutter, walkable                                                                             | 10.3     | 10.5               |
-| **Total**         | 18 legs                                                                                           | **180**  | **180**            |
+## System packages
+
+In run 2 one job spent 181 s instead of about 20 in setup, because apt fetched the fonts at 300 kB/s, hit the 90 s limit and started again. The `.deb` files are now cached per runner image and Playwright version, and installed without any package source (`.github/actions/setup-browser/`):
+
+- **Miss, damaged cache, refused install or any missing package:** the earlier behaviour, `playwright install-deps` with 90 s, twice. A cached install counts only when Playwright's own dry run finds nothing missing.
+- **Every path** ends by starting Chromium; the job fails if it does not start.
+- **When it helps:** a cache made on a PR serves only later runs of that PR. Once a run on `main` has made one, every PR can read it. So the first run of this PR gains nothing, and other PRs gain after the merge. Each new runner image (about weekly) starts with one miss; the nightly run on `main` usually takes it.
+- **npm cache:** all 17 legs of both runs logged "Cache service responded with 400", not just one. `setup-node` v4.1.0 talks to the retired cache service; it is now v4.4.0. This never failed a job and cost about 2 s.
+
+Proved in an Ubuntu 26.04 root filesystem with real apt: hit with no network, miss, damaged and incomplete cache all ended with the same package versions. Only GitHub can prove saving and restoring the cache, and the runner image itself.
 
 ## Expected time
 
-|                         | Before       | Run 1, measured | Now, predicted |
-| ----------------------- | ------------ | --------------- | -------------- |
-| Jobs a PR starts        | 27           | 25              | 25             |
-| Longest leg, with setup | 21-22 min    | 12.9 min        | 10.3-10.7 min  |
-| Push to all green       | about 22 min | 13.9 min        | 11-13 min      |
+|                         | Before       | Run 1    | Run 2    | Now, predicted                                                     |
+| ----------------------- | ------------ | -------- | -------- | ------------------------------------------------------------------ |
+| Longest leg, with setup | 21-22 min    | 12.9 min | 14.3 min | 9.5 min on an average runner, 12.6 on a 1.35x one                  |
+| Push to all green       | about 22 min | 13.9 min | 15.1 min | 10-11 min if every runner is average, 13-13.5 min with a 1.35x one |
 
-- **Basis:** the longest leg, plus about 0.5 min before the legs start, up to 1.5 min of queue and about 0.5 min for the gate.
-- **Runner speed is now the limit, not the grouping.** The same leg has varied by 5-30 % between runs, so one slow runner can still make a leg 11-13 min and the PR about 14 min.
-- **Indivisible test:** AC-14 (phone draw calls) is one test of 5.7 min. It fits in a leg, but it cannot be spread. No other single test is over 3.5 min.
-- **Two workers** stay an untried switch in CI. A leg cannot be shorter than its longest file; the `ac-budget` part (8.8 min in one file) would set the floor.
+- **Plan for 12.5-13.5 min.** A PR waits for the slowest of 17 runners, and the slowest was 1.35x in run 1 and 1.26x in run 2. All-average runners have not happened yet. This rests on two runs only.
+- **Runner speed is now the limit, not the grouping.** Better balance can gain a few seconds at most.
+- **Indivisible:** the `ac-budget` part is 452 s in one file, 5.7 min of it (run 1) in the single test AC-14.
+- **Two workers** stay an untried switch in CI.

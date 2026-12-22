@@ -1,0 +1,487 @@
+{
+  "about": "Written by `npm run ci:rebalance`. normalised = geometric mean over the runs of (wall seconds / the job's runner factor); wall includes hooks between tests; factor 1 = the median job.",
+  "runs": ["51036933950", "51048044861"],
+  "jobFactors": {
+    "51036933950 KQ AC: boot, saves, a11y; HUD move": 0.972,
+    "51036933950 KQ AC: world and play; camera, Dani": 1.122,
+    "51036933950 KQ AC: draw budget, errands, sound": 1.183,
+    "51036933950 KQ Phone: landscape HUD; prayer mat, wudu": 1.289,
+    "51036933950 Sunset Stride; KQ frame time, looks": 0.871,
+    "51036933950 KQ Phone: touch, a11y; Haramain, mounts": 0.997,
+    "51036933950 KQ map, crowd, iPad": 0.815,
+    "51036933950 KQ actions, walkable, scale, figures": 1.184,
+    "51036933950 KQ guided tawaf, town life, voices": 0.719,
+    "51036933950 Sparkle Salon; KQ rituals, hero body": 1.33,
+    "51036933950 KQ wardrobe, Dani default, grounding, MRT": 0.99,
+    "51036933950 KQ Phone: portrait HUD; cards": 1.14,
+    "51036933950 KQ collision, stores, bus, seating": 0.916,
+    "51036933950 Brick Buddies; KQ greetings, hero": 1.221,
+    "51036933950 KQ prayer, missions, characters": 1.354,
+    "51036933950 KQ homes, interactions, ambience": 0.854,
+    "51036933950 KQ HUD clutter, vehicles, town centre": 0.982,
+    "51048044861 KQ Phone: touch, a11y; missions, Haramain": 0.786,
+    "51048044861 KQ Phone: landscape HUD; stores, iPad": 0.922,
+    "51048044861 Sunset Stride; KQ frame time, characters": 0.912,
+    "51048044861 KQ AC: world and play; Dani, family, town centre": 1.26,
+    "51048044861 KQ HUD clutter, walkable": 0.788,
+    "51048044861 KQ homes, interactions, every vehicle": 0.901,
+    "51048044861 KQ Phone: portrait HUD; cards": 0.979,
+    "51048044861 KQ rituals, wudu water": 0.812,
+    "51048044861 KQ AC: draw budget, errand, slow device; bus": 1.122,
+    "51048044861 Brick Buddies; KQ greetings, figures": 1.221,
+    "51048044861 KQ prayer, prayer mat": 0.85,
+    "51048044861 Sparkle Salon; KQ camera, map": 1.101,
+    "51048044861 KQ collision, mounts, crowd, seating": 1.197,
+    "51048044861 KQ actions, HUD move": 1.181,
+    "51048044861 KQ wardrobe, hero, hero body, MRT": 1.003,
+    "51048044861 KQ guided tawaf, vehicle life, scale, voices": 1.183,
+    "51048044861 KQ AC: boot, saves, pause, a11y; town life, vehicles": 1.226
+  },
+  "unlinkedJobs": [
+    "51036933950 KQ Phone: portrait HUD; cards",
+    "51048044861 KQ Phone: portrait HUD; cards"
+  ],
+  "units": {
+    "features/brick-buddies/probe.mjs": {
+      "normalised": 174.5,
+      "wall": {
+        "51036933950": 213,
+        "51048044861": 213
+      }
+    },
+    "features/sparkle-salon/probe.mjs": {
+      "normalised": 138.8,
+      "wall": {
+        "51036933950": 169,
+        "51048044861": 167
+      }
+    },
+    "tests/kampung-quest-ac.spec.mjs#boot": {
+      "normalised": 203.4,
+      "wall": {
+        "51036933950": 207.9,
+        "51048044861": 249.6
+      }
+    },
+    "tests/kampung-quest-ac.spec.mjs#budget": {
+      "normalised": 452.3,
+      "wall": {
+        "51036933950": 525.2,
+        "51048044861": 517.4
+      }
+    },
+    "tests/kampung-quest-ac.spec.mjs#shared": {
+      "normalised": 168,
+      "wall": {
+        "51036933950": 188.1,
+        "51048044861": 212.2
+      }
+    },
+    "tests/kampung-quest-ac.spec.mjs#slow": {
+      "normalised": 144.7,
+      "wall": {
+        "51036933950": 128.3,
+        "51048044861": 129.6
+      }
+    },
+    "tests/kampung-quest-actions.spec.mjs": {
+      "normalised": 383.7,
+      "wall": {
+        "51036933950": 455.1,
+        "51048044861": 452
+      }
+    },
+    "tests/kampung-quest-ambience.spec.mjs": {
+      "normalised": 76.2,
+      "wall": {
+        "51036933950": 60.3,
+        "51048044861": 100.7
+      }
+    },
+    "tests/kampung-quest-bus-model.spec.mjs": {
+      "normalised": 51.6,
+      "wall": {
+        "51036933950": 49.2,
+        "51048044861": 55.5
+      }
+    },
+    "tests/kampung-quest-camera.spec.mjs": {
+      "normalised": 245.2,
+      "wall": {
+        "51036933950": 277.1,
+        "51048044861": 268.3
+      }
+    },
+    "tests/kampung-quest-cards.spec.mjs": {
+      "normalised": 163.7,
+      "wall": {
+        "51036933950": 185.3,
+        "51048044861": 161.5
+      }
+    },
+    "tests/kampung-quest-characters.spec.mjs": {
+      "normalised": 82.3,
+      "wall": {
+        "51036933950": 112.6,
+        "51048044861": 74.3
+      }
+    },
+    "tests/kampung-quest-collision.spec.mjs": {
+      "normalised": 215.3,
+      "wall": {
+        "51036933950": 195.4,
+        "51048044861": 260.1
+      }
+    },
+    "tests/kampung-quest-crowd-model.spec.mjs": {
+      "normalised": 3.3,
+      "wall": {
+        "51036933950": 2.9,
+        "51048044861": 4
+      }
+    },
+    "tests/kampung-quest-crowd.spec.mjs": {
+      "normalised": 194.2,
+      "wall": {
+        "51036933950": 156.4,
+        "51048044861": 235.2
+      }
+    },
+    "tests/kampung-quest-dani-default.spec.mjs": {
+      "normalised": 116.7,
+      "wall": {
+        "51036933950": 116.3,
+        "51048044861": 146.2
+      }
+    },
+    "tests/kampung-quest-dani-v2.spec.mjs": {
+      "normalised": 139.1,
+      "wall": {
+        "51036933950": 159,
+        "51048044861": 172.1
+      }
+    },
+    "tests/kampung-quest-figures.spec.mjs": {
+      "normalised": 22.1,
+      "wall": {
+        "51036933950": 26.6,
+        "51048044861": 26.5
+      }
+    },
+    "tests/kampung-quest-greetings.spec.mjs": {
+      "normalised": 243.3,
+      "wall": {
+        "51036933950": 295.5,
+        "51048044861": 298.5
+      }
+    },
+    "tests/kampung-quest-haramain-outskirts.spec.mjs": {
+      "normalised": 24.4,
+      "wall": {
+        "51036933950": 26.3,
+        "51048044861": 26.3
+      }
+    },
+    "tests/kampung-quest-haramain-world.spec.mjs": {
+      "normalised": 130.3,
+      "wall": {
+        "51036933950": 132.4,
+        "51048044861": 100.5
+      }
+    },
+    "tests/kampung-quest-hero-body.spec.mjs": {
+      "normalised": 74.5,
+      "wall": {
+        "51036933950": 95.6,
+        "51048044861": 77.4
+      }
+    },
+    "tests/kampung-quest-hero.spec.mjs": {
+      "normalised": 104.3,
+      "wall": {
+        "51036933950": 139.3,
+        "51048044861": 95.6
+      }
+    },
+    "tests/kampung-quest-homes.spec.mjs": {
+      "normalised": 200.1,
+      "wall": {
+        "51036933950": 169,
+        "51048044861": 182.3
+      }
+    },
+    "tests/kampung-quest-hud-clutter.spec.mjs": {
+      "normalised": 403.8,
+      "wall": {
+        "51036933950": 393.9,
+        "51048044861": 320.6
+      }
+    },
+    "tests/kampung-quest-hud-move.spec.mjs": {
+      "normalised": 119.5,
+      "wall": {
+        "51036933950": 114.7,
+        "51048044861": 142.9
+      }
+    },
+    "tests/kampung-quest-interactions.spec.mjs": {
+      "normalised": 209.7,
+      "wall": {
+        "51036933950": 180.1,
+        "51048044861": 187.9
+      }
+    },
+    "tests/kampung-quest-ipad.spec.mjs": {
+      "normalised": 90.1,
+      "wall": {
+        "51036933950": 74.2,
+        "51048044861": 82.2
+      }
+    },
+    "tests/kampung-quest-life-holy.spec.mjs": {
+      "normalised": 19.8,
+      "wall": {
+        "51036933950": 20.1,
+        "51048044861": 15.2
+      }
+    },
+    "tests/kampung-quest-life.spec.mjs": {
+      "normalised": 237.4,
+      "wall": {
+        "51036933950": 175.1,
+        "51048044861": 283.7
+      }
+    },
+    "tests/kampung-quest-looks.spec.mjs": {
+      "normalised": 38.6,
+      "wall": {
+        "51036933950": 32.6,
+        "51048044861": 50.3
+      }
+    },
+    "tests/kampung-quest-map.spec.mjs": {
+      "normalised": 159.1,
+      "wall": {
+        "51036933950": 128.6,
+        "51048044861": 176.8
+      }
+    },
+    "tests/kampung-quest-missions.spec.mjs": {
+      "normalised": 129,
+      "wall": {
+        "51036933950": 175.1,
+        "51048044861": 101.2
+      }
+    },
+    "tests/kampung-quest-mobile.spec.mjs#landscape": {
+      "normalised": 299.3,
+      "wall": {
+        "51036933950": 388.8,
+        "51048044861": 273.7
+      }
+    },
+    "tests/kampung-quest-mobile.spec.mjs#portrait": {
+      "normalised": 201.6,
+      "wall": {
+        "51036933950": 245.7,
+        "51048044861": 184.8
+      }
+    },
+    "tests/kampung-quest-mobile.spec.mjs#touch": {
+      "normalised": 215.2,
+      "wall": {
+        "51036933950": 207,
+        "51048044861": 175.4
+      }
+    },
+    "tests/kampung-quest-mounts.spec.mjs": {
+      "normalised": 159.1,
+      "wall": {
+        "51036933950": 159,
+        "51048044861": 190
+      }
+    },
+    "tests/kampung-quest-npc-model.spec.mjs": {
+      "normalised": 2.1,
+      "wall": {
+        "51036933950": 2.7,
+        "51048044861": 1.6
+      }
+    },
+    "tests/kampung-quest-prayer-mat.spec.mjs": {
+      "normalised": 154.2,
+      "wall": {
+        "51036933950": 204.7,
+        "51048044861": 127.2
+      }
+    },
+    "tests/kampung-quest-prayer.spec.mjs": {
+      "normalised": 271.8,
+      "wall": {
+        "51036933950": 366,
+        "51048044861": 232.2
+      }
+    },
+    "tests/kampung-quest-quality-family.spec.mjs": {
+      "normalised": 37.4,
+      "wall": {
+        "51036933950": 45.2,
+        "51048044861": 46.3
+      }
+    },
+    "tests/kampung-quest-quality-grounding.spec.mjs": {
+      "normalised": 39.7,
+      "wall": {
+        "51036933950": 38.4,
+        "51048044861": 48.1
+      }
+    },
+    "tests/kampung-quest-quality-humanoid.spec.mjs": {
+      "normalised": 3.2,
+      "wall": {
+        "51036933950": 4.1,
+        "51048044861": 2.8
+      }
+    },
+    "tests/kampung-quest-quality-interiors.spec.mjs": {
+      "normalised": 9.7,
+      "wall": {
+        "51036933950": 11.9,
+        "51048044861": 8.8
+      }
+    },
+    "tests/kampung-quest-quality-mrt.spec.mjs": {
+      "normalised": 37.1,
+      "wall": {
+        "51036933950": 36.9,
+        "51048044861": 37
+      }
+    },
+    "tests/kampung-quest-quality-phone.spec.mjs": {
+      "normalised": 66.3,
+      "wall": {
+        "51036933950": 80.1,
+        "51048044861": 61.2
+      }
+    },
+    "tests/kampung-quest-quality-scale.spec.mjs": {
+      "normalised": 58.7,
+      "wall": {
+        "51036933950": 74.9,
+        "51048044861": 64.4
+      }
+    },
+    "tests/kampung-quest-quality-wardrobe.spec.mjs": {
+      "normalised": 29.1,
+      "wall": {
+        "51036933950": 35.3,
+        "51048044861": 34.6
+      }
+    },
+    "tests/kampung-quest-rituals.spec.mjs": {
+      "normalised": 349.9,
+      "wall": {
+        "51036933950": 466.5,
+        "51048044861": 283.4
+      }
+    },
+    "tests/kampung-quest-seating.spec.mjs": {
+      "normalised": 34.7,
+      "wall": {
+        "51036933950": 32.2,
+        "51048044861": 40.9
+      }
+    },
+    "tests/kampung-quest-stores.spec.mjs": {
+      "normalised": 122.8,
+      "wall": {
+        "51036933950": 112,
+        "51048044861": 113.8
+      }
+    },
+    "tests/kampung-quest-tawaf-guide.spec.mjs": {
+      "normalised": 281.6,
+      "wall": {
+        "51036933950": 201.8,
+        "51048044861": 334.2
+      }
+    },
+    "tests/kampung-quest-vehicle-life.spec.mjs": {
+      "normalised": 74.1,
+      "wall": {
+        "51036933950": 87.8,
+        "51048044861": 87.4
+      }
+    },
+    "tests/kampung-quest-vehicle-rig.spec.mjs": {
+      "normalised": 14.9,
+      "wall": {
+        "51036933950": 11.8,
+        "51048044861": 16
+      }
+    },
+    "tests/kampung-quest-vehicles-all.spec.mjs": {
+      "normalised": 202.9,
+      "wall": {
+        "51036933950": 227.1,
+        "51048044861": 160.6
+      }
+    },
+    "tests/kampung-quest-vehicles-ground.spec.mjs": {
+      "normalised": 39,
+      "wall": {
+        "51036933950": 36.1,
+        "51048044861": 28.9
+      }
+    },
+    "tests/kampung-quest-vehicles.spec.mjs": {
+      "normalised": 131.9,
+      "wall": {
+        "51036933950": 127.7,
+        "51048044861": 162.4
+      }
+    },
+    "tests/kampung-quest-voice.spec.mjs": {
+      "normalised": 65.6,
+      "wall": {
+        "51036933950": 49.1,
+        "51048044861": 74.6
+      }
+    },
+    "tests/kampung-quest-walkable.spec.mjs": {
+      "normalised": 152.8,
+      "wall": {
+        "51036933950": 181.2,
+        "51048044861": 120.3
+      }
+    },
+    "tests/kampung-quest-wardrobe.spec.mjs": {
+      "normalised": 298.9,
+      "wall": {
+        "51036933950": 297.4,
+        "51048044861": 298.3
+      }
+    },
+    "tests/kampung-quest-world-sg.spec.mjs": {
+      "normalised": 25.2,
+      "wall": {
+        "51036933950": 25.8,
+        "51048044861": 30.4
+      }
+    },
+    "tests/kampung-quest-wudu-water.spec.mjs": {
+      "normalised": 79.7,
+      "wall": {
+        "51036933950": 99.5,
+        "51048044861": 66.9
+      }
+    },
+    "tests/probes/stride-probe.mjs": {
+      "normalised": 343.9,
+      "wall": {
+        "51036933950": 310,
+        "51048044861": 303
+      }
+    }
+  }
+}

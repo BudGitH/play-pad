@@ -7,16 +7,19 @@
 // ADD A SPEC: put it in the leg with the most room, with its CI seconds. Not measured yet? Run it locally and
 //   multiply by 1.5. `node tools/run-ci-leg.mjs --table` shows every leg's total.
 //
-// NUMBERS: MEASURED CI seconds at one Playwright worker, all from one green run (2026-12-22, Probes 51036933950 and CI
-//   51036934017; per file in features/ci-speed/proof/timings-run1.json). One sample per file, and the same
-//   leg has varied by 5-30 % between runs, so the legs are grouped to be even by these numbers AND by the medians of
-//   earlier runs (`usualSeconds` in that file). Do not rebalance for small differences in one run.
+// NUMBERS: seconds on a runner of average speed, one Playwright worker. GitHub's runners differ by 0.72x to 1.35x per
+//   job, so each number is the mean of two green runs (Probes 51036933950 and 51048044861) after dividing by the speed
+//   of the runner it ran on (features/ci-speed/proof/timings-normalised.json). A real leg takes 0.7 to 1.35 times
+//   its total. The `smoke` leg is not in those runs: its number is from one run, as measured.
+//
+// REBALANCE: `npm run ci:rebalance -- <run id> <run id>` works the numbers out again and proposes legs. Never do it
+//   from one run, and not for differences under ~10 %.
 //
 // SPLIT FILES: a spec too long for one leg is divided by title (`grep` / `grepInvert`). The last part is always the
 //   `grepInvert` of the others, so a new test lands somewhere by itself. Cut only between describe blocks: the
 //   "(one shared page)" blocks of the AC spec are serial and hand one booted page from test to test.
 
-/** A leg's budget. Setup and clean-up add ~0.7 min, so 600 s keeps a job under 11 minutes. */
+/** A leg's budget on an average runner. Setup and clean-up add ~0.7 min: under 11 minutes, or 14.2 on a 1.35x one. */
 export const MAX_LEG_SECONDS = 600;
 
 /** Spec files deliberately in no leg, with the reason. The check fails on any other spec that is left out. */
@@ -52,10 +55,11 @@ const kq = (areas) => ({
   seconds: Object.values(areas).reduce((sum, s) => sum + s, 0),
 });
 
-/** A step that runs part of one long Kampung Quest spec, picked by title. */
-const part = (spec, seconds, filter) => ({
+/** A step that runs one named part of a long Kampung Quest spec, picked by title. */
+const part = (spec, name, seconds, filter) => ({
   project: "kampung-quest",
   specs: [spec],
+  part: name,
   seconds,
   ...filter,
 });
@@ -88,121 +92,119 @@ export const SMOKE_LEG = {
  */
 export const LEGS = [
   {
-    id: "ac-budget",
-    name: "KQ AC: draw budget, errand, slow device; bus",
-    steps: [part(AC, 526, { grepInvert: `${AC_SHARED}|${AC_BOOT}` }), kq({ "bus-model": 50 })],
+    id: "hud-clutter",
+    name: "KQ HUD clutter, iPad, MRT",
+    steps: [kq({ "hud-clutter": 404, ipad: 90, "quality-mrt": 37 })],
   },
   {
     id: "ac-boot",
-    name: "KQ AC: boot, saves, pause, a11y; town life, vehicles",
-    steps: [part(AC, 209, { grep: AC_BOOT }), kq({ life: 176, vehicles: 128, ambience: 61 })],
-  },
-  {
-    id: "ac-shared",
-    name: "KQ AC: world and play; Dani, family, town centre",
+    name: "KQ AC: boot, saves, pause, a11y; homes, hero body, bus",
     steps: [
-      part(AC, 189, { grep: AC_SHARED }),
-      kq({ "dani-v2": 159, "dani-default": 117, "quality-family": 46, looks: 33, "world-sg": 26 }),
+      part(AC, "boot", 203, { grep: AC_BOOT }),
+      kq({ homes: 200, "hero-body": 75, "bus-model": 52 }),
     ],
   },
   {
-    id: "phone-landscape",
-    name: "KQ Phone: landscape HUD; stores, iPad",
-    steps: [part(MOBILE, 390, { grep: "HUD layout .*landscape" }), kq({ stores: 112, ipad: 74 })],
+    id: "vehicles",
+    name: "KQ every vehicle, crowd, hero",
+    steps: [kq({ "vehicles-all": 203, crowd: 194, hero: 104, "quality-wardrobe": 29 })],
+  },
+  {
+    id: "wardrobe",
+    name: "KQ wardrobe, missions, phone quality, seating",
+    steps: [kq({ wardrobe: 299, missions: 129, "quality-phone": 66, seating: 35 })],
+  },
+  {
+    id: "tawaf",
+    name: "KQ guided tawaf, walkable, vehicle life",
+    steps: [kq({ "tawaf-guide": 282, walkable: 153, "vehicle-life": 74, "life-holy": 20 })],
   },
   {
     id: "phone-portrait",
-    name: "KQ Phone: portrait HUD; cards",
+    name: "KQ Phone: portrait HUD; interactions, wudu water, family",
     steps: [
-      part(MOBILE, 247, { grep: "HUD layout ", grepInvert: "HUD layout .*landscape" }),
-      kq({ cards: 186, "quality-phone": 80, "quality-interiors": 12 }),
-    ],
-  },
-  {
-    id: "phone-touch",
-    name: "KQ Phone: touch, a11y; missions, Haramain",
-    steps: [
-      part(MOBILE, 208, { grepInvert: "HUD layout " }),
-      kq({
-        missions: 175,
-        "haramain-world": 133,
-        "vehicles-ground": 36,
-        "life-holy": 20,
-        "npc-model": 4,
+      part(MOBILE, "portrait", 202, {
+        grep: "HUD layout ",
+        grepInvert: "HUD layout .*landscape",
       }),
-    ],
-  },
-  {
-    id: "stride",
-    name: "Sunset Stride; KQ frame time, characters",
-    steps: [
-      probe("tests/probes/stride-probe.mjs", 310, { needsServer: true }),
-      // The 4x-throttle frame probe measures CPU time, so it is a step of its own: one test, nothing beside it.
-      part(AC, 129, { slow: true }),
-      kq({ characters: 114 }),
+      kq({ interactions: 210, "wudu-water": 80, "quality-family": 37 }),
     ],
   },
   {
     id: "salon",
-    name: "Sparkle Salon; KQ camera, map",
+    name: "Sparkle Salon; KQ rituals, parked vehicles",
     steps: [
-      probe("features/sparkle-salon/probe.mjs", 169), // starts its own server on :5601
-      kq({ camera: 278, map: 129 }),
+      probe("features/sparkle-salon/probe.mjs", 139), // starts its own server on :5601
+      kq({ rituals: 350, "vehicles-ground": 39 }),
+    ],
+  },
+  {
+    id: "stride",
+    name: "Sunset Stride; KQ frame time, looks",
+    steps: [
+      probe("tests/probes/stride-probe.mjs", 344, { needsServer: true }),
+      // The 4x-throttle frame probe measures CPU time, so it is a step of its own: one test, nothing beside it.
+      part(AC, "slow", 145, { slow: true }),
+      kq({ looks: 39 }),
+    ],
+  },
+  {
+    id: "phone-landscape",
+    name: "KQ Phone: landscape HUD; Dani, voices",
+    steps: [
+      part(MOBILE, "landscape", 299, { grep: "HUD layout .*landscape" }),
+      kq({ "dani-v2": 139, voice: 66, "haramain-outskirts": 24 }),
     ],
   },
   {
     id: "buddies",
-    name: "Brick Buddies; KQ greetings, figures",
+    name: "Brick Buddies; KQ collision, Dani default, figures",
     steps: [
-      probe("features/brick-buddies/probe.mjs", 213), // starts its own server on :5602
-      kq({ greetings: 297, figures: 27 }),
+      probe("features/brick-buddies/probe.mjs", 174), // starts its own server on :5602
+      kq({ collision: 215, "dani-default": 117, figures: 22 }),
     ],
   },
-  {
-    id: "homes",
-    name: "KQ homes, interactions, every vehicle",
-    steps: [kq({ "vehicles-all": 227, interactions: 180, homes: 169 })],
-  },
-  {
-    id: "collision",
-    name: "KQ collision, mounts, crowd, seating",
-    steps: [kq({ collision: 195, mounts: 159, crowd: 158, seating: 32, "haramain-outskirts": 27 })],
-  },
-  {
-    id: "tawaf",
-    name: "KQ guided tawaf, vehicle life, scale, voices",
-    steps: [
-      kq({
-        "tawaf-guide": 202,
-        "vehicle-life": 88,
-        "quality-scale": 75,
-        voice: 49,
-        "quality-grounding": 38,
-        "quality-wardrobe": 35,
-        "vehicle-rig": 12,
-      }),
-    ],
-  },
-  {
-    id: "wardrobe",
-    name: "KQ wardrobe, hero, hero body, MRT",
-    steps: [kq({ wardrobe: 297, hero: 139, "hero-body": 96, "quality-mrt": 37 })],
-  },
-  { id: "actions", name: "KQ actions, HUD move", steps: [kq({ actions: 456, "hud-move": 115 })] },
   {
     id: "prayer",
-    name: "KQ prayer, prayer mat",
-    steps: [kq({ prayer: 366, "prayer-mat": 205, "quality-humanoid": 4 })],
+    name: "KQ prayer, prayer mat, ambience, town centre",
+    steps: [kq({ prayer: 272, "prayer-mat": 154, ambience: 76, "world-sg": 25 })],
   },
   {
-    id: "rituals",
-    name: "KQ rituals, wudu water",
-    steps: [kq({ rituals: 467, "wudu-water": 99, "crowd-model": 4 })],
+    id: "ac-budget",
+    name: "KQ AC: draw budget, errand, slow device; scale, vehicle rig",
+    steps: [
+      part(AC, "budget", 452, { grepInvert: `${AC_SHARED}|${AC_BOOT}` }),
+      kq({ "quality-scale": 59, "vehicle-rig": 15 }),
+    ],
   },
   {
-    id: "hud-clutter",
-    name: "KQ HUD clutter, walkable",
-    steps: [kq({ "hud-clutter": 395, walkable: 181 })],
+    id: "actions",
+    name: "KQ actions, Haramain, interiors",
+    steps: [kq({ actions: 384, "haramain-world": 130, "quality-interiors": 10 })],
+  },
+  {
+    id: "greetings",
+    name: "KQ greetings, mounts, characters, grounding",
+    steps: [kq({ greetings: 243, mounts: 159, characters: 82, "quality-grounding": 40 })],
+  },
+  {
+    id: "life",
+    name: "KQ town life, cards, stores",
+    steps: [kq({ life: 237, cards: 164, stores: 123 })],
+  },
+  {
+    id: "camera",
+    name: "KQ camera, map, HUD move",
+    steps: [kq({ camera: 245, map: 159, "hud-move": 119 })],
+  },
+  {
+    id: "ac-shared",
+    name: "KQ AC: world and play; phone touch, vehicles",
+    steps: [
+      part(AC, "shared", 168, { grep: AC_SHARED }),
+      part(MOBILE, "touch", 215, { grepInvert: "HUD layout " }),
+      kq({ vehicles: 132, "crowd-model": 3, "quality-humanoid": 3, "npc-model": 2 }),
+    ],
   },
 ];
 

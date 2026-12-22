@@ -17,6 +17,7 @@
     "perf:kq": "playwright test tests/kampung-quest-ac.spec.mjs --project=kampung-quest --grep @slow",
     "ci:leg": "node tools/run-ci-leg.mjs",
     "ci-legs": "node tools/check-ci-legs.mjs",
+    "ci:rebalance": "node tools/ci-rebalance.mjs",
     "test:tools": "node --test \"tools/*.test.mjs\"",
     "test:kq": "node tools/check-sim-tested.mjs",
     "test:kq:fast": "node --test \"tests/kampung-quest/*.test.mjs\"",

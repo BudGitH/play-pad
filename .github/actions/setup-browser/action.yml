@@ -1,44 +1,51 @@
 # Node, npm packages and Playwright's Chromium for a browser job (ci.yml `smoke`, every leg of probes.yml).
 #
-# Two parts, because they fail differently:
-#   browser          cached, keyed on the installed Playwright version, so a normal run downloads nothing
-#   system packages  still installed with apt on every run. The runner image ships Chrome, so Chromium's libraries
-#                    are there, but not the fonts Playwright installs with them (Liberation, FreeFont, ...). Text
-#                    width depends on those, and many specs measure layouts, so they are not skipped.
-# A slow apt mirror once held a leg for almost 9 minutes. So apt gets 90 s, twice; if it still has not finished,
-# the job goes on only if Chromium starts, with a warning that fonts may differ.
+# Two caches, and a job needs neither: a miss or an error costs only time.
+#   browser          keyed on the installed Playwright version
+#   system packages  the .deb files Playwright installs with apt. The runner image ships Chrome, so Chromium's
+#                    libraries are there, but not the fonts (FreeFont, IPA Gothic, WenQuanYi, ...). Text width
+#                    depends on those and many specs measure layouts, so they are never skipped. They are cached because
+#                    a slow apt mirror has twice held up a leg (9 min; 165 s). The key has the runner image's version
+#                    because the .deb files fit the packages of that image; a new image (about weekly) starts afresh.
+# A cache made by a PR is visible to that PR only; one made by a run on `main` is visible to every PR.
+# A damaged cache is not overwritten (GitHub caches cannot be): jobs download instead until it is deleted with
+# `gh cache delete <key>` or the image changes.
 name: Set up the browser
-description: npm ci, cached Playwright Chromium, and its system packages with a time limit
+description: npm ci, Playwright Chromium and its system packages, both cached
 
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+    # v4.2.0 or newer: older versions talk to the retired cache service ("Cache service responded with 400").
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version: 22
         cache: npm
     - run: npm ci
       shell: bash
-    - id: playwright
-      name: Playwright version (the cache key)
+    - id: keys
+      name: Cache keys (Playwright version, runner image)
       shell: bash
-      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      continue-on-error: true
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: "2" # the default is 10: a stuck download must not hold the job
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+        key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.keys.outputs.playwright }}
+    - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      continue-on-error: true
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: "2"
+      with:
+        path: ~/.cache/playwright-debs
+        key: playwright-debs-${{ steps.keys.outputs.image }}-${{ runner.arch }}-${{ steps.keys.outputs.playwright }}
     - name: Chromium (downloads only when the cache missed)
       shell: bash
       run: npx playwright install chromium
-    - name: System packages and fonts (time-limited)
+    - name: System packages and fonts, then start Chromium once
       shell: bash
-      run: |
-        printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeouts >/dev/null
-        for attempt in 1 2; do
-          # `timeout` runs as root so that it may stop apt; PATH is passed on so that root finds node.
-          if sudo env "PATH=$PATH" timeout -k 10 90 node_modules/.bin/playwright install-deps chromium; then exit 0; fi
-          echo "attempt $attempt did not finish"
-          sudo dpkg --configure -a || true # repair a half-done install before the next try
-        done
-        node -e 'import("@playwright/test").then(async ({ chromium }) => (await chromium.launch()).close())'
-        echo "::warning::apt did not finish, but Chromium starts. Fonts may be missing: if a layout test fails here, re-run the job."
+      run: DEB_CACHE="$HOME/.cache/playwright-debs" bash .github/actions/setup-browser/install-system-packages.sh

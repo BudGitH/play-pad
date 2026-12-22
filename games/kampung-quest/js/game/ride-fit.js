@@ -197,9 +197,13 @@
     rig.root.position.y -= SEAT_LOW;
     rig.root.position.z -= SEAT_BACK[style] || SEAT_BACK_ELSE;
     rig.group.updateMatrixWorld(true);
-    w.updateWorldMatrix(true, false);
-    const need = armShort(rig, w, 0.34);
-    w.position.z -= need / w.parent.getWorldScale(A.q).z;
+    const { y, z } = w.parent.getWorldScale(A.p);
+    w.position.y -= SEAT_LOW / y; // it comes down with the seat, or it would stand before his chin
+    // it slides straight back while the reach is measured on the slant: a second pass takes up what is left
+    for (let i = 0; i < 2; i += 1) {
+      w.updateWorldMatrix(true, false);
+      w.position.z -= armShort(rig, w, 0.34) / z;
+    }
     w.updateWorldMatrix(true, false);
   }
 

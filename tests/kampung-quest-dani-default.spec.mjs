@@ -454,6 +454,6 @@ for (const who of ["dani", "boy", "girl"])
     expect(rows.length).toBe(5);
     for (const r of rows) {
       expect(r.gap, r.style + ": head to glass (m)").toBeGreaterThan(0.01);
-      r.hands.forEach((d) => expect(d, r.style + ": wrist to wheel (m)").toBeLessThan(0.16));
+      r.hands.forEach((d) => expect(d, r.style + ": wrist to wheel (m)").toBeLessThan(0.14));
     }
   });

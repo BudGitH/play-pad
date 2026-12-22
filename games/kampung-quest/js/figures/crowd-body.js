@@ -98,6 +98,19 @@
     return out;
   }
 
+  /** The three strongest shares of each corner, adding up to the whole: the fourth is a trace and costs as much. */
+  function threeShares(shares) {
+    const out = new Uint8Array(shares);
+    for (let i = 0; i < out.length; i += 4) {
+      const sum = out[i] + out[i + 1] + out[i + 2];
+      out[i + 1] = Math.round((out[i + 1] * 255) / sum);
+      out[i + 2] = Math.round((out[i + 2] * 255) / sum);
+      out[i] = 255 - out[i + 1] - out[i + 2];
+      out[i + 3] = 0;
+    }
+    return out;
+  }
+
   /** The instanced geometry of a mesh; `person` = its hidden rig (none for a head piece). */
   function geometry(m, person) {
     const J = person && person.rig.villager.J;
@@ -110,7 +123,7 @@
     g.setAttribute("normal", new THREE.Float32BufferAttribute(m.normal, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(m.uv, 2));
     g.setAttribute("aBone", new THREE.BufferAttribute(bones, 4));
-    g.setAttribute("aShare", new THREE.BufferAttribute(new Uint8Array(m.shares), 4, true));
+    g.setAttribute("aShare", new THREE.BufferAttribute(threeShares(m.shares), 4, true));
     g.setAttribute("aLook", new THREE.BufferAttribute(looksOf(m, hang, waist), 4));
     const seat = new Float32Array(n * 2);
     if (person && person.skirt) hang.forEach((h, i) => seat.set([h[1], h[2]], i * 2));
@@ -223,17 +236,17 @@
       if (w <= 0.0) return;
       a += w * texelOf(bone, 0.0); b += w * texelOf(bone, 1.0); c += w * texelOf(bone, 2.0);
     }
+    // choose the packed colour first and unpack it once: this runs for every corner of every person
     vec3 tintOf(float k, float code) {
-      if (k < 0.5 || k == 10.0) return hexOf(iTint.x);
-      if (k == 1.0 || k > 10.5) return hexOf(iTint.y);
-      if (k == 2.0) return hexOf(iTint.z);
-      if (k == 3.0) return hexOf(iTint.w);
-      if (k == 4.0) return hexOf(iWear.x);
       if (k == 5.0) return vec3(0.045, 0.026, 0.018);
       if (k == 6.0) return vec3(0.9);
       if (k == 7.0) return vec3(0.012);
-      if (k == 8.0) return hexOf(bitsOf(code, 256.0, 2.0) > 0.5 ? iTint.y : iTint.x);
-      return hexOf(bitsOf(code, 512.0, 2.0) > 0.5 ? iTint.z : iTint.x);
+      float c = iTint.x;
+      if (k == 1.0 || k > 10.5 || (k == 8.0 && bitsOf(code, 256.0, 2.0) > 0.5)) c = iTint.y;
+      else if (k == 2.0 || (k == 9.0 && bitsOf(code, 512.0, 2.0) > 0.5)) c = iTint.z;
+      else if (k == 3.0) c = iTint.w;
+      else if (k == 4.0) c = iWear.x;
+      return hexOf(c);
     }
     vec3 cellOf(float k, float code) {
       vec2 grid = vec2(COLS, ROWS);
@@ -251,15 +264,14 @@
     vec4 ba = vec4(0.0); vec4 bb = vec4(0.0); vec4 bc = vec4(0.0);
     float mode = bitsOf(iWear.y, 64.0, 4.0);
     float free = mode == 1.0 ? aLook.y / 255.0 : 0.0;
-    float headed = 0.0;
-    for (int i = 0; i < 4; i += 1) {
-      float bone = i == 0 ? aBone.x : i == 1 ? aBone.y : i == 2 ? aBone.z : aBone.w;
-      float w = i == 0 ? aShare.x : i == 1 ? aShare.y : i == 2 ? aShare.z : aShare.w;
-      if (bone == 8.0 || bone == 15.0) headed += w;
-      float hung = bone > 0.5 && bone < 6.5 ? free : 0.0;
-      addBone(bone, w * (1.0 - hung), ba, bb, bc);
-      addBone(0.0, w * hung, ba, bb, bc);
-    }
+    vec3 legs = step(0.5, aBone.xyz) * step(aBone.xyz, vec3(6.5)); // a hung skirt follows the hips instead
+    vec3 share = aShare.xyz * (1.0 - legs * free);
+    addBone(aBone.x, share.x, ba, bb, bc);
+    addBone(aBone.y, share.y, ba, bb, bc);
+    addBone(aBone.z, share.z, ba, bb, bc);
+    addBone(0.0, dot(aShare.xyz, legs) * free, ba, bb, bc);
+    vec3 up = vec3(equal(aBone.xyz, vec3(8.0))) + vec3(equal(aBone.xyz, vec3(15.0)));
+    float headed = dot(aShare.xyz, up);
     vec3 objectNormal = vec3(dot(ba.xyz, normal), dot(bb.xyz, normal), dot(bc.xyz, normal));`;
   const PLACE_GLSL = `
     vec4 bent = vec4(position, 1.0);

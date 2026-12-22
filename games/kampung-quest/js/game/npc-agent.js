@@ -291,7 +291,20 @@
     A.anim.play(A.pose, 0.3);
     if (moving) A.anim.setRate(U.clamp(A.speed / 2.2, 0.5, 1.2));
     else A.anim.setRate(1);
-    A.anim.update(dt);
+    animate(A, dt, env);
+  }
+
+  /** From this far (m) a figure is posed at most 30 times a second, and 4 times when it is outside the picture. */
+  const HALF_RATE = 12;
+
+  /** Pose the figure for the time that has passed: not while nobody can see it, and less often far away. */
+  function animate(A, dt, env) {
+    A.owed = (A.owed || 0) + dt;
+    if (!A.group.visible) return;
+    const far = Math.hypot(A.x - env.hero.x, A.z - env.hero.z) > HALF_RATE;
+    if (far && A.owed < (G.Crowd.inPicture(A) ? 0.03 : 0.25)) return;
+    A.anim.update(A.owed);
+    A.owed = 0;
   }
 
   /** The dishes neighbours eat, by who they are (every one halal). */

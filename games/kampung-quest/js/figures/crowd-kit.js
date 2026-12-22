@@ -158,6 +158,9 @@
     const data = new Float32Array(W * people * 4);
     const t = new THREE.DataTexture(data, W, people, THREE.RGBAFormat, THREE.FloatType);
     t.userData.rows = people;
+    // WebGL 2 keeps the picture's full size from the first upload: later ones may send only the rows in use
+    const partial = typeof WebGL2RenderingContext !== "undefined";
+    t.onUpdate = () => (t.userData.partial = partial);
     t.needsUpdate = true;
     return t;
   }
@@ -359,7 +362,9 @@
 
     /** Finish a frame: upload what changed and hide the meshes nobody uses. */
     end(kit) {
-      kit.bones.needsUpdate = kit.drawn > 0;
+      const { bones } = kit;
+      if (bones.userData.partial) bones.image.height = Math.max(1, kit.drawn);
+      bones.needsUpdate = kit.drawn > 0;
       Object.keys(kit.meshes).forEach(function (k) {
         const mesh = kit.meshes[k];
         mesh.visible = mesh.count > 0;

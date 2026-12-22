@@ -327,6 +327,7 @@
       reveal(M, A, hero);
       const far = U.dist(A.x, A.z, hero.x, hero.z) > ACTIVE_RANGE;
       A.group.visible = !A.hidden && !far && !A.culled;
+      A.group.matrixWorldAutoUpdate = A.group.visible; // some thirty joints each: only for who is drawn
       if (A.hidden) return;
       env.nearColliders = far ? [] : nearColliders(M, A);
       env.revealed = A.goal && A.goal.kind === "hide";

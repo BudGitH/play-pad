@@ -956,7 +956,7 @@
    screen; then the tabs, the scrolling tiles and the saved looks. Held sideways the side panel gets the same rows. */
 @media (orientation: portrait) and (max-width: 700px) {
   /* one height for every tab, so Save and the hero stay put while the tabs change */
-  #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd) {
+  #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd:not(.kq-mat)) {
     height: calc(var(--pp-app-h, 100vh) * 0.5);
     max-height: none;
     padding-top: 14px;

@@ -1,6 +1,6 @@
 # PLAY-027 QA report: Dani v2 is the default hero
 
-Date 2026-12-22. One Claude Haiku 5.5 agent read the finished diff through all four lenses (accuracy, risk, quality, compliance); it ran no browser tests. Rows 12 to 14 came from the full suites, after the review, and were not seen by it. Result: no CRITICAL or HIGH. Two earlier reviewers got Sonnet 5.6 from the alias, not the 5.5 that `docs/AGENT-ORCHESTRATION.md` allows: one did no review, the other's notes were used only as leads and checked in the code by the building session.
+Date 2026-12-22. One Claude Haiku 5.5 agent read the finished diff through all four lenses (accuracy, risk, quality, compliance); it ran no browser tests. Rows 12 to 15 came from the full suites, after the review, and were not seen by it. Result: no CRITICAL or HIGH. Two earlier reviewers got Sonnet 5.6 from the alias, not the 5.5 that `docs/AGENT-ORCHESTRATION.md` allows: one did no review, the other's notes were used only as leads and checked in the code by the building session.
 
 "Found by": R = the review, L = a checked lead, B = the building session.
 
@@ -20,5 +20,6 @@ Date 2026-12-22. One Claude Haiku 5.5 agent read the finished diff through all f
 | 12  | MEDIUM | B   | At a kerb Dani's smaller bicycle had a tyre 11 cm off the ground: the ground fit used the full-size wheel positions.                                       | Fixed in `vehicles.js` (contacts scale with the bicycle); found by `kampung-quest-vehicles-ground`.                            |
 | 13  | MEDIUM | B   | Dani floated 7 to 8 cm above the camel and horse saddles.                                                                                                  | Fixed in `mount-ride.js`, now within 3 mm; found by `kampung-quest-mounts`.                                                    |
 | 14  | LOW    | B   | Two tests described the old design: a wardrobe sheet of at most 40 % (now half, so two rows of tiles show) and the boy's cap without the longer nape hair. | Tests updated; both still check that the hero is in view and the right head piece is on.                                       |
+| 15  | LOW    | B   | The prayer mat sheet shares the wardrobe's styles and grew to half the screen, mostly empty.                                                               | Fixed: the new height is for the wardrobe only; found by `kampung-quest-prayer-mat`.                                           |
 
 Compliance: no personal data, no new third-party asset, no secrets (`npm run secrets` clean).

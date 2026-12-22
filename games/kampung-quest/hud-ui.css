@@ -684,8 +684,6 @@
   #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd) {
     max-height: calc(var(--pp-app-h, 100vh) * 0.6);
   }
-}
-@media (orientation: portrait) {
   #kq .kq-wd > .kq-note {
     margin: 0;
     padding: 6px 12px;
@@ -952,39 +950,76 @@
   }
 }
 
-/* ---------- HOTFIX (PLAY-018) part 2: the tailor's sheet on a phone leaves the hero in view ----------
-   The wardrobe is a bottom sheet of at most 40 % of the screen; the hero is framed in the top 60 % (wardrobe.js
-   frameHero + Camera.setShift). Tabs stay one scrolling row; the tiles and swatches are smaller. */
+/* ---------- the tailor's sheet on a phone: half hero, half wardrobe ----------
+   Held upright the sheet is half of the screen and the hero is framed whole in the other half (wardrobe.js frameHero +
+   Camera.setShift). One title row holds the name of the clothes, Turn, Save and Cancel, so Save is always on
+   screen; then the tabs, the scrolling tiles and the saved looks. Held sideways the side panel gets the same rows. */
 @media (orientation: portrait) and (max-width: 700px) {
+  /* one height for every tab, so Save and the hero stay put while the tabs change */
   #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd) {
-    max-height: calc(var(--pp-app-h, 100vh) * 0.4);
+    height: calc(var(--pp-app-h, 100vh) * 0.5);
+    max-height: none;
+    padding-top: 14px;
   }
-  /* header, note, tabs and footer never shrink; the panel always keeps a full row of tiles visible */
-  #kq .kq-wd > :not(.kq-wd-panel) {
-    flex-shrink: 0;
+}
+@media (orientation: portrait) and (max-width: 700px), (max-height: 520px) {
+  #kq .kq-sheet-box > .kq-wd {
+    display: grid;
+    grid-template:
+      "title acts" auto "worn worn" auto "tabs tabs" auto "panel panel" minmax(0, 1fr)
+      "looks looks" auto / minmax(0, 1fr) auto;
+    gap: 0 6px;
   }
-  #kq .kq-wd {
-    gap: 6px;
+  #kq .kq-wd > .kq-sheet-head {
+    grid-area: title;
+    align-self: center;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
   }
-  /* phone portrait: the "Wearing" note is one short line and the footer is one row, so the tiles get the room */
+  #kq .kq-wd > .kq-sheet-head .kq-sheet-title {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  /* Cancel in the same row does what this cross does */
+  #kq .kq-wd > .kq-sheet-head .kq-sheet-close {
+    display: none;
+  }
   #kq .kq-wd > .kq-note {
-    white-space: nowrap;
+    grid-area: worn;
     overflow: hidden;
+    padding: 0;
+    background: none;
+    font-size: 12px;
+    line-height: 1.3;
     text-overflow: ellipsis;
-    padding: 4px 10px;
+    white-space: nowrap;
   }
   #kq .kq-wd-foot {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: contents;
   }
-  #kq .kq-wd-foot > * {
+  #kq .kq-wd-actions {
+    grid-area: acts;
+    margin: 0;
+  }
+  #kq .kq-wd-actions > :not(.kq-wd-turn) {
     flex: 0 0 auto;
+    padding: 4px 12px;
+  }
+  #kq .kq-wd-actions > .kq-wd-cancel {
+    width: 48px;
+    padding: 0;
+    gap: 0;
+    font-size: 0; /* the cross alone; the word stays for screen readers */
+  }
+  #kq .kq-wd-looks {
+    grid-area: looks;
+    padding-top: 4px;
   }
   #kq .kq-wd-tabs {
+    grid-area: tabs;
     flex-wrap: nowrap;
-    padding: 0 0 4px;
+    padding: 6px 0;
   }
   #kq .kq-wd-tab {
     min-width: 0;
@@ -992,10 +1027,11 @@
     padding: 4px 10px;
     font-size: 13px;
   }
-  /* the panel scrolls inside the 40 % sheet; the footer (Save, Cancel) must stay in the box, so no 120 px floor */
   #kq .kq-wd-panel {
+    grid-area: panel;
     gap: 6px;
-    min-height: 92px;
+    min-height: 0;
+    touch-action: pan-y;
   }
   #kq .kq-wd-tile {
     min-height: 64px;
@@ -1026,5 +1062,18 @@
   }
   #kq .kq-wd-who .kq-hero-card {
     min-height: 48px;
+  }
+}
+/* sideways the panel is about 300 px wide: Save loses its tick so the title fits beside it */
+@media (max-height: 520px) {
+  #kq .kq-wd-actions > .primary svg {
+    display: none;
+  }
+  #kq .kq-wd > .kq-sheet-head .kq-sheet-title {
+    font-size: 14px;
+  }
+  #kq .kq-wd-actions,
+  #kq .kq-wd-looks {
+    gap: 4px;
   }
 }

@@ -28,7 +28,7 @@
    * neighbour's own height is read from their rig (HEAD_PER_SCALE x its scale); `cast` is the fallback.
    */
   const HEAD = { hero: 1.4, cast: 1.65, adult: 1.7, kid: 1.34 };
-  /** Head height per unit of a humanoid rig's scale: an adult 1.10 m before scaling, a kid 0.83, Dani / Iqbal 0.86. */
+  /** Head height per unit of a humanoid rig's scale: an adult 1.10 m before scaling, a kid 0.83, Dani 0.86. */
   const HEAD_PER_SCALE = { adult: 1.1, kid: 0.83, chibi: 0.86 };
   /** The gap the bubble's tail floats above a head, and the least height on screen (clear of the HUD top). */
   const FLOAT = 0.16;

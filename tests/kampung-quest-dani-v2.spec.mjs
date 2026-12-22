@@ -1,12 +1,12 @@
-// Kampung Quest PLAY-024: Dani v2, the Blender body skinned to the game's rig (pilot, behind ?dani=new).
+// Kampung Quest PLAY-024: Dani v2, the Blender body skinned to the game's rig (the only Dani since PLAY-027).
 //   AC-1 / AC-4  the baked data: triangle budget, indices in range, weights sum to 255;
 //   AC-5         ankles: in idle and walk the lower sole stays on the ground;
 //   AC-6         floor poses touch the floor (seats and the bed: "dani_v2" in kampung-quest-seating.spec.mjs);
 //   AC-7         every expression and the blink repaint the face, and "happy" comes back exactly;
 //   AC-8         every hair and hat is refitted: outside his skull, no scalp through the short hair;
 //   AC-9         "Bald" is in the wardrobe and survives a reload;
-//   AC-10        no more draw calls than the old Dani;   AC-11  switch off = the old body;
-//   edge cases   ihram, a tailor outfit and another hero take the new body off, and it comes back.
+//   AC-10        no more draw calls than his plain build;
+//   edge cases   the ihram and the tailor's outfits go on the same body; another hero takes it off and it comes back.
 // Run: PW_PORT=5624 npx playwright test tests/kampung-quest-dani-v2.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
 import { bootKq } from "./kq-seating-probe.mjs";
@@ -44,7 +44,7 @@ test("baked data: budget, indices, weights, face pictures", async ({ page }) => 
   expect(r.badWeights).toBe(0);
   expect(r.maxBone).toBeLessThan(15);
   expect(r.atlas).toBeLessThanOrEqual(1024);
-  expect((await wearing(page)).v2, "the switch is off by default").toBe(false);
+  expect((await wearing(page)).v2, "worn without any switch").toBe(true);
 });
 
 /** A stand-alone Dani v2 in the page, with helpers, for the measuring tests (window.__dani). */
@@ -83,7 +83,7 @@ async function installDani(page) {
 
 test("poses: soles on the ground, kneeling and sitting on the floor", async ({ page }) => {
   test.setTimeout(240_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   await installDani(page);
   const ground = await page.evaluate(() => {
     const out = {};
@@ -103,7 +103,7 @@ test("poses: soles on the ground, kneeling and sitting on the floor", async ({ p
 
 test("every haircut and hat is refitted over his skull", async ({ page }) => {
   test.setTimeout(240_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   await installDani(page);
   const heads = await page.evaluate(() => {
     const { F, rig, pose, span, bodySpan } = window.__dani;
@@ -130,7 +130,7 @@ test("every expression and the blink repaint the face, and happy comes back exac
   page,
 }) => {
   test.setTimeout(240_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   await installDani(page);
   const r = await page.evaluate(() => {
     const { F, rig, body } = window.__dani;
@@ -148,11 +148,9 @@ test("every expression and the blink repaint the face, and happy comes back exac
   expect(r.after).toBe(r.before);
 });
 
-test("in the game: worn with the switch, no more draw calls, fits the seats and the floor", async ({
-  page,
-}) => {
+test("in the game: worn, no more draw calls, fits the seats and the floor", async ({ page }) => {
   test.setTimeout(300_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   expect(await wearing(page)).toMatchObject({ gender: "dani", v2: true });
   const r = await page.evaluate(() => {
     const F = window.KQ.Figures;
@@ -179,7 +177,7 @@ test("in the game: worn with the switch, no more draw calls, fits the seats and 
 
 test("another hero takes the new body off; it comes back", async ({ page }) => {
   test.setTimeout(300_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   await page.evaluate(() => window.__kq.openWardrobe());
   await page.evaluate(() => window.__kq.step(1500));
   const tab = (t) => page.locator(`.kq-wd-tab[data-tab="${t}"]`).click();
@@ -187,7 +185,7 @@ test("another hero takes the new body off; it comes back", async ({ page }) => {
     page.locator(".kq-wd-panel button", { hasText: new RegExp("^\\s*" + name) }).click();
   await tab("character");
   for (const [name, v2] of [
-    ["Iqbal", false],
+    ["Boy", false],
     ["Dani", true],
     ["Girl", false],
     ["Dani", true],
@@ -201,14 +199,12 @@ test("another hero takes the new body off; it comes back", async ({ page }) => {
   }
 });
 
-test("ihram and a tailor outfit use the old body, his own clothes the new one", async ({
-  page,
-}) => {
+test("ihram and every tailor outfit are worn on the same body", async ({ page }) => {
   test.setTimeout(240_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   const looks = await page.evaluate(() => {
     const G = window.KQ.Game;
-    const W = window.KQ.Sim.Wardrobe;
+    const W = window.KQ.Sim.Hero.wardrobeFor("dani");
     const P = G.S.player;
     const outfit = G.S.sim.outfit;
     const v2 = () => window.KQ.Figures.isDaniV2(P.rig);
@@ -227,12 +223,12 @@ test("ihram and a tailor outfit use the old body, his own clothes the new one", 
       wearOn({ ihram: false, cut: "shave" }, W.DEFAULT),
     ];
   });
-  expect(looks).toEqual([true, false, true, false, true]);
+  expect(looks).toEqual([true, true, true, true, true]);
 });
 
 test("Bald is in the wardrobe, and survives a reload on the new body", async ({ page }) => {
   test.setTimeout(400_000);
-  await bootKq(page, BASE + "&dani=new");
+  await bootKq(page, BASE);
   await page.evaluate(() => window.__kq.openWardrobe());
   await page.evaluate(() => window.__kq.step(1500));
   await page.locator('.kq-wd-tab[data-tab="hair"]').click();
@@ -244,7 +240,7 @@ test("Bald is in the wardrobe, and survives a reload on the new body", async ({ 
   const hair = () =>
     page.evaluate(() => window.KQ.Game.S.player.rig.accessory.geometry.attributes.position.count);
   const speck = await hair();
-  await bootKq(page, "/games/kampung-quest/index.html?still=1&autoq=0&q=low"); // no flag: both are remembered
+  await bootKq(page, "/games/kampung-quest/index.html?still=1&autoq=0&q=low"); // both are remembered
   expect((await wearing(page)).v2).toBe(true);
   expect(await hair()).toBe(speck);
   expect(speck).toBeLessThan(60);

@@ -32,7 +32,6 @@ const FIGURES = [
   ["hero", 1.38],
   ["hero_girl", 1.38],
   ["dani", 1.35],
-  ["iqbal", 1.35],
 ];
 
 /** Heights of the built rigs, by id (the standing pose, hair and shoes included). */
@@ -42,7 +41,7 @@ function measureFigures(page, ids) {
     const T = window.THREE;
     const out = {};
     list.forEach((id) => {
-      const spec = { hero_girl: F.HERO_GIRL, dani: F.DANI, iqbal: F.IQBAL }[id] || id;
+      const spec = { hero_girl: F.HERO_GIRL, dani: F.DANI }[id] || id;
       let rig;
       try {
         rig = F.build(spec);

@@ -1,5 +1,5 @@
 // Kampung Quest — fit any body onto any seat. Every rig has its own hip height, thigh length and torso depth
-// (the toy, the chibi Dani / Iqbal, the kid and adult humanoids, and the instanced crowd's two bodies), so one
+// (the toy, the chibi Dani, the kid and adult humanoids, and the instanced crowd's two bodies), so one
 // "seat top less a constant" put some people inside the seat and left others floating. SeatFit measures the
 // body itself: it poses a scratch copy of the joints (or evaluates the crowd's baked pose matrices), reads the
 // real mesh vertices, and returns where the figure's origin must go so that

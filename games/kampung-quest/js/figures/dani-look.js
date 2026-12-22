@@ -1,9 +1,8 @@
 /* ============================================================================
  * FILE: dani-look.js
- * PURPOSE: What Dani v2 (dani-body.js) wears on his head and face: every hair and hat of the game refitted
- *          to his skull, his painted expressions, and the switch that turns the pilot on.
- * BUSINESS CONTEXT: features/kampung-quest-dani-v2/requirements.md (AC-3, 7, 8, 11). Open the game once with
- *   ?dani=new to wear him (remembered on the device), ?dani=old to go back. Off for everybody else.
+ * PURPOSE: What Dani (dani-body.js) wears on his head and face: every hair and hat of the game refitted
+ *          to his skull, and his painted expressions.
+ * BUSINESS CONTEXT: features/kampung-quest-dani-v2/requirements.md (AC-3, 7, 8, 11).
  * HOW IT WORKS: a head piece is modelled on the chibi skull (F.humanHeadRadius). Each vertex keeps its
  *   direction from the skull's centre and its height over the scalp in proportion; only the skull under it
  *   changes. Faces are painted over the blank atlas; open eyes and brows are copied from the happy one.
@@ -12,19 +11,6 @@
 (function (KQ) {
   "use strict";
   const F = (KQ.Figures = KQ.Figures || {});
-  const KEY = "kampung-quest:dani";
-
-  /** The pilot switch: the URL flag (?dani=new | old) wins and is remembered; off by default. */
-  function readSwitch() {
-    const v = new URLSearchParams(location.search).get("dani");
-    try {
-      if (v === "new" || v === "old") localStorage.setItem(KEY, v);
-      return (v || localStorage.getItem(KEY)) === "new";
-    } catch {
-      return v === "new"; // storage blocked (private mode): the flag still works for this visit
-    }
-  }
-  F.daniV2 = readSwitch();
 
   // ---------- the head piece on his skull ----------
   const OLD_Y = 0.097;
@@ -159,6 +145,43 @@
     out.computeBoundingSphere();
     fitted.set(geo, out);
     return out;
+  };
+
+  /** Triangles of a hair piece below a height and behind the temples (nothing on the brow). */
+  function nape(geo, y) {
+    const { position } = geo.attributes;
+    const g = geo.clone();
+    const keep = [];
+    for (let k = 0; k < geo.index.count; k += 3) {
+      const t = [0, 1, 2].map((e) => geo.index.getX(k + e));
+      if (t.every((i) => position.getY(i) < y && position.getZ(i) < TEMPLE_Z)) keep.push(...t);
+    }
+    g.setIndex(keep);
+    return g;
+  }
+
+  /** How far his hair runs up under a hat's rim (head units). */
+  const TUCK = 0.014;
+  const TEMPLE_Z = 0.03;
+  const HAT = /^(songkok|kopiah|kufi|cap|sunhat)$/;
+  const hatted = {};
+  /**
+   * The fitted piece for a head spec. The toy hats carry a strip of nape hair for the toy's head, which leaves
+   * his neck and temples bare: he keeps his own crop under a hat instead.
+   * @param {object} spec the head spec @param {object} geo its plain geometry (used when it has no hair)
+   */
+  F.daniHeadFor = function (spec, geo) {
+    if (!spec || !HAT.test(spec.type) || spec.shaved) return F.daniHeadPiece(geo);
+    const key = JSON.stringify(spec);
+    if (hatted[key]) return hatted[key];
+    const hat = F.daniHeadPiece(F.headPieceGeometry(Object.assign({}, spec, { hair: undefined })));
+    const crop = F.daniHeadPiece(
+      F.headPieceGeometry({ type: "human_crop", colour: F.DANI.head.colour }),
+    );
+    hat.computeBoundingBox();
+    const rim = spec.type === "sunhat" ? skull.cy + 0.05 : hat.boundingBox.min.y;
+    hatted[key] = F.Geo.merge([hat.clone(), nape(crop, rim + TUCK)]);
+    return hatted[key];
   };
 
   // ---------- the face ----------

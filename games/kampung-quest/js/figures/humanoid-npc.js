@@ -1,6 +1,6 @@
 // Kampung Quest — every neighbour is humanoid. Only the Lego boy and girl heroes keep the toy body; the
 // 16 cast neighbours, the two Haramain guides and the world-event actors are built from the humanoid
-// kit (humanoid-parts.js) in the same rounded cartoon style as Dani and Iqbal, with natural
+// kit (humanoid-parts.js) in the same rounded cartoon style as Dani, with natural
 // proportions for grown-ups and the "kid" proportion for children. The two default heroes (the boy
 // "Adam" and the girl "Aina") are humanoid too (PLAY-018): same kid body, a touch taller than the
 // neighbours' children, and their own colours, face and clothes. The cast specs keep their identity
@@ -97,7 +97,7 @@
     return spec;
   };
 
-  /** Make every neighbour and both default heroes humanoid (Dani and Iqbal are humanoid by their own sheet). */
+  /** Make every neighbour and both of the other heroes humanoid (Dani is humanoid by his own sheet). */
   F.humanizeCast = function () {
     Object.keys(F.CAST).forEach((id) => {
       if (id === "hero") F.humanizeHero(F.CAST.hero);

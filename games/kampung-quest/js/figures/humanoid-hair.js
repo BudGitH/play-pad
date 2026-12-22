@@ -282,7 +282,7 @@
     ];
   }
 
-  /** Side part (Iqbal): a swept fringe over one brow and a parting line. */
+  /** Side part: a swept fringe over one brow and a parting line. */
   function side(hd) {
     return [
       shell({

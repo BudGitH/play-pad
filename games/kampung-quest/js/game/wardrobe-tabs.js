@@ -21,10 +21,12 @@
     robe: "M9 2.5 3.5 5 3 17l3 .5.5-8L6 22h12l-.5-12.5.5 8 3-.5-.5-12-5.5-2.5a3.6 3.6 0 0 1-6 0z",
     jacket:
       "M8.5 2.5 3 5l-.6 11.5 3 .5.8-7.6L7 20h10l.8-10.6.8 7.6 3-.5L21 5l-5.5-2.5a3.6 3.6 0 0 1-7 0zM11.5 6h1v14h-1z",
+    vest: "M8 2.500 5.500 3.500l.5 5.500L7 10v8h10v-8l1-1 .5-5.500L16 2.500a4 4.500 0 0 1-8 0zM7 18.600h10l.6 4h-4.400l-1.200-2-1.200 2H6.400z",
     dress:
       "M9 2.5 4 5l-1 11 3 .4.9-6.4.6 2.6L5 22.5h14l-2.5-9.9.6-2.6.9 6.4 3-.4-1-11-5-2.5a3.4 3.4 0 0 1-6 0z",
   };
   const SHAPE_OF = {
+    own: "vest",
     classic: "jacket",
     baju_melayu: "tunic",
     raya: "tunic",
@@ -108,7 +110,7 @@
     );
   }
 
-  /** The four hero cards (Boy, Girl, Dani, Iqbal). */
+  /** The hero cards. */
   function characterTab(api) {
     const row = U.el("div", { cls: "kq-wd-who", role: "group", "aria-label": "Hero" });
     G.Hero.CHOICES.forEach((gender) => {
@@ -175,7 +177,7 @@
     return [grid];
   }
 
-  /** The haircut tiles of a boy / Dani / Iqbal: a head picture each, in the chosen hair colour. */
+  /** The haircut tiles of the boy or Dani: a head picture each, in the chosen hair colour. */
   function boyHairTab(api) {
     const R = api.rules();
     const C = KQ.Sim.Catalog;

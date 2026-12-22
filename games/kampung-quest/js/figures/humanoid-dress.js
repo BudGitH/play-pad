@@ -1,7 +1,7 @@
-// Kampung Quest — turning the hero's rig into Dani / Iqbal and back, in place. The rig keeps its
+// Kampung Quest — turning the hero's rig into Dani and back, in place. The rig keeps its
 // joints, poses, animator and every reference the game holds; only the dims, the joint offsets, the
 // part geometries and the material change (the same idea as F.dressHero for the toy clothes).
-//   F.dressHuman(rig, base, over)   -> base = F.DANI / F.IQBAL, over = tailor overrides or null
+//   F.dressHuman(rig, base, over)   -> base = F.DANI, over = tailor overrides or null
 //   F.restoreToy(rig)               -> back to the toy hero
 //   F.humanHead(headSpec, base)     -> the humanoid version of a toy head spec (hair types)
 (function (KQ) {
@@ -92,15 +92,15 @@
   };
 
   /**
-   * Dress the hero's rig as a humanoid: Dani / Iqbal (or their tailor look / ihram look).
-   * @param rig the hero's rig  @param {object} base F.DANI or F.IQBAL
+   * Dress the hero's rig as a humanoid: Dani (or his tailor / ihram look).
+   * @param rig the hero's rig  @param {object} base F.DANI
    * @param {object|null} over tailor overrides (KQ.Sim.Wardrobe.specFor) or { bare: true } for ihram
    */
   F.dressHuman = function (rig, base, over) {
     rememberToy(rig);
     const look =
       over && over.bare
-        ? Object.assign({}, base, { bare: true, shorts: false })
+        ? Object.assign({}, base, { bare: true, shorts: false, hands: null })
         : F.humanLook(base, over);
     const id = base.id + (over ? (rig.humanId === base.id + IDS[0] ? IDS[1] : IDS[0]) : "");
     look.id = id;
@@ -158,11 +158,24 @@
     else F.restoreToy(rig);
   };
 
+  const HATS = /^(songkok|kopiah|kufi|cap|sunhat)$/;
+  const HOODS = /^(tudung|hijab)/;
+  const HAIR = "#2a1c14"; // under a hat whose look names no hair colour
   const plainSetHeadPiece = F.setHeadPiece;
+  /** A head spec for a humanoid; a hero's hat comes with hair grown on the skull down to the nape. */
+  function humanHead(headSpec, hero) {
+    const out = F.humanizeHead(headSpec, hero);
+    if (!hero || HOODS.test(out.type)) return out;
+    const more = { nape: true }; // more rows at the nape, or the scalp shows through the hair there
+    if (HATS.test(out.type)) Object.assign(more, { long: true, hair: out.hair || HAIR });
+    if (out.shaved) delete more.hair;
+    return Object.assign({}, out, more);
+  }
+
   /** A humanoid rig wears the humanoid version of any hair the game asks for (the barber's toy hair types). */
   F.setHeadPiece = function (rig, headSpec) {
     const hero = Boolean(rig.faceSpec && (rig.faceSpec.heroBody || rig.faceSpec.heroLook)); // the heroes' own head is refitted
-    plainSetHeadPiece(rig, rig.faceSpec && headSpec ? F.humanizeHead(headSpec, hero) : headSpec);
+    plainSetHeadPiece(rig, rig.faceSpec && headSpec ? humanHead(headSpec, hero) : headSpec);
     if (hero && F.heroReheadFor) F.heroReheadFor(rig, headSpec);
   };
 
@@ -272,7 +285,7 @@
   const plainSetIhram = F.setIhram;
   /**
    * The ihram on a natural humanoid hero: the body goes bare (skin, sandals) under the two cloths, and
-   * the stride shortens so the wrap sways instead of being walked through. Dani / Iqbal keep the toy cloths.
+   * the stride shortens so the wrap sways instead of being walked through. Dani's is part of his clothes mesh (dani-wear.js).
    */
   F.setIhram = function (rig, on) {
     if (!rig.faceSpec || rig.dims.proportion === "chibi") return plainSetIhram(rig, on);

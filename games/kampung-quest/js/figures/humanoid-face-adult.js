@@ -2,7 +2,7 @@
 // heroes' sheet: smaller almond eyes with an iris, a highlight, a lid line (lashes for women), natural
 // tapered brows, a nose with a soft bridge shadow, soft lips and a gently shaded jaw. Same drawing
 // units as humanoid-face.js (mm on the head surface, x across, y up from the chin, head 190 tall).
-// Used for specs whose `proportion` is "adult" or "kid"; Dani and Iqbal keep their own sheet.
+// Used for specs whose `proportion` is "adult" or "kid"; Dani keeps his own sheet.
 (function (KQ) {
   "use strict";
   const F = (KQ.Figures = KQ.Figures || {});

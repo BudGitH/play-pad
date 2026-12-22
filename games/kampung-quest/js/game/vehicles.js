@@ -396,16 +396,18 @@
     const seat = KQ.Figures.Vehicles.SEAT[v.kind];
     const h = v.sim.heading;
     const lat = v.mesh.seatX;
+    const size = v.mesh.group.scale.x; // a bicycle fits its rider (ride-fit.js)
     return {
-      x: v.sim.x + Math.sin(h) * seat.z + Math.cos(h) * lat,
-      y: v.y + seatY(v, seat),
-      z: v.sim.z + Math.cos(h) * seat.z - Math.sin(h) * lat,
+      x: v.sim.x + Math.sin(h) * seat.z * size + Math.cos(h) * lat,
+      y: v.y + seatY(v, seat) * size,
+      z: v.sim.z + Math.cos(h) * seat.z * size - Math.sin(h) * lat,
     };
   }
 
   /** Put the hero in the seat: place, heading, speed and the driving / pedalling pose. */
   function seatHero(v, dt) {
     const P = S().player;
+    G.RideFit.resize(v, P.rig, dt);
     const at = seatOf(v);
     P.pos.set(at.x, at.y, at.z);
     P.heading = v.sim.heading;
@@ -602,6 +604,7 @@
       abortScene();
       return false;
     }
+    G.RideFit.resize(v, P.rig, dt);
     const playing = G.VehicleEnter.step(dt, P);
     steerCamera(v, dt);
     G.VehicleLights.update(v, dt, { engine: false, t: V.t });

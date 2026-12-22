@@ -5,8 +5,8 @@
 import { test, expect } from "@playwright/test";
 
 const BASE = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
-const KAMPUNG = BASE;
-const HOLY = BASE + "&region=haramain";
+const KAMPUNG = BASE + "&hero=boy"; // his rules are the shared catalogue; Dani: ...-dani-default.spec.mjs
+const HOLY = KAMPUNG + "&region=haramain";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
 const state = (page) => kq(page, () => window.__kq.state());
 const wardrobe = (page) => kq(page, () => window.__kq.wardrobe());
@@ -94,6 +94,7 @@ function smallButtons(page) {
     page,
     () =>
       Array.from(document.querySelectorAll(".kq-sheet-box button"))
+        .filter((b) => b.offsetParent) // a phone hides the X: Cancel is the same and in reach
         .map((b) => b.getBoundingClientRect())
         .filter((r) => r.width < 47.5 || r.height < 47.5).length,
   );
@@ -254,6 +255,7 @@ test("phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save
     page,
     () =>
       Array.from(document.querySelectorAll(".kq-sheet-box button"))
+        .filter((b) => b.offsetParent) // a phone hides the X: Cancel is the same and in reach
         .map((b) => b.getBoundingClientRect())
         .filter((r) => r.width < 47.5 || r.height < 47.5).length,
   );
@@ -282,7 +284,7 @@ test("the sheet has seven tabs with picture tiles, and the arrow keys walk the t
   await inTab(page, "pattern");
   expect(await page.locator(".kq-wd-panel .kq-wd-tile").count()).toBeGreaterThanOrEqual(2);
   await inTab(page, "character");
-  await expect(page.locator(".kq-wd-gender")).toHaveCount(4);
+  await expect(page.locator(".kq-wd-gender")).toHaveCount(3);
   await tabBtn(page, "character").focus();
   await page.keyboard.press("ArrowRight");
   await expect(tabBtn(page, "outfit")).toHaveAttribute("aria-selected", "true");
@@ -349,10 +351,10 @@ test("saved looks: Store fills a slot, tapping wears it, and the slots persist",
 });
 
 /** Each hero keeps a chosen look through the ihram and gets it back. */
-for (const hero of ["boy", "girl", "dani", "iqbal"]) {
+for (const hero of ["boy", "girl", "dani"]) {
   test("ihram overrides the look and restores it: " + hero, async ({ page }) => {
     const errors = watch(page);
-    await begin(page, KAMPUNG + "&hero=" + hero);
+    await begin(page, BASE + "&hero=" + hero);
     await openAtStall(page);
     await page.locator(".kq-wd-surprise").click();
     const draft = (await wardrobe(page)).draft;
@@ -361,6 +363,8 @@ for (const hero of ["boy", "girl", "dani", "iqbal"]) {
     expect((await state(page)).wardrobe).toEqual(draft);
     await kq(page, () => window.KQ.Game.RitualLook.wear(true));
     const during = await wardrobe(page);
+    // bare hands: the boy's white gloves come off with his own clothes
+    expect(await kq(page, () => window.KQ.Game.S.player.rig.faceSpec.hands || null)).toBeNull();
     // the girl's ihram is her own plain white clothes (still a dress), the men's are two cloths (undressed)
     if (hero === "girl")
       expect(during.torso).toBe(await kq(page, () => window.KQ.Sim.Hero.ihramSpec().torso));

@@ -483,7 +483,12 @@
   /** The short hair at the nape of a hat, grown on the hero skull. */
   function skullNape(hd) {
     const top = /^(cap|sunhat)$/.test(hd.type) ? 0.146 : 0.15;
-    const strip = F.heroFitHead(F.napeHair(hd.hair, top, top - 0.024), false, undefined, hd.nape); // a fringe under the rim, not a panel
+    const strip = F.heroFitHead(
+      F.napeHair(hd.hair, top, top - (hd.long ? 0.08 : 0.024)),
+      false,
+      undefined,
+      hd.nape,
+    ); // a fringe under the rim, not a panel
     if (hd.human) whiteUv(strip);
     return strip;
   }

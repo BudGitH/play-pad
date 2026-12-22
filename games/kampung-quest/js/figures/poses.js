@@ -271,6 +271,7 @@
   }
   /** Run cycle at phase p: a longer stride, high arm swing, forward lean and more bounce. */
   function run(p, d) {
+    if (d && d.proportion === "dani") return F.daniRun(p, d); // his own keyed run (gait-dani.js)
     return stride(p, 0.85, 0.75, 0.9, -1.35, 0.18, 0.022, d);
   }
 

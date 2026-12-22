@@ -6,7 +6,7 @@
 //
 // Seats: hawker stools (with the table), park bench, bus-stop bench, the mosque floor (cross-legged, legs out,
 // the pilgrim's julus), the HDB dining chairs, sofa and desk chair, the Makkah sufra and floor cushions, and the
-// bed in both homes. Bodies: the two Lego heroes, Dani / Iqbal (chibi), adults (a long skirt, an old man), a kid,
+// bed in both homes. Bodies: the two Lego heroes, Dani (plain build and the skinned body he wears), adults (a long skirt, an old man), a kid,
 // and the three instanced crowd kinds. KQ_SEAT_ALL=1 runs every cast member instead of one per body type.
 // Run: PW_PORT=5927 npx playwright test tests/kampung-quest-seating.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
@@ -17,16 +17,7 @@ const CLIP = 0.022; // deepest a body part may sit inside furniture: 2 cm, plus 
 const REST = 0.035; // how far hips / thighs may float above (or sink under) the seat top
 const POKE = 0.005; // how far the body may show through the duvet
 
-const BODY_TYPES = [
-  "hero",
-  "hero_girl",
-  "dani",
-  "dani_v2",
-  "iqbal",
-  "makcik_siti",
-  "atuk",
-  "kid_irfan",
-];
+const BODY_TYPES = ["hero", "hero_girl", "dani", "dani_v2", "makcik_siti", "atuk", "kid_irfan"];
 const EVERY_CAST = [
   ...BODY_TYPES,
   ...[

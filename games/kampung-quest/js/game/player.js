@@ -119,7 +119,7 @@
     P.gender = KQ.Sim.Hero.GENDERS.indexOf(h.gender) !== -1 ? h.gender : "boy";
     if (P.gender === "girl") return dressGirl(P, l, w, h);
     if (KQ.Sim.Hero.isHumanoid(P.gender)) return dressHumanoid(P, l, w, outfit);
-    KQ.Figures.restoreToy(P.rig); // coming back from Dani / Iqbal (a no-op for the toy hero)
+    KQ.Figures.restoreToy(P.rig); // coming back from Dani (a no-op for the toy hero)
     const W = KQ.Sim.Wardrobe;
     KQ.Figures.dressHero(P.rig, l.ihram || W.isDefault(w) ? null : W.specFor(w));
     KQ.Figures.setIhram(P.rig, l.ihram);
@@ -146,17 +146,16 @@
   }
 
   /**
-   * Dani or Iqbal: the humanoid body on the hero's rig. The default look is their own vest and
-   * hair; a tailor outfit dresses the same body; ihram bares the chest (the boy's two cloths over
-   * the humanoid body) and tahallul shows the buzz or the shave.
+   * Dani: his own body on the hero's rig. The default look is his own vest and hair; a tailor outfit
+   * dresses the same body; ihram is the two cloths on it, and tahallul shows the buzz or the shave.
    */
   function dressHumanoid(P, l, w, outfit) {
     const F = KQ.Figures;
-    const W = KQ.Sim.Wardrobe;
+    const W = KQ.Sim.Hero.wardrobeFor(P.gender);
     const base = F.HUMAN_HEROES[P.gender];
     const own = !l.ihram && W.isDefault(w);
     F.dressHuman(P.rig, base, l.ihram ? { bare: true } : own ? null : W.specFor(w));
-    if (own && F.daniV2 && P.gender === "dani") F.wearDani(P.rig); // the pilot body: his own clothes only
+    F.wearDani(P.rig, own ? null : P.rig.faceSpec);
     F.setIhram(P.rig, l.ihram);
     const head =
       l.ihram || l.cut !== "none" ? humanCut(base, l) : humanHeadFor(base, outfit, w, own);
@@ -164,20 +163,19 @@
     F.refreshRig(P.rig);
   }
 
-  /** The humanoid head for the ihram look and after tahallul (their own hair, a buzz, or a shave). */
+  /** The humanoid head for the ihram look and after tahallul (his own hair, a buzz, or a shave). */
   function humanCut(base, l) {
     if (l.cut === "shave") return { type: "human_bald", colour: base.skin };
     if (l.cut === "trim") return { type: "human_buzz", colour: "#2a211c" };
     return base.head;
   }
 
-  /** The humanoid head for an outfit: their own hair in their own look, else the barber's / tailor's. */
+  /** The humanoid head for an outfit: his own hair in his own look, else the barber's / tailor's. */
   function humanHeadFor(base, outfit, w, own) {
     const barber = outfit.hat !== "none" || outfit.hair !== "classic";
-    if (!KQ.Sim.Wardrobe.headIsOwn(w))
-      return KQ.Figures.humanHead(KQ.Sim.Wardrobe.headFor(w), base);
-    if (!barber && own) return base.head;
-    return KQ.Figures.humanHead(headSpecFor(outfit, w), base);
+    const W = KQ.Sim.Hero.DANI;
+    if (barber && W.headIsOwn(w)) return KQ.Figures.humanHead(headSpecFor(outfit, w), base);
+    return own && W.headIsOwn(w) ? base.head : KQ.Figures.humanHead(W.headFor(w), base);
   }
 
   /** Put the hero on the ground at x,z, stop all motion and optionally set the heading. */

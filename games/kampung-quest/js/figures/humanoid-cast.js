@@ -1,9 +1,8 @@
-// Kampung Quest — the two humanoid heroes, Dani and Iqbal (owner-supplied reference sheet): chibi
-// proportions, warm light-tan skin, a sleeveless vest with a contrasting collar and armhole trim and
-// two thin side stripes, white shorts with two dark-blue side stripes, dark-blue flip-flops.
-// DELIBERATE OWNER-AGREED DEVIATIONS from the sheet: real short black hair (a short crop for Dani,
-// a close buzz with a tiny fringe for Iqbal) instead of a bald head with one curl, and no letters on
-// the vests (a small sun / star badge instead).
+// Kampung Quest — Dani, the humanoid hero (owner-supplied reference sheet): chibi proportions, warm
+// light-tan skin and a sleeveless yellow vest with blue trim. This spec gives the rig its joints, its
+// proportions and its painted atlas; the body on screen is the skinned model (dani-body.js).
+// DELIBERATE OWNER-AGREED DEVIATIONS from the sheet: real short black hair instead of a bald head with
+// one curl, and no letters on the vest.
 (function (KQ) {
   "use strict";
   const F = (KQ.Figures = KQ.Figures || {});
@@ -38,21 +37,6 @@
     head: { type: "human_crop", colour: "#1c1410" },
   });
 
-  /** Iqbal: a sky-blue vest with darker blue trim, a red neckerchief, a star badge, a close buzz. */
-  F.IQBAL = Object.assign({}, BASE, {
-    id: "iqbal",
-    name: "Iqbal",
-    torso: "#5fb2ec",
-    print: {
-      style: "vest",
-      trim: "#2a64b4",
-      stripe: "#2a64b4",
-      badge: { kind: "star", disc: "#2a64b4", mark: "#f6d84a" },
-    },
-    scarf: "#d8323a",
-    head: { type: "human_side", colour: "#1c1410" },
-  });
-
-  /** The humanoid hero specs by hero choice id (KQ.Sim.Hero genders "dani" and "iqbal"). */
-  F.HUMAN_HEROES = { dani: F.DANI, iqbal: F.IQBAL };
+  /** The humanoid hero specs by hero choice id (KQ.Sim.Hero.HUMANOIDS). */
+  F.HUMAN_HEROES = { dani: F.DANI };
 })((window.KQ = window.KQ || {}));

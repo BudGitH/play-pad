@@ -4,7 +4,7 @@
  *          (they turn with the bar), both feet on the pedals (they follow the crank), a lean into the turn and a
  *          soft bob; in a car both hands on the steering wheel at ten and two (they turn with the wheel), a
  *          little body sway with the turn and the throttle. The reach is solved from the rider's own arms and
- *          legs (KQ.Figures.Reach), so the Lego hero, Dani and Iqbal all fit the same bike and wheel.
+ *          legs (KQ.Figures.Reach), so every hero fits the same bike and wheel.
  * BUSINESS CONTEXT: "Improve the interactions of ... bicycle, car ..." (features/kampung-quest-homes/
  *   notes-interactions.md). Runs as the rig's after-pose hook (rig.post), installed while mounted.
  * DEPENDENCIES: vehicles.js (calls install / remove), figures/reach.js, the vehicle mesh (pivots, crank, steering).
@@ -19,6 +19,32 @@
   /** The wheel rim's hand points: ten and two o'clock on a 0.13 m ring (the wheel's own frame). */
   const WHEEL = { r: 0.13, a: 0.5 };
   const A = { p: new THREE.Vector3(), q: new THREE.Vector3(), lean: 0, sway: 0, bob: 0, last: 0 };
+  Object.assign(A, {
+    x: new THREE.Vector3(1, 0, 0),
+    x2: new THREE.Vector3(),
+    y: new THREE.Vector3(),
+    z: new THREE.Vector3(),
+    m: new THREE.Matrix4(),
+    knee: new THREE.Quaternion(),
+    sole: new THREE.Quaternion(),
+    tip: new THREE.Quaternion(),
+  });
+  /**
+   * Dani's ride. `bike` = the size of his bicycle (his leg is 0.31 m from hip to ankle: on the full-size one
+   * his feet hang 0.17 m over the pedals) and `crank` = of its crank arms; `hip` = [y, z] of his hip joints and `pedalX` in the bicycle's own
+   * units; `palm` = [wrist to palm, palm to the middle of the bar] (m);
+   * `ankle` = [up, back] of the ankle from the pedal under the ball of the foot (m); `toe` = [mean,
+   * swing] of the toe-down angle.
+   */
+  const DANI = {
+    bike: 0.78,
+    crank: 0.6,
+    hip: [0.6, -0.15],
+    palm: [0.045, 0.02],
+    pedalX: 0.14,
+    ankle: [0.1, 0.045],
+    toe: [0.12, 0.2],
+  };
 
   /** The fitter for one mounted vehicle, or null for a kind with no fitting (scooter, lorry). */
   function fitterFor(v) {
@@ -54,8 +80,93 @@
     if (v.kind === "bike") rig.root.position.y += Math.sin(m.rolled * 0.55 * 2) * 0.004 * k;
   }
 
+  /** Is this Dani, whose short legs need a bicycle of his size and his own seat on it? */
+  const isDani = (rig) => Boolean(rig && rig.dims && rig.dims.proportion === "dani");
+
+  /**
+   * The size of a bicycle for its rider, eased while he gets on. It keeps its size when he gets off (it is his
+   * bicycle now) and grows back for the next hero.
+   */
+  function resize(v, rig, dt) {
+    if (v.kind !== "bike") return;
+    const g = v.mesh.group;
+    const his = isDani(rig);
+    g.scale.setScalar(U.damp(g.scale.x, his ? DANI.bike : 1, 9, dt));
+    const short = his ? DANI.crank : 1;
+    if (v.mesh.crank) v.mesh.crank.scale.set(1, short, short);
+  }
+
+  /** Move the whole rig so that the hip joints are over the saddle. */
+  function sitOnSaddle(rig, m) {
+    const to = m.group.localToWorld(A.p.set(0, DANI.hip[0], DANI.hip[1]));
+    const root = rig.root;
+    root.parent.worldToLocal(to);
+    const at = root.parent.worldToLocal(rig.hips.getWorldPosition(A.q));
+    root.position.add(to.sub(at));
+    rig.group.updateMatrixWorld(true);
+  }
+
+  /**
+   * One foot of Dani's on its pedal: the ball of the foot on the pedal, the heel a little up through the bottom
+   * and down over the top ("ankling"), so the ankle visibly works.
+   */
+  function daniFoot(rig, m, side, phase) {
+    const name = side > 0 ? "L" : "R";
+    const turn = side > 0 ? phase : phase + Math.PI; // 0 = this pedal is at the bottom
+    const tip = DANI.toe[0] + DANI.toe[1] * Math.cos(turn + 0.6);
+    const k = m.group.scale.x;
+    const r = PEDAL.r * DANI.crank;
+    const [up, back] = [DANI.ankle[0] / k, DANI.ankle[1] / k];
+    A.p.set(
+      side * DANI.pedalX,
+      PEDAL.bbY - r * Math.cos(turn) + up * Math.cos(tip) + back * Math.sin(tip),
+      -r * Math.sin(turn) + up * Math.sin(tip) - back * Math.cos(tip),
+    );
+    KQ.Figures.Reach.foot(rig, name, m.group.localToWorld(A.p), 1);
+    const knee = rig["knee" + name];
+    knee.updateWorldMatrix(true, false);
+    knee.getWorldQuaternion(A.knee).invert();
+    m.group.getWorldQuaternion(A.sole).multiply(A.tip.setFromAxisAngle(A.x, tip));
+    rig["foot" + name].quaternion.copy(A.knee.multiply(A.sole));
+  }
+
+  /**
+   * One hand of Dani's on its grip: the palm lies on the bar with the fingers over it, and the arm comes to
+   * where that leaves the wrist.
+   */
+  function daniHand(rig, m, side) {
+    const name = side > 0 ? "L" : "R";
+    const hand = rig["hand" + name];
+    A.y.set(-side * 0.25, 0.5, -0.83).normalize(); // back along the fingers
+    A.x2.set(0.6, side * 0.8, 0); // away from the palm, which faces down and in
+    A.x2.addScaledVector(A.y, -A.x2.dot(A.y)).normalize();
+    A.z.crossVectors(A.x2, A.y);
+    A.sole.setFromRotationMatrix(A.m.makeBasis(A.x2, A.y, A.z));
+    m.group.getWorldQuaternion(A.tip).multiply(A.sole);
+    A.q.set(0, -DANI.palm[0], 0).applyQuaternion(A.tip);
+    A.x2.set(-side * DANI.palm[1], 0, 0).applyQuaternion(A.tip); // the bar's half thickness under the palm
+    const wrist = grips(m, side, A.p).sub(A.q).sub(A.x2);
+    KQ.Figures.Reach.wrist(rig, name, wrist, 1);
+    hand.parent.updateWorldMatrix(true, false);
+    hand.quaternion.copy(hand.parent.getWorldQuaternion(A.knee).invert().multiply(A.tip));
+  }
+
+  /** Dani on his bicycle: on the saddle, hands on the grips, the balls of his feet on the pedals. */
+  function daniBike(rig, v, dt) {
+    const m = v.mesh;
+    m.group.updateMatrixWorld(true);
+    body(rig, v, dt, 1);
+    rig.group.updateMatrixWorld(true);
+    sitOnSaddle(rig, m);
+    [1, -1].forEach(function (side) {
+      daniHand(rig, m, side);
+      daniFoot(rig, m, side, m.rolled * 0.55);
+    });
+  }
+
   /** Bicycle: hands on the grips, feet on the pedals. */
   function bike(rig, v, dt) {
+    if (isDani(rig)) return daniBike(rig, v, dt);
     const m = v.mesh;
     m.group.updateMatrixWorld(true);
     rig.group.updateMatrixWorld(true);
@@ -114,8 +225,11 @@
 
   /** Stop fitting (the hero got off). */
   function remove(P) {
-    if (P.rig && P.rig.post) P.rig.post = null;
+    if (!P.rig || !P.rig.post) return;
+    P.rig.post = null;
+    if (P.rig.footL)
+      ["footL", "footR", "handL", "handR"].forEach((f) => P.rig[f].rotation.set(0, 0, 0));
   }
 
-  G.RideFit = { install, remove };
+  G.RideFit = { install, remove, resize };
 })((window.KQ = window.KQ || {}));

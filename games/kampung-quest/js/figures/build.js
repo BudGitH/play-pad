@@ -39,7 +39,7 @@
 
   /**
    * Put every joint of a built rig where the dims say (also used when the hero's body is swapped for
-   * another set of proportions in place: Dani / Iqbal <-> the toy hero).
+   * another set of proportions in place: Dani <-> the toy hero).
    */
   F.layoutRig = function (rig, d) {
     rig.root.scale.setScalar(d.scale);

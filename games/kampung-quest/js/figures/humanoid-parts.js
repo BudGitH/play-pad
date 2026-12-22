@@ -292,15 +292,17 @@
     return G.merge(list);
   }
 
-  /** The neck tube (skin) and the neckerchief, if any. Origin = waist. */
+  /** The neck tube (skin). Origin = waist. */
   function neckParts(spec, d) {
     const th = d.torsoH;
     const k = d.limb;
     const natural = d.proportion !== "chibi";
+    // on the heroes' modelled chest a neck that widens comes out through the shirt as a ragged neckline
+    const root = d.hero ? [0.045, 0.043] : [0.074, 0.066];
     const neck = H.tube(
       natural
         ? [
-            { y: th - 0.04, rx: 0.074 * k, rz: 0.066 * k },
+            { y: th - 0.04, rx: root[0] * k, rz: root[1] * k },
             { y: th - 0.006, rx: 0.046 * k, rz: 0.045 * k },
             { y: th + d.neckH + 0.03, rx: 0.039 * k, rz: 0.038 * k },
           ]
@@ -311,47 +313,7 @@
       natural ? 14 : 10,
       skinOf(spec),
     );
-    return [neck].concat(spec.scarf ? scarf(spec.scarf, d) : []);
-  }
-
-  /** A neckerchief: a collar band, a knot at the front with two tails and a triangle down the back. */
-  function scarf(hex, d) {
-    const th = d.torsoH;
-    const dz = d.torsoD / 2;
-    const band = H.tube(
-      [
-        { y: th - 0.03, rx: 0.088, rz: 0.075 },
-        { y: th - 0.005, rx: 0.07, rz: 0.062 },
-        { y: th + 0.02, rx: 0.058, rz: 0.054 },
-      ],
-      12,
-      hex,
-    );
-    const list = [band, H.at(H.blob(0.03, 0.024, 0.02, 6, 4, hex), [0, th - 0.034, dz * 0.98])];
-    [-1, 1].forEach((s) =>
-      list.push(
-        H.rod(
-          [s * 0.01, th - 0.04, dz * 1.0],
-          [s * 0.034, th - 0.1, dz * 0.92],
-          0.015,
-          0.008,
-          5,
-          hex,
-        ),
-      ),
-    );
-    const back = H.tube(
-      [
-        { y: th - 0.15, rx: 0, rz: 0 },
-        { y: th - 0.13, rx: 0.02, rz: 0.005, z: -dz * 0.98 },
-        { y: th - 0.05, rx: 0.065, rz: 0.005, z: -dz * 0.95 },
-        { y: th + 0.005, rx: 0.075, rz: 0.005, z: -dz * 0.85 },
-      ],
-      6,
-      hex,
-    );
-    list.push(back);
-    return list;
+    return [neck];
   }
 
   /**
@@ -368,7 +330,7 @@
     }
   }
 
-  /** Torso: the vest (a print on a rounded body), neck, and the neckerchief. Origin = waist. */
+  /** Torso: the vest (a print on a rounded body), neck. Origin = waist. */
   function partTorso(spec, d) {
     const body = H.tube(F.humanTorsoRings(d), 22, "#ffffff", "htorso");
     if (d.proportion !== "chibi") printFromWaist(body, d);

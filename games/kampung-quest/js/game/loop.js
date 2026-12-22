@@ -273,6 +273,15 @@
     renderer.info.reset();
   }
 
+  /** Things that are not drawn (a parked car far away, a car waiting for its turn) need no joints worked out. */
+  function restHidden(scene) {
+    scene.children.forEach(function (o) {
+      if (o.visible !== Boolean(o.userData.resting)) return;
+      o.userData.resting = !o.visible;
+      o.matrixWorldAutoUpdate = o.visible;
+    });
+  }
+
   /** Draw one frame: refresh the shadow casters (every 10th frame), the sun's shadow target, world time and markers, then render. */
   function renderFrame(dt) {
     const s = S();
@@ -283,6 +292,7 @@
     s.world.update(dt, { minute: s.sim.clock.minute });
     G.Markers.update(s.markers, dt, s.markerView || { reduced: false });
     countDrawCalls(s.renderer);
+    restHidden(s.scene);
     s.renderer.render(s.scene, s.camera);
     s.frames += 1;
   }

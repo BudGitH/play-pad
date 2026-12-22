@@ -370,3 +370,76 @@ test("people far away who only stand or pray are sent to the graphics card less 
     .forEach((r) => expect(r.sent, r.id + " is near: every frame").toBeGreaterThanOrEqual(59));
   rows.forEach((r) => expect(r.off, r.id + " is drawn where they stand (m)").toBeLessThan(0.002));
 });
+
+/** Browser-side: how far (m) the farthest drawn vehicle or animal is drawn from where its group stands. */
+function vehicleDrift() {
+  const S = window.KQ.Game.S;
+  const at = new window.THREE.Vector3();
+  const list = S.scene.children.filter((o) => /^(vehicle|mount)/.test(o.name));
+  const drawn = list.filter((o) => o.visible);
+  return {
+    drawn: drawn.map((o) => o.uuid),
+    resting: list.filter((o) => !o.visible && !o.matrixWorldAutoUpdate).length,
+    hidden: list.length - drawn.length,
+    off: Math.max(
+      ...drawn.map((o) => at.setFromMatrixPosition(o.matrixWorld).distanceTo(o.position)),
+    ),
+  };
+}
+
+test("hidden vehicles rest, and one that comes into view is drawn where it stands", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await bootKq(page, BASE);
+  const seen = new Set();
+  for (const place of ["hawker", "mosque_gate", "hawker"]) {
+    await page.evaluate((id) => {
+      window.__kq.teleport(id);
+      window.KQ.Game.Loop.frame(1 / 30, false);
+      window.KQ.Game.Loop.frame(1 / 30, false);
+    }, place);
+    const v = await page.evaluate(vehicleDrift);
+    expect(v.resting, place + ": every hidden one rests").toBe(v.hidden);
+    expect(v.off, place + ": drawn where it stands (m)").toBeLessThan(0.01);
+    v.drawn.forEach((id) => seen.add(id));
+    if (place === "hawker") expect(v.hidden, "some are out of sight").toBeGreaterThan(0);
+  }
+  expect(seen.size, "vehicles seen on the way").toBeGreaterThan(1);
+});
+
+/** Browser-side: new crowd postures worked out in each of the first frames at the hawker centre. */
+function newPostures() {
+  const G = window.KQ.Game;
+  const body = window.KQ.Figures.CrowdBody;
+  const plain = body.pose;
+  G.S.frozen = true;
+  window.__kq.setMinute(720);
+  window.__kq.teleport("hawker");
+  const known = new Set();
+  let extra = 0;
+  body.pose = function (id, name, ...rest) {
+    if (known.has(id + name)) extra += 1;
+    known.add(id + name);
+    return plain.call(body, id, name, ...rest);
+  };
+  const frames = [];
+  for (let i = 0; i < 90; i += 1) {
+    extra = 0;
+    G.Loop.frame(1 / 30, false);
+    frames.push(extra);
+  }
+  body.pose = plain;
+  return { frames, people: G.S.crowd.members.length };
+}
+
+test("arriving at a busy place: the crowd's postures are worked out one per frame", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await bootKq(page, BASE);
+  const { frames, people } = await page.evaluate(newPostures);
+  expect(people).toBeGreaterThan(20);
+  expect(Math.max(...frames), "most in one frame").toBeLessThanOrEqual(1);
+  expect(Math.max(...frames.slice(0, 60)), "and they do fill in").toBe(1);
+});

@@ -12,15 +12,31 @@
   const FAST =
     /^(walk|run|jog|walkbag|pedal|hop|walk_stoop|push|walk_hold|walk_hold_kid|carry|guide)$/;
   const bank = new Map();
+  /** New postures worked out per frame: arriving at a busy place asks for hundreds within a few seconds. */
+  const NEW_PER_FRAME = 1;
+  let fresh = 0;
+
+  /** The posture of the same cycle nearest to phase bucket `b` of `n` that is there already, or undefined. */
+  function nearest(stem, tail, b, n) {
+    for (let d = 1; d <= n / 2; d += 1) {
+      const m = bank.get(stem + ((b + n - d) % n) + tail) || bank.get(stem + ((b + d) % n) + tail);
+      if (m) return m;
+    }
+    return undefined;
+  }
 
   /** The cached pose of a body: { parts, bones, mode } (crowd-body.js). The hat only matters in prayer. */
   function bankFor(id, name, phase, hat) {
     const n = FAST.test(name) ? 24 : 20;
     const b = Math.floor((phase - Math.floor(phase)) * n) % n;
     const fn = F.POSES[name];
-    const key = id + "|" + name + "|" + b + (fn && fn.capBack && hat ? "|" + hat : "");
+    const stem = id + "|" + name + "|";
+    const tail = fn && fn.capBack && hat ? "|" + hat : "";
+    const key = stem + b + tail;
     let m = bank.get(key);
+    if (!m && fresh >= NEW_PER_FRAME) m = nearest(stem, tail, b, n);
     if (!m) {
+      fresh += 1;
       m = F.CrowdBody.pose(id, name, (b + 0.5) / n, hat);
       bank.set(key, m);
     }
@@ -331,6 +347,7 @@
     begin(kit) {
       Object.keys(kit.meshes).forEach((k) => (kit.meshes[k].count = 0));
       kit.drawn = 0;
+      fresh = 0;
       kit.g[3] = kit.g[7] = kit.g[11] = 0;
       kit.g[15] = 1;
       kit.propMaterial.envMapIntensity = kit.material.envMapIntensity;

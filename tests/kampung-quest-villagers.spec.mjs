@@ -310,3 +310,49 @@ test("Makkah and Madinah: the Muslim villagers only, modest, strolling near thei
   expect(madinah.map((v) => v.id).sort()).toEqual(["bakri", "samad", "suri", "zaki"]);
   madinah.forEach((v) => expect(v.x > 300 && !v.wall && !v.road, v.id).toBe(true));
 });
+
+/** Browser-side: two seconds of prayer seen from the gate: how often each drawn figure went to the graphics card. */
+function prayerCost() {
+  const G = window.KQ.Game;
+  G.S.frozen = true;
+  window.__kq.forcePrayer("maghrib");
+  window.__kq.teleport("mosque_gate");
+  window.__kq.step(15000);
+  const frame = () => G.Loop.frame(1 / 30, false);
+  frame();
+  const joints = (A) => A.rig.villagerBody.skeleton.boneTexture; // none yet: never in the picture
+  const drawn = G.S.npcs.agents.filter((A) => A.group.visible && joints(A));
+  const sent = (A) => joints(A).version;
+  drawn.forEach((A) => (A.rig.blinkWait = 0));
+  for (let i = 0; i < 8; i += 1) frame(); // everybody has been posed at least once more
+  const blinks = drawn.map((A) => A.rig.expression === "blink" || A.rig.blinkWait > 1);
+  const before = drawn.map(sent);
+  for (let i = 0; i < 60; i += 1) frame();
+  return drawn.map(function (A, i) {
+    const at = A.group.matrixWorld.elements;
+    return {
+      id: A.id,
+      dist: Math.hypot(A.x - G.S.player.pos.x, A.z - G.S.player.pos.z),
+      blinked: blinks[i],
+      sent: sent(A) - before[i],
+      off: Math.hypot(at[12] - A.x, at[13] - A.y, at[14] - A.z),
+    };
+  });
+}
+
+test("people far away who only stand or pray are sent to the graphics card less often, and do not blink", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await bootKq(page, BASE);
+  const rows = await page.evaluate(prayerCost);
+  const far = rows.filter((r) => r.dist > 13);
+  expect(far.length, "people praying in the distance").toBeGreaterThan(5);
+  const mean = far.reduce((sum, r) => sum + r.sent, 0) / far.length;
+  expect(mean, "of 60 frames").toBeLessThan(40);
+  far.forEach((r) => expect(r.blinked, r.id + " blinks unseen").toBe(false));
+  rows
+    .filter((r) => r.dist < 11)
+    .forEach((r) => expect(r.sent, r.id + " is near: every frame").toBeGreaterThanOrEqual(59));
+  rows.forEach((r) => expect(r.off, r.id + " is drawn where they stand (m)").toBeLessThan(0.002));
+});

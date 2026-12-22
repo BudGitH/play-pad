@@ -488,7 +488,10 @@
     mesh.castShadow = mesh.receiveShadow = true;
     rig.group.add(mesh);
     const bones = F.VillagerKit.bones.map((n) => rig[n]);
-    mesh.bind(new THREE.Skeleton(bones, L.inverses), new THREE.Matrix4());
+    const skeleton = new THREE.Skeleton(bones, L.inverses);
+    const plainUpdate = skeleton.update;
+    skeleton.update = () => rig.still || plainUpdate.call(skeleton); // npc-agent.js: no joint has moved
+    mesh.bind(skeleton, new THREE.Matrix4());
     const parts = PARTS.map((k) => rig[k]);
     mesh.onBeforeRender = () => (mesh.castShadow = parts.some((o) => o.castShadow));
     // already one draw: F.mergeRig and F.refreshRig find nothing left to do

@@ -297,14 +297,50 @@
   /** From this far (m) a figure is posed at most 30 times a second, and 4 times when it is outside the picture. */
   const HALF_RATE = 12;
 
-  /** Pose the figure for the time that has passed: not while nobody can see it, and less often far away. */
+  /** Postures that only breathe: far away, ten looks a second show the same. */
+  const CALM = /^(idle|sit|sit_cross|qiyam|ruku|itidal|sujud|julus|doa|dua_stand)$/;
+  /** Seconds a posture is held before it counts as calm (the blend into it is over). */
+  const SETTLED = 0.6;
+
+  /** Seconds between two poses of a figure: every frame near the hero, seldom where nobody would see it. */
+  function poseEvery(A, env) {
+    if (Math.hypot(A.x - env.hero.x, A.z - env.hero.z) <= HALF_RATE) return 0;
+    if (!G.Crowd.inPicture(A)) return 0.25;
+    return A.calmT > SETTLED && CALM.test(A.pose) && !A.dine ? 0.1 : 0.03;
+  }
+
+  /** Whether the figure stands where its joints were last placed (0.1 mm), so nothing of it has moved. */
+  function inPlace(A) {
+    const at = A.placed;
+    const now = [A.x, A.y, A.z, A.heading, A.show];
+    const same = Boolean(at) && now.every((v, i) => Math.abs(v - at[i]) < 1e-4);
+    if (!same) A.placed = now;
+    return same;
+  }
+
+  /**
+   * Pose the figure for the time that has passed: not while nobody can see it, and less often far away. A figure
+   * that is neither posed nor moved keeps its joints and their picture for the graphics card (`rig.still`).
+   */
   function animate(A, dt, env) {
     A.owed = (A.owed || 0) + dt;
-    if (!A.group.visible) return;
-    const far = Math.hypot(A.x - env.hero.x, A.z - env.hero.z) > HALF_RATE;
-    if (far && A.owed < (G.Crowd.inPicture(A) ? 0.03 : 0.25)) return;
-    A.anim.update(A.owed);
-    A.owed = 0;
+    A.calmT = A.pose === A.lastPose ? A.calmT + dt : 0;
+    A.lastPose = A.pose;
+    A.rig.still = false;
+    if (!A.group.visible) {
+      A.placed = null;
+      return;
+    }
+    const every = poseEvery(A, env);
+    A.rig.distant = every > 0; // animator.js: too far to see a blink
+    const waits = A.owed < every;
+    const same = inPlace(A);
+    if (!waits) {
+      A.anim.update(A.owed);
+      A.owed = 0;
+    }
+    A.rig.still = waits && same;
+    if (A.rig.still) A.group.matrixWorldAutoUpdate = false; // npc-manager.js turns it on again each frame
   }
 
   /** The dishes neighbours eat, by who they are (every one halal). */

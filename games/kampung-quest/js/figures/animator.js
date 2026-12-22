@@ -168,7 +168,8 @@
 
   /**
    * A neighbour blinks every 3 to 6 seconds (a random offset per figure): the eyes shut for about a
-   * tenth of a second by repainting the face region, then go back to the face they had.
+   * tenth of a second by repainting the face region, then go back to the face they had. Nobody starts a blink
+   * while `rig.distant`: it sends the whole picture to the graphics card twice, for eyes too small to see.
    */
   function blink(rig, dt) {
     const spec = rig.faceSpec;
@@ -176,7 +177,7 @@
       return;
     if (rig.blinkWait === undefined) rig.blinkWait = 1 + Math.random() * 5;
     rig.blinkWait -= dt;
-    if (rig.blinkWait > 0) return;
+    if (rig.blinkWait > 0 || (rig.distant && !rig.blinkShut)) return;
     if (rig.blinkShut) {
       rig.blinkShut = false;
       if (rig.expression === "blink") F.setExpression(rig, rig.blinkBack || "happy");

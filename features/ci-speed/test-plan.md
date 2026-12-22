@@ -32,5 +32,6 @@ npm run ci:leg -- ac-shared
 
 ## After the merge
 
-- [ ] Compare the seconds each leg logs with its estimate and move specs if a leg passes 10 minutes.
+- [x] Compare the seconds each leg logs with its estimate and move specs if a leg passes 10 minutes. _Run 1: `proof/timings-run1.json`; legs regrouped._
+- [ ] The same for run 2, which tests the prediction in `requirements.md`.
 - [ ] Trial two workers: `gh workflow run probes.yml --ref <branch> -f workers=2`, three runs, then compare time and retries.

@@ -139,9 +139,16 @@
     g.rotation.z = v.roll + turn + (v.lean || 0);
   }
 
+  /** Where the tyres touch, at the vehicle's size now (a bicycle fits its rider, ride-fit.js). */
+  function contactsOf(v) {
+    const k = v.mesh.group.scale.x;
+    if (k === 1) return v.mesh.contacts;
+    return v.mesh.contacts.map((p) => ({ fwd: p.fwd * k, lat: p.lat * k }));
+  }
+
   /** The ground pose under the wheels right now: {y, pitch, roll}. */
   function poseNow(v) {
-    return SV().groundPose(v.sim, v.mesh.contacts, groundAt);
+    return SV().groundPose(v.sim, contactsOf(v), groundAt);
   }
 
   /** Snap a vehicle onto the ground under its wheels (parking, going home). */
@@ -161,7 +168,7 @@
         v.sim.x + f[0] * p.fwd + f[1] * (p.lat + d),
         v.sim.z + f[1] * p.fwd - f[0] * (p.lat + d),
       );
-    return v.mesh.contacts.some((p) => Math.abs(at(p, -0.07) - at(p, 0.07)) > 0.01);
+    return contactsOf(v).some((p) => Math.abs(at(p, -0.07) - at(p, 0.07)) > 0.01);
   }
 
   /** Slide a vehicle parked astride a kerb edge sideways (a few cm at a time) until its tyres stand on one level. */
@@ -396,16 +403,18 @@
     const seat = KQ.Figures.Vehicles.SEAT[v.kind];
     const h = v.sim.heading;
     const lat = v.mesh.seatX;
+    const size = v.mesh.group.scale.x; // a bicycle fits its rider (ride-fit.js)
     return {
-      x: v.sim.x + Math.sin(h) * seat.z + Math.cos(h) * lat,
-      y: v.y + seatY(v, seat),
-      z: v.sim.z + Math.cos(h) * seat.z - Math.sin(h) * lat,
+      x: v.sim.x + Math.sin(h) * seat.z * size + Math.cos(h) * lat,
+      y: v.y + seatY(v, seat) * size,
+      z: v.sim.z + Math.cos(h) * seat.z * size - Math.sin(h) * lat,
     };
   }
 
   /** Put the hero in the seat: place, heading, speed and the driving / pedalling pose. */
   function seatHero(v, dt) {
     const P = S().player;
+    G.RideFit.resize(v, P.rig, dt);
     const at = seatOf(v);
     P.pos.set(at.x, at.y, at.z);
     P.heading = v.sim.heading;
@@ -602,6 +611,7 @@
       abortScene();
       return false;
     }
+    G.RideFit.resize(v, P.rig, dt);
     const playing = G.VehicleEnter.step(dt, P);
     steerCamera(v, dt);
     G.VehicleLights.update(v, dt, { engine: false, t: V.t });

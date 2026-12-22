@@ -1,14 +1,13 @@
 /* ============================================================================
  * FILE: hero.js
- * PURPOSE: Who the hero is, for the game layer: the current choice (boy or girl) and its wardrobe
- *          rules, plus the "Who are you?" picker on the title card (two big picture cards, Boy and
- *          Girl). The picker shows on a first run and, with a save, after New game is pressed.
+ * PURPOSE: Who the hero is, for the game layer: the current choice (Dani, boy or girl) and its
+ *          wardrobe rules, plus the "Who are you?" picker on the title card (three big picture cards). The picker shows on a first run and, with a save, after New game is pressed.
  * BUSINESS CONTEXT: AC-P8 (features/kampung-quest-playability/requirements.md): on New game the
- *   player picks Boy or Girl with big picture cards, by touch or keyboard (arrow keys move the
+ *   player picks a hero with big picture cards, by touch or keyboard (arrow keys move the
  *   choice, Tab stays inside the title card's focus trap); the choice is saved (KQ.Sim.Save cleans
- *   it) and can be changed later at the tailor. Boy is pre-selected, so pressing Start straight away
- *   still starts the game (and the existing tests that press Start keep working). `?hero=girl` or
- *   `?hero=boy` pre-selects a card (tests, screenshots).
+ *   it) and can be changed later at the tailor. Dani is pre-selected (features/kampung-quest-dani-default/,
+ *   AC-3), so pressing Start straight away starts the game with him. `?hero=girl` or `?hero=boy`
+ *   pre-selects another card (tests, screenshots).
  * DEPENDENCIES: KQ.Sim.Hero (rules), util.js (U.el, U.svgFrom), ui-core.js (announce, optional).
  * ========================================================================== */
 (function (KQ) {
@@ -45,16 +44,11 @@
   PICTURES.dani =
     '<path fill="#f7d633" d="M5.6 24v-5.2C5.6 16.800 7.400 15.600 9.600 15.600h4.800c2.200 0 4 1.200 4 3.200V24z"/>' +
     '<path fill="none" stroke="#2c58b8" stroke-width=".8" d="M9.600 15.600q2.400 2.200 4.800 0"/>' +
-    '<path fill="#fff" d="M7 24v-2.400h10V24z"/>' +
+    '<path fill="#5b3a24" d="M7 24v-2.400h10V24z"/>' +
     FACE_FEATURES;
-  PICTURES.iqbal =
-    '<path fill="#5fb2ec" d="M5.6 24v-5.2C5.6 16.800 7.400 15.600 9.600 15.600h4.800c2.200 0 4 1.200 4 3.200V24z"/>' +
-    '<path fill="#d8323a" d="M8.400 15.400h7.200l-3.600 3.400z"/>' +
-    '<path fill="#fff" d="M7 24v-2.400h10V24z"/>' +
-    FACE_FEATURES;
-  const LABELS = { boy: "Boy", girl: "Girl", dani: "Dani", iqbal: "Iqbal" };
-  const CHOICES = ["boy", "girl", "dani", "iqbal"];
-  const P = { choice: "boy", host: null, cards: {} };
+  const LABELS = { boy: "Boy", girl: "Girl", dani: "Dani" };
+  const CHOICES = ["dani", "boy", "girl"];
+  const P = { choice: "dani", host: null, cards: {} };
 
   /** The hero choice now (the live game's, else a boy). */
   function current() {
@@ -62,7 +56,7 @@
     return (sim && sim.hero) || Rules().DEFAULT;
   }
 
-  /** Is the hero Dani or Iqbal (the humanoid heroes) right now? */
+  /** Is the hero Dani right now? */
   const isHumanoid = () => Rules().isHumanoid(current().gender);
 
   /** Is the hero a girl right now? */
@@ -93,7 +87,7 @@
 
   /**
    * Arrow keys move the choice between the cards (a radio group), focus follows; Home picks the
-   * first card (Boy) and End the last (Iqbal).
+   * first card (Dani) and End the last (Girl).
    */
   function onKey(e) {
     const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
@@ -113,7 +107,7 @@
 
   /** Choose a card: mark it, keep only it in the Tab order, say it. */
   function pick(gender) {
-    P.choice = CHOICES.indexOf(gender) !== -1 ? gender : "boy";
+    P.choice = CHOICES.indexOf(gender) !== -1 ? gender : CHOICES[0];
     Object.keys(P.cards).forEach((g) => {
       const on = g === P.choice;
       P.cards[g].setAttribute("aria-checked", String(on));
@@ -123,7 +117,7 @@
     if (G.UI && G.UI.announce) G.UI.announce(LABELS[P.choice] + " chosen");
   }
 
-  /** The card picked by the URL (?hero=girl / ?hero=boy), or null. */
+  /** The card picked by the URL (?hero=girl / boy / dani), or null. */
   function fromUrl() {
     const v = new URLSearchParams(location.search).get("hero");
     return CHOICES.indexOf(v) !== -1 ? v : null;
@@ -131,7 +125,7 @@
 
   /**
    * Build the picker into #kqHeroPick. `show` puts it up now (a first run); `initial` is the
-   * gender to pre-select (a save's hero, else a boy), the URL flag wins.
+   * gender to pre-select (a save's hero, else Dani), the URL flag wins.
    */
   function initPicker(show, initial) {
     const host = document.getElementById("kqHeroPick");
@@ -148,7 +142,7 @@
       group,
       U.el("p", { cls: "kq-small", text: "You can change your hero at the tailor's later." }),
     );
-    pick(fromUrl() || initial || "boy");
+    pick(fromUrl() || initial || CHOICES[0]);
     host.hidden = !show;
   }
 

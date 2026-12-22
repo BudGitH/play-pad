@@ -1,5 +1,5 @@
-// Kampung Quest, the humanoid heroes (homes round, C1-C3): the picker offers four heroes, choosing Dani or
-// Iqbal builds the humanoid rig (same joints, new body, smooth parts, a face you can change), the choice
+// Kampung Quest, the humanoid heroes (homes round, C1-C3): the picker offers three heroes, choosing Dani
+// builds the humanoid rig (same joints, new body, smooth parts, a face you can change), the choice
 // survives a reload, the face switches by repainting (no geometry rebuild), and the toy hero comes back.
 // Pure rules: tests/kampung-quest/hero-gender.test.mjs. Run: npx playwright test tests/kampung-quest-characters.spec.mjs
 import { test, expect } from "@playwright/test";
@@ -61,38 +61,37 @@ const rigInfo = (page) =>
 
 test.describe.configure({ timeout: 240_000 });
 
-test("the picker shows four heroes; Dani and Iqbal pre-select from ?hero=", async ({ page }) => {
+test("the picker shows three heroes with Dani chosen; ?hero= picks another", async ({ page }) => {
   const errors = watch(page);
   await load(page);
-  await expect(page.getByRole("radio")).toHaveCount(4);
-  for (const g of ["boy", "girl", "dani", "iqbal"]) {
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  for (const g of ["boy", "girl", "dani"]) {
     await expect(card(page, g)).toBeVisible();
   }
-  await card(page, "iqbal").click();
-  await expect(card(page, "iqbal")).toHaveAttribute("aria-checked", "true");
-  await load(page, URL + "&hero=dani");
   await expect(card(page, "dani")).toHaveAttribute("aria-checked", "true");
+  await card(page, "girl").click();
+  await expect(card(page, "girl")).toHaveAttribute("aria-checked", "true");
+  await load(page, URL + "&hero=boy");
+  await expect(card(page, "boy")).toHaveAttribute("aria-checked", "true");
   expect(errors).toEqual([]);
 });
 
-for (const who of ["dani", "iqbal"]) {
-  test(`choosing ${who} builds the humanoid rig, saves, and reloads`, async ({ page }) => {
-    const errors = watch(page);
-    await load(page, URL + "&hero=" + who);
-    await startGame(page);
-    const r = await rigInfo(page);
-    expect(r).toMatchObject({ gender: who, human: true, joints: true, face: "happy" });
-    expect(r.headScale, "a big chibi head").toBeGreaterThan(1.5);
-    expect(r.meshes, "no more meshes than the toy rig").toBeLessThanOrEqual(15);
-    expect(await kq(page, () => window.KQ.Game.Loop.save())).toBe(true);
-    const saved = await kq(page, () => JSON.parse(localStorage.getItem("kampung-quest:v1")));
-    expect(saved.hero.gender).toBe(who);
-    await load(page);
-    await startGame(page);
-    expect(await rigInfo(page)).toMatchObject({ gender: who, human: true });
-    expect(errors).toEqual([]);
-  });
-}
+test("choosing dani builds the humanoid rig, saves, and reloads", async ({ page }) => {
+  const errors = watch(page);
+  await load(page, URL + "&hero=dani");
+  await startGame(page);
+  const r = await rigInfo(page);
+  expect(r).toMatchObject({ gender: "dani", human: true, joints: true, face: "happy" });
+  expect(r.proportion, "his own body").toBe("dani");
+  expect(r.meshes, "the toy rig's 15 meshes and his skinned body").toBeLessThanOrEqual(16);
+  expect(await kq(page, () => window.KQ.Game.Loop.save())).toBe(true);
+  const saved = await kq(page, () => JSON.parse(localStorage.getItem("kampung-quest:v1")));
+  expect(saved.hero.gender).toBe("dani");
+  await load(page);
+  await startGame(page);
+  expect(await rigInfo(page)).toMatchObject({ gender: "dani", human: true });
+  expect(errors).toEqual([]);
+});
 
 test("the face switches by repainting, and the poses still work on the humanoid body", async ({
   page,
@@ -130,19 +129,19 @@ test("the face switches by repainting, and the poses still work on the humanoid 
   expect(errors).toEqual([]);
 });
 
-test("the tailor switches the hero to Iqbal (chibi) and back to the humanoid boy (kid)", async ({
+test("the tailor switches the hero to Dani and back to the humanoid boy (kid)", async ({
   page,
 }) => {
   const errors = watch(page);
-  await load(page);
+  await load(page, URL + "&hero=boy");
   await startGame(page);
   expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "kid" });
   await kq(page, () => window.__kq.openWardrobe());
   await page.locator('.kq-wd-tab[data-tab="character"]').click();
-  await page.locator('.kq-wd-gender[data-hero="iqbal"]').click();
+  await page.locator('.kq-wd-gender[data-hero="dani"]').click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await kq(page, () => window.__kq.step(300));
-  expect(await rigInfo(page)).toMatchObject({ gender: "iqbal", human: true, proportion: "chibi" });
+  expect(await rigInfo(page)).toMatchObject({ gender: "dani", human: true, proportion: "dani" });
   await kq(page, () => window.__kq.openWardrobe());
   await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="boy"]').click();

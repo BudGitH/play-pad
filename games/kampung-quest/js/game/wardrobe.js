@@ -69,6 +69,8 @@
   function renderPanel() {
     const ui = W.ui;
     const key = document.activeElement && document.activeElement.getAttribute("data-key");
+    const at = ui.shown === W.tab ? ui.panel.scrollTop : 0; // a tap must not throw the list back to the top
+    ui.shown = W.tab;
     U.clear(ui.panel);
     const tab = ui.tabs.find((t) => t.def.id === W.tab);
     tab.def.build(api).forEach((n) => ui.panel.appendChild(n));
@@ -81,6 +83,7 @@
     });
     const again = key && ui.panel.querySelector('[data-key="' + key + '"]');
     if (again && !again.disabled) again.focus({ preventScroll: true });
+    ui.panel.scrollTop = at;
   }
 
   /** Update the "Wearing" line and the saved-look buttons, then the open panel. */
@@ -103,7 +106,7 @@
       W.draft = Rules().patch(W.draft, { hat: "auto" });
   }
 
-  /** Boy, Girl, Dani or Iqbal: the other hero in their own default clothes (a favourite colour carries over when it can). */
+  /** Change to another hero, in their own default clothes (a favourite colour carries over when it can). */
   function pickGender(gender) {
     if (W.hero.gender === gender) return;
     const next = Hero().start(gender, W.hero);
@@ -321,7 +324,11 @@
       turnBtn("Turn left", 0.7, "\u21BA"),
       turnBtn("Turn right", -0.7, "\u21BB"),
       G.UI.btn("Save", { cls: "primary", icon: "check", onClick: save }),
-      G.UI.btn("Cancel", { icon: "close", onClick: () => G.UI.closeSheet("cancel") }),
+      G.UI.btn("Cancel", {
+        cls: "kq-wd-cancel",
+        icon: "close",
+        onClick: () => G.UI.closeSheet("cancel"),
+      }),
     );
     return U.el("div", { cls: "kq-wd-foot" }, looksRow(), acts);
   }
@@ -379,11 +386,15 @@
     W.handle = W.ui = W.hero = W.unbind = null;
   }
 
-  /** Frame the hero from the front so the new clothes show, beside the open panel. */
+  /**
+   * Frame the hero from the front so the new clothes show, beside the open panel. At the tailor's rack and the
+   * cupboard at home the hero faces the furniture, so the camera takes the nearest free side and the hero turns to it.
+   */
   function frameHero() {
     const P = S().player;
     const spot = { x: P.pos.x, y: P.pos.y, z: P.pos.z, heading: P.heading };
     const shot = G.Shots.frame("front", spot, "qiyam");
+    shot.seek = turn;
     if (G.RitualUI.variant() === "bottom")
       shot.dist = window.innerHeight > window.innerWidth ? 2.7 : 2.6; // a slight zoom: the whole hero fits in the top 60 % above the sheet
     G.Camera.shot(shot);

@@ -282,7 +282,7 @@
       G.Camera.snapBehind(heading || 0);
       G.Loop.step(100, quiet);
     },
-    /** The hero's face now; with a name, show that face for 3 s first (Dani / Iqbal only). */
+    /** The hero's face now; with a name, show that face for 3 s first (Dani only). */
     expression(name) {
       if (name) G.Expr.flash(name, 3);
       if (name) G.Loop.step(50, true);

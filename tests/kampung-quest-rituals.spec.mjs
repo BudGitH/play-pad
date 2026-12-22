@@ -7,7 +7,7 @@
 // One page is shared by every test (the 3D boot is slow); each test resets the rites first.
 import { test, expect } from "@playwright/test";
 
-const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low&region=haramain";
+const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low&region=haramain&hero=boy";
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
 let page;
@@ -147,7 +147,13 @@ test("Umrah: the dock button opens the rites; Next alone reaches done, in order,
 const look = () =>
   ev(() => {
     const F = window.KQ.Figures;
-    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h, true)); // the hero's head pieces are the human-fit ones on the hero skull (PLAY-020)
+    // the hero's head pieces: human-fit, on the hero skull (PLAY-020), with nape hair, longer under a cap (PLAY-027)
+    const hp = (h) =>
+      F.headPieceGeometry({
+        ...F.humanizeHead(h, true),
+        nape: true,
+        ...(h.type === "cap" ? { long: true } : {}),
+      });
     const rig = window.KQ.Game.S.player.rig;
     return {
       wrap: Boolean(rig.ihram && rig.ihram.on),
@@ -169,7 +175,7 @@ async function shaveAtTheSalon() {
   expect(await ev(() => window.KQ.Game.S.sim.umrah.cut)).toBe("shave");
   const bald = await ev(() => {
     const F = window.KQ.Figures;
-    const hp = (h) => F.headPieceGeometry(F.humanizeHead(h, true));
+    const hp = (h) => F.headPieceGeometry({ ...F.humanizeHead(h, true), nape: true });
     return window.KQ.Game.S.player.rig.accessory.geometry === hp(F.IHRAM_HEAD.shave);
   });
   expect(bald, "the shaved head shows").toBe(true);

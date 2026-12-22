@@ -3,7 +3,7 @@
 //   AC4  the print, face and swatches still go through the atlas (every vertex carries a colour + uv + aSkin);
 //   AC5  real stature: the boy 1.38 m +- 4 cm (PLAY-018 scale), both heroes 1.28-1.45 m;   AC6  whole hero <= 8,000 triangles and <= 15 draw calls;
 //   AC7  the body is a classic script of base64 arrays (data decodes, indices in range, no fetch / loader);
-//   AC8  the neighbours, Dani and Iqbal are not on the hero body and keep their old triangle counts;
+//   AC8  the neighbours and Dani are not on the hero body and his plain build keeps its triangle count;
 //   AC9  the head is a real head (narrower than deep, a jaw and a chin, not an egg) and every hat and hair is refitted to it.
 // Run: PW_PORT=5618 npx playwright test tests/kampung-quest-hero-body.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
@@ -12,7 +12,7 @@ import { bootKq } from "./kq-seating-probe.mjs";
 
 const BASE = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 /** Triangle counts of the figures that must not change (measured before PLAY-020). */
-const UNCHANGED = { dani: 5162, iqbal: 5336 };
+const UNCHANGED = { dani: 5162 };
 
 /** Measure one hero rig: height, triangles, draw calls, the body flag and the attribute sanity of every mesh. */
 function measure(page) {
@@ -39,11 +39,10 @@ function measure(page) {
       boy: Boolean(F.CAST.hero.heroBody),
       girl: Boolean(F.HERO_GIRL.heroBody),
       dani: Boolean(F.DANI.heroBody),
-      iqbal: Boolean(F.IQBAL.heroBody),
       kid: Boolean(F.CAST.kid_irfan.heroBody),
     };
     out.dims = F.humanDims(F.CAST.hero);
-    out.others = { dani: one(F.DANI).tris, iqbal: one(F.IQBAL).tris };
+    out.others = { dani: one(F.DANI).tris };
     out.unchanged = unchanged;
     return out;
   }, UNCHANGED);
@@ -121,7 +120,7 @@ test.describe("PLAY-020 hero body", () => {
   test("AC5 AC6 AC4 the heroes are on the baked body, in height and budget", async ({ page }) => {
     await bootKq(page, BASE);
     const m = await measure(page);
-    expect(m.flags).toEqual({ boy: true, girl: true, dani: false, iqbal: false, kid: false });
+    expect(m.flags).toEqual({ boy: true, girl: true, dani: false, kid: false });
     expect(m.dims.hero).toBe(true);
     for (const id of ["boy", "girl"]) {
       expect(m[id].h, id + " height").toBeGreaterThan(1.28);
@@ -136,7 +135,7 @@ test.describe("PLAY-020 hero body", () => {
     );
   });
 
-  test("AC8 Dani and Iqbal keep their build", async ({ page }) => {
+  test("AC8 Dani keeps his build", async ({ page }) => {
     await bootKq(page, BASE);
     const m = await measure(page);
     expect(m.others).toEqual(UNCHANGED);

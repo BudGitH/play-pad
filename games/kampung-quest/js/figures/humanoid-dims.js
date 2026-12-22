@@ -1,7 +1,7 @@
 // Kampung Quest — humanoid body kit, part 1: proportions. A spec with `body: "human"` is built from
 // smooth organic parts (humanoid-parts.js) on the SAME rig joints as the toy figures, so every pose
 // in poses.js / prayer-poses.js / ride-poses.js and the animator work unchanged. Three proportion
-// sets: "chibi" (the owner's Dani / Iqbal sheet: head about a third of the height), "kid" and
+// sets: "chibi" (the owner's Dani sheet: head about a third of the height), "kid" and
 // "adult" (natural proportions, for the neighbours). Lengths are in figure units like F.dims.
 (function (KQ) {
   "use strict";
@@ -12,7 +12,7 @@
   /**
    * Real statures (PLAY-018 AC15). The world is in real metres, so each set's `scale` is the factor that
    * takes its rest-pose height (adult 1.10 m, kid 0.83 m, chibi 0.94 m before scaling) to a real person:
-   * a man 1.70 m, a woman 1.58 m (WOMAN_K), a 10-year-old 1.34 m, Dani / Iqbal about 1.35 m.
+   * a man 1.70 m, a woman 1.58 m (WOMAN_K), a 10-year-old 1.34 m, Dani about 1.35 m.
    */
   const WOMAN_K = 0.93;
 

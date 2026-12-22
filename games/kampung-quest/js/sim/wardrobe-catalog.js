@@ -64,7 +64,7 @@
     item("polka", "Polka dots"),
   ]);
 
-  /** The boys' haircuts (and Dani's / Iqbal's): short and kid-friendly. "auto" = the head that goes with the clothes. */
+  /** The boys' haircuts (and Dani's): short and kid-friendly. "auto" = the head that goes with the clothes. */
   const HAIRS = Object.freeze([
     item("auto", "With outfit"),
     item("crop", "Crop"),

@@ -47,30 +47,30 @@ const look = (page) =>
 
 test.describe.configure({ timeout: 240_000 });
 
-test("first run: the picker is up, Boy is chosen, arrow keys pick Girl, Start makes a girl hero", async ({
+test("first run: the picker is up, Dani is chosen, arrow keys pick Girl, Start makes a girl hero", async ({
   page,
 }) => {
   const errors = watch(page);
   await load(page);
   await expect(page.locator("#kqHeroPick")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Who are you?" })).toBeVisible();
-  await expect(page.getByRole("radio")).toHaveCount(4);
-  await expect(card(page, "boy")).toHaveAttribute("aria-checked", "true");
-  for (const g of ["boy", "girl"]) {
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(card(page, "dani")).toHaveAttribute("aria-checked", "true");
+  for (const g of ["dani", "boy", "girl"]) {
     const box = await card(page, g).boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.width).toBeGreaterThanOrEqual(48);
   }
   // reading order: the picker is above Start, so keyboard focus begins on the chosen card, not on Start
-  await expect(card(page, "boy"), "a first run starts focus on the picker").toBeFocused();
+  await expect(card(page, "dani"), "a first run starts focus on the picker").toBeFocused();
   await page.keyboard.press("End");
-  await expect(card(page, "iqbal"), "End picks the last card").toHaveAttribute(
+  await expect(card(page, "girl"), "End picks the last card").toHaveAttribute(
     "aria-checked",
     "true",
   );
   await page.keyboard.press("Home");
-  await expect(card(page, "boy"), "Home picks the first").toHaveAttribute("aria-checked", "true");
-  await card(page, "boy").focus();
+  await expect(card(page, "dani"), "Home picks the first").toHaveAttribute("aria-checked", "true");
+  await card(page, "boy").click();
   await page.keyboard.press("ArrowRight");
   await expect(card(page, "girl")).toHaveAttribute("aria-checked", "true");
   await expect(card(page, "girl")).toBeFocused();
@@ -124,7 +124,7 @@ test("the tailor switches Boy / Girl and offers the girl's hair and hijab styles
   page,
 }) => {
   const errors = watch(page);
-  await load(page);
+  await load(page, URL + "&hero=boy");
   await startGame(page);
   const before = await look(page);
   await kq(page, () => window.__kq.openWardrobe());

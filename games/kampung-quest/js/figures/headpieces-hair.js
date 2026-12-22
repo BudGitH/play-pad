@@ -35,7 +35,7 @@
 
   /** Short hair at the nape, tucked under a hat rim at height `top` (back half of the head only). */
   F.napeHair = function (hex, top, low) {
-    // the toy head's strip (Dani, Iqbal: unchanged), or, with `low`, a fringe on the hero's skull (PLAY-022): its
+    // the toy head's strip (Dani: unchanged), or, with `low`, a fringe on the hero's skull (PLAY-022): its
     // hem stands just off the head, with rows every 1.2 cm because hero-body.js refits it row by row and a long
     // straight panel would cut through the curved skull and show its skin as specks
     const prof = low

@@ -234,6 +234,7 @@
 
   /** Pedalling a small bicycle: leaning forward, both hands on the bars, legs turning the cranks. */
   function pedal(p, d) {
+    if (d && d.proportion === "dani") return F.daniPedal(p);
     const s = Math.sin(p * TAU);
     const c = Math.cos(p * TAU);
     return {

@@ -40,6 +40,54 @@ def ramp(v, a, b):
     return t * t * (3 - 2 * t)
 
 
+# The leg's centre line (height, |x|, z), read off the mesh; below 0.10 the foot spreads round it.
+SHIN = np.array([[0.00, 0.114, -0.004], [0.10, 0.112, -0.003], [0.14, 0.1055, -0.001],
+                 [0.18, 0.1035, -0.001], [0.24, 0.096, 0.005]])
+ANKLE_Y = 0.092
+
+
+def bump(y, low, high):
+    """1 at the ankle, falling smoothly to 0 `low` below it and `high` above it."""
+    return np.where(y < ANKLE_Y, ramp(y, ANKLE_Y - low, ANKLE_Y), 1 - ramp(y, ANKLE_Y, ANKLE_Y + high))
+
+
+def shape_ankles(P):
+    """Give the straight tube of a leg an ankle: narrow above the foot, a calf behind the shin, a heel
+    that stands out behind, two ankle bones and a lower instep. Vertices only move; loops stay."""
+    x, y, z = P.T.astype(float)
+    ax = np.abs(x)
+    cx, cz = np.interp(y, SHIN[:, 0], SHIN[:, 1]), np.interp(y, SHIN[:, 0], SHIN[:, 2])
+    below = 1 - ramp(y, 0.225, 0.245)
+    dx, dz = ax - cx, z - cz
+    # only the column under the shin narrows: the toes and the front of the foot keep their shape
+    column = 1 - ramp(dz, 0.055, 0.105)
+    waist = bump(y, 0.055, 0.075)
+    kx = 1 - 0.27 * waist * column
+    kz = 1 - np.where(dz < 0, 0.27, 0.30 * column) * bump(y, 0.050, 0.075)
+    calf = np.exp(-(((y - 0.185) / 0.035) ** 2)) * ramp(-dz, 0.0, 0.05) * 0.007
+    heel = np.exp(-(((y - 0.026) / 0.022) ** 2)) * ramp(-dz, 0.02, 0.06) * 0.006
+    bone = np.exp(-(((y - 0.083) / 0.011) ** 2) - ((dz + 0.002) / 0.016) ** 2) * 0.0045
+    nx = cx + dx * kx + np.sign(dx) * bone * ramp(np.abs(dx), 0.015, 0.035)
+    nz = cz + dz * kz - calf - heel
+    # the instep slopes down from the ankle to the toes in place of a hump
+    drop = ramp(dz, 0.02, 0.07) * (1 - ramp(dz, 0.105, 0.135)) * ramp(y, 0.030, 0.075) * 0.016
+    out = np.stack([np.sign(x) * (ax + (nx - ax) * below), y - drop * below, z + (nz - z) * below], 1)
+    return np.where((below > 0)[:, None], out, P)
+
+
+def renormal(P, N, F, moved):
+    """Smooth normals for the moved vertices (seam copies share one), the model's own elsewhere."""
+    _, weld = np.unique(np.round(P, 5), axis=0, return_inverse=True)
+    weld = weld.ravel()
+    t = F.reshape(-1, 3)
+    n = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+    total = np.zeros((weld.max() + 1, 3))
+    for c in range(3):
+        np.add.at(total, weld[t[:, c]], n)
+    total /= np.maximum(np.linalg.norm(total, axis=1, keepdims=True), 1e-12)
+    return np.where(moved[:, None], total[weld], N)
+
+
 def weights(P, J):
     x, y, z = P.T
     ax = np.abs(x)
@@ -123,6 +171,9 @@ def picture(path, box=None):
 def main():
     P, N, UV, F = read_glb(HERE / "models/dani_game.glb")
     info = json.loads((HERE / "models/dani_joints.json").read_text())
+    flat = P
+    P = shape_ankles(flat)
+    N = renormal(P, N, F, np.linalg.norm(P - flat, axis=1) > 1e-5)
     W = smooth(weights(P, info["joints"]), P, F, 3)
     idx, w = four(W)
     lo, hi = P.min(0), P.max(0)

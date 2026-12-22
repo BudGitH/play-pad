@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: hero.js
- * PURPOSE: Who the hero is, as pure data and rules: boy or girl, the girl's hair or hijab style
+ * PURPOSE: Who the hero is, as pure data and rules: Dani, boy or girl, Dani's own clothes, the girl's hair or hijab style
  *          and scarf colour, the girl's wardrobe (modest outfits x colours, the same rule set API as
  *          KQ.Sim.Wardrobe), the girl's ihram look, and the schema check of the saved choice
  *          `hero: { gender, style, scarf }`.
@@ -19,10 +19,12 @@
   const W = KQ.Sim.Wardrobe;
   const sw = W.sw;
 
-  /** The hero choices: the toy boy and girl, and the humanoid Dani and Iqbal (they follow the boy's rules). */
-  const GENDERS = Object.freeze(["boy", "girl", "dani", "iqbal"]);
-  /** The humanoid heroes (their wardrobe, ihram, prayer pictures and cuts are the boy's). */
-  const HUMANOIDS = Object.freeze(["dani", "iqbal"]);
+  /** The hero choices: the boy, the girl and Dani (a boy with a body, a face and a first outfit of his own). */
+  const GENDERS = Object.freeze(["boy", "girl", "dani"]);
+  /** The heroes with a body of their own (their ihram, prayer pictures and cuts are the boy's). */
+  const HUMANOIDS = Object.freeze(["dani"]);
+  /** Heroes who left the game, and who an old save plays as instead. */
+  const RETIRED = Object.freeze(Object.assign(Object.create(null), { iqbal: "dani" }));
   const SHOE = "#7a4a3a";
   const CREAM = "#f2efe6";
 
@@ -300,6 +302,42 @@
   const GIRL_WARDROBE = Object.freeze({ wear: "kurung", tone: "teal" });
   const GIRL = W.make(GIRL_OUTFITS, GIRL_WARDROBE, true);
 
+  /** Dani's own clothes, the ones he is modelled in (`ownClothes`: the figure layer adds no garment). */
+  const DANI_OWN = Object.freeze({
+    id: "own",
+    patterns: ["solid"],
+    name: "Vest and shorts",
+    blurb: "Dani's own yellow vest and brown shorts.",
+    palette: [sw("sunny", "Sunny yellow", "#f7d633", "#2c58b8")],
+    dress: (c) => ({ ownClothes: true, torso: c.hex, legs: "#5b3a24", sleeves: "bare" }),
+    head: () => ({ type: "hair_short", colour: "#1c1410" }),
+  });
+  const DANI_WARDROBE = Object.freeze({ wear: "own", tone: "sunny" });
+
+  /**
+   * Dani's rules: the boy's outfits after his own clothes. Until he had an outfit of his own, "the default
+   * jacket" on a saved Dani meant his vest, so that choice (royal blue classic) still does; the royal jacket
+   * itself stays the boy's.
+   */
+  function daniRules() {
+    const outfits = W.OUTFITS.map((o) =>
+      o.id === "classic"
+        ? Object.assign({}, o, { palette: o.palette.filter((c) => c.id !== W.DEFAULT.tone) })
+        : o,
+    );
+    const rules = W.make(Object.freeze([DANI_OWN].concat(outfits)), DANI_WARDROBE);
+    const migrate = function (raw) {
+      const ok = raw !== null && typeof raw === "object" && !Array.isArray(raw);
+      const old = ok && raw.wear === W.DEFAULT.wear && raw.tone === W.DEFAULT.tone;
+      return old ? { ...raw, ...DANI_WARDROBE } : raw;
+    };
+    return Object.assign({}, rules, {
+      sanitize: (raw) => rules.sanitize(migrate(raw)),
+      fill: (raw) => rules.fill(migrate(raw)),
+    });
+  }
+  const DANI = daniRules();
+
   /** A new game: a boy, and the girl's style / scarf ready for when she is chosen. */
   const DEFAULT = Object.freeze({ gender: "boy", style: "hijab", scarf: "rose" });
 
@@ -316,7 +354,8 @@
     const ok = raw !== null && typeof raw === "object" && !Array.isArray(raw);
     const own = (k) => (ok && Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined); // never inherited keys
     const src = { gender: own("gender"), style: own("style"), scarf: own("scarf") };
-    const gender = GENDERS.indexOf(src.gender) !== -1 ? src.gender : DEFAULT.gender;
+    const known = (typeof src.gender === "string" && RETIRED[src.gender]) || src.gender;
+    const gender = GENDERS.indexOf(known) !== -1 ? known : DEFAULT.gender;
     return {
       gender,
       style: byId(STYLES, src.style, byId(STYLES, DEFAULT.style)).id,
@@ -324,9 +363,10 @@
     };
   }
 
-  /** The wardrobe rule set for a gender (the boy's KQ.Sim.Wardrobe, or the girl's). */
+  /** The wardrobe rule set of a hero (the boy's is KQ.Sim.Wardrobe). */
   function wardrobeFor(gender) {
-    return gender === "girl" ? GIRL : W;
+    if (gender === "girl") return GIRL;
+    return HUMANOIDS.indexOf(gender) !== -1 || RETIRED[gender] ? DANI : W;
   }
 
   /** A hero and wardrobe for a brand-new game of this gender (the chosen hero's own default look). */
@@ -400,6 +440,7 @@
     SCARVES,
     GIRL_OUTFITS,
     GIRL,
+    DANI,
     DEFAULT,
     sanitize,
     wardrobeFor,

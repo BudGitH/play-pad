@@ -387,6 +387,12 @@
     return KQ.Sim.Save.load(storage);
   }
 
+  /** Put up "Who are you?": Dani is chosen for a new player, the saved hero for a returning one. */
+  function offerHero(saved) {
+    const old = saved.status === "loaded" && saved.state.hero;
+    G.Hero.initPicker(!old, old && old.gender);
+  }
+
   /** The boot sequence: bind the title, read prefs and save, build everything, then wait for Start. */
   async function run(root) {
     BU().bind();
@@ -395,7 +401,7 @@
     const saved = loadSave(storage);
     const s = (G.S = makeState(root));
     s.storage = storage;
-    G.Hero.initPicker(saved.status !== "loaded", saved.state.hero && saved.state.hero.gender);
+    offerHero(saved);
     G.BootPerf.applyDeviceClass(root);
     G.UI.init(root);
     G.Speech.init();

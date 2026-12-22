@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: expressions.js
- * PURPOSE: The face of a humanoid hero (Dani / Iqbal) in play: happy by default, laughing on Say hi,
+ * PURPOSE: The face of a humanoid hero (Dani) in play: happy by default, laughing on Say hi,
  *          surprised on a jump, sad while the food meter is low, a wink in the tailor's preview.
  *          A flash (a named face for a short time) wins over the mood; the toy hero has no faces, so
  *          every call is a no-op for it. F.setExpression repaints one atlas region (cheap), and only

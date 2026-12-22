@@ -1,6 +1,6 @@
 # Character recipe: from a reference sheet to a playable character
 
-How Dani v2 was made (2026-12-21 to 2026-12-22), written so the next character (Iqbal, the heroes, the NPCs) can repeat it. House rules: [`MODELING.md`](MODELING.md). This page is the order of work and the traps; the detail is in the linked records.
+How Dani v2 was made (2026-12-21 to 2026-12-22), written so the next character (the boy, the girl, the NPCs) can repeat it. House rules: [`MODELING.md`](MODELING.md). This page is the order of work and the traps; the detail is in the linked records.
 
 ## The short version
 

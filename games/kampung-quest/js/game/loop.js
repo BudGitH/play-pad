@@ -80,7 +80,7 @@
         audio: G.Audio,
       });
     }
-    G.Expr.update(P, dt, s.sim.needs.hunger < 25); // Dani / Iqbal's face (a no-op for the toy hero)
+    G.Expr.update(P, dt, s.sim.needs.hunger < 25); // Dani's face (a no-op for the toy hero)
     G.Home.update(dt); // the lift trips and the sleep scene (their steps move the hero)
     G.BusRide.update(dt); // the bus ride (hero walks in, sits, rides, gets off)
     const out = !G.Home.state.inside;
@@ -199,7 +199,7 @@
       m.envMap = env;
       m.needsUpdate = true;
     });
-    KQ.Figures.humanEnv = env; // Dani / Iqbal's satin material takes the same reflection
+    KQ.Figures.humanEnv = env; // Dani's satin material takes the same reflection
     KQ.Figures.eachHumanMaterial((m) => (m.envMap = env));
   }
 

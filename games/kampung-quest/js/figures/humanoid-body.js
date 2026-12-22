@@ -1,5 +1,5 @@
 // Kampung Quest — humanoid body kit, part 2b: the soft natural body of a grown-up or a kid (the
-// neighbours; Dani and Iqbal keep their chibi build). Everything is a smooth oval loft with rounded
+// neighbours; Dani keeps his chibi build). Everything is a smooth oval loft with rounded
 // ends, shared by the cast and, at a cheaper level of detail, by the instanced crowd:
 //   torso   a waist, a full chest (a bust for women), sloping shoulders into the neck, one oval loft
 //   pelvis  one smooth egg that blends into both thighs (no box, no crotch band)

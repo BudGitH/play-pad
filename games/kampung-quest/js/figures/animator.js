@@ -97,7 +97,7 @@
     const s = rig.dims.scale;
     rig.root.position.y += ((P.rootY || 0) * s - rig.root.position.y) * w;
     rig.root.position.z += ((P.rootZ || 0) * s - rig.root.position.z) * w;
-    if (F.isDaniV2(rig)) F.poseFeet(rig, name, w); // Dani v2 has ankles
+    if (F.isDaniV2(rig)) F.poseFeet(rig, name, w, P); // Dani v2 has ankles
     turnCap(rig, found, w);
     seatSkirt(rig);
   };
@@ -137,7 +137,7 @@
     rig.capTurned = want;
     const spec = want ? Object.assign({}, rig.headSpec, { reversed: true }) : rig.headSpec;
     rig.accessory.geometry = F.headPieceGeometry(spec);
-    if (F.isDaniV2(rig)) F.daniRefitHead(rig);
+    if (F.isDaniV2(rig)) F.daniRefitHead(rig, spec);
   }
 
   /** Drop from the figure origin up to where the seat touches its thighs in the sit / eat poses. */

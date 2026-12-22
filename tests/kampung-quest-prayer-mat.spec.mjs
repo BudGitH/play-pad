@@ -121,6 +121,7 @@ function sheetFacts(page) {
   return kq(page, () => {
     const box = document.querySelector(".kq-sheet-box").getBoundingClientRect();
     const small = [...document.querySelectorAll(".kq-sheet-box button")].filter((b) => {
+      if (!b.offsetParent) return false; // hidden: on a phone Cancel stands in for the cross
       const r = b.getBoundingClientRect();
       return r.width < 47.5 || r.height < 47.5;
     });

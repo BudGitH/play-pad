@@ -199,7 +199,10 @@
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
     mesh.scale.setScalar(Math.max(size.x, size.z) * 1.12);
-    mesh.position.set(c.x, c.y - size.y * 0.12, c.z);
+    // Dani's eyes are high and wide on his face: his helmet sits further up and back, clear of them
+    const high = F.isDaniV2 && F.isDaniV2(rig);
+    mesh.position.set(c.x, c.y + size.y * (high ? 0.1 : -0.12), c.z);
+    mesh.rotation.x = high ? -0.22 : 0;
     rig.head.add(mesh);
     acc.visible = false;
     return true;

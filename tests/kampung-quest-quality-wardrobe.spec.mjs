@@ -29,7 +29,7 @@ const rigState = (page) =>
     let skinned = 0;
     g.traverse((o) => {
       if (o.isMesh) meshes += 1;
-      if (o.isSkinnedMesh) skinned += 1;
+      if (o.isSkinnedMesh && o.visible) skinned += 1;
     });
     const m = S.player.rig.merged;
     const mats = Array.isArray(m.mesh.material) ? m.mesh.material : [m.mesh.material];
@@ -39,7 +39,11 @@ const rigState = (page) =>
       skinned,
       verts: m.mesh.geometry.attributes.position.count,
       // does the merged draw hold the parts' CURRENT geometry and material? (stale = the glitch)
-      fresh: m.parts.every((o, i) => !o.visible || m.last[2 * i] === o.geometry),
+      // Dani's body is a skinned mesh of its own: only his head piece is in the merged draw
+      fresh: m.parts.every((o, i) => {
+        const shown = o.visible && (o === S.player.rig.accessory || S.player.gender !== "dani");
+        return !shown || m.last[2 * i] === o.geometry;
+      }),
       mapId: mats[0].map ? mats[0].map.uuid : null,
       gender: S.player.gender,
     };
@@ -56,12 +60,12 @@ test("ten quick Character switches leave exactly one rig and a fresh merged mesh
   await openWardrobe(page);
   const first = await rigState(page);
   await page.screenshot({ path: testInfo.outputPath("before.png") });
-  const order = ["Girl", "Dani", "Iqbal", "Boy", "Girl", "Iqbal", "Dani", "Boy", "Girl", "Dani"];
+  const order = ["Girl", "Dani", "Boy", "Dani", "Girl", "Boy", "Dani", "Boy", "Girl", "Dani"];
   for (const name of order) {
     await pick(page, name);
     const now = await rigState(page); // before any frame is drawn: the first frame must already be right
     expect(now.heroGroups).toBe(1);
-    expect(now.skinned).toBe(1);
+    expect(now.skinned, name).toBe(name === "Dani" ? 2 : 1); // the merged draw, and Dani's body
     expect(now.fresh, name + ": merged mesh is stale").toBe(true);
     expect(now.meshes, name).toBeLessThanOrEqual(first.meshes + 2);
     expect(now.gender).toBe(name.toLowerCase());

@@ -16,7 +16,7 @@
  *   Defer.flushUngated()        run every job that has no `when` gate now (launch does this, so the
  *                               world is complete the instant the game starts)
  *   Defer.stats()               { pending, done, longestMs, label of the longest job }
- * Jobs run in the order added. The queue starts itself when a job is added and stops when empty.
+ * Jobs run in the order added, those without a gate first. The queue starts itself when a job is added and stops when empty.
  * DEPENDENCIES: none (game layer; loads before boot.js).
  * ========================================================================== */
 (function (KQ) {
@@ -94,10 +94,13 @@
   /**
    * Queue a job. `fn()` returns true to be called again (a job that does its work in pieces).
    * `opts.when()`: run only while it returns true (e.g. "not during play": the title screen or the
-   * pause menu); jobs behind it wait too, so order is kept.
+   * pause menu). Gated jobs keep their order and wait behind the others: a job without a gate goes in front of
+   * them, or the wardrobe's hair pictures would stay blank until the pause menu had been opened.
    */
   function add(fn, label, opts) {
-    queue.push({ fn, label: label || "job", when: opts && opts.when });
+    const job = { fn, label: label || "job", when: opts && opts.when };
+    const gate = job.when ? -1 : queue.findIndex((j) => j.when);
+    queue.splice(gate < 0 ? queue.length : gate, 0, job);
     counters.added += 1;
     schedule(0);
   }

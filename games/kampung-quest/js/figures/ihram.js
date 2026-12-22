@@ -58,7 +58,7 @@
     ];
   }
 
-  /** A humanoid body (Dani / Iqbal) is slimmer than the toy: scale the cloths to it; no sandal pieces (it has flip-flops). */
+  /** A humanoid body (Dani) is slimmer than the toy: scale the cloths to it; no sandal pieces (it has flip-flops). */
   function fitHuman(parts, d) {
     const k = d.torsoWB / 2 / 0.125;
     parts.forEach((m) => m.scale.set(k * 0.95, 1, k * 1.25));

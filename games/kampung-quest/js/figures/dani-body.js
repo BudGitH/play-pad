@@ -1,10 +1,10 @@
 /* ============================================================================
  * FILE: dani-body.js
- * PURPOSE: Dani v2 (pilot): one smooth skinned body, modelled in Blender from the owner's sheet, worn
- *          by the hero's rig. The rig keeps its joints, so every pose still drives it; this file adds
- *          two ankles, moves the joints to where the model has them, and hides the rigid parts.
- * BUSINESS CONTEXT: features/kampung-quest-dani-v2/requirements.md. Pilot: worn only with the
- *   switch F.daniV2 on (dani-look.js); today's Dani stays the default until the owner approves this one.
+ * PURPOSE: Dani: one smooth skinned body, modelled in Blender from the owner's sheet, worn by the hero's
+ *          rig. The rig keeps its joints, so every pose still drives it; this file adds two ankles, moves the
+ *          joints to where the model has them, and hides the rigid parts.
+ * BUSINESS CONTEXT: features/kampung-quest-dani-v2/ (the model) and features/kampung-quest-dani-default/ (he is
+ *   the only Dani now, in every outfit: dani-wear.js).
  * HOW IT WORKS: the mesh is stored in its T-pose with up to 4 bones per vertex (dani-body-data.js,
  *   written by tools/pack.py). A bone's inverse takes a T-pose point into that joint's own space at
  *   rest; the arms hang at rest, so theirs also turns the T-pose arm down. The rigid parts get an
@@ -221,8 +221,12 @@
     return out;
   }
 
-  /** Dress a rig that already wears Dani's own look in the new body. */
-  F.wearDani = function (rig) {
+  /**
+   * Put the body on a rig that F.dressHuman has just dressed in a Dani look, with that look's clothes.
+   * @param {object} rig the hero's rig
+   * @param {object|null} [look] the outfit to wear over it (dani-wear.js); null = his own vest and shorts
+   */
+  F.wearDani = function (rig, look) {
     F.daniDims(rig.dims);
     if (rig.daniBody) layout(rig);
     else rig.daniBody = createBody(rig);
@@ -235,6 +239,8 @@
     rig.measureFeet = shared.parts;
     rig._seatSil = null; // the seat fit measures the new body
     rig.daniBody.visible = true;
+    F.daniClothe(rig, shared.geo, look || null);
+    rig.dims.longSkirt = Boolean(look && (look.bare || look.skirt));
     paintFace(shared.mat, rig.expression || "happy");
   };
 
@@ -245,6 +251,7 @@
   function takeOff(rig) {
     if (!F.isDaniV2(rig)) return;
     rig.daniBody.visible = false;
+    if (rig.daniClothes) rig.daniClothes.visible = false;
     rig.measureFeet = null;
     rig._seatSil = null;
     if (!rig.merged) PARTS.forEach((k) => rig[k].layers.set(0));
@@ -259,16 +266,23 @@
     };
   });
 
+  const plainSetIhram = F.setIhram;
+  /** His ihram is part of his clothes (dani-wear.js): there are no separate cloth meshes to show. */
+  F.setIhram = function (rig, on) {
+    if (!F.isDaniV2(rig)) return plainSetIhram(rig, on);
+    rig.ihram = on ? { parts: [], on: true } : null;
+  };
+
   const plainSetHeadPiece = F.setHeadPiece;
   /** Hair and hats, refitted to his skull while he wears the new body. */
   F.setHeadPiece = function (rig, headSpec) {
     plainSetHeadPiece(rig, headSpec);
-    if (F.isDaniV2(rig)) refitHead(rig);
+    if (F.isDaniV2(rig)) refitHead(rig, headSpec || rig.headSpec);
   };
 
-  /** Refit the head piece on the rig now, and its outline for the sujud solver. */
-  function refitHead(rig) {
-    rig.accessory.geometry = F.daniHeadPiece(rig.accessory.geometry);
+  /** Put a head spec's piece on his skull now, and its outline for the sujud solver. */
+  function refitHead(rig, headSpec) {
+    rig.accessory.geometry = F.daniHeadFor(headSpec, rig.accessory.geometry);
     rig.dims.headContour = F.headContour(rig.accessory.geometry, false);
     if (rig.dims.headContour.some((q) => !q)) rig.dims.headContour = [];
   }
@@ -297,10 +311,8 @@
   };
   /** Poses down on the ground: the lowest point of the shins and feet rests on it. */
   const DOWN = /^(sujud|julus|salam_[rl]|doa|sit_cross)$/;
-  /** Standing poses whose lower sole touches the ground at every moment; a run and a jump also fly. */
+  /** Standing poses whose lower sole touches the ground at every moment; a jump also flies. */
   const GROUNDED = /^(idle|walk|carry|wave|talk|eat_stand|wudu_\w+|takbir|qiyam|ruku|itidal)$/;
-  /** The run pose holds the soles this high (m) even in its stance: taken off, so a step lands and a flight stays. */
-  const RUN_SETTLE = 0.06;
   const v = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
 
@@ -336,9 +348,17 @@
   /**
    * The two ankles, after the pose has set the other joints: the foot stays level under a leg that leans
    * a little (the planted part of a step), then follows the shin, so the heel lifts and the toes trail.
-   * The body then stands on its lower sole: all the time in a standing pose, between the flights in a run.
+   * A pose with its own ankles (his run) has already set the body's height. Otherwise a standing pose rests
+   * on its lower sole.
    */
-  F.poseFeet = function (rig, name, w) {
+  F.poseFeet = function (rig, name, w, pose) {
+    if (pose && pose.footL) {
+      ["L", "R"].forEach((s) => {
+        const r = rig["foot" + s].rotation;
+        r.x += (pose["foot" + s][0] - r.x) * w;
+      });
+      return;
+    }
     ["L", "R"].forEach((s) => {
       const pitch = rig.hips.rotation.x + rig["leg" + s].rotation.x + rig["knee" + s].rotation.x;
       const flat = -Math.max(-0.32, Math.min(0.5, pitch));
@@ -350,10 +370,7 @@
       rig.root.position.y -= kneelHeight(rig) * w;
       return;
     }
-    const still = GROUNDED.test(name);
-    if (!still && name !== "run") return;
-    const low = Math.min(soleHeight(rig, "L"), soleHeight(rig, "R"));
-    const air = still ? 0 : Math.max(0, low - RUN_SETTLE) * 0.9;
-    rig.root.position.y -= (low - air) * w;
+    if (!GROUNDED.test(name)) return;
+    rig.root.position.y -= Math.min(soleHeight(rig, "L"), soleHeight(rig, "R")) * w;
   };
 })((window.KQ = window.KQ || {}));

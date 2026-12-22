@@ -1,4 +1,4 @@
-// Kampung Quest — a small analytic two-bone reach for the figure rigs (toy Lego, chibi Dani / Iqbal and the
+// Kampung Quest — a small analytic two-bone reach for the figure rigs (toy Lego, chibi Dani and the
 // grown-up humanoids share the same joints). F.Reach.hand(rig, "R", worldPoint, w) bends the arm so the
 // hand's grip point (rig.holdR) lands on the point; F.Reach.foot does the same for a leg and its ankle.
 // The segment lengths come from the rig's own dims, so one call fits every body. Run it AFTER the animator
@@ -70,20 +70,30 @@
     return Math.max(0, full - reach);
   }
 
+  /** The two segment lengths of a limb now (a hero's rig changes body at the tailor, so never cached). */
+  function measure(rig, kind, side) {
+    const d = rig.dims;
+    const ankle = rig["foot" + side]; // only Dani's rig has one, and joints where his model has them
+    const long = (part) => rig[part + side].position.length();
+    if (kind === "leg") return ankle ? [long("knee"), long("foot")] : [d.thigh, d.shin];
+    const upper = ankle ? long("fore") : d.upperArm;
+    const wrist = Math.abs(rig["hand" + side].position.y);
+    if (kind === "wrist") return [upper, wrist];
+    return [upper, wrist + Math.abs(rig["hold" + side].position.y)];
+  }
+
   /** The limb description of one arm or leg of a rig, cached on the rig. */
   function describe(rig, kind, side) {
     const key = "_reach" + kind + side;
-    if (rig[key]) return rig[key];
-    const d = rig.dims;
-    if (kind === "arm") {
-      const end = rig["hold" + side];
-      const reachB = Math.abs(rig["hand" + side].position.y) + Math.abs(end.position.y);
+    const [a, b] = measure(rig, kind, side);
+    if (rig[key]) return Object.assign(rig[key], { a, b });
+    if (kind !== "leg") {
       rig[key] = {
         parent: rig.torso,
         upper: rig["arm" + side],
         mid: rig["fore" + side],
-        a: d.upperArm,
-        b: reachB,
+        a,
+        b,
         pole: new THREE.Vector3(side === "L" ? 0.35 : -0.35, -1, -0.15).normalize(),
         bz: 1,
       };
@@ -92,8 +102,8 @@
         parent: rig.hips,
         upper: rig["leg" + side],
         mid: rig["knee" + side],
-        a: d.thigh,
-        b: d.shin,
+        a,
+        b,
         pole: new THREE.Vector3(0, 0.1, 1).normalize(),
         bz: -1,
       };
@@ -107,6 +117,11 @@
    */
   function hand(rig, side, world, w) {
     return limb(describe(rig, "arm", side), world, w === undefined ? 1 : w);
+  }
+
+  /** Put a wrist on a world point: for a hand that is turned on its own (Dani's on the handlebar). */
+  function wrist(rig, side, world, w) {
+    return limb(describe(rig, "wrist", side), world, w === undefined ? 1 : w);
   }
 
   /** Put an ankle on a world point (the foot hangs from it). Returns the out-of-reach distance. */
@@ -128,5 +143,5 @@
     return rig.head.localToWorld(out);
   }
 
-  F.Reach = { hand, foot, armLength, mouth };
+  F.Reach = { hand, wrist, foot, armLength, mouth };
 })((window.KQ = window.KQ || {}));

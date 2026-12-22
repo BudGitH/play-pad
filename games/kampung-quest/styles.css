@@ -3233,8 +3233,12 @@ kbd {
 }
 .kq-hero-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+/* room for the focus ring of the chosen card, which would cover the line below */
+.kq-hero-pick .kq-hero-cards {
+  margin-bottom: 8px;
 }
 .kq-hero-card {
   display: flex;
@@ -3278,15 +3282,10 @@ kbd {
     height: 44px;
   }
 }
-@media (min-width: 520px) {
-  .kq-hero-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 /* the tailor's Boy / Girl switch and the girl's hair / hijab styles */
 .kq-wd-who {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .kq-wd-who .kq-hero-card {

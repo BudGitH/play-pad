@@ -218,6 +218,55 @@
   }
 
   /**
+   * How much of a scripted shot's arm is free when the camera looks along `yaw`: 1 = the whole way. Walls and
+   * scenery both count, at the hero's head and at the waist, because a rail that hides the clothes is as bad as
+   * a wall in front of the face.
+   */
+  function freeShare(shot, yaw, o) {
+    const at = shot.target;
+    const len = shot.dist; // already clamped
+    const [dx, dz] = [-Math.sin(yaw), -Math.cos(yaw)];
+    let free = G.Collide.armLength(o.colliders, at.x, at.z, dx, dz, len, ARM_R, MIN_ARM);
+    const idx = o.occluders ? G.CamOcclude.indexFor(o.occluders) : null;
+    if (idx)
+      [HEAD_H, HEAD_H * 0.5].forEach(function (h) {
+        const from = { x: at.x, y: o.groundY + h, z: at.z };
+        const to = { x: at.x + dx * len, y: from.y + len * 0.1, z: at.z + dz * len };
+        const hit = nearestOccluder(idx, from, to);
+        if (hit) free = Math.min(free, hit.t);
+      });
+    return free / len;
+  }
+
+  /**
+   * The direction nearest to the shot's own from which nothing stands between the camera and the hero; where no
+   * direction is quite free (a small bedroom) the one with the most room.
+   */
+  function openYaw(shot, o) {
+    let best = { yaw: shot.yaw, share: -1 };
+    for (let i = 0; i <= 12; i += 1) {
+      for (const side of i % 12 ? [1, -1] : [1]) {
+        const yaw = shot.yaw + (side * i * Math.PI) / 12;
+        const share = freeShare(shot, yaw, o);
+        if (share >= 0.98) return yaw;
+        if (share > best.share + 0.02) best = { yaw, share };
+      }
+    }
+    return best.yaw;
+  }
+
+  /** A shot with `seek` looks for its free direction on its first frame and reports how far it had to turn. */
+  function seekOpen(o) {
+    const seek = C.frame && C.frame.seek;
+    if (!seek) return;
+    C.frame.seek = null;
+    const yaw = openYaw(C.frame, o);
+    const by = yaw - C.frame.yaw;
+    C.frame.yaw = yaw;
+    seek(by);
+  }
+
+  /**
    * Slide the picture sideways or down (a view offset) so the hero stays centred beside an open
    * panel.
    */
@@ -239,6 +288,7 @@
    */
   function update(dt, o, snap) {
     const free = !C.frame;
+    seekOpen(o);
     applyLook(dt, G.Input.takeLook(), free);
     if (!free) easeFrame(dt);
     autoFollow(dt, o, free);
@@ -269,7 +319,8 @@
      * A scripted shot (a cut to a framed view that eases in smoothly): { target:{x,y,z}, yaw, pitch,
      * dist, lift, rate } where `yaw` is the direction the camera looks along (the camera sits
      * behind the target), `lift` the height of the look-at point above the target and `rate` how
-     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride). The follow camera is untouched: clearShot() hands the
+     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride); `seek(by)` = take the nearest direction
+     * nothing blocks, and call back with the angle it turned. The follow camera is untouched: clearShot() hands the
      * view back to it.
      */
     shot(frame) {

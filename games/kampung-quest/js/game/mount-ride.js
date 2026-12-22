@@ -138,11 +138,15 @@
 
   /* ------------------------------ the rider ------------------------------ */
 
+  /** Dani's seat is this much closer to his hip joints than the other heroes' (m), or he floats over the saddle. */
+  const DANI_SINK = 0.074;
+
   /** Put the hero in the saddle: place, heading, speed and the ride pose (bouncing with the gait). */
   function seatHero(a, dt) {
     const P = S().player;
     const at = G.MountRigs.seatOf(a);
-    const hip = P.rig.dims.hipH * P.rig.dims.scale;
+    const sink = KQ.Figures.isDaniV2(P.rig) ? DANI_SINK : 0;
+    const hip = P.rig.dims.hipH * P.rig.dims.scale + sink;
     P.pos.set(at.x, at.y - hip, at.z);
     P.heading = a.sim.heading;
     P.speed = a.sim.speed;

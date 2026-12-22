@@ -246,7 +246,7 @@ export function installSeatProbe() {
   /** Spec of a probe character: a cast id, or a crowd body ("crowd_adult" / "crowd_kid"). */
   function rigOf(id) {
     if (rigs[id]) return rigs[id];
-    const v2 = id === "dani_v2"; // the skinned pilot body, worn on the hero's rig as the game does
+    const v2 = id === "dani_v2"; // the skinned body, worn on the hero's rig as the game does
     const spec = id === "hero_girl" ? F.HERO_GIRL : F.HUMAN_HEROES[id] || F.CAST[v2 ? "hero" : id];
     const group = F.build(spec);
     const rig = group.userData.rig;

@@ -3,8 +3,7 @@
  * PURPOSE: The hero sits and stands up like a person: walk to the back of the stool, turn to face the table,
  *          lower onto the seat (position and heading ease over about half a second while the sit pose fades
  *          in), a soft "fwump" when the seat takes the weight, then on the way out rise and step off. Used by
- *          the eating card, the bench, Rest and the salon chair, for every hero body (Lego boy / girl, Dani,
- *          Iqbal): the seat height comes from the rig itself (KQ.Figures.seatDrop).
+ *          the eating card, the bench, Rest and the salon chair, for every hero body (boy, girl, Dani): the seat height comes from the rig itself (KQ.Figures.seatDrop).
  * BUSINESS CONTEXT: "Improve the interactions of sitting, ..." (features/kampung-quest-homes/notes-interactions.md).
  *   A seat is never a snap: no teleporting onto a stool, no floating above it, no pop when getting up.
  * DEPENDENCIES: player.js (lock / release / the hook in Player.update), seats.js, collide.js, audio.js.

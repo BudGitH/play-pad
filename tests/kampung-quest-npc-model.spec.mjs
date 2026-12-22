@@ -5,7 +5,7 @@
 //   AC3  hair, beard, hoods and hats sit on that skull (nothing sunk into it);
 //   AC4  the face atlas still maps (every uv inside the atlas);
 //   AC5  (real scale, seating and poses: the quality-scale and seating specs, run unchanged)
-//   AC6  Dani, Iqbal and both default heroes are not on the NPC look, and Dani / Iqbal keep their triangle counts;
+//   AC6  Dani and both default heroes are not on the NPC look, and Dani keeps his triangle count;
 //   AC7  an NPC stays <= 8,100 triangles (the hero budget; the heaviest was 7,126 before).
 // Run: PW_PORT=5630 npx playwright test tests/kampung-quest-npc-model.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
@@ -14,8 +14,8 @@ import {
   auditSources,
 } from "../features/kampung-quest-playability/figures/audit-lib.mjs";
 
-/** The triangle counts of Dani and Iqbal measured before PLAY-022 (they are never humanised). */
-const UNCHANGED = { dani: 5162, iqbal: 5336 };
+/** The triangle count of Dani's plain build measured before PLAY-022 (he is never humanised). */
+const UNCHANGED = { dani: 5162 };
 /** The default hero's cap and a hatted hero head as built before PLAY-022: [vertices, indices, checksum]. */
 const HERO_PIECES = { cap: [1579, 4182, 826.1196], songkok: [214, null, null] };
 /** Cast members whose whole head is built (men, boys): the hooded women's head mesh is the front of the face only. */
@@ -141,7 +141,7 @@ function sunkInSkull() {
     });
 }
 
-/** Browser-side: who is on the NPC look, and the triangles of Dani / Iqbal. */
+/** Browser-side: who is on the NPC look, and the triangles of Dani. */
 function lookFlags() {
   const F = window.KQ.Figures;
   const tris = (spec) => {
@@ -163,15 +163,12 @@ function lookFlags() {
     hero: Boolean(F.CAST.hero.heroLook),
     girl: Boolean(F.HERO_GIRL.heroLook),
     dani: Boolean(F.DANI.heroLook),
-    iqbal: Boolean(F.IQBAL.heroLook),
     daniHead: Boolean(F.DANI.head && F.DANI.head.hero),
-    iqbalHead: Boolean(F.IQBAL.head && F.IQBAL.head.hero),
     heroCap: pieceSum(F.CAST.hero.head),
     heroSongkok: pieceSum(
       F.humanizeHead({ type: "songkok", colour: "#1c1c22", hair: "#3a2416" }, true),
     ),
     daniTris: tris(F.DANI),
-    iqbalTris: tris(F.IQBAL),
   };
 }
 
@@ -223,12 +220,11 @@ test.describe("PLAY-022 NPC hair", () => {
 });
 
 test.describe("PLAY-022 who is left alone", () => {
-  test("AC6 the heroes, Dani and Iqbal are not on the NPC look", async ({ page, baseURL }) => {
+  test("AC6 the heroes and Dani are not on the NPC look", async ({ page, baseURL }) => {
     await figuresPage(page, baseURL);
     const f = await page.evaluate(lookFlags);
     expect(f.dani, "Dani").toBe(false);
-    expect(f.iqbal, "Iqbal").toBe(false);
-    expect(f.daniHead || f.iqbalHead, "their heads are not the hero skull").toBe(false);
+    expect(f.daniHead, "his head is not the hero skull").toBe(false);
     expect(f.hero || f.girl, "the heroes use heroBody, not heroLook").toBe(false);
     expect(f.heroCap.slice(0, 2), "the hero's cap is as it was").toEqual(
       HERO_PIECES.cap.slice(0, 2),
@@ -238,6 +234,5 @@ test.describe("PLAY-022 who is left alone", () => {
       HERO_PIECES.songkok[0],
     );
     expect(f.daniTris).toBe(UNCHANGED.dani);
-    expect(f.iqbalTris).toBe(UNCHANGED.iqbal);
   });
 });

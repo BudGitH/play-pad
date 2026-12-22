@@ -8,7 +8,7 @@ Game axes: (x, z, -y) = left, up, forward.
 
   blender -b scene.blend --python dani_game.py        (scene.blend = pass 11, env DG_OUT = output folder)
 """
-import bpy, bmesh, json, math, os
+import bpy, bmesh, json, math, os, re
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -17,6 +17,7 @@ from mathutils.kdtree import KDTree
 OUT = os.environ.get("DG_OUT") or os.environ.get("BW_OUT") or "."
 FIX = float(os.environ.get("DG_FIX", "0.5"))      # share of the pass 11 -> reference arm correction
 ATLAS = 1024
+LAYOUT = os.environ.get("DG_LAYOUT", "dani_layout.glb")    # an earlier dani_game.glb: keep its atlas layout
 X_WRIST, Z_SHIRT, Z_HEM, TRIM = 0.345, 0.48439, 0.27182, 0.0075
 
 def smoothstep(a, b, x):
@@ -222,40 +223,61 @@ def leg(m, H, s, prev):
 
 # toe columns as placed by add_toes() in dani_model.py: five equal spans, big toe on the inside
 TOE_X0, TOE_SP = 0.0802, 0.0246
+TOE_Q = [0] + [2 * i + d for i in range(5) for d in (0.45, 1.55, 2)]          # columns in half spans: two on every toe, one on every gap
+TOE_C = np.array((0.143, -0.066))                                             # the columns fan out round this point (seen from above)
 
 def toes(m, H, s, prev):
-    """Front of the foot: a small grid read off the high surface, with one column on every toe and
-    one on every gap, so the toes are shape on the foot and the loops stay simple."""
-    X = [TOE_X0 + TOE_SP * 0.5 * i for i in range(11)]; X[0] += 0.002; X[10] -= 0.001
-    def front(x, z):
-        p = cast(H.skin, (s * x, -0.4, z), (0, 1, 0)); return p
+    """Front of the foot: a small grid read off the high surface along rays that fan out in plan, so
+    the outer columns turn the corner of the foot and keep an even width. Two columns per toe give
+    each toe a flat, rounded end; the bumps are shape on the foot and the loops stay simple."""
+    def dirs(Q):
+        out = []
+        for q in Q:
+            x = TOE_X0 + TOE_SP * 0.5 * q; x = min(max(x, 0.0800), 0.2050)
+            p = cast(H.skin, (s * x, -0.4, 0.0275), (0, 1, 0)); d = np.array((abs(p[0]), p[1])) - TOE_C; out.append(d / np.linalg.norm(d))
+        return out
+    D = dirs(TOE_Q)
+    def row(z):
+        r = []
+        for d in D:
+            o = TOE_C + d * 0.25; p = cast(H.skin, (s * o[0], o[1], z), (-s * d[0], -d[1], 0)); r.append(np.hypot(abs(p[0]) - TOE_C[0], p[1] - TOE_C[1]))
+        r = np.array(r)
+        for _ in range(3 if z < 0.03 else 1):                         # pass 11's beads are uneven: smooth base, then one clean bump per toe
+            r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
+        return r
+    bump = np.array([0 if q in (0, 10) else 0.4 if q in (0.45, 9.55) else -1.0 if q % 2 == 0 else 0.75 for q in TOE_Q])
     grid = []
-    for z in (0.040, 0.0275, 0.0165, 0.0065):
-        grid.append([front(x, z) for x in X])
-    for k in range(11):                                               # the bumps are 2 mm deep: a touch more, to read at game size
-        for q, a in ((1, 0.4), (2, 1.0), (3, 0.6)):
-            grid[q][k] = grid[q][k] + np.array((0, (-0.0024 if k % 2 else 0.0022) * a, 0))
-    yt = [g[1] + 0.013 for g in grid[0]]; yb = [max(a[1], b[1]) + 0.010 for a, b in zip(grid[2], grid[3])]
-    def loop_at(f):
-        """Closed ring of 24 that bends from the flat ring behind (f = 0) to the curve of the toes (f = 1)."""
+    for z, a in ((0.040, 0.0005), (0.0285, 0.0016), (0.0165, 0.0026), (0.0060, 0.0018)):
+        grid.append([np.array((s * (TOE_C[0] + d[0] * r), TOE_C[1] + d[1] * r, z)) for d, r in zip(D, row(z) + bump * a)])
+    def edge(Q, z, back):
+        """Plan points a little behind the front, where the top and the sole begin."""
+        out = []
+        for d in dirs(Q):
+            o = TOE_C + d * 0.25; p = cast(H.skin, (s * o[0], o[1], z), (-s * d[0], -d[1], 0)); out.append(np.array((abs(p[0]), p[1])) - d * back)
+        return out
+    def loop_at(f, Q):
+        """Closed ring that bends from the flat ring behind (f = 0) to the curve of the toes (f = 1)."""
         y0 = -0.056; T, B, E = [], [], []
-        for x, a, b in zip(X, yt, yb):
-            T.append(cast(H.skin, (s * x, y0 + (a - y0) * f, 0.2), (0, 0, -1))); B.append(cast(H.skin, (s * x, y0 + (b - y0) * f, -0.1), (0, 0, 1)))
-        for k, d in ((0, 1), (10, -1)):
-            E.append(cast(H.skin, (s * (0.001 if k == 0 else 0.30), (T[k][1] + B[k][1]) / 2, 0.022), (s * d, 0, 0)))
-        T, B, E = m.add(T), m.add(B), m.add(E); return T, B, E, T + [E[1]] + B[::-1] + [E[0]]
+        for q, a, b in zip(Q, edge(Q, 0.040, 0.012), edge(Q, 0.0165, 0.013)):
+            o = np.array((TOE_X0 + TOE_SP * 0.5 * q, y0))
+            for e, z, dz, L in ((a, 0.2, -1, T), (b, -0.1, 1, B)):
+                w = o + (e - o) * f; L.append(cast(H.skin, (s * w[0], w[1], z), (0, 0, dz)))
+        for k, d in ((0, 1), (-1, -1)):
+            E.append(cast(H.skin, (s * (0.001 if k == 0 else 0.30), (T[k][1] + B[k][1]) / 2 + 0.004 * f, 0.022), (s * d, 0, 0)))
+        par = [q * 0.28 for q in Q] + [2.97] + [3.14 + (10 - q) * 0.28 for q in Q[::-1]] + [6.11]
+        T, B, E = m.add(T), m.add(B), m.add(E); return T, B, E, T + [E[1]] + B[::-1] + [E[0]], par
     def f(ids):
         Q = np.array([m.v[q] for q in ids]); lo, hi = Q.min(0), Q.max(0); c, h = (lo + hi) / 2, (hi - lo) / 2
         return np.arctan2(-(Q[:, 2] - c[2]) / h[2], s * (Q[:, 0] - c[0]) / h[0]) % (2 * math.pi)
-    _, _, _, mid = loop_at(0.42); a, b = f(prev), f(mid); oa, ob = np.argsort(a), np.argsort(b)
+    _, _, _, mid, _ = loop_at(0.42, range(11)); a, b = f(prev), f(mid); oa, ob = np.argsort(a), np.argsort(b)
     m.zipper([prev[q] for q in oa], [mid[q] for q in ob], list(a[oa]), list(b[ob]), "foot")
-    _, _, _, nxt = loop_at(0.74); m.row(mid, nxt, "foot")
-    T, B, E, loop = loop_at(1.0); m.row(nxt, loop, "foot"); rows = [m.add(g) for g in grid]
+    _, _, _, nxt, pn = loop_at(0.74, range(11)); m.row(mid, nxt, "foot")
+    T, B, E, loop, pl = loop_at(1.0, TOE_Q); m.zipper(nxt, loop, pn, pl, "foot"); rows = [m.add(g) for g in grid]
     g = [T] + rows + [B]
     for q, w in zip(g, g[1:]):
-        for i in range(10):
+        for i in range(len(T) - 1):
             m.face((q[i], q[i + 1], w[i + 1], w[i]), "foot")
-    for e, c in ((E[0], 0), (E[1], 10)):
+    for e, c in ((E[0], 0), (E[1], -1)):
         for q, w in zip(g, g[1:]):
             m.face((q[c], w[c], e), "foot")
 
@@ -307,6 +329,32 @@ def hand(m, H, s, prev, info):
     r0, r1 = rings[0], rings[1]
     limb([r0[0][0], r1[0][0], r1[2], r1[1][0], r0[1][0], r0[2]], (0.022, -0.0253, -0.0025), (0.80, -0.62, -0.30), (0.013, 0.027, 0.0375), 0.0105)
 
+# the ear is a dish: u runs outwards along it, n is its front normal (both flat), z is up
+EAR_U, EAR_N = np.array((0.8413, 0.5406, 0)), np.array((0.5406, -0.8413, 0))
+EAR_C, EAR_Z, EAR_HU, EAR_HZ, EAR_SEG = 0.2387, 1.0085, 0.0571, 0.0795, 16
+
+def ear_uz(P):
+    """Position on the ear, 1 = outline: (outwards, up)."""
+    return (np.abs(P[..., 0]) * EAR_U[0] + P[..., 1] * EAR_U[1] - EAR_C) / EAR_HU, (P[..., 2] - EAR_Z) / EAR_HZ
+
+def ear_disc(m, s):
+    """Oval of 16 even segments with a raised rim round a shallow bowl and a flat back. A closed
+    shell of its own whose inner edge sits inside the head, as on pass 11: no stem, so nothing can gape."""
+    t = np.arange(EAR_SEG) * 2 * math.pi / EAR_SEG; side = np.array((s, 1, 1))
+    def ring_(k, n, flat=None):
+        out = []
+        for a in t:
+            u = EAR_C + k * EAR_HU * math.cos(a) - (0.006 * max(0, -math.cos(a)) ** 6 if k > 0.7 else 0)
+            w = float(smoothstep(-0.95, -0.55, math.cos(a))); h = n if flat is None else flat + (n - flat) * w      # the rim fades out at the head
+            out.append((EAR_U * u + EAR_N * h + np.array((0, 0, EAR_Z + k * EAR_HZ * math.sin(a)))) * side)
+        return m.add(out)
+    edge = ring_(1.0, 0.1080); prev = edge
+    for k, n in ((0.965, 0.1175), (0.88, 0.1210), (0.77, 0.1110)):
+        r = ring_(k, n, 0.1125); m.row(prev, r, "ear"); prev = r
+    m.cap(prev, "ear")                                                # quads across the bowl
+    back = ring_(0.80, 0.0955); m.row(edge, back, "ear")
+    m.cap(back, "ear")
+
 def head(m, H, neck, nphi):
     z_rows = [0.8560, 0.8620, 0.8720, 0.8870, 0.9050, 0.9230, 0.9410, 0.9580, 0.9750, 0.9950, 1.0215, 1.0480, 1.0750, 1.1020,
               1.1320, 1.1640, 1.1960, 1.2260, 1.2540, 1.2800, 1.3040, 1.3250, 1.3430, 1.3570, 1.3680, 1.3755]
@@ -324,12 +372,9 @@ def head(m, H, neck, nphi):
         R.append(m.add(P))
     m.zipper(neck, R[0], nphi, ang, "head")
     J = lambda a: ang.index(min(ang, key=lambda t: abs((t - math.radians(a) + math.pi) % (2 * math.pi) - math.pi)))
-    ear = {1: J(-90 + 91), -1: J(-90 - 99.5)}                          # first column of the ear strip
     nz = J(-99)
     for k in range(len(R) - 1):
         skip = []
-        if 9 <= k <= 11:
-            skip += list(ear.values())
         if k in (9, 10):
             skip += [nz, (nz + 1) % 32]
         m.row(R[k], R[k + 1], "head", skip=skip)
@@ -337,27 +382,8 @@ def head(m, H, neck, nphi):
     for i in range(0, 32, 2):
         m.face((R[-1][i], R[-1][i + 1], R[-1][(i + 2) % 32], pole), "head")
     # ears
-    for s, j in ear.items():
-        j2 = (j + 1) % 32
-        hole = [R[k][j] for k in range(9, 13)] + [R[k][j2] for k in range(12, 8, -1)]
-        # the root is only where the ear touches the head; from there the sections of the ear at growing
-        # distance give the oval, its lower part hanging free as in pass 11
-        n = 14; prev = None
-        for x in (0.2230, 0.2330, 0.2480, 0.2660, 0.2830, 0.2955, 0.3030):
-            yc = 0.04 + (x - 0.258) * 0.62
-            P, c = fit_ring(H.ear[s], (s * x, yc, 1.008), (0, 1, 0), (0, 0, 1), n, 0.10)
-            for q in P:                                               # stay outside the head where the two overlap
-                h = cast(H.skin, (s * 0.40, q[1], q[2]), (-s, 0, 0))
-                if h is not None and s * q[0] < s * h[0] + 0.0025 + (x - 0.223) * 0.35:
-                    q[0] = h[0] + s * (0.0025 + (x - 0.223) * 0.35)
-            r = m.add(P)
-            if prev is None:
-                A = np.array([m.v[q] for q in hole]); an = np.arctan2((A[:, 2] - A[:, 2].mean()) / 0.05, (A[:, 1] - A[:, 1].mean()) / 0.02) % (2 * math.pi)
-                bn = np.arctan2((P[:, 2] - c[2]) / 0.07, (P[:, 1] - c[1]) / 0.016) % (2 * math.pi); oa, ob = np.argsort(an), np.argsort(bn)
-                m.zipper([hole[q] for q in oa], [r[q] for q in ob], list(an[oa]), list(bn[ob]), "ear"); prev = r
-            else:
-                prev = m.join(prev, r, "ear")
-        m.cap(prev[1:] + prev[:1], "ear")
+    for s in (1, -1):
+        ear_disc(m, s)
     # nose
     a, b, c = nz, (nz + 1) % 32, (nz + 2) % 32
     hole = [R[9][a], R[9][b], R[9][c], R[10][c], R[11][c], R[11][b], R[11][a], R[10][a]]
@@ -482,6 +508,77 @@ def make_object(m, name="dani_game"):
 def weight(k):
     return next(v for q, v in WEIGHT.items() if k.startswith(q))
 
+def old_layout(path):
+    """Triangles, UVs and UV islands of an earlier export, in Blender axes."""
+    had = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=path); new = [q for q in bpy.data.objects if q not in had]; q = next(q for q in new if q.type == "MESH"); me = q.data
+    M = np.array(q.matrix_world); V = np.array([v.co[:] for v in me.vertices]) @ M[:3, :3].T + M[:3, 3]; uv = np.array([u.uv[:] for u in me.uv_layers[0].data])
+    P, U, par = [], [], list(range(len(V)))
+    def root(i):
+        while par[i] != i:
+            par[i] = par[par[i]]; i = par[i]
+        return i
+    for p in me.polygons:
+        a, b, c = p.vertices; par[root(a)] = root(b); par[root(b)] = root(c); P.append(V[[a, b, c]]); U.append(uv[list(p.loop_indices)])
+    isl = np.array([root(p.vertices[0]) for p in me.polygons])
+    for x in new:
+        bpy.data.objects.remove(x)
+    return np.array(P), np.array(U), isl
+
+def reuse(V, vids, loops, comp, n, uv, path):
+    """Keep the atlas layout of an earlier export: faces that did not change take their old UVs, a
+    changed island is laid over its old place (best shift, turn and one scale)."""
+    P, T, isl = old_layout(path); at = {}; r = lambda p: tuple(np.round(p * 1e4).astype(int)); done = np.zeros(len(uv), bool)
+    kd = KDTree(len(V))
+    for i, p in enumerate(V):
+        kd.insert(p, i)
+    kd.balance(); near = [[kd.find(q) for q in t] for t in P]
+    for i, t in enumerate(near):
+        if max(q[2] for q in t) < 2e-5:
+            for q in t:
+                at.setdefault(q[1], []).append(i)
+    slot = {}
+    for f, L in enumerate(loops):
+        vs = set(vids[L]); hit = {i for v in vs for i in at.get(v, []) if {q[1] for q in near[i]} <= vs}
+        got = {q[1]: T[i][k] for i in hit for k, q in enumerate(near[i])}
+        if set(got) == vs:
+            for l in L:
+                slot[l] = got[vids[l]]
+    trees = {k: (BVHTree.FromPolygons([Vector(p) for p in P[isl == k].reshape(-1, 3)], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range((isl == k).sum())]), P[isl == k], T[isl == k]) for k in set(isl)}
+    every = BVHTree.FromPolygons([Vector(p) for p in P.reshape(-1, 3)], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(P))])
+    on = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); keep = 0; worst = 0
+    for c in range(n):
+        fs = [f for f in range(len(loops)) if comp[f] == c]; L = [l for f in fs for l in loops[f]]
+        own = {vids[l]: slot[l] for l in L if l in slot}
+        if all(vids[l] in own for l in L):                            # also closes a former hole from its rim
+            slot.update({l: own[vids[l]] for l in L if l not in slot})
+        if all(l in slot for l in L):
+            keep += 1
+            for l in L:
+                uv[l] = slot[l]
+            continue
+        vote = {}
+        for f in fs:
+            Q = V[vids[loops[f]]]; w = np.cross(Q[1] - Q[0], Q[2] - Q[0]); h = every.find_nearest_range(Vector(Q.mean(0)), 0.02)
+            for _, _, i, d in h:
+                if on[i] @ w > 0:
+                    vote[isl[i]] = vote.get(isl[i], 0) + np.linalg.norm(w) / (d + 0.001) / max(len(h), 1)
+        k = max(vote, key=vote.get); tree, Pk, Tk = trees[k]; A, B, W = [], [], []
+        for f in fs:
+            for l in loops[f]:
+                h = tree.find_nearest(Vector(V[vids[l]])); a, b, e = Pk[h[2]]; q = np.array(h[0]); M = np.stack([b - a, e - a], 1); x = np.linalg.lstsq(M, q - a, rcond=None)[0]
+                A.append(uv[l].copy()); B.append(Tk[h[2]][0] + x[0] * (Tk[h[2]][1] - Tk[h[2]][0]) + x[1] * (Tk[h[2]][2] - Tk[h[2]][0])); W.append(1 / (1 + (h[3] / 0.002) ** 2))
+        A, B, W = np.array(A), np.array(B), np.array(W)[:, None]; ca, cb = (A * W).sum(0) / W.sum(), (B * W).sum(0) / W.sum(); best = None
+        for flip in (1, -1):
+            X = (A - ca) * (flip, 1); Y = B - cb; z = ((X[:, 0] + 1j * X[:, 1]).conj() * (Y[:, 0] + 1j * Y[:, 1]) * W[:, 0]).sum() / ((X ** 2).sum(1) * W[:, 0]).sum()
+            R = np.array([[z.real, z.imag], [-z.imag, z.real]]); F = X @ R + cb; e = math.sqrt((((F - B) ** 2).sum(1) * W[:, 0]).sum() / W.sum())
+            if best is None or e < best[0]:
+                best = (e, F)
+        few = sum(l not in slot for l in L) < 0.1 * len(L)           # a filled hole: the rest stays exactly where it was
+        for l, q in zip(L, best[1]):
+            uv[l] = own[vids[l]] if few and vids[l] in own else q
+        worst = max(worst, best[0]); print("CHECK refit island", len(fs), "faces, new vertices", len({v for v in vids[L]} - set(own)), "rms %.1f px" % (best[0] * ATLAS))
+    print("CHECK layout reused:", keep, "islands kept,", n - keep, "refitted")
+
 def unwrap(o, keys):
     """Seams on island borders, conformal unwrap, own map for the face, then a bitmap packer."""
     me = o.data; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -532,6 +629,13 @@ def unwrap(o, keys):
         tris = [(idx[loops[f][0]], idx[loops[f][t]], idx[loops[f][t + 1]]) for f in fs for t in range(1, len(loops[f]) - 1)]
         parts.append((k, L, U, tris)); names[k] = names.get(k, 0) + 1
     print("CHECK islands", len(parts), {k: v for k, v in names.items() if v > 1})
+    if os.path.exists(LAYOUT):
+        for k, L, U, _ in parts:
+            uv[L] = U
+        reuse(V, vids, loops, comp, n, uv, os.path.abspath(LAYOUT)); L = [l for k, L_, _, _ in parts if k == "face" for l in L_]
+        for i, u in enumerate(uv):
+            me.uv_layers[0].data[i].uv = u
+        W = uv[L]; return [float(q) for q in (*W.min(0), *W.max(0))], 0
     lo, hi, best = 0.3, 2.0, None
     for _ in range(9):
         mid = (lo + hi) / 2; r = pack(parts, mid)
@@ -694,7 +798,7 @@ def bilinear(img, u, v):
 
 def bake_ao(o, H):
     """Ambient occlusion of the high mesh (toe gaps, armpits, under the jaw) onto the atlas."""
-    s = bpy.context.scene; names = ["dani_body", "dani_singlet", "dani_shorts", "nose", "nostril_1", "nostril_-1", "cuff_1", "cuff_-1", "ear_1", "ear_-1", "earrim_1", "earrim_-1", "earfold_1", "earfold_-1"]
+    s = bpy.context.scene; names = ["dani_body", "dani_singlet", "dani_shorts", "nose", "nostril_1", "nostril_-1", "cuff_1", "cuff_-1"]             # no ears: their contact shadow is painted
     V, F = H.join(*names); me = bpy.data.meshes.new("ao_src"); me.from_pydata([tuple(p) for p in V], [], F); me.update(); src = bpy.data.objects.new("ao_src", me); s.collection.objects.link(src)
     for p in me.polygons:
         p.use_smooth = True
@@ -739,13 +843,19 @@ def paint(o, tags, keys, H, tmp):
     fl = (1 - smoothstep(0.0012, 0.0026, np.abs(pos[..., 0]))) * (pos[..., 1] < -0.06) * smoothstep(0.380, 0.384, pos[..., 2]) * (1 - smoothstep(0.470, 0.474, pos[..., 2])) * (tg == "shorts")
     st = (1 - smoothstep(0.0008, 0.0022, np.abs(pos[..., 2] - 0.2880))) * (tg == "shorts") * 0.55
     img = mix(mix(img, seam, fl), seam, st)
-    ef = np.char.startswith(ky.astype(str), "earF"); q = np.hypot((np.abs(pos[..., 0]) - 0.262) / 0.031, (pos[..., 2] - 1.004) / 0.052)
-    img = mix(img, bowl, ef * (1 - smoothstep(0.55, 1.0, q)) * 0.35)
+    # ear: bowl tone, shadow under the rim, light on the rim, the inner C fold
+    ef = np.char.startswith(ky.astype(str), "earF") & (tg == "ear"); eu, ez = ear_uz(pos); q = np.hypot(eu, ez); out_ = smoothstep(-0.75, -0.35, eu / np.maximum(q, 1e-6))
+    band = lambda x, c, w: np.exp(-(((x - c) / w) ** 2)); dark = np.array((0.16, 0.27, 0.31))
+    cu, cz = (eu + 0.12) / 0.62, (ez + 0.02) / 0.50; cr = np.hypot(cu, cz); arc = smoothstep(0.05, 0.45, cu / np.maximum(cr, 1e-6))
+    img = mix(img, bowl, ef * (1 - smoothstep(0.62, 0.84, q)) * 0.45)
+    line_ = ef * np.maximum(band(q, 0.80, 0.055) * (0.25 + 0.75 * out_), 0.80 * band(cr, 0.90, 0.085) * arc)
+    glow = ef * np.maximum(band(q, 0.91, 0.045) * out_, 0.8 * band(cr, 1.08, 0.075) * arc) * 0.28
+    img = img * (1 - line_[..., None] * dark); img = mix(img, np.minimum(skin * 1.10, 1), glow)
     # soft shading from the high mesh's occlusion, warm in the shade, no light direction
     ao = bake_ao(o, H); ao = blur(ao, inside, 2); ao = np.clip(ao / max(np.percentile(ao[inside], 90), 1e-3), 0, 1); shade = 1 - (1 - ao)[..., None] * np.array((0.30, 0.42, 0.46))
-    shade = np.where((tg == "ear")[..., None], 1 - (1 - shade) * 0.10, shade)             # the ear root lies inside the high head
-    near_ear = (tg == "head") & (np.abs(pos[..., 0]) > 0.19) & (pos[..., 2] > 0.91) & (pos[..., 2] < 1.10) & (pos[..., 1] > -0.05)
-    shade = np.where(near_ear[..., None], 1 - (1 - shade) * 0.05, shade)
+    shade = np.where((tg == "ear")[..., None], 1.0, shade)
+    eu, ez = ear_uz(pos); root = np.hypot((pos[..., 1] - 0.018) / 0.030, (pos[..., 2] - 1.022) / 0.075)      # soft contact shadow where the ear meets the head
+    near_ear = (tg == "head") & (np.abs(pos[..., 0]) > 0.15); shade = shade * (1 - (near_ear * 0.75 * (1 - smoothstep(0.55, 1.35, root)))[..., None] * np.array((0.07, 0.13, 0.15)))
     ax = np.abs(pos[..., 0]); gap = np.min([np.abs(ax - TOE_X0 - TOE_SP * i) for i in (1, 2, 3, 4)], axis=0)       # soft line between the toes
     shade = np.where((tg == "foot")[..., None], 1 - (1 - shade) * 0.30 * smoothstep(-0.110, -0.080, pos[..., 1:2]), shade)
     toe = (tg == "foot") * (1 - smoothstep(0.0002, 0.0040, gap)) * (pos[..., 1] < -0.095) * (1 - smoothstep(0.014, 0.032, pos[..., 2])) * smoothstep(0.001, 0.004, pos[..., 2])
@@ -842,9 +952,16 @@ def silhouettes(o, tmp, n=1000):
         res[k] = round(100 * float((A[0] ^ A[1]).sum() / A[0].sum()), 2)
     s.render.film_transparent = False; os.remove(tmp); return res
 
+def ground(m, o):
+    """Lowest point of the soles exactly on y = 0; fades out 2 cm up."""
+    V = np.array(m.v); low = V[:, 2].min(); V[:, 2] -= low * (1 - smoothstep(0, 0.02, V[:, 2] - low)); V[np.abs(V[:, 2]) < 1e-6, 2] = 0; m.v = list(V)
+    for v, p in zip(o.data.vertices, V):
+        v.co = p
+    o.data.update()
+
 def make(out=OUT):
     H = High(); m, _ = build(H); symmetrise(m); smooth_shoulders(m); thicken(m, m.tag); o = make_object(m); mesh_checks(o)
-    keys = islands(o, m.tag); rect, _ = unwrap(o, keys)
+    keys = islands(o, m.tag); rect, _ = unwrap(o, keys); ground(m, o)
     (full, blank), pos, fid = paint(o, m.tag, keys, H, os.path.join(out, "face_layer.png")); os.remove(os.path.join(out, "face_layer.png"))
     save_png(full, os.path.join(out, "dani_atlas.png")); save_png(blank, os.path.join(out, "dani_atlas_blank.png"))
     J = joints(m, H)
@@ -854,7 +971,9 @@ def make(out=OUT):
     at = lambda x, y, z: [round(float(q), 5) for q in (face_uv(np.array([(x, y, z)]))[0] * sc + off)]
     J["atlas"] = dict(size=ATLAS, face_rect_uv=[round(q, 5) for q in rect], uv_origin="bottom left", px_per_metre=round(sc * ATLAS, 1),
                       landmarks_uv=dict(eyeL=at(0.105, -0.208, 1.090), eyeR=at(-0.105, -0.208, 1.090), nose=at(0, -0.23, 1.022), mouth=at(0, -0.24, 0.948), browL=at(0.130, -0.19, 1.195), browR=at(-0.130, -0.19, 1.195)))
-    json.dump(J, open(os.path.join(out, "dani_joints.json"), "w"), indent=2)
+    txt = re.sub(r"\[[^\[\]{}]*\]", lambda t: re.sub(r"\s+", " ", t[0]).replace("[ ", "[").replace(" ]", "]"), json.dumps(J, indent=2))
+    with open(os.path.join(out, "dani_joints.json"), "w") as fh:
+        fh.write(txt + "\n")
     game_material(o, os.path.join(out, "dani_atlas.png"), "dani")
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, "dani_game.glb"), export_format="GLB", use_selection=True, export_yup=True, export_animations=False, export_skins=False)

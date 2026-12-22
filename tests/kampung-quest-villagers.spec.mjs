@@ -325,10 +325,21 @@ function prayerCost() {
   const sent = (A) => joints(A).version;
   drawn.forEach((A) => (A.rig.blinkWait = 0));
   for (let i = 0; i < 8; i += 1) frame(); // everybody has been posed at least once more
+  let worked = 0; // figures whose joints the renderer works out
+  G.S.npcs.agents.forEach(function (A) {
+    const { hips } = A.rig;
+    const plain = hips.updateMatrixWorld;
+    hips.updateMatrixWorld = function (force) {
+      worked += 1;
+      return plain.call(hips, force);
+    };
+  });
   const blinks = drawn.map((A) => A.rig.expression === "blink" || A.rig.blinkWait > 1);
   const before = drawn.map(sent);
   for (let i = 0; i < 60; i += 1) frame();
-  return drawn.map(function (A, i) {
+  const people = G.S.npcs.agents;
+  const shown = people.filter((A) => A.group.visible).length;
+  const rows = drawn.map(function (A, i) {
     const at = A.group.matrixWorld.elements;
     return {
       id: A.id,
@@ -338,6 +349,7 @@ function prayerCost() {
       off: Math.hypot(at[12] - A.x, at[13] - A.y, at[14] - A.z),
     };
   });
+  return { rows, shown, all: people.length, worked: worked / 60 };
 }
 
 test("people far away who only stand or pray are sent to the graphics card less often, and do not blink", async ({
@@ -345,7 +357,9 @@ test("people far away who only stand or pray are sent to the graphics card less 
 }) => {
   test.setTimeout(240_000);
   await bootKq(page, BASE);
-  const rows = await page.evaluate(prayerCost);
+  const { rows, shown, all: people, worked } = await page.evaluate(prayerCost);
+  expect(shown, "some people are not drawn").toBeLessThan(people - 3);
+  expect(worked, "figures whose joints are worked out per frame").toBeLessThan(shown);
   const far = rows.filter((r) => r.dist > 13);
   expect(far.length, "people praying in the distance").toBeGreaterThan(5);
   const mean = far.reduce((sum, r) => sum + r.sent, 0) / far.length;

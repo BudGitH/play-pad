@@ -16,6 +16,15 @@
 import { test, expect } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import {
+  PROOF_SLOWDOWN,
+  SAMPLES,
+  explain,
+  installCalibration,
+  judgeFrames,
+  sampleFrames,
+  slowFrames,
+} from "./kq-frame-calibration.mjs";
 
 const GAME = "/games/kampung-quest/index.html";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
@@ -957,18 +966,12 @@ function focusIsVisible() {
  * representative and an fps number from the real loop would measure the CPU emulating a GPU.
  * What a headless probe CAN measure is the main-thread cost of a frame: sim + scene traversal +
  * draw-call submission (the part a 4x-slower CPU makes the bottleneck on a phone). So AC-14 is
- * checked as: median CPU frame time under CDP CPU throttling x4 (budget 20 ms = 50 fps), with the
- * canvas shrunk to 32 x 18 and the GPU drained after each frame (outside the timed region) so
- * software-GL fill time does not leak into the number. Draw calls are counted over the whole frame,
- * shadow pass included (Loop sets info.autoReset = false).
+ * checked as: median CPU frame time under CDP CPU throttling x4 (target 20 ms = 50 fps, limit 27 ms), with
+ * the canvas shrunk to 32 x 18 and the GPU drained after each frame (outside the timed region) so
+ * software-GL fill time does not leak into the number. The limit holds on a reference machine and is scaled
+ * by a calibration frame on any other (kq-frame-calibration.mjs). Draw calls are counted over the whole
+ * frame, shadow pass included (Loop sets info.autoReset = false).
  */
-const FRAME_BUDGET_MS = 1000 / 50;
-/**
- * Measurement slack. Other processes share the CPU of a dev box / CI runner, and the 4x throttle
- * is a time-slicing emulation, so the same frame reads 19-26 ms between runs. The strict 20 ms
- * number is reported in the test annotations; the assertion allows 35 % on top (27 ms, 37 fps).
- */
-const SLACK = 1.35;
 const PHONE = { width: 844, height: 390 };
 
 /**
@@ -1077,27 +1080,6 @@ test("AC-14 phone layout: at most 400 draw calls per frame on the low tier, shad
   await ctx.close();
 });
 
-/** Median CPU frame ms (sim + render submit) at the current scene, 3 rounds, best round wins. */
-function cpuFrameMs() {
-  const G = window.KQ.Game;
-  const r = G.S.renderer;
-  const gl = r.getContext();
-  const px = new Uint8Array(4);
-  const medians = [];
-  for (let round = 0; round < 3; round += 1) {
-    const t = [];
-    for (let i = 0; i < 25; i += 1) {
-      const t0 = performance.now();
-      G.Loop.frame(1 / 30, false);
-      t.push(performance.now() - t0);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // drain the GPU, untimed
-    }
-    t.sort((a, b) => a - b);
-    medians.push(t[12]);
-  }
-  return Math.min(...medians);
-}
-
 function prepareScene({ tier, scene }) {
   const G = window.KQ.Game;
   const k = window.__kq;
@@ -1117,30 +1099,61 @@ function prepareScene({ tier, scene }) {
   for (let i = 0; i < 4; i += 1) G.Loop.frame(1 / 30, false);
 }
 
+/** Time the scene that is set up, judge it, and leave one `AC14-CAL {json}` line for harvesting from CI logs. */
+async function measureRow(page, labels) {
+  const row = { ...labels, ...judgeFrames(await kq(page, sampleFrames, SAMPLES)) };
+  console.log("AC14-CAL " + JSON.stringify(row));
+  await test.info().attach("AC14-CAL", {
+    body: JSON.stringify(row),
+    contentType: "application/json",
+  });
+  return row;
+}
+
+/** A fresh page at the low tier with the calibration installed. Returns: { page, scene(tier, place) }. */
+async function openPerfPage(browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const cdp = await page.context().newCDPSession(page);
+  const throttle = (rate) => cdp.send("Emulation.setCPUThrottlingRate", { rate });
+  await open(page, "?still=1&autoq=0&q=low");
+  await kq(page, installCalibration);
+  /** Set a scene up at full speed, then throttle. */
+  const scene = async (tier, place) => {
+    await throttle(1);
+    await kq(page, prepareScene, { tier, scene: place });
+    await throttle(4);
+  };
+  return { page, scene };
+}
+
 test("AC-14 @slow main-thread frame at 4x CPU throttle: 50 fps budget at the hawker and the mosque", async ({
   browser,
 }) => {
   test.setTimeout(300_000);
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const cdp = await page.context().newCDPSession(page);
-  await open(page, "?still=1&autoq=0&q=low");
+  const { page, scene } = await openPerfPage(browser);
   const rows = [];
   for (const tier of ["low", "med"]) {
-    for (const scene of ["hawker", "mosque (Maghrib prayer)"]) {
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-      await kq(page, prepareScene, { tier, scene: scene.startsWith("hawker") ? "hawker" : "gate" });
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-      const ms = await kq(page, cpuFrameMs);
-      rows.push({ tier, scene, ms: Number(ms.toFixed(1)), fps: Math.round(1000 / ms) });
+    for (const name of ["hawker", "mosque (Maghrib prayer)"]) {
+      await scene(tier, name === "hawker" ? "hawker" : "gate");
+      rows.push(await measureRow(page, { tier, scene: name }));
     }
   }
-  test.info().annotations.push({ type: "cpu frame @4x", description: JSON.stringify(rows) });
-  console.log("[AC-14] CPU frame at 4x throttle (budget 20 ms):", JSON.stringify(rows));
-  for (const row of rows) {
-    expect(row.ms, `${row.tier} ${row.scene}: ${row.fps} fps`).toBeLessThanOrEqual(
-      FRAME_BUDGET_MS * SLACK,
-    );
-  }
+  for (const row of rows)
+    expect(row.verdict, `${row.tier} ${row.scene}: ${explain(row)}`).toBe("pass");
+  await page.close();
+});
+
+// Its own page: a game frame gets cheaper as the page warms up (about 15 %), so this must be the same first scene on
+// a fresh page as the first row above. That row is the control: the same measurement without the added cost passes.
+test("AC-14 @slow self-check: a frame dearer by 35 % of the budget is judged too slow", async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const { page, scene } = await openPerfPage(browser);
+  await scene("low", "hawker");
+  await kq(page, slowFrames, PROOF_SLOWDOWN);
+  const row = await measureRow(page, { tier: "low", scene: "hawker", proof: "slowed" });
+  expect(row.verdict, "with the added cost: " + explain(row)).toBe("slow");
   await page.close();
 });
 

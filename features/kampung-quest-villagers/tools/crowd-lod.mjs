@@ -433,6 +433,120 @@ function sink(m, under, outer, by) {
   }
 }
 
+/* Hands: five fingers do not survive thinning (they end as spikes), so each hand is taken off first and a closed
+ * hand with a thumb, as long and wide as the real one, is put on after. */
+const SIDES = 6;
+/** Rings of the closed hand: [way from wrist to fingertips, half width, half thickness] as shares of the real one. */
+const PALM = [
+  [-0.12, 0.66, 0.9],
+  [0.08, 0.76, 0.9],
+  [0.32, 1.02, 0.78],
+  [0.7, 1, 0.46],
+  [0.94, 0.72, 0.32],
+];
+/** Rings of the thumb, from inside the palm outwards: [way along the hand, way out to the thumb's tip, half size]. */
+const THUMB = [
+  [0.16, -0.5, 0.34],
+  [0.36, 0.55, 0.3],
+];
+const HAND_TRIS = 2 * ((PALM.length - 1) * SIDES * 2 + SIDES + 4 * 2 + 4);
+
+/** The size and place of a hand: its reach along the arm, its width, its thickness and its thumb. */
+function measureHand(m, bone) {
+  const all = [...new Set(m.index)].filter((c) => mainBone(m, c) === bone);
+  const side = Math.sign(m.position[all[0] * 3]);
+  const pts = all.map((c) => at(m.position, c));
+  const range = (list, e) => [Math.min(...list), Math.max(...list)].map((v) => v * (e || 1));
+  const [x0, x1] = range(pts.map((q) => q[0] * side));
+  const part = (a, b) =>
+    pts.filter((q) => {
+      const t = (q[0] * side - x0) / (x1 - x0);
+      return t >= a && t <= b;
+    });
+  const mid = (list, e) => {
+    const [a, b] = range(list.map((q) => q[e]));
+    return [(a + b) / 2, (b - a) / 2];
+  };
+  const light = all.reduce((a, c) => a + m.light[c], 0) / all.length;
+  const like = all.find((c) => ZONES[m.zone[c]] === "skin");
+  const thumb = Math.max(...pts.map((q) => q[2]));
+  const wrist = mid(part(0, 0.12), 1);
+  const tips = mid(part(0.6, 1), 1);
+  return { side, x0, x1, across: mid(part(0.55, 1), 2), wrist, tips, thumb, light, like };
+}
+
+/** Add a corner of a new hand; returns its number. */
+function corner(m, h, bone, p, n) {
+  const c = copy(m, h.like, m.zone[h.like]);
+  const l = len(n) || 1;
+  for (let e = 0; e < 3; e += 1) {
+    m.position[c * 3 + e] = p[e];
+    m.normal[c * 3 + e] = n[e] / l;
+  }
+  for (let e = 0; e < 4; e += 1) {
+    m.bones[c * 4 + e] = e ? 0 : BONES.indexOf(bone);
+    m.shares[c * 4 + e] = e ? 0 : 255;
+  }
+  m.light[c] = h.light;
+  return c;
+}
+
+/** Close a row of rings (lists of corners) and a tip into triangles that face outwards. */
+function skinOver(m, rings, tip, out) {
+  const face = (a, b, c) => {
+    const [p, q, r] = [a, b, c].map((v) => at(m.position, v));
+    const facing = dot(cross(sub(q, p), sub(r, p)), at(m.normal, a)) > 0;
+    out.push(facing ? [a, b, c] : [a, c, b]);
+  };
+  const n = rings[0].length;
+  rings.forEach((ring, i) =>
+    ring.forEach((a, k) => {
+      const b = ring[(k + 1) % n];
+      const next = rings[i + 1];
+      if (!next) return face(a, b, tip);
+      face(a, b, next[k]);
+      face(b, next[(k + 1) % n], next[k]);
+    }),
+  );
+}
+
+/** The closed hand of one side as triangles over new corners of m. */
+function closedHand(m, bone, h) {
+  const faces = [];
+  const long = h.x1 - h.x0;
+  const [z, half] = h.across;
+  const X = (t) => h.side * (h.x0 + long * t);
+  const Y = (t) => h.wrist[0] + (h.tips[0] - h.wrist[0]) * Math.max(0, Math.min(1, t * 1.6));
+  const thick = h.wrist[1];
+  const ring = ([t, w, d], sides, cz, a, b) =>
+    Array.from({ length: sides }, (_, k) => {
+      const u = ((k + 0.5) / sides) * 2 * Math.PI;
+      const [s, c] = [Math.sin(u), Math.cos(u)];
+      return corner(m, h, bone, [X(t), Y(t) + s * d * b, cz + c * w * a], [0, s / b, c / a]);
+    });
+  const palm = PALM.map((r) => ring(r, SIDES, z, half, thick));
+  const end = corner(m, h, bone, [X(1), Y(1), z], [h.side, 0, 0]);
+  skinOver(m, palm, end, faces);
+  const edge = z + half;
+  const outward = h.thumb - edge;
+  const thumb = THUMB.map(([t, o, r]) => ring([t, r, r], 4, edge + outward * o, thick, thick));
+  const top = corner(m, h, bone, [X(0.52), Y(0.5), h.thumb], [h.side, 0, 1]);
+  skinOver(m, thumb, top, faces);
+  return faces;
+}
+
+/** Take both hands off a body; returns what puts the closed ones on. */
+function takeHands(m) {
+  const hands = ["handL", "handR"].map((bone) => [bone, measureHand(m, bone)]);
+  const kept = [];
+  for (let k = 0; k < m.index.length; k += 3) {
+    const f = m.index.slice(k, k + 3);
+    if (!f.every((c) => /^hand/.test(mainBone(m, c)))) kept.push(...f);
+  }
+  m.index = kept;
+  return () => hands.flatMap(([bone, h]) => closedHand(m, bone, h));
+}
+
 /** Leave the body out of a joined mesh (a head piece is only the piece). */
 function withoutBody(m, build) {
   const first = F.VillagerMesh.compose(build, []).zone.length;
@@ -451,7 +565,9 @@ const make = (id, spec, build, group) => {
     splitLimbs(m);
   }
   const before = m.index.length / 3;
-  const faces = new Thin(m).run(spec.tris);
+  const hands = group === "bodies" && takeHands(m);
+  const faces = new Thin(m).run(spec.tris - (hands ? HAND_TRIS : 0));
+  if (hands) faces.push(...hands());
   out[group][id] = pack(m, faces);
   kb = JSON.stringify(out).length / 1024;
   console.log(id.padEnd(13), before, "->", faces.length, "points", out[group][id].n);

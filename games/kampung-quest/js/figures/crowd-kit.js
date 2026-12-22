@@ -16,31 +16,36 @@
   const NEW_PER_FRAME = 1;
   let fresh = 0;
 
-  /** The posture of the same cycle nearest to phase bucket `b` of `n` that is there already, or undefined. */
-  function nearest(stem, tail, b, n) {
+  /** The filled place of a cycle nearest to phase bucket `b`, or undefined while there is none. */
+  function nearest(cycle, b) {
+    const n = cycle.length;
     for (let d = 1; d <= n / 2; d += 1) {
-      const m = bank.get(stem + ((b + n - d) % n) + tail) || bank.get(stem + ((b + d) % n) + tail);
+      const m = cycle[(b + n - d) % n] || cycle[(b + d) % n];
       if (m) return m;
     }
     return undefined;
   }
 
-  /** The cached pose of a body: { parts, bones, mode } (crowd-body.js). The hat only matters in prayer. */
-  function bankFor(id, name, phase, hat) {
-    const n = FAST.test(name) ? 24 : 20;
-    const b = Math.floor((phase - Math.floor(phase)) * n) % n;
+  /** The postures of one body in one pose, by phase bucket. The hat only matters in prayer. */
+  function cycleOf(id, name, hat) {
     const fn = F.POSES[name];
-    const stem = id + "|" + name + "|";
-    const tail = fn && fn.capBack && hat ? "|" + hat : "";
-    const key = stem + b + tail;
-    let m = bank.get(key);
-    if (!m && fresh >= NEW_PER_FRAME) m = nearest(stem, tail, b, n);
-    if (!m) {
-      fresh += 1;
-      m = F.CrowdBody.pose(id, name, (b + 0.5) / n, hat);
-      bank.set(key, m);
-    }
-    return m;
+    const key = id + "|" + name + (fn && fn.capBack && hat ? "|" + hat : "");
+    let cycle = bank.get(key);
+    if (!cycle) bank.set(key, (cycle = new Array(FAST.test(name) ? 24 : 20).fill(null)));
+    return cycle;
+  }
+
+  /** The cached posture of a body: { parts, bones, mode } (crowd-body.js), or its neighbour while it is not there. */
+  function bankFor(id, name, phase, hat) {
+    const cycle = cycleOf(id, name, hat);
+    const n = cycle.length;
+    const b = Math.floor((phase - Math.floor(phase)) * n) % n;
+    if (cycle[b]) return cycle[b];
+    const near = fresh >= NEW_PER_FRAME && nearest(cycle, b);
+    if (near) return near;
+    fresh += 1;
+    cycle[b] = F.CrowdBody.pose(id, name, (b + 0.5) / n, hat);
+    return cycle[b];
   }
 
   /** dst[do..do+15] = G x src[so..so+15] for G = a placement (column-major 4x4, last row 0 0 0 1). */

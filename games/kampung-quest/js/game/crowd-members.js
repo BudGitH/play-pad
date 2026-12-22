@@ -167,6 +167,13 @@
       px += ((m.x - o.x) / d) * (MAKE_WAY - d);
       pz += ((m.z - o.z) / d) * (MAKE_WAY - d);
     });
+    if (!px && !pz && Math.abs(m.ox) < 1e-4 && Math.abs(m.oz) < 1e-4) {
+      // in place and nobody near: no need to search every wall, for dozens of people, each frame
+      m.ox = m.oz = 0;
+      m.x = m.bx;
+      m.z = m.bz;
+      return;
+    }
     const k = px || pz ? 6 : 2.5;
     const wantX = U.clamp(m.ox + px, -MAX_SHIFT, MAX_SHIFT) * (px || pz ? 1 : 0);
     const wantZ = U.clamp(m.oz + pz, -MAX_SHIFT, MAX_SHIFT) * (px || pz ? 1 : 0);

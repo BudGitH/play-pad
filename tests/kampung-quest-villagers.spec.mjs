@@ -424,22 +424,31 @@ function newPostures() {
     return plain.call(body, id, name, ...rest);
   };
   const frames = [];
+  const { Collide } = G;
+  const search = Collide.blockedAt;
+  let searches = 0;
+  Collide.blockedAt = (...args) => {
+    searches += 1;
+    return search(...args);
+  };
   for (let i = 0; i < 90; i += 1) {
     extra = 0;
     G.Loop.frame(1 / 30, false);
     frames.push(extra);
   }
   body.pose = plain;
-  return { frames, people: G.S.crowd.members.length };
+  Collide.blockedAt = search;
+  return { frames, searches: searches / 90, people: G.S.crowd.members.length };
 }
 
-test("arriving at a busy place: the crowd's postures are worked out one per frame", async ({
+test("arriving at a busy place: one new crowd posture per frame, and no wall search for who stands still", async ({
   page,
 }) => {
   test.setTimeout(240_000);
   await bootKq(page, BASE);
-  const { frames, people } = await page.evaluate(newPostures);
+  const { frames, people, searches } = await page.evaluate(newPostures);
   expect(people).toBeGreaterThan(20);
+  expect(searches, "searches of every wall per frame: only who moves").toBeLessThan(people / 2);
   expect(Math.max(...frames), "most in one frame").toBeLessThanOrEqual(1);
   expect(Math.max(...frames.slice(0, 60)), "and they do fill in").toBe(1);
 });

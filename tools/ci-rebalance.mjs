@@ -6,14 +6,23 @@
 //   --json    also write the weights and runner factors to this file
 // Needs: gh, signed in. Prints the weights, how fast each job's runner was, and a packing to copy into
 //   tools/ci-legs.mjs by hand (then `npm run ci-legs`). How it works: tools/ci-timings.mjs.
-// Exit: 1 when a run cannot be used (failed or retried tests, a job that timed nothing).
+// Exit: 1 when a run cannot be used (a job that did not succeed, failed or retried tests, an incomplete log, more
+//   than one worker, a job that timed nothing).
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { LEGS, isNightly } from "./ci-legs.mjs";
-import { fitJobFactors, packLegs, parseLegLog, unitOf, unitSeconds } from "./ci-timings.mjs";
+import {
+  fitJobFactors,
+  logProblem,
+  packLegs,
+  parseLegLog,
+  unitOf,
+  unitSeconds,
+  unsuccessfulJobs,
+} from "./ci-timings.mjs";
 
 const PR_LEGS = LEGS.filter((leg) => !isNightly(leg));
 const NIGHTLY_IDS = LEGS.filter(isNightly).map(({ id }) => id);
@@ -32,18 +41,23 @@ function fetched(file, path) {
 
 /**
  * The PR legs one run ran, with their timings; nightly legs take no part in the balance.
- * Throws when a leg failed or needed a retry: its times would mislead.
+ * Throws when a job did not succeed or a leg's log is not usable (logProblem): its times would mislead.
  */
 function readRun(run, dir) {
   const listing = fetched(join(dir, `jobs-${run}.json`), `${REPO}/runs/${run}/jobs?per_page=100`);
-  const legs = JSON.parse(listing)
-    .jobs.map(({ id, name }) => {
+  const { jobs } = JSON.parse(listing);
+  const bad = unsuccessfulJobs(jobs);
+  if (bad.length) throw new Error(`run ${run} is not green: ${bad.join(", ")}`);
+  const legs = jobs
+    .map(({ id, name }) => {
       const text = fetched(join(dir, `log-${run}-${id}.txt`), `${REPO}/jobs/${id}/logs`);
       return { key: `${run} ${name}`, run, name, ...parseLegLog(text) };
     })
     .filter(({ leg }) => leg && !NIGHTLY_IDS.includes(leg));
-  const failed = legs.filter((leg) => leg.failed).map(({ name }) => name);
-  if (failed.length) throw new Error(`run ${run} is not green at the first try: ${failed}`);
+  for (const leg of legs) {
+    const problem = logProblem(leg);
+    if (problem) throw new Error(`run ${run}, job "${leg.name}" cannot be used: ${problem}`);
+  }
   if (!legs.length) throw new Error(`run ${run} has no leg logs (a docs-only run?)`);
   return legs;
 }

@@ -4,7 +4,8 @@
 # 1. Cache hit: install the saved .deb files (no network), then ask Playwright whether anything is missing.
 # 2. Cache miss, damaged cache, failed install or anything missing: Playwright's own `install-deps` over the network,
 #    90 s, twice. When that works on a cache miss, its .deb files are put in $DEB_CACHE for actions/cache to save.
-# 3. Always: Chromium must start, or the job fails here.
+#    When both attempts fail the job fails: without the fonts, layout tests would run on the wrong ones.
+# 3. After either install: Chromium must start, or the job fails here.
 # So the cache can only save time. It can never lead to fewer packages than step 2 installs.
 #
 # Env: DEB_CACHE, the folder actions/cache restores and saves. Run from the repo root, after `npm ci`.
@@ -19,14 +20,30 @@ readonly NO_SOURCES=(-o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=
 # `timeout` runs as root so that it may stop apt; PATH is passed on so that root finds node.
 as_root_for() { sudo env "PATH=$PATH" DEBIAN_FRONTEND=noninteractive timeout -k 10 "$@"; }
 
+# Print the names in SHA256SUMS, one a line; fail unless every line is a plain .deb name (no folder) and the .deb files
+# in the cache are exactly those. A missing file is caught by sha256sum, an unlisted one here.
+# The checksums guard against corruption, not tampering: whoever could change a file could change the list with it.
+# What limits tampering is GitHub's cache scope: a PR's cache is never visible to `main` or to another PR.
+listed_packages() {
+  local names present
+  ! grep -qvE '^[0-9a-f]{64}  [^/]+\.deb$' "$DEB_CACHE/SHA256SUMS" || return 1
+  names="$(cut -c67- "$DEB_CACHE/SHA256SUMS" | sort)"
+  present="$(find "$DEB_CACHE" -maxdepth 1 -name '*.deb' -printf '%f\n' | sort)"
+  [ -n "$names" ] && [ "$names" = "$present" ] || return 1
+  printf '%s\n' "$names"
+}
+
 # Install from the cache. apt checks dependencies before it changes anything, so a refusal leaves the system clean.
 # With no package sources apt can only use the saved files. Without that it re-downloads the ones the mirror also has,
 # and `--no-download` makes it refuse local files as well (both tried on Ubuntu 26.04).
 install_from_cache() {
+  local names name files=()
   [ -f "$DEB_CACHE/SHA256SUMS" ] || { echo "no cached packages"; return 1; }
   (cd "$DEB_CACHE" && sha256sum --check --strict --quiet SHA256SUMS) || { echo "cached packages are damaged"; return 1; }
+  names="$(listed_packages)" || { echo "cached packages do not match their list"; return 1; }
+  while IFS= read -r name; do files+=("$DEB_CACHE/$name"); done <<<"$names"
   cache_was_used=yes
-  as_root_for 60 apt-get "${NO_SOURCES[@]}" install -y --no-install-recommends "$DEB_CACHE"/*.deb || return 1
+  as_root_for 60 apt-get "${NO_SOURCES[@]}" install -y --no-install-recommends "${files[@]}" || return 1
   # Playwright's own check: simulates its install and fails when any package it wants is missing.
   timeout -k 10 60 "$PLAYWRIGHT" install-deps --dry-run chromium
 }
@@ -64,7 +81,8 @@ elif install_from_network; then
   # After a cache that was only partly right, apt downloaded only the rest: not a complete set, so not worth saving.
   [ "$cache_was_used" = yes ] || save_to_cache
 else
-  echo "::warning::apt did not finish. If Chromium starts the job goes on, but fonts may be missing: if a layout test fails here, re-run the job."
+  echo "::error::the system packages could not be installed (two attempts of 90 s): a slow or unreachable apt mirror. Re-run the job."
+  exit 1
 fi
 
 if ! node -e 'import("@playwright/test").then(async ({ chromium }) => (await chromium.launch()).close())'; then

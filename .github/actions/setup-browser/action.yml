@@ -1,6 +1,7 @@
 # Node, npm packages and Playwright's Chromium for a browser job (ci.yml `smoke`, every leg of probes.yml).
 #
-# Two caches, and a job needs neither: a miss or an error costs only time.
+# Two caches, and a job needs neither: a miss or an error costs only time. (Without a usable cache the network install
+# must work: when it fails twice, the job fails rather than run layout tests on the wrong fonts.)
 #   browser          keyed on the installed Playwright version
 #   system packages  the .deb files Playwright installs with apt. The runner image ships Chrome, so Chromium's
 #                    libraries are there, but not the fonts (FreeFont, IPA Gothic, WenQuanYi, ...). Text width

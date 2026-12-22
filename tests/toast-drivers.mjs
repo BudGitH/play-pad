@@ -4,6 +4,10 @@
 // `__kq.step()` ends with a software-GL frame, and on a 2-core runner the next `page.evaluate` can wait
 // longer than that for the GPU. Looking for the pill after the step then finds nothing, although the player
 // would have seen it. So a recorder notes each pill as it is put on screen, and the spec asks the record.
+//
+// RECURRENCE(PLAY-028, count=2): the first fix was made spec by spec, so the next spec raced the timer again.
+// Systemic fix: this recorder is the one way to assert a timed pill. Codebase scan:
+// grep -nE "kqToasts|\.toast" tests/kampung-quest-*.spec.mjs; still open: haramain-world (welcome line after goTo).
 import { expect } from "@playwright/test";
 
 /** Less than the game's own shortest pill (MIN_SHOW_MS 1500), more than one that flashes past unread. */

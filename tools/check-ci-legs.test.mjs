@@ -1,7 +1,17 @@
 // Unit tests for tools/check-ci-legs.mjs (the pure checks) and the manifest's argument builder. Run: npm run test:tools
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fileProblems, testProblems } from "./check-ci-legs.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  fileProblems,
+  filesPlaywrightMatches,
+  listLegTests,
+  nightlyProblems,
+  strayFileProblems,
+  testProblems,
+} from "./check-ci-legs.mjs";
 import { LEGS, isNightly, legsFor, playwrightArgs } from "./ci-legs.mjs";
 
 /** A leg that runs whole specs. */
@@ -23,7 +33,68 @@ test("a sound manifest has no problems", () => {
 test("a spec or probe script in no leg fails", () => {
   const found = check([leg("one", ["a"])], ["a", "new.spec.mjs"]);
   assert.equal(found.length, 1);
-  assert.match(found[0], /^new\.spec\.mjs is in no CI leg/);
+  assert.match(found[0], /^new\.spec\.mjs is in no CI leg .*tools\/ci-legs\.mjs/);
+});
+
+test("test files are found by Playwright's own patterns, not by one suffix", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-legs-test-"));
+  try {
+    mkdirSync(join(dir, "sub"));
+    const names = [
+      "a.spec.mjs",
+      "b.spec.js",
+      "c.test.mjs",
+      "sub/d.test.ts",
+      "helper.mjs",
+      "game-x.js",
+    ];
+    for (const name of names) writeFileSync(join(dir, name), "");
+    const projects = [
+      { testDir: dir, testMatch: ["**/*.@(spec|test).?(c|m)[jt]s?(x)"] },
+      { testDir: dir, testMatch: ["/game-.*\\.js$/", "/a\\.spec\\.mjs$/"] },
+    ];
+    const found = filesPlaywrightMatches(projects).sort();
+    const expected = ["a.spec.mjs", "b.spec.js", "c.test.mjs", "game-x.js", "sub/d.test.ts"];
+    assert.deepEqual(found, expected.map((name) => join(dir, name)).sort());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a file with a test name must hold a Playwright test or be a unit test that npm runs", () => {
+  const files = { withTests: ["a.spec.js"], unitTests: ["unit.test.mjs"] };
+  const matching = ["a.spec.js", "unit.test.mjs"];
+  assert.deepEqual(strayFileProblems({ ...files, matching }), []);
+  const found = strayFileProblems({ ...files, matching: [...matching, "lost.test.mjs"] });
+  assert.equal(found.length, 1);
+  assert.match(found[0], /^lost\.test\.mjs holds no Playwright test .* runs nowhere$/);
+});
+
+test("a leg or a test becomes nightly-only only when it is named as such", () => {
+  const night = { ...leg("night", ["a"]), when: "nightly" };
+  const sound = { legs: [leg("one", ["b"]), night], allowedLegs: ["night"] };
+  assert.deepEqual(nightlyProblems({ ...sound, ran: ["x"], allowedTests: ["x"] }), []);
+  const moved = { ...leg("one", ["b"]), when: "nightly" };
+  const found = nightlyProblems({
+    legs: [moved, night],
+    allowedLegs: ["night"],
+    ran: ["x", "y"],
+    allowedTests: ["x", "z"],
+  });
+  assert.equal(found.length, 3);
+  assert.match(found[0], /^leg "one" is nightly but not in NIGHTLY_LEG_IDS/);
+  assert.match(found[1], /^runs only at night but is not in NIGHTLY_TESTS .*: y$/);
+  assert.match(found[2], /^NIGHTLY_TESTS .* names a test that no nightly leg runs: z$/);
+});
+
+test("a step that selects nothing is reported with its leg, Playwright's message and what to edit", async () => {
+  const step = { project: "core", specs: ["tests/smoke.spec.mjs"], grep: "no such title" };
+  await assert.rejects(listLegTests([{ id: "broken", steps: [step] }]), (error) => {
+    assert.match(error.message, /^leg "broken": .*tests\/smoke\.spec\.mjs/);
+    assert.match(error.message, /No tests found/);
+    assert.match(error.message, /in tools\/ci-legs\.mjs/);
+    return true;
+  });
 });
 
 test("a spec on the NOT_IN_CI list may be left out, but not also run", () => {
@@ -84,10 +155,13 @@ test("a repeated leg id and an over-budget leg fail", () => {
 
 test("a test that runs zero times or twice is named", () => {
   assert.deepEqual(testProblems(["x", "y"], ["y", "x"]), []);
-  assert.deepEqual(testProblems(["x", "y"], ["y", "y"]), [
-    "test never runs in CI: x",
-    "test runs 2 times in CI: y",
-  ]);
+  const [never, twice] = testProblems(["x", "y"], ["y", "y"]);
+  assert.match(never, /^test never runs in CI: x\n.*`grep`.* in tools\/ci-legs\.mjs\)$/);
+  assert.equal(twice, "test runs 2 times in CI: y");
+});
+
+test("a new @slow test that no step runs is told to use a kqSlow entry", () => {
+  assert.match(testProblems(["x @slow"], [])[0], /add its spec to a `kqSlow` entry/);
 });
 
 test("a test left out on purpose must exist and must not run", () => {

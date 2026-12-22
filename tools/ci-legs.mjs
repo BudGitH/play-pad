@@ -21,6 +21,9 @@
 // SPLIT FILES: a spec too long for one leg is divided by title (`grep` / `grepInvert`). The last part is always the
 //   `grepInvert` of the others, so a new test lands somewhere by itself. Cut only between describe blocks: the
 //   "(one shared page)" blocks of the AC spec are serial and hand one booted page from test to test.
+//   The parts depend on test TITLES (AC_SHARED, AC_BOOT, "HUD layout "). Renaming a test can move it to the last part
+//   (`budget` for the AC spec) without any check failing, because it still runs once. The `seconds` do not follow:
+//   after a rename, look at the parts and correct them.
 
 /** A leg's budget on an average runner. Setup and clean-up add ~0.7 min: under 11 minutes, or 14.2 on a 1.35x one. */
 export const MAX_LEG_SECONDS = 600;

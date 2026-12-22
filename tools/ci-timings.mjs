@@ -9,9 +9,9 @@
 //   (`<spec>#<part>`) or a probe script. A "job" is one leg in one run.   Unit tests: npm run test:tools
 
 const STAMP = String.raw`^\uFEFF?(\S+Z)`;
-const STEP_START = new RegExp(`${STAMP} == ([\\w-]+) step \\d+/\\d+: (.*)`);
+const STEP_START = new RegExp(`${STAMP} == ([\\w-]+) step (\\d+)/(\\d+): (.*)`);
 const STEP_END = new RegExp(`${STAMP} == (passed|FAILED) in (\\d+) s`);
-const TESTS_START = new RegExp(`${STAMP} Running \\d+ tests? using`);
+const TESTS_START = new RegExp(`${STAMP} Running \\d+ tests? using (\\d+) workers?`);
 const TEST = new RegExp(
   `${STAMP}\\s+([✓✘-])\\s+\\d+ \\[[\\w-]+\\] › (\\S+?):\\d+:\\d+ › (.*?)(?: \\(([\\d.]+)(ms|s|m)\\))?$`,
 );
@@ -46,22 +46,28 @@ function groupBy(items, keyOf) {
 /**
  * Read one leg's job log.
  * Args: text, the raw log from GitHub (every line starts with a timestamp).
- * Returns: { leg, failed, scripts: [{ script, wall }], tests: [{ spec, title, seconds, wall }] }. `leg` is null when
- *   the log is not a leg's. `seconds` is what Playwright reports; `wall` is the time since the previous line, so
+ * Returns: { leg, failed, complete, workers, scripts: [{ script, wall }], tests: [{ spec, title, seconds, wall }] }.
+ *   `leg` is null when the log is not a leg's. `complete` is true when the leg's last step reported its end (a
+ *   cancelled job's log stops before that). `workers` is the most any step used. `seconds` is what Playwright reports; `wall` is the time since the previous line, so
  *   it also holds the hooks that ran before the test (a page boot is 10-15 s that no test reports).
  */
 export function parseLegLog(text) {
-  const log = { leg: null, failed: false, scripts: [], tests: [] };
-  let label = "";
+  const log = { leg: null, failed: false, complete: false, workers: 1, scripts: [], tests: [] };
+  let step = {};
   let previous = 0;
   for (const line of text.split(/\r?\n/)) {
     const start = STEP_START.exec(line);
     const end = STEP_END.exec(line);
     const running = TESTS_START.exec(line);
     const test = TEST.exec(line);
-    if (start) [log.leg, label] = [start[2], start[3]];
-    else if (running) previous = secondsAt(running[1]);
-    else if (test) {
+    if (start) {
+      log.leg = start[2];
+      step = { isLast: start[3] === start[4], label: start[5], isPlaywright: false };
+    } else if (running) {
+      previous = secondsAt(running[1]);
+      step.isPlaywright = true;
+      log.workers = Math.max(log.workers, Number(running[2]));
+    } else if (test) {
       const [, stamp, mark, spec, title, value, unit] = test;
       const seconds = value ? Number(value) * SECONDS_PER[unit] : 0;
       log.tests.push({ spec, title, seconds, wall: secondsAt(stamp) - previous });
@@ -69,10 +75,30 @@ export function parseLegLog(text) {
       if (mark === "✘") log.failed = true;
     } else if (end) {
       if (end[2] === "FAILED") log.failed = true;
-      if (!label.includes(".spec.mjs")) log.scripts.push({ script: label, wall: Number(end[3]) });
+      if (step.isLast) log.complete = true;
+      if (!step.isPlaywright) log.scripts.push({ script: step.label, wall: Number(end[3]) });
     }
   }
   return log;
+}
+
+/**
+ * Why a leg's timings cannot be used, or null when they can. Pure.
+ * Args: log, from parseLegLog. Business rule: only a complete, first-try-green leg at one worker measures a spec.
+ */
+export function logProblem({ failed, complete, workers }) {
+  if (failed) return "a test failed or was retried";
+  if (!complete) return "the log stops before the leg's last step ended (cancelled or timed out?)";
+  if (workers > 1)
+    return `it ran ${workers} workers, so a test's wall time includes its neighbours`;
+  return null;
+}
+
+/** The jobs of a run (from GitHub's jobs API) that did not succeed, as "name (conclusion)". Pure. */
+export function unsuccessfulJobs(jobs) {
+  return jobs
+    .filter(({ conclusion }) => conclusion !== "success")
+    .map(({ name, conclusion }) => `${name} (${conclusion ?? "not finished"})`);
 }
 
 /** True when a split step's filters select this test, by Playwright's own rules (case-insensitive, on the title). */

@@ -1,13 +1,14 @@
 // Run one CI leg from tools/ci-legs.mjs, in CI or locally. Dev-only; never shipped.
 //
-// Usage: npm run ci:leg -- <id>              run the leg (every step runs even if an earlier one failed)
+// Usage: npm run ci:leg -- <id>              run the leg (every step runs even if an earlier one failed,
+//                                   or if the static server a probe needs did not start: that step fails)
 //        node tools/run-ci-leg.mjs --table   the legs with their estimated minutes
 //        node tools/run-ci-leg.mjs --matrix <event>   the job matrix probes.yml uses for a GitHub event, as one line
 //                                   of JSON (only `schedule` and `workflow_dispatch` include the nightly legs)
 // Env:   PW_WORKERS (Playwright workers), PW_PORT, PW_CHROMIUM_PATH: see playwright.config.mjs.
-// Exit:  1 when any step failed, 2 on an unknown leg or a missing event.
+// Exit:  1 when any step failed, 2 on an unknown leg or a missing event.   Unit tests: npm run test:tools
 import { spawn, spawnSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALL_LEGS, isNightly, legSeconds, legsFor, playwrightArgs } from "./ci-legs.mjs";
 
@@ -49,11 +50,13 @@ function stopServer(child) {
   });
 }
 
-/** Run a probe script, with the static server up around it when the step asks for one. */
+/** Run a probe script, with the static server up around it when the step asks for one. True when it passed;
+ *  a server that does not start fails this step only, so the leg's other steps still report. */
 async function runProbe(step) {
   if (!step.needsServer) return runNode([step.script]);
   const port = Number(process.env.PW_PORT) || 5599;
-  const server = await startServer(port);
+  const server = await startServer(port).catch((error) => console.error(error.message));
+  if (!server) return false;
   try {
     return runNode([step.script], { ...process.env, BASE_URL: `http://localhost:${port}` });
   } finally {
@@ -73,7 +76,7 @@ function runStep(leg, step, index) {
 }
 
 /** Run every step of a leg and report how long each took. Returns the number of failed steps. */
-async function runLeg(leg) {
+export async function runLeg(leg) {
   let failed = 0;
   for (const [index, step] of leg.steps.entries()) {
     const label = step.script ?? step.specs.join(" ");
@@ -105,23 +108,26 @@ function matrix(event) {
   return legsFor(event).map(({ id, name, workers = 1 }) => ({ id, name, workers }));
 }
 
-const wanted = process.argv[2];
-if (wanted === "--matrix") {
-  const event = process.argv[3];
-  if (!event) {
+/** Do what the command line asks. Args: wanted, a leg id, --table or --matrix; event, for --matrix. Returns: exit code. */
+async function main(wanted, event) {
+  if (wanted === "--table") {
+    console.log(table());
+    return 0;
+  }
+  if (wanted === "--matrix" && event) {
+    console.log(JSON.stringify(matrix(event)));
+    return 0;
+  }
+  if (wanted === "--matrix") {
     console.error("--matrix needs the GitHub event name, e.g. pull_request");
-    process.exit(2);
+    return 2;
   }
-  console.log(JSON.stringify(matrix(event)));
-} else if (wanted === "--table") {
-  console.log(table());
-} else {
   const leg = ALL_LEGS.find(({ id }) => id === wanted);
-  if (!leg) {
-    console.error(
-      `Unknown leg "${wanted ?? ""}". Legs: ${ALL_LEGS.map(({ id }) => id).join(", ")}`,
-    );
-    process.exit(2);
-  }
-  process.exit((await runLeg(leg)) ? 1 : 0);
+  if (leg) return (await runLeg(leg)) ? 1 : 0;
+  const ids = ALL_LEGS.map(({ id }) => id).join(", ");
+  console.error(`Unknown leg "${wanted ?? ""}". Legs: ${ids}`);
+  return 2;
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  process.exit(await main(process.argv[2], process.argv[3]));

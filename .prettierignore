@@ -11,3 +11,4 @@ package-lock.json
 test-results/
 playwright-report/
 **/hero-body-data.js
+**/dani-body-data.js

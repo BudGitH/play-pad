@@ -97,6 +97,7 @@
     const s = rig.dims.scale;
     rig.root.position.y += ((P.rootY || 0) * s - rig.root.position.y) * w;
     rig.root.position.z += ((P.rootZ || 0) * s - rig.root.position.z) * w;
+    if (rig.daniBody && rig.daniBody.visible) F.poseFeet(rig, name, w); // Dani v2 has ankles
     turnCap(rig, found, w);
     seatSkirt(rig);
   };

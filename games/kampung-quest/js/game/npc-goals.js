@@ -32,6 +32,9 @@
     "kid_aisyah",
   ];
 
+  /** Does this neighbour pray in the women's section? */
+  const isWoman = (id) => WOMEN.indexOf(id) !== -1 || Boolean(KQ.Sim.NPC_PROFILE[id].female);
+
   /**
    * Prayer slots. Men: straight saf lines across the hall (x = -45 is the hero's own saf, then two
    * more behind it), imam alone in front, all north of the hero so the camera side stays clear.
@@ -62,7 +65,7 @@
    */
   function claimSlot(M, A) {
     if (A.id === "imam_hakim") return { x: IMAM_SPOT_X, z: HERO_SPOT.z };
-    const list = WOMEN.indexOf(A.id) !== -1 ? M.slots.women : M.slots.men;
+    const list = isWoman(A.id) ? M.slots.women : M.slots.men;
     const free = list.find((s) => !s.taken || s.taken === A.id);
     if (!free) return null;
     free.taken = A.id;
@@ -128,7 +131,7 @@
       return { kind: "stand", x: poi.pos.x, z: poi.pos.z, heading };
     }
     A.slot = slot;
-    const women = WOMEN.indexOf(A.id) !== -1;
+    const women = isWoman(A.id);
     return {
       kind: "pray",
       x: slot.x,

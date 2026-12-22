@@ -97,7 +97,7 @@
   function lapArm(d, side, t) {
     const r = Math.max(d.legD, d.legW * (d.limb || 1)) / 2;
     const S = shoulderAt(d, 0, 0, t);
-    let sol = reach(d, S, [r + 0.014, d.thigh * 0.62], t);
+    let sol = reach(d, S, d.lap || [r + 0.014, d.thigh * 0.62], t); // a villager brings a measured lap
     if (!Number.isFinite(sol[0] + sol[1])) sol = [-0.45, -0.7]; // a bare dims object without the arm sizes
     const s = side === "L" ? 1 : -1;
     return { arm: [sol[0], 0, s * 0.09], fore: [sol[1], -s * 0.18, 0] };
@@ -267,10 +267,12 @@
   }
   /** Walk cycle at phase p: a gentle stride. */
   function walk(p, d) {
+    if (d && d.folk) return F.folkWalk(p, d); // the kit-built people (gait-folk.js)
     return stride(p, 0.5, 0.35, 0.45, -0.38, 0.02, 0.008, d);
   }
   /** Run cycle at phase p: a longer stride, high arm swing, forward lean and more bounce. */
   function run(p, d) {
+    if (d && d.folk) return F.folkRun(p, d);
     if (d && d.proportion === "dani") return F.daniRun(p, d); // his own keyed run (gait-dani.js)
     return stride(p, 0.85, 0.75, 0.9, -1.35, 0.18, 0.022, d);
   }
@@ -393,7 +395,8 @@
     return P;
   }
   /** Wave: right arm raised, forearm and hand swaying. */
-  function wave(p) {
+  function wave(p, d) {
+    if (d && d.folk) return F.folkWave(p, d);
     const s = Math.sin(p * TAU * 2);
     return {
       armR: [-0.15, 0, -2.45],

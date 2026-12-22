@@ -63,3 +63,7 @@ node features/kampung-quest-dani-v2/tools/contact.mjs
 ## Still open on Dani
 
 Hands stop short in some wudu poses, the shorts puff when a leg lifts high, tailor outfits, extras and ihram still use the old body, and frame rate on a real phone is not measured.
+
+## Many people from one kit (PLAY-028)
+
+For a group in the same style, do not model each person: trace all of them, cut one body and one wardrobe, and bend it to each outline. The steps, tools and where to add a person or garment are in `features/kampung-quest-villagers/models/README.md`. Traps: check feature rows (eyes, mouth) as well as the outline; hide skin under cloth with a margin and look from behind; measure seats on the drawn mesh, without loose cloth.

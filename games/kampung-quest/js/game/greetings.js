@@ -154,6 +154,7 @@
   /** The head height of a cast neighbour, from their own rig's proportions and scale. */
   function castHead(A) {
     const d = A.rig && A.rig.dims;
+    if (d && d.tall) return d.tall; // a villager's own height
     const per = d && HEAD_PER_SCALE[d.proportion];
     return per ? per * d.scale : HEAD.cast;
   }

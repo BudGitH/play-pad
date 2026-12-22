@@ -113,48 +113,6 @@
     return G.merge([cyl(0.032, 0.024, 0.075, WHITE, [0, 0, 0.0], null, 10)]);
   }
 
-  /** Gulf head cloth: a dome with a drape down the back and sides (tinted white or red-checked red). */
-  function hatGhutra() {
-    const H = F.CrowdHood;
-    const HAT_FIT = F.CROWD_HAT_FIT;
-    const TAU = Math.PI * 2;
-    const cloth = [0.136, -0.03, 0.128, 0.12, 0.1, 0.2, 0.06, 0.226, 0, 0.234];
-    const k = H.browK();
-    const brow = [0.0976 * k, 0.15, 0.115 * k, 0.17, 0.08, 0.224, 0, 0.237];
-    const q = Math.PI / 4; // the face opening runs along head corners (45 degree facets)
-    const side = H.partial(cloth, 12, q, TAU - 2 * q);
-    const agal = new THREE.TorusGeometry(0.111, 0.008, 4, 14);
-    return [
-      G.paint(H.tuck(side, q, TAU - 2 * q, 0.3, 0.02, 0.1655, HAT_FIT), WHITE),
-      G.paint(H.tuck(H.partial(brow, 2, -q, 2 * q), -q, 2 * q, 0.26, 0.14, 0.18, HAT_FIT), WHITE),
-      G.place(G.paint(agal, "#1f1b1b"), [0, 0.19, 0], [Math.PI / 2, 0, 0]), // the dark cord ring stays dark
-    ];
-  }
-
-  /** An African head wrap (gele): a tall soft bundle on top with a flared knot. */
-  function hatWrap() {
-    return [
-      blob([0.14, 0.1, 0.15], [0, 0.185, -0.005], WHITE),
-      blob([0.07, 0.05, 0.06], [0.1, 0.24, 0.02], WHITE),
-    ];
-  }
-
-  /** A turban: a wound rounded bundle. */
-  function hatTurban() {
-    return [
-      blob([0.13, 0.095, 0.135], [0, 0.185, 0], WHITE),
-      blob([0.12, 0.04, 0.125], [0, 0.135, 0], WHITE),
-    ];
-  }
-
-  /**
-   * A Central Asian skullcap (doppi): a low, eight-sided cap. Its flat sides stay outside the head
-   * (apothem 0.108 > head radius 0.105), so the head never shows through them.
-   */
-  function hatDoppi() {
-    return [cyl(0.1, 0.117, 0.07, WHITE, [0, 0.192, 0], [0, Math.PI / 8, 0], 8)];
-  }
-
   /** The extra mesh geometries by name (merged into the crowd kit's list on first use). */
   F.crowdExtraGeometries = function () {
     return {
@@ -169,10 +127,6 @@
       wcBody: wcBody(),
       wcHead: wcHead(),
       cup: cup(),
-      hat_ghutra: G.merge(hatGhutra()),
-      hat_wrap: G.merge(hatWrap()),
-      hat_turban: G.merge(hatTurban()),
-      hat_doppi: G.merge(hatDoppi()),
     };
   };
 

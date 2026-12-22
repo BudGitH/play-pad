@@ -1,229 +1,51 @@
-// Kampung Quest — the instanced crowd renderer. Every extra is 14 rigid parts (hips, thighs, shins, torso,
-// head, hat, upper arms, forearms, hands) plus a prop, but each part TYPE is one InstancedMesh shared by
-// the whole crowd, so a hundred people cost about twenty draw calls whatever the headcount.
-// Poses come from the same pose functions as the cast (KQ.Figures.POSES); their joint angles are turned
-// into part matrices once per (pose, phase bucket, kid) and cached in a bank, so a frame only has to
-// multiply each cached part matrix by the figure's own placement.
-// Usage: kit = F.CrowdKit.create(capacity); each frame kit.begin(); kit.add(person)...; kit.end().
+// Kampung Quest — the instanced crowd renderer. Every extra is one skinned body plus what is on the head (a hat or hair,
+// a beard) and a prop, and each kind of body, hat or prop is ONE InstancedMesh shared by the whole crowd, so a hundred
+// people cost about twenty draw calls whatever the headcount. The bodies, their shader and their hidden rigs are in
+// crowd-body.js; who wears what is in crowd-cast.js.
+// Poses are those of the neighbours (F.pose on the body's hidden rig). They are worked out once per (body, pose, phase
+// bucket, hat) and cached in a bank; a frame only copies each person's 16 bones into a row of a small picture.
+// Usage: kit = F.CrowdKit.create(parent, capacity); each frame kit.begin(); kit.add(person)...; kit.end().
 (function (KQ) {
   "use strict";
   const F = (KQ.Figures = KQ.Figures || {});
-  const PARTS = 14;
-  const HEAD_SLOT = 6;
   /** Poses that cycle fast enough to need more phase buckets for a smooth stride. */
-  const FAST = {
-    walk: 1,
-    run: 1,
-    jog: 1,
-    walkbag: 1,
-    pedal: 1,
-    hop: 1,
-    walk_stoop: 1,
-    push: 1,
-    walk_hold: 1,
-    walk_hold_kid: 1,
-    carry: 1,
-    guide: 1,
-  };
+  const FAST =
+    /^(walk|run|jog|walkbag|pedal|hop|walk_stoop|push|walk_hold|walk_hold_kid|carry|guide)$/;
   const bank = new Map();
-  const tmp = {
-    e: new THREE.Euler(),
-    r: new THREE.Matrix4(),
-    s: new THREE.Matrix4(),
-    m: [],
-  };
-  for (let i = 0; i < 16; i += 1) tmp.m.push(new THREE.Matrix4());
+  /** New postures worked out per frame: arriving at a busy place asks for hundreds within a few seconds. */
+  const NEW_PER_FRAME = 1;
+  let fresh = 0;
 
-  /** Matrix = translate(tx, ty, tz) x rotate(euler triple, order). */
-  function local(out, t, rot, order) {
-    tmp.e.set(rot[0], rot[1], rot[2], order || "XYZ");
-    out.makeRotationFromEuler(tmp.e);
-    return out.setPosition(t[0], t[1], t[2]);
+  /** The filled place of a cycle nearest to phase bucket `b`, or undefined while there is none. */
+  function nearest(cycle, b) {
+    const n = cycle.length;
+    for (let d = 1; d <= n / 2; d += 1) {
+      const m = cycle[(b + n - d) % n] || cycle[(b + d) % n];
+      if (m) return m;
+    }
+    return undefined;
   }
 
-  /** Joint triple for a pose, falling back to the neutral stance and then zero. */
-  function joint(P, name, d) {
-    const parts = F.POSE_PARTS;
-    return P[name] || (d ? parts.neutralFor(d) : parts.NEUTRAL)[name] || parts.ZERO;
-  }
-
-  /** World matrix of one child joint: parent x local(translation, rotation). */
-  function child(parent, t, rot, order) {
-    return new THREE.Matrix4().multiplyMatrices(parent, local(tmp.r, t, rot, order));
-  }
-
-  /** The joint chain of one arm (shoulder, elbow, wrist) hanging off the torso. */
-  function armChain(torso, d, P, side) {
-    const s = side === "L" ? 1 : -1;
-    const up = child(torso, [s * d.shoulderX, d.shoulderY, 0], joint(P, "arm" + side, d));
-    const fo = child(up, [0, -d.upperArm, 0], joint(P, "fore" + side, d), "YXZ");
-    const ha = child(fo, [0, -d.forearm - 0.004, 0], joint(P, "hand" + side, d));
-    return [up, fo, ha];
-  }
-
-  /** The joint chain of one leg (hip, knee) hanging off the hips. */
-  function legChain(hips, d, P, side) {
-    const s = side === "L" ? 1 : -1;
-    const lg = child(hips, [s * d.legX, 0, 0], joint(P, "leg" + side));
-    return [lg, child(lg, [0, -d.thigh, 0], joint(P, "knee" + side))];
-  }
-
-  /** A scale matrix applied after m (kids use the adult part geometry resized to the kid proportions). */
-  function squash(m, x, y, z) {
-    return new THREE.Matrix4().multiplyMatrices(m, tmp.s.makeScale(x, y, z));
-  }
-
-  let kidFit = null;
-  /** How much smaller each kid body part is than the adult geometry it reuses (from the two dim sets). */
-  function kidRatios() {
-    if (kidFit) return kidFit;
-    const a = F.CROWD_DIMS;
-    const k = F.CROWD_KID_DIMS;
-    const limb = k.limb / a.limb;
-    kidFit = {
-      limb,
-      thigh: k.thigh / a.thigh,
-      shin: k.shin / a.shin,
-      upper: k.upperArm / a.upperArm,
-      fore: k.forearm / a.forearm,
-      torso: [k.torsoWB / a.torsoWB, k.torsoH / a.torsoH, k.torsoD / a.torsoD],
-    };
-    return kidFit;
-  }
-
-  const hatDims = new Map();
-  /**
-   * The crowd proportions for a prayer pose with a given fit ("hat" or "hat|skirt"): the sujud
-   * solver needs the hat's outline (F.headContour) so a tudung, a songkok or a turned cap rests on
-   * the floor, and a long skirt's deeper hem so it does not sink into the floor when kneeling.
-   */
-  function dimsFor(kid, fit) {
-    const base = kid ? F.CROWD_KID_DIMS : F.CROWD_DIMS;
-    if (!fit) return base;
-    const key = fit + (kid ? ":kid" : "");
-    if (hatDims.has(key)) return hatDims.get(key);
-    const hat = hatOf(fit);
-    const geo = F.crowdGeometries()["hat_" + hat];
-    const d = Object.assign({}, base, {
-      headContour: geo ? F.headContour(geo, hat === "cap") : null,
-      kneelHalf: /\|skirt$/.test(fit) ? F.SKIRT_KNEEL_HALF : 0,
-      longSkirt: /\|skirt$/.test(fit),
-    });
-    hatDims.set(key, d);
-    return d;
-  }
-
-  /** The hat of a fit key ("cap|skirt" -> "cap"). */
-  function hatOf(fit) {
-    return fit ? fit.split("|")[0] : "none";
-  }
-
-  /**
-   * The 14 part matrices (figure space) of a pose at a phase, flattened into a Float32Array. For the
-   * prayer postures (F.POSES[name].capBack) the hat matters: a cap is worn peak-back and the sujud
-   * bend makes room for the hat.
-   */
-  function evalPose(name, phase, kid, hat) {
-    const fn = F.POSES[name] || F.POSES.idle;
-    const d =
-      fn.capBack || (hat && !fn.capBack && FAST[name])
-        ? dimsFor(kid, hat)
-        : kid
-          ? F.CROWD_KID_DIMS
-          : F.CROWD_DIMS;
-    const P = fn(phase, d);
-    const root = new THREE.Matrix4().makeScale(d.scale, d.scale, d.scale);
-    root.setPosition(0, (P.rootY || 0) * d.scale, (P.rootZ || 0) * d.scale);
-    const hips = child(root, [0, d.hipH, 0], joint(P, "hips"));
-    const [lgL, knL] = legChain(hips, d, P, "L");
-    const [lgR, knR] = legChain(hips, d, P, "R");
-    const torso = child(hips, [0, d.hipBlockH, 0], joint(P, "torso"));
-    const head = child(torso, [0, d.torsoH + d.neckH, 0], joint(P, "head"));
-    head.multiply(tmp.s.makeScale(d.headScale, d.headScale, d.headScale));
-    const aL = armChain(torso, d, P, "L");
-    const aR = armChain(torso, d, P, "R");
-    const arms = [aL[0], aR[0], aL[1], aR[1], aL[2], aR[2]]; // upper L/R, fore L/R, hand L/R
-    const hatM = fn.capBack && hatOf(hat) === "cap" ? turned(head) : head;
-    const body = [hips, lgL, lgR, knL, knR, torso];
-    const fitted = kid ? kidSized(body, arms) : { body, arms };
-    const list = fitted.body.concat([head, hatM], fitted.arms);
-    const out = new Float32Array(PARTS * 16);
-    list.forEach((m, i) => out.set(m.elements, i * 16));
-    return out;
-  }
-
-  /**
-   * The kid's body parts: the adult geometry resized (leg and arm lengths, torso size, limb thickness)
-   * to the kid proportions. `body` = hips, legs (thigh L/R, shin L/R), torso; `arms` = upper L/R, fore L/R, hand L/R.
-   */
-  function kidSized(body, arms) {
-    const r = kidRatios();
-    const l = r.limb;
-    const [hips, lgL, lgR, knL, knR, torso] = body;
-    const t = r.torso;
-    const sized = [
-      hips,
-      squash(lgL, l, r.thigh, l),
-      squash(lgR, l, r.thigh, l),
-      squash(knL, l, r.shin, l),
-      squash(knR, l, r.shin, l),
-      squash(torso, t[0], t[1], t[2]),
-    ];
-    const ratio = [r.upper, r.fore, 1];
-    const sa = arms.map((m, i) => squash(m, l, ratio[Math.floor(i / 2)], l));
-    return { body: sized, arms: sa };
-  }
-
-  /** A head matrix turned half round (a cap worn peak-back). */
-  function turned(head) {
-    return head.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI));
-  }
-
-  /** The fit key of an outfit for the prayer postures: its hat, and "|skirt" for a long skirt (cached). */
-  function fitOf(o) {
-    if (o._fit === undefined) o._fit = (o.head || "none") + (o.skirt ? "|skirt" : "");
-    return o._fit;
-  }
-
-  const hatIds = new Map();
-  /** A small integer per hat for the bank key (only the prayer postures depend on the hat). */
-  function hatId(name, hat) {
+  /** The postures of one body in one pose, by phase bucket. The hat only matters in prayer. */
+  function cycleOf(id, name, hat) {
     const fn = F.POSES[name];
-    if (fn && !fn.capBack && FAST[name] && /\|skirt$/.test(hat || "")) return 63; // a skirt takes shorter steps
-    if (!fn || !fn.capBack || !hat) return 0;
-    if (!hatIds.has(hat)) hatIds.set(hat, hatIds.size + 1);
-    return hatIds.get(hat);
+    const key = id + "|" + name + (fn && fn.capBack && hat ? "|" + hat : "");
+    let cycle = bank.get(key);
+    if (!cycle) bank.set(key, (cycle = new Array(FAST.test(name) ? 24 : 20).fill(null)));
+    return cycle;
   }
 
-  /** How many phase buckets a pose gets (more for fast strides). */
-  function bucketsFor(name) {
-    return FAST[name] ? 24 : 20;
-  }
-
-  const poseIds = new Map();
-
-  /** A small integer for a pose name (so the bank key is a number, not a string built per frame). */
-  function poseId(name) {
-    let id = poseIds.get(name);
-    if (id === undefined) {
-      id = poseIds.size;
-      poseIds.set(name, id);
-    }
-    return id;
-  }
-
-  /** The cached part matrices for (pose, phase 0..1, kid, and the hat for the prayer postures). */
-  function bankFor(name, phase, kid, hat) {
-    const n = bucketsFor(name);
+  /** The cached posture of a body: { parts, bones, mode } (crowd-body.js), or its neighbour while it is not there. */
+  function bankFor(id, name, phase, hat) {
+    const cycle = cycleOf(id, name, hat);
+    const n = cycle.length;
     const b = Math.floor((phase - Math.floor(phase)) * n) % n;
-    const h = hatId(name, hat);
-    const key = ((poseId(name) * 32 + b) * 2 + (kid ? 1 : 0)) * 64 + h;
-    let m = bank.get(key);
-    if (!m) {
-      m = evalPose(name, (b + 0.5) / n, kid, h ? hat : null);
-      bank.set(key, m);
-    }
-    return m;
+    if (cycle[b]) return cycle[b];
+    const near = fresh >= NEW_PER_FRAME && nearest(cycle, b);
+    if (near) return near;
+    fresh += 1;
+    cycle[b] = F.CrowdBody.pose(id, name, (b + 0.5) / n, hat);
+    return cycle[b];
   }
 
   /** dst[do..do+15] = G x src[so..so+15] for G = a placement (column-major 4x4, last row 0 0 0 1). */
@@ -267,79 +89,43 @@
     return [c.r, c.g, c.b];
   }
 
-  /** Cache an outfit's instance colours on it (once). */
-  function colours(o) {
-    if (o._lin) return o._lin;
-    const skin = lin(o.skin);
-    const top = lin(o.top);
-    const legs = lin(o.legs);
-    o._lin = {
-      skin,
-      top,
-      legs,
-      sleeve: o.long ? top : skin,
-      shin: o.shorts ? skin : legs,
-      head: lin(o.headColour || "#141012"),
-      bag: lin(o.bag),
-      bike: lin(o.bike),
+  const hexNumber = (hex) => parseInt(String(hex || "#141012").slice(1, 7), 16);
+
+  /** What is on the head in a pose: a peaked cap comes off for the prayer, where the forehead meets the floor. */
+  function hatIn(w, pose) {
+    const fn = F.POSES[pose];
+    return w.hat === "cap" && fn && fn.capBack ? "parted" : w.hat;
+  }
+
+  /** The hair colour of an outfit: its own hair, else dark, or grey for an elder. */
+  function hairOf(o) {
+    return (
+      o.hair ||
+      (/^(hair|bun)$/.test(o.head) ? o.headColour : o.age === "elder" ? "#b9b6b0" : "#2a1c14")
+    );
+  }
+
+  /** What a person wears, worked out once: body, head piece, beard and the numbers their instance carries. */
+  function wearOf(o) {
+    if (o._wear) return o._wear;
+    const C = F.CrowdCast;
+    const P = F.CrowdPaint;
+    const long = Boolean(o.kid && !o.skirt); // an adult has no `kid` at all: without this the code is not a number
+    o._wear = {
+      body: C.bodyOf(o),
+      hat: C.headOf(o),
+      beard: C.bearded(o),
+      tint: [o.skin, o.top, o.legs, o.headColour].map(hexNumber),
+      hair: hexNumber(hairOf(o)),
+      // the crowd's shader reads these back: face, print, bare or covered forearms and shins
+      code:
+        P.faceOf(o) + 8 * P.printOf(o) + 256 * (long && o.long ? 1 : 0) + 512 * (long && !o.shorts),
+      bag: lin(o.bag || "#8a5a2b"),
+      bike: lin(o.bike || "#2a63b0"),
+      top: lin(o.top),
+      skin: lin(o.skin),
     };
-    return o._lin;
-  }
-
-  /** Whether a grown-up man wears a beard (a stable pick from his outfit) and its tint (his hair, grey for elders). */
-  function beardTint(o) {
-    if (o._beard !== undefined) return o._beard;
-    o._beard = null;
-    if (o.female || o.kid) return null;
-    let h = 11;
-    const key = o.skin + o.legs + o.top + (o.head || "");
-    for (let i = 0; i < key.length; i += 1) h = (h * 37 + key.charCodeAt(i)) % 9973;
-    const hex =
-      o.hair || (o.head === "hair" ? o.headColour : o.age === "elder" ? "#b9b6b0" : "#2a1c14");
-    if (h % 100 < (o.age === "elder" ? 60 : 34)) o._beard = lin(hex);
-    return o._beard;
-  }
-
-  /** Which of the shared faces (crowd-face.js) a person wears: a stable pick from their outfit. */
-  function faceOf(o) {
-    if (o._face === undefined) {
-      let h = 7;
-      const key = o.skin + o.top + o.legs;
-      for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) % 9973;
-      o._face = h % F.CROWD_FACES;
-    }
-    return o._face;
-  }
-
-  /** Which mesh and colour each of the 14 part slots uses for an outfit (cached on the outfit). */
-  function partTable(kit, o) {
-    if (o._tbl && o._tblKit === kit) return o._tbl;
-    o._tbl = partNames(o).map((n) => [n[0] ? kit.meshes[n[0]] : null, n[1]]);
-    o._tblKit = kit;
-    return o._tbl;
-  }
-
-  /** The mesh names and colours of the 14 part slots for an outfit. */
-  function partNames(o) {
-    const c = colours(o);
-    const sk = o.skirt;
-    const hat = o.head && o.head !== "none" ? "hat_" + o.head : null;
-    return [
-      ["hips", c.legs],
-      [sk ? "skThigh" : "thigh", c.legs],
-      [sk ? "skThigh" : "thigh", c.legs],
-      [sk ? "skShin" : "shin", sk ? c.legs : c.shin],
-      [sk ? "skShin" : "shin", sk ? c.legs : c.shin],
-      ["torso", c.top],
-      ["head", c.skin],
-      [hat, c.head],
-      ["upper", c.sleeve],
-      ["upper", c.sleeve],
-      ["fore", c.sleeve],
-      ["fore", c.sleeve],
-      ["hand", c.skin],
-      ["hand", c.skin],
-    ];
+    return o._wear;
   }
 
   /** Build the soft round shadow texture (a radial dark-to-clear gradient). */
@@ -370,15 +156,6 @@
     return mesh;
   }
 
-  /** The head mesh: its own copy of the geometry with a per-instance face index (`aFace`). */
-  function makeHead(geo, mat, cap) {
-    const g = geo.clone();
-    const faces = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
-    faces.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute("aFace", faces);
-    return makeMesh("head", g, mat, cap);
-  }
-
   /** The ground blob shadow mesh: flat quads lying on the floor. */
   function makeBlobs(cap) {
     const g = new THREE.PlaneGeometry(1, 1);
@@ -394,6 +171,48 @@
     mesh.receiveShadow = false;
     mesh.renderOrder = 2;
     return mesh;
+  }
+
+  /** The picture the bones are written into: one row per person. */
+  function bonePicture(people) {
+    const W = F.CrowdBody.WIDTH;
+    const data = new Float32Array(W * people * 4);
+    const t = new THREE.DataTexture(data, W, people, THREE.RGBAFormat, THREE.FloatType);
+    t.userData.rows = people;
+    // WebGL 2 keeps the picture's full size from the first upload: later ones may send only the rows in use
+    const partial = typeof WebGL2RenderingContext !== "undefined";
+    t.onUpdate = () => (t.userData.partial = partial);
+    t.needsUpdate = true;
+    return t;
+  }
+
+  /** An InstancedMesh of a body or a head piece, with the two vectors each person carries. */
+  function makeFigure(name, geo, mat, cap) {
+    const mesh = new THREE.InstancedMesh(geo, mat, cap);
+    mesh.name = "crowd-" + name;
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    ["iTint", "iWear"].forEach(function (k) {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
+      geo.setAttribute(k, a.setUsage(THREE.DynamicDrawUsage));
+    });
+    mesh.userData.figure = true;
+    mesh.count = 0;
+    return mesh;
+  }
+
+  /** Append one person's body or head piece. */
+  function pushFigure(mesh, g, w, code, girth, row) {
+    const i = mesh.count;
+    mesh.instanceMatrix.array.set(g, i * 16);
+    const { iTint, iWear } = mesh.geometry.attributes;
+    iTint.array.set(w.tint, i * 4);
+    iWear.array[i * 4] = w.hair;
+    iWear.array[i * 4 + 1] = code;
+    iWear.array[i * 4 + 2] = girth;
+    iWear.array[i * 4 + 3] = row;
+    mesh.count = i + 1;
   }
 
   /** Append one instance (matrix from `g x src`, colour) to a mesh. */
@@ -471,6 +290,42 @@
     push(kit.meshes.blobs, kit.g, IDENT, 0, ID);
   }
 
+  /** Every body and head piece as an instanced mesh, by name. */
+  function figureMeshes(people, mat) {
+    const B = F.CrowdBody;
+    const { BODIES, PIECES } = F.CrowdCast;
+    const out = {};
+    Object.keys(BODIES).forEach((id) => {
+      const geo = B.geometry(B.open("bodies", id), B.person(id));
+      out["body_" + id] = makeFigure("body_" + id, geo, mat, people);
+    });
+    Object.keys(PIECES).forEach((id) => {
+      const geo = B.geometry(B.open("pieces", id), null);
+      out["on_" + id] = makeFigure("on_" + id, geo, mat, people);
+    });
+    return out;
+  }
+
+  /** Every prop as an instanced mesh, by name, coloured per instance. */
+  function propMeshes(people, envMap) {
+    const geo = F.crowdGeometries();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+    if (envMap) Object.assign(mat, { envMap, envMapIntensity: 0.2 });
+    const out = {};
+    Object.keys(geo).forEach((k) => (out[k] = makeMesh(k, geo[k], mat, Math.max(people * 2, 4))));
+    return { meshes: out, mat };
+  }
+
+  /** Upload only the rows and instances used this frame. */
+  function upload(mesh) {
+    const { iTint, iWear } = mesh.geometry.attributes;
+    const list = mesh.userData.figure ? [iTint, iWear] : [mesh.instanceColor];
+    list.concat(mesh.instanceMatrix).forEach(function (a) {
+      a.needsUpdate = true;
+      a.updateRange.count = mesh.count * a.itemSize;
+    });
+  }
+
   /** The crowd renderer. */
   const CrowdKit = {
     /**
@@ -480,38 +335,27 @@
      * @param {THREE.Texture} [envMap] the studio reflection
      */
     create(parent, people, envMap) {
-      const geo = F.crowdGeometries();
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        vertexColors: true,
-        roughness: 0.75, // the same satin as the cast (humanoid-atlas.js): skin is one tone near and far
-        metalness: 0,
-      });
-      if (envMap) {
-        mat.envMap = envMap;
-        mat.envMapIntensity = 0.2;
-      }
+      const bones = bonePicture(people);
+      const material = F.CrowdBody.material(bones, envMap);
+      const props = propMeshes(people, envMap);
+      const meshes = Object.assign(figureMeshes(people, material), props.meshes);
+      meshes.blobs = makeBlobs(people);
       const group = new THREE.Group();
       group.name = "crowd";
-      const meshes = {};
-      const headMat = F.crowdHeadMaterial(mat);
-      Object.keys(geo).forEach((k) => {
-        const cap = Math.max(people * 2, 4);
-        meshes[k] = k === "head" ? makeHead(geo[k], headMat, cap) : makeMesh(k, geo[k], mat, cap);
-        group.add(meshes[k]);
-      });
-      meshes.blobs = makeBlobs(people);
-      group.add(meshes.blobs);
+      Object.keys(meshes).forEach((k) => group.add(meshes[k]));
       parent.add(group);
-      return { group, meshes, material: mat, people, drawn: 0, g: new Float32Array(16) };
+      const kit = { group, meshes, material, propMaterial: props.mat, bones, people };
+      return Object.assign(kit, { drawn: 0, g: new Float32Array(16) });
     },
 
     /** Start a frame: empty every mesh. */
     begin(kit) {
       Object.keys(kit.meshes).forEach((k) => (kit.meshes[k].count = 0));
       kit.drawn = 0;
+      fresh = 0;
       kit.g[3] = kit.g[7] = kit.g[11] = 0;
       kit.g[15] = 1;
+      kit.propMaterial.envMapIntensity = kit.material.envMapIntensity;
     },
 
     /**
@@ -520,18 +364,19 @@
      */
     add(kit, p) {
       if (kit.drawn >= kit.people) return false;
+      const w = wearOf(p.outfit);
       const g = kit.g;
-      placement(g, p.x, p.y, p.z, p.heading, p.scale, p.girth);
-      const m = bankFor(p.pose, p.phase, p.kid, fitOf(p.outfit));
-      const table = partTable(kit, p.outfit);
-      for (let i = 0; i < PARTS; i += 1) {
-        if (!table[i][0]) continue;
-        const at = push(table[i][0], g, m, i * 16, table[i][1]);
-        if (i === HEAD_SLOT) table[i][0].geometry.attributes.aFace.array[at] = faceOf(p.outfit);
-      }
-      const bt = kit.meshes.beard && beardTint(p.outfit);
-      if (bt) push(kit.meshes.beard, g, m, HEAD_SLOT * 16, bt);
-      addProp(kit, p, g, m, colours(p.outfit));
+      const girth = p.girth || 1;
+      placement(g, p.x, p.y, p.z, p.heading, p.scale, girth);
+      const hat = hatIn(w, p.pose);
+      const m = bankFor(w.body, p.pose, p.phase, hat);
+      const row = kit.drawn;
+      kit.bones.image.data.set(m.bones, row * F.CrowdBody.WIDTH * 4);
+      const code = w.code + 64 * m.mode;
+      pushFigure(kit.meshes["body_" + w.body], g, w, code, girth, row);
+      if (hat) pushFigure(kit.meshes["on_" + hat], g, w, 0, girth, row);
+      if (w.beard) pushFigure(kit.meshes.on_beard, g, w, 0, girth, row);
+      addProp(kit, p, g, m.parts, w);
       addBlob(kit, p);
       kit.drawn += 1;
       return true;
@@ -539,18 +384,13 @@
 
     /** Finish a frame: upload what changed and hide the meshes nobody uses. */
     end(kit) {
+      const { bones } = kit;
+      if (bones.userData.partial) bones.image.height = Math.max(1, kit.drawn);
+      bones.needsUpdate = kit.drawn > 0;
       Object.keys(kit.meshes).forEach(function (k) {
         const mesh = kit.meshes[k];
-        const used = mesh.count > 0;
-        mesh.visible = used;
-        mesh.instanceMatrix.needsUpdate = used;
-        mesh.instanceColor.needsUpdate = used;
-        mesh.instanceMatrix.updateRange.count = mesh.count * 16;
-        mesh.instanceColor.updateRange.count = mesh.count * 3;
-        if (mesh.geometry.attributes.aFace) {
-          mesh.geometry.attributes.aFace.needsUpdate = used;
-          mesh.geometry.attributes.aFace.updateRange.count = mesh.count;
-        }
+        mesh.visible = mesh.count > 0;
+        if (mesh.visible) upload(mesh);
       });
     },
 
@@ -570,7 +410,7 @@
       bank.clear();
     },
     bankSize: () => bank.size,
-    evalPose,
+    wearOf,
   };
   F.CrowdKit = CrowdKit;
 })((window.KQ = window.KQ || {}));

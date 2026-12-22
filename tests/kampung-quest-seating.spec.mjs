@@ -7,7 +7,7 @@
 // Seats: hawker stools (with the table), park bench, bus-stop bench, the mosque floor (cross-legged, legs out,
 // the pilgrim's julus), the HDB dining chairs, sofa and desk chair, the Makkah sufra and floor cushions, and the
 // bed in both homes. Bodies: the two Lego heroes, Dani (plain build and the skinned body he wears), adults (a long skirt, an old man), a kid,
-// and the three instanced crowd kinds. KQ_SEAT_ALL=1 runs every cast member instead of one per body type.
+// and the three instanced crowd kinds. Five villagers stand for the ten. KQ_SEAT_ALL=1 runs every cast member instead of one per body type.
 // Run: PW_PORT=5927 npx playwright test tests/kampung-quest-seating.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
 import { bootKq } from "./kq-seating-probe.mjs";
@@ -18,6 +18,13 @@ const REST = 0.035; // how far hips / thighs may float above (or sink under) the
 const POKE = 0.005; // how far the body may show through the duvet
 
 const BODY_TYPES = ["hero", "hero_girl", "dani", "dani_v2", "makcik_siti", "atuk", "kid_irfan"];
+/**
+ * The villagers' bodies: a small girl, an elder in a sarong, the widest boy, a robe with a headscarf, a slim boy.
+ * They sit out of doors only (hawker, park, bus stop, mosque floor): nobody but the family is ever in a home.
+ */
+const VILLAGERS = ["ling_kurung", "samad_jacket", "bakri_vest", "suri_haram", "adi_kite"];
+const OTHER_VILLAGERS = ["tokwan_baju", "veer_patka", "faiz_argyle", "hadi_raglan", "zaki_mengaji"];
+const OUTDOORS = process.env.KQ_SEAT_ALL ? [...VILLAGERS, ...OTHER_VILLAGERS] : VILLAGERS;
 const EVERY_CAST = [
   ...BODY_TYPES,
   ...[
@@ -85,7 +92,7 @@ async function sweep(page, url, key) {
   const bad = [];
   const ids =
     key === "world"
-      ? [...CAST.filter((i) => !i.startsWith("home_")), ...CROWD]
+      ? [...CAST.filter((i) => !i.startsWith("home_")), ...OUTDOORS, ...CROWD]
       : CAST.filter((i) => !i.startsWith("crowd_"));
   if (plan.home) {
     await page.evaluate(() => window.__sp.reset());

@@ -92,6 +92,22 @@
     return a.d < 4.5 || (a.d < RENDER_R[C.tier] && a.dot > 0.12);
   }
 
+  const frustum = new THREE.Frustum();
+  const reach = new THREE.Sphere(new THREE.Vector3(), 2.2); // a person, and room for a quick turn of the camera
+  /** Aim the picture test at what the camera shows. */
+  function aimFrustum() {
+    const cam = G.S.camera;
+    frustum.setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    );
+  }
+
+  /** Is a person at (x, y, z) in the picture? (canSee is wider: it also keeps people from popping in.) */
+  function inPicture(m) {
+    reach.center.set(m.x, (m.y || 0) + 0.9, m.z);
+    return frustum.intersectsSphere(reach);
+  }
+
   /** Would a person popping in at (x, z) be noticed? (Within range and in front of the camera.) */
   function visibleNear(C, x, z) {
     const a = aim(C, x, z);
@@ -288,12 +304,13 @@
   function stepAndDraw(C, dt, hero) {
     const vis = C.vis;
     vis.length = 0;
+    aimFrustum();
     C.members.forEach(function (m) {
       if (m.waveT > 0)
         G.Hi.hold(C, m, dt); // greeted: stands still and waves (say-hi.js)
       else if (m.walker) G.CrowdWalkers.update(C, m, dt);
       else G.CrowdMembers.update(m, dt, C);
-      if (m.show < 0.03 || !canSee(C, m.x, m.z)) return;
+      if (m.show < 0.03 || !canSee(C, m.x, m.z) || !inPicture(m)) return;
       m.d2 = U.dist2(m.x, m.z, C.view.x, C.view.z);
       vis.push(m);
     });
@@ -380,5 +397,15 @@
     C.pruned = true;
   }
 
-  G.Crowd = { create, update, prune, debug, positions, showAll, SPAWN_R, DESPAWN_R };
+  G.Crowd = {
+    inPicture,
+    create,
+    update,
+    prune,
+    debug,
+    positions,
+    showAll,
+    SPAWN_R,
+    DESPAWN_R,
+  };
 })((window.KQ = window.KQ || {}));

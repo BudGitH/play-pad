@@ -50,12 +50,15 @@
       dirty: true,
     };
     const ids = holy ? Object.keys(KQ.Sim.GUIDES) : KQ.Sim.NPC_IDS;
-    ids.concat(KQ.Sim.helpersOf(holy ? "haramain" : "kampung")).forEach(function (id) {
+    const helpers = KQ.Sim.helpersOf(holy ? "haramain" : "kampung");
+    ids.concat(helpers, G.Villagers.cast(1)).forEach(function (id) {
       const A = G.NpcAgent.create(scene, id, KQ.Sim.NPC_PROFILE[id].name);
       A.group.visible = false;
       M.agents.push(A);
       M.byId[id] = A;
-      if (holy || KQ.Sim.HELPERS[id]) placeGuide(M, A);
+      if (G.Villagers.isOne(id)) A.villager = true;
+      else if (holy || KQ.Sim.HELPERS[id]) placeGuide(M, A);
+      if (holy && A.villager) G.Villagers.settle(M, A, "makkah", placeAt);
     });
     return M;
   }
@@ -187,7 +190,8 @@
    */
   function stepOut(M, A, x, z, facing) {
     const h = G.Collide.openHeading(M.world.colliders, x, z, facing, FACE_REACH);
-    const k = M.agents.indexOf(A) % QUEUE_SLOTS;
+    const i = M.agents.indexOf(A);
+    const k = A.villager ? 1 + (i % (QUEUE_SLOTS - 1)) : i % QUEUE_SLOTS; // the first place is the cast's
     const out = k * QUEUE_GAP;
     const side = (k % 2 ? -1 : 1) * (k ? QUEUE_SWAY : 0);
     const px = x + Math.sin(h) * out + Math.cos(h) * side;
@@ -218,7 +222,8 @@
     const minute = M.sim.clock.minute;
     const state = M.sim.prayer.state();
     M.agents.forEach(function (A) {
-      if (A.guide || A.escort) return; // a guide stands still; an escorted kid follows the hero
+      // a guide stands still, a villager in a holy city strolls; an escorted kid follows the hero
+      if (A.guide || A.roams || A.escort) return;
       const r = KQ.Sim.Schedule.routineFor(A.id, minute, state);
       const key = r.poi + ":" + r.activity + ":" + r.indoors;
       if (key === A.routineKey && !instant) return;
@@ -234,6 +239,7 @@
   function reveal(M, A, hero) {
     const g = A.goal;
     if (!g || g.kind !== "hide" || A.path.length) return;
+    if (A.villager) return void (A.hidden = true); // at home: the doors belong to the cast and their missions
     const near = U.dist(hero.x, hero.z, g.x, g.z) < REVEAL_RANGE;
     if (near && A.hidden) {
       A.hidden = false;
@@ -310,16 +316,18 @@
       evaluate(M, false);
       M.dirty = false;
     }
+    G.Villagers.step(M, dt, hero, placeAt);
     const env = {
       hero,
       heightAt: M.world.heightAt,
-      pickWander: (A) => G.NpcGoals.pickWander(M, A),
+      pickWander: (A) => (A.roams ? G.Villagers.stroll(M, A) : G.NpcGoals.pickWander(M, A)),
       revealed: false,
     };
     M.agents.forEach(function (A) {
       reveal(M, A, hero);
       const far = U.dist(A.x, A.z, hero.x, hero.z) > ACTIVE_RANGE;
-      A.group.visible = !A.hidden && !far;
+      A.group.visible = !A.hidden && !far && !A.culled;
+      A.group.matrixWorldAutoUpdate = A.group.visible; // some thirty joints each: only for who is drawn
       if (A.hidden) return;
       env.nearColliders = far ? [] : nearColliders(M, A);
       env.revealed = A.goal && A.goal.kind === "hide";
@@ -333,6 +341,7 @@
   function snapAll(M) {
     M.lastMinute = Math.floor(M.sim.clock.minute);
     M.agents.forEach((A) => (A.routineKey = ""));
+    G.Villagers.dressAll(M);
     evaluate(M, true);
     M.dirty = false;
   }
@@ -344,7 +353,7 @@
   function nearest(M, x, z, maxDist) {
     let best = null;
     M.agents.forEach(function (A) {
-      if (A.hidden) return;
+      if (A.hidden || A.culled) return;
       const d = U.dist(x, z, A.x, A.z);
       if (d <= maxDist && (!best || d < best.d)) best = { A, d };
     });

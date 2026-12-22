@@ -10,6 +10,9 @@
 // A person on a seat is placed with the game's own function (`KQ.Figures.SeatFit` when it exists, the old
 // "seat top less the seat drop" formula otherwise), so the same probe measures before and after a fix.
 /* eslint-disable max-lines-per-function -- in-page measuring code reads best in one piece */
+import { fileURLToPath } from "node:url";
+
+const CROWD_POINTS = fileURLToPath(new URL("./kq-crowd-points.js", import.meta.url));
 
 /** The page-side probe: installs `window.__sp` (run through `page.evaluate`, so it must stay self-contained). */
 export function installSeatProbe() {
@@ -247,7 +250,10 @@ export function installSeatProbe() {
   function rigOf(id) {
     if (rigs[id]) return rigs[id];
     const v2 = id === "dani_v2"; // the skinned body, worn on the hero's rig as the game does
-    const spec = id === "hero_girl" ? F.HERO_GIRL : F.HUMAN_HEROES[id] || F.CAST[v2 ? "hero" : id];
+    const spec =
+      id === "hero_girl"
+        ? F.HERO_GIRL
+        : F.HUMAN_HEROES[id] || F.VILLAGERS[id] || F.CAST[v2 ? "hero" : id];
     const group = F.build(spec);
     const rig = group.userData.rig;
     if (v2) {
@@ -271,14 +277,14 @@ export function installSeatProbe() {
   }
 
   /** Every vertex of a skinned body as drawn (world), with the part of its heaviest bone (a foot = its shin). */
-  function skinnedPoints(rig, mesh, step) {
+  function skinnedPoints(rig, mesh, step, bones) {
     const p = new window.THREE.Vector3();
     const { position: pos, skinIndex, skinWeight } = mesh.geometry.attributes;
     mesh.skeleton.update();
     const out = [];
     for (let i = 0; i < pos.count; i += step) {
       const w = [0, 1, 2, 3].map((c) => skinWeight.array[i * 4 + c]);
-      const bone = F.DaniBodyData.bones[skinIndex.array[i * 4 + w.indexOf(Math.max(...w))]];
+      const bone = bones[skinIndex.array[i * 4 + w.indexOf(Math.max(...w))]];
       mesh.boneTransform(i, p.fromBufferAttribute(pos, i)).applyMatrix4(mesh.matrixWorld);
       out.push([p.x, p.y, p.z, bone.replace("foot", "knee")]);
     }
@@ -288,7 +294,11 @@ export function installSeatProbe() {
   /** Every vertex of a posed cast rig (world), with the body part it belongs to. */
   function rigPoints(rig, step) {
     rig.group.updateMatrixWorld(true);
-    const out = F.isDaniV2(rig) ? skinnedPoints(rig, rig.daniBody, step) : [];
+    const out = F.isDaniV2(rig)
+      ? skinnedPoints(rig, rig.daniBody, step, F.DaniBodyData.bones)
+      : rig.villagerBody
+        ? skinnedPoints(rig, rig.villagerBody, step, F.VillagerKit.bones)
+        : [];
     rig.group.traverse((o) => {
       if (!o.isMesh || !o.visible || !o.geometry || skipped0(o)) return;
       const pos = o.geometry.attributes.position;
@@ -310,74 +320,26 @@ export function installSeatProbe() {
   }
   const skipped0 = (o) =>
     (o.name || "").indexOf("prop-") === 0 ||
-    o.name === "daniBody" ||
+    o.isSkinnedMesh || // a body: counted once, as it is drawn
     o.geometry.userData.measureOnly ||
     o.isSprite ||
     o.isPoints;
 
   /** Vertices of one crowd person drawn by a one-person CrowdKit (parts and the body they belong to). */
   function crowdPoints(spec, seat, pose, step) {
-    const T = window.THREE;
     const key = "kit";
     if (!kits[key]) {
       kits[key] = F.CrowdKit.create(S().scene, 1);
       kits[key].group.userData.seatProbe = true;
     }
     const kit = kits[key];
-    const place = placeOf(spec, seat, pose);
+    const { x, y, z, heading } = placeOf(spec, seat, pose);
+    const { scale, kid, outfit } = spec;
     F.CrowdKit.begin(kit);
-    F.CrowdKit.add(kit, {
-      x: place.x,
-      y: place.y,
-      z: place.z,
-      heading: place.heading,
-      scale: spec.scale,
-      pose,
-      phase: 0.3,
-      kid: spec.kid,
-      outfit: spec.outfit,
-      prop: null,
-    });
+    F.CrowdKit.add(kit, { x, y, z, heading, scale, pose, phase: 0.3, kid, outfit, prop: null });
     F.CrowdKit.end(kit);
     kit.group.updateMatrixWorld(true);
-    const out = [];
-    const m = new T.Matrix4();
-    const names = ["hips", "legL", "legR", "kneeL", "kneeR", "torso", "head"];
-    Object.keys(kit.meshes).forEach((k) => {
-      const mesh = kit.meshes[k];
-      if (k === "blobs" || !mesh.count) return;
-      const pos = mesh.geometry.attributes.position;
-      for (let n = 0; n < mesh.count; n += 1) {
-        mesh.getMatrixAt(n, m);
-        const e = m.elements;
-        const part = crowdPart(k, n, names);
-        for (let i = 0; i < pos.count; i += step) {
-          const x = pos.getX(i);
-          const y = pos.getY(i);
-          const z = pos.getZ(i);
-          out.push([
-            e[0] * x + e[4] * y + e[8] * z + e[12],
-            e[1] * x + e[5] * y + e[9] * z + e[13],
-            e[2] * x + e[6] * y + e[10] * z + e[14],
-            part,
-          ]);
-        }
-      }
-    });
-    return out;
-  }
-
-  /** Crowd mesh name -> the body part names the cast uses (instance 0 = left, 1 = right for pairs). */
-  function crowdPart(mesh, n) {
-    const side = n % 2 ? "R" : "L";
-    if (mesh === "hips") return "hips";
-    if (mesh === "thigh" || mesh === "skThigh") return "leg" + side;
-    if (mesh === "shin" || mesh === "skShin") return "knee" + side;
-    if (mesh === "torso") return "torso";
-    if (mesh.indexOf("head") === 0 || mesh.indexOf("hat") === 0) return "head";
-    if (mesh === "upper") return "arm" + side;
-    if (mesh === "fore") return "fore" + side;
-    return "hand" + side;
+    return window.KQCrowd.posed(kit).flatMap((m) => m.points.filter((_, i) => i % step === 0));
   }
 
   // ------------------------------------------------------------------ placing a person
@@ -702,7 +664,6 @@ export function installSeatProbe() {
       kid,
       outfit,
       scale: outfit.scale || 1,
-      dims: kid ? F.CROWD_KID_DIMS : F.CROWD_DIMS,
     };
     const pts = crowdPoints(subject, desc.seat, pose, 1); // every vertex: a skirt hem has an odd ring count, and every 2nd one missed the lowest line
     const spot = placeOf(subject, desc.seat, pose);
@@ -891,5 +852,6 @@ export async function bootKq(page, url) {
   await page.locator("#kqStart").click({ timeout: 120_000 });
   await page.waitForFunction(() => window.__kq.ready, null, { timeout: 60_000 });
   await page.evaluate(() => window.__kq.step(200));
+  await page.addScriptTag({ path: CROWD_POINTS });
   await page.evaluate(installSeatProbe);
 }

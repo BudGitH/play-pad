@@ -81,6 +81,9 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     s.renderer = renderer;
     s.scene = new THREE.Scene();
+    // The root never moves. three.js recomputes it every frame otherwise, and then every joint of every figure under
+    // it as well, also of those whose own updates are switched off (`matrixWorldAutoUpdate`, npc-manager.js).
+    s.scene.matrixAutoUpdate = false;
     s.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 600);
     G.Camera.init(s.camera);
     return renderer;

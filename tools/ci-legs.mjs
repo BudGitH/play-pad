@@ -93,10 +93,11 @@ export const LEGS = [
   },
   {
     id: "ac-boot",
-    name: "KQ AC: boot, saves, pause, a11y; homes, hero body, bus",
+    name: "KQ AC: boot, saves, pause, a11y; homes, villagers, hero kit, bus",
     steps: [
       part(AC, "boot", 203, { grep: AC_BOOT }),
-      kq({ homes: 200, "hero-body": 75, "bus-model": 52 }),
+      // villagers and hero-kit: local seconds x 1.5 (2026-12-22), not measured in CI yet
+      kq({ homes: 200, "bus-model": 52, "hero-kit": 36, villagers: 70, figures: 22 }),
     ],
   },
   {
@@ -130,7 +131,7 @@ export const LEGS = [
     name: "Sparkle Salon; KQ rituals, parked vehicles",
     steps: [
       probe("features/sparkle-salon/probe.mjs", 139), // starts its own server on :5601
-      kq({ rituals: 350, "vehicles-ground": 39 }),
+      kq({ rituals: 365, "vehicles-ground": 39 }),
     ],
   },
   {
@@ -154,10 +155,10 @@ export const LEGS = [
   },
   {
     id: "buddies",
-    name: "Brick Buddies; KQ collision, Dani default, figures",
+    name: "Brick Buddies; KQ collision, Dani default",
     steps: [
       probe("features/brick-buddies/probe.mjs", 174), // starts its own server on :5602
-      kq({ collision: 215, "dani-default": 117, figures: 22 }),
+      kq({ collision: 215, "dani-default": 180 }),
     ],
   },
   {
@@ -199,7 +200,7 @@ export const LEGS = [
     steps: [
       part(AC, "shared", 168, { grep: AC_SHARED }),
       part(MOBILE, "touch", 215, { grepInvert: "HUD layout " }),
-      kq({ vehicles: 132, "crowd-model": 3, "quality-humanoid": 3, "npc-model": 2 }),
+      kq({ vehicles: 132, "crowd-model": 17 }),
     ],
   },
   {
@@ -209,7 +210,7 @@ export const LEGS = [
     // Not measured in CI yet: local seconds x 1.5 (2026-12-22). Correct them from the first nightly's log.
     steps: [
       kq({ "world-makkah": 52 }),
-      kqSlow({ ipad: 72, "quality-family": 39, "quality-grounding": 87, "quality-humanoid": 36 }),
+      kqSlow({ ipad: 72, "quality-family": 39, "quality-grounding": 87 }),
     ],
   },
 ];

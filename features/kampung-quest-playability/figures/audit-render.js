@@ -80,46 +80,6 @@
     return out;
   };
 
-  /** [slot, crowd geometry] of the parts checked against the floor (kids' legs are squashed by the bank). */
-  const CROWD_PARTS = [
-    [3, "shin"],
-    [4, "shin"],
-    [3, "skShin"],
-    [4, "skShin"],
-    [6, "head"],
-    [7, "hat"],
-    [12, "hand"],
-    [13, "hand"],
-  ];
-
-  /** Floor and body checks for a crowd hat (by type) in a baked crowd pose. */
-  A.checkCrowdPose = function (hat, pose, kid, skirt) {
-    const geo = F().crowdGeometries();
-    const m = F().CrowdKit.evalPose(pose, 0.25, kid, hat + (skirt ? "|skirt" : ""));
-    const mat = (slot) => new THREE.Matrix4().fromArray(m, slot * 16);
-    const d = kid ? F().CROWD_KID_DIMS : F().CROWD_DIMS;
-    const out = { floor: 0, floorParts: [], body: 0 };
-    const g = geo["hat_" + hat];
-    const wanted = (part) =>
-      part[1] === "hat"
-        ? Boolean(g)
-        : !/shin/i.test(part[1]) || /^sk/.test(part[1]) === Boolean(skirt);
-    CROWD_PARTS.filter(wanted).forEach((part) => {
-      const k = belowFloor(part[1] === "hat" ? g : geo[part[1]], mat(part[0]));
-      if (k)
-        out.floorParts.push(
-          part[1] + part[0] + ":" + k + "@" + Math.round(A.lastDepth * 1000) + "mm",
-        );
-      out.floor += k;
-    });
-    if (!g) return out;
-    const acc = A.samples(g, mat(7));
-    out.body += insidePart(acc, mat(5), (p, n) => inTorso(d, p, n));
-    out.body += insidePart(acc, mat(8), (p, n) => inUpperArm(d, p, n));
-    out.body += insidePart(acc, mat(9), (p, n) => inUpperArm(d, p, n));
-    return out;
-  };
-
   // ---------- rendering ----------
 
   let R = null;
@@ -223,42 +183,6 @@
       },
       head: () => rig.head.localToWorld(v.set(0, 0.12, 0)).clone(),
       body: () => new THREE.Vector3(0, 0.45, 0),
-    };
-  };
-
-  let kit = null;
-  const holder = new THREE.Group();
-  /** A subject wrapper for one crowd person (the real instanced kit, one person drawn). */
-  A.crowdSubject = function (outfit, kid) {
-    const CK = F().CrowdKit;
-    let pose = "idle";
-    return {
-      add: (s) => {
-        if (!kit) kit = CK.create(holder, 2, s.environment);
-        s.add(holder);
-      },
-      remove: (s) => s.remove(holder),
-      pose: (name) => {
-        pose = name;
-        CK.begin(kit);
-        CK.add(kit, {
-          x: 0,
-          y: 0,
-          z: 0,
-          heading: 0,
-          scale: 1,
-          pose: name,
-          phase: 0.25,
-          kid,
-          outfit,
-        });
-        CK.end(kit);
-      },
-      head: () => {
-        const m = new THREE.Matrix4().fromArray(CK.evalPose(pose, 0.25, kid), 6 * 16);
-        return new THREE.Vector3(0, 0.1, 0).applyMatrix4(m);
-      },
-      body: () => new THREE.Vector3(0, kid ? 0.35 : 0.45, 0),
     };
   };
 })();

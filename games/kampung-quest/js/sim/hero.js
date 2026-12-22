@@ -391,8 +391,8 @@
     if (f.hat === "cap" || f.hat === "sunhat") {
       const hat =
         f.hat === "cap"
-          ? { type: "cap", colour: c.hex, peak: c.alt, hair }
-          : { type: "sunhat", colour: "#e7cf94", accent: c.hex, hair };
+          ? { type: "cap", colour: c.hex, peak: c.alt, hair, style: h.style }
+          : { type: "sunhat", colour: "#e7cf94", accent: c.hex, hair, style: h.style };
       return hat;
     }
     return { type: "girl_" + h.style, colour: hair, accent: c.hex };

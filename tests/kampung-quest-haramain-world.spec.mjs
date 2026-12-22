@@ -512,8 +512,9 @@ test("the kampung default still loads and plays: its own prayer times, cast and 
   const r = await kq(page, () => ({
     region: window.KQ.region,
     zohor: window.KQ.PRAYER_TIMES.zohor,
-    // The cast is the 16 neighbours; the mission helpers share the agents list but are not cast.
-    cast: window.KQ.Game.S.npcs.agents.filter((A) => !window.KQ.Sim.HELPERS[A.id]).length,
+    // The cast is the 16 neighbours; the mission helpers and the villagers share the agents list but are not cast.
+    cast: window.KQ.Game.S.npcs.agents.filter((A) => !window.KQ.Sim.HELPERS[A.id] && !A.villager)
+      .length,
     helpers: window.KQ.Game.S.npcs.agents.filter((A) => window.KQ.Sim.HELPERS[A.id]).length,
     holy: window.KQ.Game.S.world.region || null,
     hawker: Boolean(window.KQ.Game.S.world.pois.hawker),

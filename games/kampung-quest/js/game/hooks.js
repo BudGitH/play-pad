@@ -238,6 +238,7 @@
     },
     state,
     stats,
+    villagers: () => (S() && S().npcs ? G.Villagers.debug(S().npcs) : []),
     npc,
     crowd: () => (S() && S().crowd ? G.Crowd.debug(S().crowd) : null),
     holy: () => (KQ.Holy && KQ.Holy.debug ? KQ.Holy.debug() : null),

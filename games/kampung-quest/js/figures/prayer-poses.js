@@ -123,10 +123,12 @@
     const hy = kneelHip(d, a, knee);
     const hz = -d.thigh * Math.sin(a) - 0.02;
     const headX = -0.3;
-    const t = S.sujudBend(d, hy, headX);
-    const sh = S.shoulderAt(d, hy, hz, t);
+    const fit = d.kneel || { hip: 0, head: 0, palm: 0 }; // a villager's real shins, head and hands (villager-rig.js)
+    const rest = hy + fit.hip; // where the hips end up once the drawn shins rest on the floor
+    const t = S.sujudBend(d, rest + fit.head, headX);
+    const sh = S.shoulderAt(d, rest, hz, t);
     const neck = S.rot(d.torsoH + d.neckH, 0, t);
-    const palm = [0.068, hz + neck[1] - 0.02];
+    const palm = [0.068 + fit.palm, hz + neck[1] - 0.02];
     const r = S.reach(d, sh, palm, t);
     return kneelingLegs(
       {

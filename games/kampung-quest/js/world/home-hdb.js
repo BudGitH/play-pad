@@ -297,6 +297,7 @@
       y: SOFA_TOP,
       heading: -PI / 2,
       back: SOFA_BACK,
+      flat: 0.165,
       front: 0.2, // the cushion is 0.5 deep but its front edge is rounded (0.095); the shins must clear the base, which is flush with it
     })),
     cushion: [],

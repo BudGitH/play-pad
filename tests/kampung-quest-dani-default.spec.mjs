@@ -272,3 +272,188 @@ for (const [name, viewport] of [
     await ctx.close();
   });
 }
+
+/** In the page, as window.__hands: where a hand of his is, and what is behind it. */
+function installHands() {
+  const F = window.KQ.Figures;
+  const T = window.THREE;
+  const { rig } = window.KQ.Game.S.player;
+  const inverse = (m) => new T.Matrix4().copy(m).invert();
+  /** A hand in the figure's space: where its palm looks, and its box. */
+  const hand = function (s) {
+    const m = inverse(rig.group.matrixWorld).multiply(rig["hand" + s].matrixWorld);
+    const k = F.DaniBodyData.bones.indexOf("hand" + s);
+    const palm = new T.Vector3(0, -1, 0) // modelled palm down, as the kit's
+      .transformDirection(rig.daniBody.skeleton.boneInverses[k])
+      .transformDirection(m);
+    const box = new T.Box3();
+    const pos = rig["hand" + s].geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 1)
+      box.expandByPoint(new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m));
+    return { palm: palm.toArray(), lo: box.min.toArray(), hi: box.max.toArray() };
+  };
+  /** The drawn front (z) of the legs behind the left hand. */
+  const legFront = function (h) {
+    const pts = rig.daniHands.points(rig);
+    return ["hips", "torso", "legL", "kneeL"]
+      .flatMap((b) => pts[b])
+      .filter((q) => q[0] > h.lo[0] && q[0] < h.hi[0] && q[1] > h.lo[1] && q[1] < h.hi[1])
+      .reduce((most, q) => Math.max(most, q[2]), -9);
+  };
+  window.__hands = { hand, legFront };
+}
+
+/** In the page: his prayer hands in every outfit and in the ihram: palms, their height, and what they rest on. */
+function prayerHands() {
+  const G = window.KQ.Game;
+  const F = window.KQ.Figures;
+  const P = G.S.player;
+  const { rig } = P;
+  const T = window.THREE;
+  const rules = window.KQ.Sim.Hero.wardrobeFor("dani");
+  const hero = { ...G.S.sim.hero, gender: "dani" };
+  const { hand, legFront } = window.__hands;
+  const strike = function (pose) {
+    F.pose(rig, pose, 0.3, 1);
+    rig.group.updateMatrixWorld(true);
+    const [L, R] = [hand("L"), hand("R")];
+    const knee = rig.group.worldToLocal(rig.kneeL.getWorldPosition(new T.Vector3())).toArray();
+    return { pose, L, R, knee, front: legFront(L) };
+  };
+  const poses = ["qiyam", "ruku", "sujud", "julus", "salam_r", "salam_l"];
+  poses.push("doa", "sit_doa", "dua_stand");
+  const looks = rules.OUTFITS.map((o) => [o.id, false]).concat([["ihram", true]]);
+  return looks.flatMap(function ([id, ihram]) {
+    const look = rules.sanitize({ wear: ihram ? "own" : id });
+    G.Player.applyOutfit(P, G.S.sim.outfit, { ihram, cut: "none" }, look, hero);
+    return poses.map((pose) => ({ id, ...strike(pose) }));
+  });
+}
+
+/** The palms of a row, both hands. */
+const palmsOf = (r) => [r.L.palm, r.R.palm];
+
+test("PLAY-028 his prayer hands lie on the mat, the knees and the thighs, and cup in doa, in every outfit", async ({
+  page,
+}) => {
+  await bootKq(page, BASE + "&hero=dani");
+  await page.evaluate(installHands);
+  const rows = await page.evaluate(prayerHands);
+  expect(rows.length).toBe(16 * 9);
+  for (const r of rows) {
+    const what = r.id + " " + r.pose;
+    const down = Math.max(...palmsOf(r).map((n) => n[1]));
+    if (r.pose === "sujud") {
+      expect(down, what + ": palms flat down").toBeLessThan(-0.99);
+      expect(Math.abs(r.L.lo[1] - 0.006), what + ": on the mat (m)").toBeLessThan(0.006);
+    } else if (/julus|salam/.test(r.pose)) {
+      expect(down, what + ": palms down").toBeLessThan(-0.9);
+      expect(r.L.lo[1], what + ": on the thighs, not in or over them").toBeLessThan(0.3);
+      expect(r.L.lo[1], what + ": on the thighs, not in or over them").toBeGreaterThan(0.25);
+    } else if (r.pose === "ruku") {
+      const middle = (r.L.lo[1] + r.L.hi[1]) / 2;
+      expect(Math.abs(middle - r.knee[1]), what + ": at the knee (m)").toBeLessThan(0.05);
+      expect(r.L.lo[2] - r.front, what + ": off the knee (m)").toBeLessThan(0.012);
+      expect(r.L.lo[2] - r.front, what + ": in the knee (m)").toBeGreaterThan(-0.025);
+    } else if (r.pose === "qiyam") {
+      palmsOf(r).forEach((n) => expect(n[2], what + ": palms to the chest").toBeLessThan(-0.95));
+    } else {
+      palmsOf(r).forEach(function (n) {
+        expect(n[1], what + ": palms look up").toBeGreaterThan(0.55);
+        expect(n[2], what + ": and to the face").toBeLessThan(-0.45);
+      });
+    }
+  }
+});
+
+test("PLAY-028 a prayer pose blends in from where he stood, also the first time", async ({
+  page,
+}) => {
+  await bootKq(page, BASE + "&hero=dani");
+  const moved = await page.evaluate(function () {
+    const F = window.KQ.Figures;
+    const { rig } = window.KQ.Game.S.player;
+    const { JOINTS } = F.POSE_PARTS;
+    return ["sujud", "julus", "qiyam", "doa"].map(function (pose) {
+      F.pose(rig, "idle", 0, 1);
+      const was = JOINTS.map((k) => rig[k].quaternion.clone());
+      F.pose(rig, pose, 0.3, 0);
+      return Math.max(...JOINTS.map((k, i) => rig[k].quaternion.angleTo(was[i])));
+    });
+  });
+  moved.forEach((a) => expect(a).toBeLessThan(0.001));
+});
+
+/** In the page, as window.__toGlass: how far (m) a head is behind the windscreen of a car. */
+function installGlass() {
+  const T = window.THREE;
+  /** The windscreen at a height (z): it bulges out half way up, as roofLine in vehicle-car-shape.js. */
+  const glassAt = function (s, y) {
+    const [half, top] = [s.belt + (s.roof - s.belt) * 0.56, s.roof - 0.018];
+    const mid = (s.A + s.B) / 2;
+    if (y < half) return s.A + ((y - s.belt) / (half - s.belt)) * (mid - s.A);
+    return mid + ((Math.min(y, top) - half) / (top - half)) * (s.B - mid);
+  };
+  window.__toGlass = function (style, car, head) {
+    const s = window.KQ.Figures.VehicleCarShape.style(style);
+    car.updateMatrixWorld(true);
+    const m = new T.Matrix4().copy(car.matrixWorld).invert().multiply(head.matrixWorld);
+    const pos = head.geometry.attributes.position;
+    let gap = Infinity;
+    for (let i = 0; i < pos.count; i += 1) {
+      const p = new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m);
+      if (p.y > s.roof) continue; // above the roof, which fades while he drives
+      gap = Math.min(gap, glassAt(s, p.y) - p.z);
+    }
+    return gap;
+  };
+}
+
+/** In the page: the hero at the wheel of each car style: how far the head is behind the glass, hands to wheel. */
+function atTheWheel() {
+  const G = window.KQ.Game;
+  const K = window.__kq;
+  const T = window.THREE;
+  const { rig } = G.S.player;
+  const run = (n) => {
+    for (let i = 0; i < n; i += 1) G.Loop.frame(1 / 30, true);
+  };
+  K.step(300, true);
+  const cars = () => G.Vehicles.debug().list.filter((v) => v.kind === "car");
+  const styles = new Map(
+    cars()
+      .reverse() // the first of each style
+      .map((v) => [v.style, v.id]),
+  );
+  return [...styles].map(function ([style, id]) {
+    G.Vehicles.returnAll();
+    const v = cars().find((c) => c.id === id);
+    K.place(v.x + Math.cos(v.heading) * 1.3, v.z - Math.sin(v.heading) * 1.3, 0);
+    run(1);
+    G.Vehicles.press("vehicle:" + id);
+    run(20);
+    if (G.Vehicles.debug().mounted !== id) return { style, gap: "not in the car" };
+    const gap = window.__toGlass(style, G.Vehicles.byId(id).mesh.group, rig.head);
+    const at = (o) => o.getWorldPosition(new T.Vector3());
+    const hands = !rig.wheel
+      ? [9]
+      : ["handL", "handR"].map((k) => at(rig[k]).distanceTo(at(rig.wheel)));
+    G.Vehicles.press("vehicle:exit");
+    run(20);
+    return { style, gap, hands };
+  });
+}
+
+for (const who of ["dani", "boy", "girl"])
+  test(`PLAY-028 ${who}: the head stays behind the windscreen of every car, the hands on the wheel`, async ({
+    page,
+  }) => {
+    await bootKq(page, BASE + "&hero=" + who + "&enter=0"); // no walk to the door
+    await page.evaluate(installGlass);
+    const rows = await page.evaluate(atTheWheel);
+    expect(rows.length).toBe(5);
+    for (const r of rows) {
+      expect(r.gap, r.style + ": head to glass (m)").toBeGreaterThan(0.01);
+      r.hands.forEach((d) => expect(d, r.style + ": wrist to wheel (m)").toBeLessThan(0.14));
+    }
+  });

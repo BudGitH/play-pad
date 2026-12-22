@@ -12,3 +12,7 @@ test-results/
 playwright-report/
 **/hero-body-data.js
 **/dani-body-data.js
+**/villager-kit-data.js
+**/crowd-body-data.js
+crowd-pieces.json
+**/kampung-quest-villagers/models/traces.json

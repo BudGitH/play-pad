@@ -65,7 +65,20 @@
   }
 
   /** Metres from a figure's origin down to the seat top when sitting. */
-  const dropOf = (p) => G.CrowdMembers.seatDrop({ kid: p.kid, scale: p.scale });
+  const dropOf = (p) =>
+    G.CrowdMembers.seatDrop({ kid: p.kid, outfit: p.outfit, scale: p.scale * (p.fit || 1) });
+  /** Clear air under a car's roof over the front seats and over the rear ones (m). */
+  const UNDER_ROOF = { front: 0.06, rear: 0.1 };
+  /** How deep (m) someone too tall for the car sinks into the cushion, before being drawn smaller. */
+  const SINK = 0.12;
+
+  /** How much smaller a person is drawn in a car so that the big toy head stays under the roof (1 = as they are). */
+  function fitUnder(c, s, p) {
+    if (c.kind !== "car") return 1;
+    const style = KQ.Figures.VehicleCarShape.style(c.style);
+    const room = style.roof - UNDER_ROOF[s.kind === "rear" ? "rear" : "front"] - s.y;
+    return Math.min(1, (room + SINK) / KQ.Figures.SeatFit.crowdTall(p));
+  }
 
   /** Set the pose and its loop speed of a person. */
   function posed(p, name) {
@@ -169,9 +182,10 @@
   function seatedAt(c, index, person) {
     const s = seatsOf(c)[index];
     const at = G.Rig.toWorld(c, s.x, 0, s.z);
+    person.fit = fitUnder(c, s, person);
     return {
       x: at.x,
-      y: (c.y || 0) + s.y - dropOf(person),
+      y: (c.y || 0) + s.y - dropOf(person) - (person.fit < 1 ? SINK : 0),
       z: at.z,
       heading: c.sim.heading + (s.heading || 0),
     };
@@ -185,7 +199,7 @@
       y: at.y,
       z: at.z,
       heading: at.heading,
-      scale: p.scale,
+      scale: p.scale * (p.fit || 1),
       pose: p.pose,
       phase: p.phase,
       kid: p.kid,
@@ -235,7 +249,7 @@
   function describeJob(c, job) {
     const s = seatsOf(c)[job.seat];
     const at = seatedAt(c, job.seat, job.person);
-    return G.VehicleEnter.describe({
+    const d = G.VehicleEnter.describe({
       kind: c.kind,
       dir: job.dir,
       sim: c.sim,
@@ -245,6 +259,7 @@
       seatPt: at,
       seatX: s.x,
     });
+    return Object.assign(d, { car: c, seat: s });
   }
 
   /** Start the next queued job of a carrier if it is idle. */
@@ -292,7 +307,9 @@
       a.job.person,
       seated ? "sit" : a.job.dir === "in" && s.phase === "open" ? "idle" : "walk",
     );
-    addTo(kit, a.job.person, a.at, dt);
+    const p = a.job.person;
+    p.fit = 1 + (fitUnder(a.d.car, a.d.seat, p) - 1) * s.seat; // full size again once outside
+    addTo(kit, p, a.at, dt);
   }
 
   /** The scene ended: close the door, seat the person (getting in) or hand them on (getting out). */
@@ -418,6 +435,7 @@
     register,
     unregister,
     seatsOf,
+    fitUnder,
     freeSeats,
     driverSeat,
     seat,

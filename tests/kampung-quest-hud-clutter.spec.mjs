@@ -131,7 +131,7 @@ async function checkHomeChip(page) {
   await heroInView(page, "home");
 }
 
-/** The wardrobe sheet is at most ~40 % of the screen, with the hero above it. */
+/** The wardrobe sheet is half the screen (PLAY-027: two rows of tiles that scroll; it was 40 %), with the hero above it. */
 async function checkWardrobe(page) {
   await page.evaluate(() => window.__kq.goHome({ instant: true }));
   await page.evaluate(() => window.__kq.skipHome());
@@ -139,7 +139,7 @@ async function checkWardrobe(page) {
   await page.evaluate(() => window.__kq.openWardrobe());
   for (let i = 0; i < 6; i += 1) await page.evaluate(() => window.__kq.step(300));
   expect(await boxHeight(page, ".kq-sheet-box"), "wardrobe sheet height").toBeLessThan(
-    PHONE.height * 0.41,
+    PHONE.height * 0.51,
   );
   await heroInView(page, "wardrobe");
 }

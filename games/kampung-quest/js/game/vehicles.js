@@ -139,9 +139,16 @@
     g.rotation.z = v.roll + turn + (v.lean || 0);
   }
 
+  /** Where the tyres touch, at the vehicle's size now (a bicycle fits its rider, ride-fit.js). */
+  function contactsOf(v) {
+    const k = v.mesh.group.scale.x;
+    if (k === 1) return v.mesh.contacts;
+    return v.mesh.contacts.map((p) => ({ fwd: p.fwd * k, lat: p.lat * k }));
+  }
+
   /** The ground pose under the wheels right now: {y, pitch, roll}. */
   function poseNow(v) {
-    return SV().groundPose(v.sim, v.mesh.contacts, groundAt);
+    return SV().groundPose(v.sim, contactsOf(v), groundAt);
   }
 
   /** Snap a vehicle onto the ground under its wheels (parking, going home). */
@@ -161,7 +168,7 @@
         v.sim.x + f[0] * p.fwd + f[1] * (p.lat + d),
         v.sim.z + f[1] * p.fwd - f[0] * (p.lat + d),
       );
-    return v.mesh.contacts.some((p) => Math.abs(at(p, -0.07) - at(p, 0.07)) > 0.01);
+    return contactsOf(v).some((p) => Math.abs(at(p, -0.07) - at(p, 0.07)) > 0.01);
   }
 
   /** Slide a vehicle parked astride a kerb edge sideways (a few cm at a time) until its tyres stand on one level. */

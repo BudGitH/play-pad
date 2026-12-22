@@ -33,9 +33,22 @@ const url = await page.evaluate(
     const rig = g.userData.rig;
     F.dressHuman(rig, F.DANI, null);
     F.wearDani(rig);
-    F.setHeadPiece(rig, { type: "human_bald", colour: "#efbd96" });
+    F.setHeadPiece(
+      rig,
+      what === "joints" ? { type: "human_bald", colour: "#efbd96" } : F.DANI.head,
+    );
     scene.add(g);
     await new Promise((ok) => setTimeout(ok, 600));
+    const hat = (id) =>
+      /^human/.test(id)
+        ? { type: id, colour: "#1c1410" }
+        : KQ.Sim.Wardrobe.headFor({ wear: "classic", hat: id, hair: "crop" });
+    const HAIR = [
+      ...["crop", "buzz", "side", "curly", "spiky", "fringe", "slick", "bald"].map(
+        (h) => "human_" + h,
+      ),
+      ...["songkok", "kopiah", "kufi", "cap", "sunhat"],
+    ];
     const BENDS = [
       ["rest", {}],
       ["T-pose", { armL: [0, 0, 1.45], armR: [0, 0, -1.45] }],
@@ -56,6 +69,9 @@ const url = await page.evaluate(
       what === "joints"
         ? BENDS
         : (what === "poses" ? F.POSE_NAMES.concat("jump") : what.split(",")).map((n) => [n]);
+    if (what === "faces")
+      list.splice(0, 9, ...F.EXPRESSIONS.concat("blink").map((n) => ["face " + n]));
+    if (what === "hair") list.splice(0, 9, ...HAIR.map((n) => ["hair " + n]));
     const cols = Math.min(6, list.length);
     const c = document.createElement("canvas");
     c.width = cols * S;
@@ -69,11 +85,18 @@ const url = await page.evaluate(
         Object.keys(bends).forEach((j) => rig[j].rotation.set(...bends[j]));
       } else {
         const [n, ph] = label.split(":");
-        F.pose(rig, n, Number(ph || 0.3), 1);
+        const [kind, id] = label.split(" ");
+        if (kind === "face") F.setExpression(rig, id);
+        if (kind === "hair") F.setHeadPiece(rig, hat(id));
+        F.pose(rig, id ? "idle" : n, Number(ph || 0.3), 1);
       }
       g.updateMatrixWorld(true);
       cam.position.set(Math.sin(yaw) * 4.3, 1.1, Math.cos(yaw) * 4.3);
       cam.lookAt(0, 0.7, 0);
+      if (what === "faces" || what === "hair") {
+        cam.position.set(Math.sin(yaw) * 2.2, 1.35, Math.cos(yaw) * 2.2);
+        cam.lookAt(0, 1.13, 0);
+      }
       r.render(scene, cam);
       ctx.drawImage(r.domElement, (k % cols) * S, Math.floor(k / cols) * S);
       ctx.fillText(label, (k % cols) * S + 8, Math.floor(k / cols) * S + 18);

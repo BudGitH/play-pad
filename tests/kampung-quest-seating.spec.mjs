@@ -17,7 +17,16 @@ const CLIP = 0.022; // deepest a body part may sit inside furniture: 2 cm, plus 
 const REST = 0.035; // how far hips / thighs may float above (or sink under) the seat top
 const POKE = 0.005; // how far the body may show through the duvet
 
-const BODY_TYPES = ["hero", "hero_girl", "dani", "iqbal", "makcik_siti", "atuk", "kid_irfan"];
+const BODY_TYPES = [
+  "hero",
+  "hero_girl",
+  "dani",
+  "dani_v2",
+  "iqbal",
+  "makcik_siti",
+  "atuk",
+  "kid_irfan",
+];
 const EVERY_CAST = [
   ...BODY_TYPES,
   ...[

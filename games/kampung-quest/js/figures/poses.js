@@ -124,7 +124,8 @@
    */
   function lowestHead(d, a) {
     const hs = d.headScale;
-    let y = rot(0.17 * hs, (d.headR + 0.012) * hs, a)[0];
+    const brow = d.brow || [0.17, d.headR + 0.012]; // Dani v2 brings his own brow (dani-body.js)
+    let y = rot(brow[0] * hs, brow[1] * hs, a)[0];
     const pts = d.headContour || [];
     for (let i = 0; i < pts.length; i += 1)
       y = Math.min(y, rot(pts[i][0] * hs, pts[i][1] * hs, a)[0] + 0.01);
@@ -157,8 +158,8 @@
       torso: [0.014 * b, -0.03 * shift, -0.02 * shift],
       head: [0.02 * b - 0.01, 0.3 * look - 0.02 * shift, -0.05 + 0.015 * shift],
       kneeR: [0.09, 0, 0],
-      armL: [n.armL[0] + 0.018 * b, 0, n.armL[2] + 0.02 * b],
-      armR: [n.armR[0] - 0.018 * b, 0, n.armR[2] - 0.02 * b],
+      armL: [n.armL[0] + 0.018 * b, 0, n.armL[2] + 0.02 * b + (d.armOut || 0)],
+      armR: [n.armR[0] - 0.018 * b, 0, n.armR[2] - 0.02 * b - (d.armOut || 0)],
       legL: [0.015 * shift, 0, 0.012 * shift],
       legR: [-0.015 * shift, 0, 0.012 * shift],
       rootY: -0.003 * Math.abs(shift),
@@ -209,7 +210,7 @@
     const R = gaitLeg((((p - 0.25) % 1) + 1) % 1, amp, knee, stance);
     const lift = Math.max(toeDip(d, L.hip, L.knee), toeDip(d, R.hip, R.knee));
     const swing = arm * 0.8;
-    const out = running ? 0.05 : 0.1; // a runner keeps the arms close to the body (out at the sides read as a waddle)
+    const out = (running ? 0.05 : 0.1) + (d.armOut || 0); // a runner keeps the arms close to the body (out at the sides read as a waddle)
     const rock = running ? 0.4 : 1; // and the hips and shoulders barely roll
     const elbow = (x) => fore * 0.4 - 0.12 - 0.25 * Math.max(0, x);
     const up = Math.abs(Math.sin(p * TAU * 2 + 0.6)); // highest over the standing leg, lowest just after heel strike
@@ -362,10 +363,11 @@
     const lift = c.lift === undefined ? -0.95 : c.lift;
     const spread = c.spread === undefined ? 0.75 : c.spread;
     const fold = c.fold === undefined ? 2.15 : c.fold;
+    const yaw = c.yaw === undefined ? 0.25 : c.yaw; // how far the shins swing in towards each other
     return {
       rootY: -(d.hipH - (c.hip === undefined ? 0.07 : c.hip)),
-      legL: [lift, -0.25, spread],
-      legR: [lift, 0.25, -spread],
+      legL: [lift, -yaw, spread],
+      legR: [lift, yaw, -spread],
       kneeL: [fold, 0, 0],
       kneeR: [fold, 0, 0],
       armL: [-0.32, 0, 0.3],

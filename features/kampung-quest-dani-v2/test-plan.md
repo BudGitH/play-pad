@@ -13,4 +13,4 @@
 | AC-10      | Draw calls and frame time, old against new, same scene and device profile                             |
 | AC-11      | Existing Kampung Quest figure, wardrobe, seating and hero specs with the switch off                   |
 
-The browser spec will be `tests/kampung-quest-dani-v2.spec.mjs`, written before the runtime work is finished.
+The browser spec is `tests/kampung-quest-dani-v2.spec.mjs` (leg `kq-play4`); seats and beds are the `dani_v2` body in `tests/kampung-quest-seating.spec.mjs`. `tools/contact.mjs` prints the ground contact of every pose, `tools/shots.mjs` draws the pose, face and hair sheets.

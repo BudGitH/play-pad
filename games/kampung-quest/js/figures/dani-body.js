@@ -3,12 +3,13 @@
  * PURPOSE: Dani v2 (pilot): one smooth skinned body, modelled in Blender from the owner's sheet, worn
  *          by the hero's rig. The rig keeps its joints, so every pose still drives it; this file adds
  *          two ankles, moves the joints to where the model has them, and hides the rigid parts.
- * BUSINESS CONTEXT: features/kampung-quest-dani-v2/requirements.md. Pilot: nothing in the game
- *   calls F.wearDani yet, so today's Dani stays until the owner approves this one.
+ * BUSINESS CONTEXT: features/kampung-quest-dani-v2/requirements.md. Pilot: worn only with the
+ *   switch F.daniV2 on (dani-look.js); today's Dani stays the default until the owner approves this one.
  * HOW IT WORKS: the mesh is stored in its T-pose with up to 4 bones per vertex (dani-body-data.js,
  *   written by tools/pack.py). A bone's inverse takes a T-pose point into that joint's own space at
  *   rest; the arms hang at rest, so theirs also turns the T-pose arm down. The rigid parts get an
- *   empty geometry (not hidden: the head piece hangs from the head), so only hair and hats still merge.
+ *   measure-only geometry cut from the body (never drawn), so seats and beds still fit him, and only hair and
+ *   hats still merge.
  * DEPENDENCIES: THREE (r147), dani-body-data.js, build.js, humanoid-dress.js. Classic script.
  * ========================================================================== */
 (function (KQ) {
@@ -18,9 +19,13 @@
   const SCALE = 1.57;
   const HEAD_R = 0.105;
   /** The arms hang this far out from straight down at rest (rad), clear of the vest. */
-  const SPLAY = 0.27;
+  const SPLAY = 0.1;
+  /** Extra room for the hands beside his wide shorts when he stands and walks (rad). */
+  const ARM_OUT = 0.17;
   const ARM = /^(arm|fore|hand)/;
   const HEAD_FULL_TURN = Math.PI / 2;
+  /** No camera renders this layer (the same one rig-merge.js uses). */
+  const HIDDEN_LAYER = 31;
   const PARTS = "hips legL legR kneeL kneeR torso head armL armR foreL foreR handL handR".split(
     " ",
   );
@@ -73,7 +78,10 @@
       upperArm: len("armL", "foreL"),
       forearm: len("foreL", "handL") - 0.004,
       headScale: F.DaniBodyData.head.radii[0] / SCALE / HEAD_R,
-      footL: u(J.footL[1]),
+      armOut: ARM_OUT,
+      ankles: true,
+      brow: [0.15, 0.102],
+      cross: { lift: -1.15, spread: 0.5, fold: 2.35, yaw: 0.9 }, // his short legs fold in, they do not cross
     });
   };
 
@@ -130,14 +138,31 @@
     mat.envMapIntensity = 0.2;
     if (F.humanEnv) mat.envMap = F.humanEnv;
     mat.name = "kq-dani-v2";
-    const img = new Image();
-    img.onload = function () {
-      canvas.getContext("2d").drawImage(img, 0, 0);
-      map.needsUpdate = true;
-    };
-    img.src = F.DaniBodyData.happy;
-    mat.userData.ready = img.decode ? img.decode().catch(() => null) : Promise.resolve();
+    mat.userData.face = "happy";
+    loadPictures(mat, canvas);
     return mat;
+  }
+
+  /** Load the two atlas pictures (happy, blank face), then paint whatever face was asked for meanwhile. */
+  function loadPictures(mat, canvas) {
+    const pics = ["happy", "blank"].map(function (k) {
+      const img = new Image();
+      img.src = F.DaniBodyData[k];
+      return img;
+    });
+    mat.userData.ready = Promise.all(pics.map((i) => i.decode())).then(function () {
+      canvas.getContext("2d").drawImage(pics[0], 0, 0);
+      mat.userData.pics = pics;
+      paintFace(mat, mat.userData.face);
+    });
+  }
+
+  /** Repaint the face on the atlas (once the pictures are in). */
+  function paintFace(mat, name) {
+    mat.userData.face = name;
+    if (!mat.userData.pics) return;
+    F.daniPaintFace(mat.map.image, mat.userData.pics[0], mat.userData.pics[1], name);
+    mat.map.needsUpdate = true;
   }
 
   /** Create the skinned body on a rig (once) and bind it to the joints. */
@@ -170,25 +195,114 @@
     return mesh;
   }
 
+  /**
+   * The body cut up by joint, each piece in its joint's space, for the code that measures a figure by its
+   * parts (seats, the bed, the duvet). Never drawn.
+   */
+  function measureParts(mesh) {
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    const names = F.DaniBodyData.bones;
+    const pts = {};
+    names.forEach((n) => (pts[n] = []));
+    const p = new THREE.Vector3();
+    for (let i = 0; i < position.count; i += 1) {
+      const w = [0, 1, 2, 3].map((c) => skinWeight.array[i * 4 + c]);
+      const b = skinIndex.array[i * 4 + w.indexOf(Math.max(...w))];
+      p.fromBufferAttribute(position, i).applyMatrix4(mesh.skeleton.boneInverses[b]);
+      pts[names[b]].push(p.x, p.y, p.z);
+    }
+    const out = {};
+    names.forEach(function (n) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts[n]), 3));
+      g.userData.measureOnly = true;
+      out[n] = g;
+    });
+    return out;
+  }
+
   /** Dress a rig that already wears Dani's own look in the new body. */
   F.wearDani = function (rig) {
     F.daniDims(rig.dims);
-    const empty = new THREE.BufferGeometry();
-    empty.setAttribute("position", new THREE.BufferAttribute(new Float32Array(0), 3));
-    PARTS.forEach((k) => (rig[k].geometry = empty));
-    rig.hipsStand = empty;
     if (rig.daniBody) layout(rig);
     else rig.daniBody = createBody(rig);
+    shared.parts = shared.parts || measureParts(rig.daniBody);
+    PARTS.forEach(function (k) {
+      rig[k].geometry = shared.parts[k];
+      rig[k].layers.set(HIDDEN_LAYER);
+    });
+    rig.hipsStand = shared.parts.hips;
+    rig.measureFeet = shared.parts;
+    rig._seatSil = null; // the seat fit measures the new body
     rig.daniBody.visible = true;
+    paintFace(shared.mat, rig.expression || "happy");
+  };
+
+  /** Is this rig wearing the new body now? */
+  F.isDaniV2 = (rig) => Boolean(rig && rig.daniBody && rig.daniBody.visible);
+
+  /** Take the new body off (the caller dresses the rig in another one). */
+  function takeOff(rig) {
+    if (!F.isDaniV2(rig)) return;
+    rig.daniBody.visible = false;
+    rig.measureFeet = null;
+    rig._seatSil = null;
+    if (!rig.merged) PARTS.forEach((k) => rig[k].layers.set(0));
+  }
+
+  // Every other way to dress the hero's rig takes the new body off first.
+  ["dressHuman", "restoreToy"].forEach(function (k) {
+    const plain = F[k];
+    F[k] = function (rig, ...rest) {
+      takeOff(rig);
+      return plain.call(F, rig, ...rest);
+    };
+  });
+
+  const plainSetHeadPiece = F.setHeadPiece;
+  /** Hair and hats, refitted to his skull while he wears the new body. */
+  F.setHeadPiece = function (rig, headSpec) {
+    plainSetHeadPiece(rig, headSpec);
+    if (F.isDaniV2(rig)) refitHead(rig);
+  };
+
+  /** Refit the head piece on the rig now, and its outline for the sujud solver. */
+  function refitHead(rig) {
+    rig.accessory.geometry = F.daniHeadPiece(rig.accessory.geometry);
+    rig.dims.headContour = F.headContour(rig.accessory.geometry, false);
+    if (rig.dims.headContour.some((q) => !q)) rig.dims.headContour = [];
+  }
+  F.daniRefitHead = refitHead;
+
+  const plainSetExpression = F.setExpression;
+  /** The new body's face is on its own atlas. */
+  F.setExpression = function (rig, name) {
+    if (!F.isDaniV2(rig)) return plainSetExpression(rig, name);
+    if (rig.expression === name || (F.EXPRESSIONS.indexOf(name) === -1 && name !== "blink"))
+      return false;
+    rig.expression = name;
+    paintFace(shared.mat, name);
+    return true;
   };
 
   /** Ankle angle (rad) in poses where the sole is not meant for the ground: toes tucked, or the instep down. */
-  const ANKLE = { lie: 0, sujud: 0, sit_cross: 0.7, julus: 1, salam_r: 1, salam_l: 1, doa: 1 };
+  const ANKLE = {
+    lie: 0,
+    sujud: 1.2,
+    sit_cross: 0.8,
+    julus: 1.2,
+    salam_r: 1.2,
+    salam_l: 1.2,
+    doa: 1.2,
+  };
+  /** Poses down on the ground: the lowest point of the shins and feet rests on it. */
+  const DOWN = /^(sujud|julus|salam_[rl]|doa|sit_cross)$/;
   /** Standing poses whose lower sole touches the ground at every moment; a run and a jump also fly. */
   const GROUNDED = /^(idle|walk|carry|wave|talk|eat_stand|wudu_\w+|takbir|qiyam|ruku|itidal)$/;
   /** The run pose holds the soles this high (m) even in its stance: taken off, so a step lands and a flight stays. */
   const RUN_SETTLE = 0.06;
   const v = new THREE.Vector3();
+  const m4 = new THREE.Matrix4();
 
   /** Height of the lowest point of a foot (heel, ball, toe tip) above the figure's origin, in metres. */
   function soleHeight(rig, side) {
@@ -201,6 +315,22 @@
       chain.forEach((o) => v.applyMatrix4(o.matrix));
       return Math.min(low, v.y);
     }, Infinity);
+  }
+
+  /** Height of the lowest point of the shins and feet above the figure's origin, in metres (a kneel). */
+  function kneelHeight(rig) {
+    let low = Infinity;
+    ["kneeL", "footL", "kneeR", "footR"].forEach(function (k) {
+      const pos = shared.parts[k].attributes.position;
+      m4.identity();
+      for (let o = rig[k]; o !== rig.group; o = o.parent) {
+        o.updateMatrix();
+        m4.premultiply(o.matrix);
+      }
+      for (let i = 0; i < pos.count; i += 5)
+        low = Math.min(low, v.fromBufferAttribute(pos, i).applyMatrix4(m4).y);
+    });
+    return low;
   }
 
   /**
@@ -216,6 +346,10 @@
       const r = rig["foot" + s].rotation;
       r.x += (want - r.x) * w;
     });
+    if (DOWN.test(name)) {
+      rig.root.position.y -= kneelHeight(rig) * w;
+      return;
+    }
     const still = GROUNDED.test(name);
     if (!still && name !== "run") return;
     const low = Math.min(soleHeight(rig, "L"), soleHeight(rig, "R"));

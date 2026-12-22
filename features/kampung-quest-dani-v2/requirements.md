@@ -1,6 +1,6 @@
 # Feature: Kampung Quest, Dani v2 in the game (pilot)
 
-**Status:** IN PROGRESS
+**Status:** PILOT SHIPPED behind `?dani=new` (PLAY-024), waiting for the owner's verdict
 **Owner:** @BudGitH
 **Created:** 2026-12-22
 **Feature tier:** Standard
@@ -21,17 +21,17 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1: the body mesh with its face, without hair, is at most 6,500 triangles; with the default hair at most 8,000. One texture, at most 1024 x 1024.
-- [ ] AC-2: beside the Blender model in front, side, 3/4 and back views at the same scale, the outline differs by at most 2 % of the Blender silhouette area per view.
-- [ ] AC-3: the base head is bald. No hair is in the mesh or the texture.
-- [ ] AC-4: elbows, knees, shoulders, hips, neck and ankles bend with blended weights (at most 4 bones per vertex, weights sum to 1) with no gap or tear in any of the game's poses.
-- [ ] AC-5: he has two ankle joints. In walk, the planted foot stays flat, then rolls off the toe; it does not sink more than 1 cm into the ground or slide visibly.
+- [x] AC-1: the body mesh with its face, without hair, is at most 6,500 triangles; with the default hair at most 8,000. One texture, at most 1024 x 1024.
+- [x] AC-2: beside the Blender model in front, side, 3/4 and back views at the same scale, the outline differs by at most 2 % of the Blender silhouette area per view.
+- [x] AC-3: the base head is bald. No hair is in the mesh or the texture.
+- [x] AC-4: elbows, knees, shoulders, hips, neck and ankles bend with blended weights (at most 4 bones per vertex, weights sum to 1) with no gap or tear in any of the game's poses.
+- [x] AC-5: he has two ankle joints. In walk, the planted foot stays flat, then rolls off the toe; it does not sink more than 1 cm into the ground or slide visibly.
 - [ ] AC-6: idle, walk, run and jump are tuned for the new body; every other pose in `F.POSE_NAMES` is checked by picture. Hands and forehead reach their contact points in the prayer poses, and he sits on seats within the seating probe's limit (2 cm).
-- [ ] AC-7: every expression in `F.EXPRESSIONS` plus the blink shows on the new face.
-- [ ] AC-8: the default short hair, every other boys' haircut and the hats fit the new head: nothing floats, no scalp shows through.
-- [ ] AC-9: the wardrobe offers "Bald" for Dani, and the choice survives a reload.
+- [x] AC-7: every expression in `F.EXPRESSIONS` plus the blink shows on the new face.
+- [x] AC-8: the default short hair, every other boys' haircut and the hats fit the new head: nothing floats, no scalp shows through.
+- [x] AC-9: the wardrobe offers "Bald" for Dani, and the choice survives a reload.
 - [ ] AC-10: the figure costs no more draw calls than today's Dani, and frame time in the same scene is no worse than 5 % above today's.
-- [ ] AC-11: with the switch off, today's Dani and all existing specs are unchanged.
+- [x] AC-11: with the switch off, today's Dani and all existing specs are unchanged.
 
 ## Edge cases
 
@@ -41,3 +41,8 @@
 ## Out of scope
 
 - Every other character, refitting the tailor outfits, moving fingers, and turning the switch on by default.
+
+## Where the open criteria stand (2026-12-22)
+
+- **AC-6, partly met.** Feet, floor poses, sujud (forehead on the floor), every seat type and both beds are measured. How close the hands come to the face, ears and knees in the wudu and prayer poses was only judged by eye: his arms are short for his head, so some wudu gestures stop short.
+- **AC-10, partly met.** 99 draw calls against 100 for the old Dani in the same view, about 3,200 more triangles. Frame time was only read on a software renderer (no phone here), where the two were level; the owner's phone is the real test.

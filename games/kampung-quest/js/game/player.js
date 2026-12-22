@@ -156,6 +156,7 @@
     const base = F.HUMAN_HEROES[P.gender];
     const own = !l.ihram && W.isDefault(w);
     F.dressHuman(P.rig, base, l.ihram ? { bare: true } : own ? null : W.specFor(w));
+    if (own && F.daniV2 && P.gender === "dani") F.wearDani(P.rig); // the pilot body: his own clothes only
     F.setIhram(P.rig, l.ihram);
     const head =
       l.ihram || l.cut !== "none" ? humanCut(base, l) : humanHeadFor(base, outfit, w, own);

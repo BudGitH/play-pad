@@ -103,12 +103,13 @@
   function kneelHip(d, a, knee) {
     const kn = S.rot(-d.thigh, 0, -a);
     const half = d.kneelHalf || d.legD / 2; // a long skirt's hem is deeper than a trouser leg
+    const toe = d.ankles ? 0 : 0.04; // a foot with an ankle lies flat behind the shin
     const shin = [
       [0, -half],
       [0, half],
       [-d.shin, -half],
-      [-d.shin, half + 0.04],
-      [-d.shin + d.footH, half + 0.04], // + 1 cm: the ihram sandal sole is longer than the shoe
+      [-d.shin, half + toe],
+      [-d.shin + d.footH, half + toe], // + 1 cm: the ihram sandal sole is longer than the shoe
     ];
     let low = Math.min(kn[0] + S.rot(0, -half, -a)[0], kn[0] + S.rot(0, half, -a)[0]);
     shin.forEach((c) => (low = Math.min(low, kn[0] + S.rot(c[0], c[1], knee - a)[0])));

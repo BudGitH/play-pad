@@ -97,7 +97,7 @@
     const s = rig.dims.scale;
     rig.root.position.y += ((P.rootY || 0) * s - rig.root.position.y) * w;
     rig.root.position.z += ((P.rootZ || 0) * s - rig.root.position.z) * w;
-    if (rig.daniBody && rig.daniBody.visible) F.poseFeet(rig, name, w); // Dani v2 has ankles
+    if (F.isDaniV2(rig)) F.poseFeet(rig, name, w); // Dani v2 has ankles
     turnCap(rig, found, w);
     seatSkirt(rig);
   };
@@ -137,6 +137,7 @@
     rig.capTurned = want;
     const spec = want ? Object.assign({}, rig.headSpec, { reversed: true }) : rig.headSpec;
     rig.accessory.geometry = F.headPieceGeometry(spec);
+    if (F.isDaniV2(rig)) F.daniRefitHead(rig);
   }
 
   /** Drop from the figure origin up to where the seat touches its thighs in the sit / eat poses. */
@@ -171,7 +172,8 @@
    */
   function blink(rig, dt) {
     const spec = rig.faceSpec;
-    if (!spec || spec.proportion === "chibi" || rig.blinkWait === null) return;
+    if (!spec || (spec.proportion === "chibi" && !F.isDaniV2(rig)) || rig.blinkWait === null)
+      return;
     if (rig.blinkWait === undefined) rig.blinkWait = 1 + Math.random() * 5;
     rig.blinkWait -= dt;
     if (rig.blinkWait > 0) return;

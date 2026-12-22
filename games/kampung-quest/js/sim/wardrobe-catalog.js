@@ -74,6 +74,7 @@
     item("spiky", "Spiky"),
     item("fringe", "Fringe"),
     item("slick", "Slicked back"),
+    item("bald", "Bald"),
   ]);
 
   /** Natural hair colours only. */

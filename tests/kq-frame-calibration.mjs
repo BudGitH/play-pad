@@ -1,35 +1,46 @@
 // AC-14's yardstick: judges the Kampung Quest frame time relative to the speed of the machine it ran on.
 //
-// The 4x-throttled frame is wall-clock time and CI runners differ, so the same game code read 19 to 30 ms against a
-// 27 ms limit. A fixed calibration frame (its own small three.js scene, never the game's) is therefore drawn before
-// and after every game frame, in the same page and under the same throttle, and the limit is scaled by its cost.
-// Why a three.js scene and not plain arithmetic: features/kampung-quest-ac14-calibration/test-plan.md (measured).
+// The 4x-throttled frame is wall-clock time and CI runners differ: the same game code read 16 to 31 ms on ten runners.
+// A fixed calibration frame (its own small three.js scene, never the game's) is therefore drawn before and after every
+// game frame, in the same page and under the same throttle. A straight line turns its cost into the frame time the
+// unchanged game is expected to take on this machine, and the measured frame is judged against that.
+// Why a line and not a plain ratio, and how the numbers were found: features/kampung-quest-ac14-calibration/.
 //
 // Browser side (passed to page.evaluate): installCalibration, sampleFrames, slowFrames.
-// Node side (pure, tests/kampung-quest/frame-calibration.test.mjs): judgeFrames.
+// Node side (pure, tests/kampung-quest/frame-calibration.test.mjs): expectedMs, judgeFrames, explain.
 
-/** The AC-14 target is 50 fps (20 ms); 35 % on top for noise makes the limit 27 ms (37 fps) on the reference machine. */
-export const FRAME_LIMIT_MS = (1000 / 50) * 1.35;
-
-/**
- * PROVISIONAL: what the calibration frame costs at 4x throttle on the machine where 27 ms is the limit.
- * Derivation: the median CI run of 2026-12-22 read 23.1 ms on its slowest row (five runs: 22.3, 22.6, 23.1, 28.1,
- * 28.8), and on a dev container the slowest row costs 4.0 calibration frames: 23.1 / 4.0 = 5.8 ms.
- * The 4.0 is from ONE machine type. Replace this from CI's AC14-CAL lines: requirements.md of the feature says how.
- */
-export const CAL_REFERENCE_MS = 5.8;
+/** The AC-14 goal, 50 fps (20 ms), and the 27 ms limit judged until 2026-12-22. Logged for the record, not judged. */
+export const NOMINAL = { targetMs: 20, limitMs: 27 };
 
 /**
- * How much slower (or faster) than the reference a machine may be. Outside this the run proves nothing, so the test
- * fails and says so. Wider off CI: a busy dev container reads 1.5 to 3, and the ratio was measured to hold there.
+ * What the game's frame cost at 4x throttle on 2026-12-22, in ms: base + perCal x calibration frame.
+ * Least-squares line over the 40 plain first-attempt rows of ten CI runners, Probes run 51117725630.
+ * To re-derive: `node tools/ac14-harvest.mjs <run id>` prints both numbers; requirements.md says when that is allowed.
  */
-export const SPEED_RANGE = { min: 0.6, max: process.env.CI ? 1.6 : 2.5 };
+export const BASELINE = { base: 5.92, perCal: 2.67 };
+
+/**
+ * A frame is too slow above this multiple of the expected time.
+ * It lies midway between the noise and the self-check when each runner is judged by a line fitted on the other nine:
+ * highest plain row 1.14, lowest slowed row 1.25.
+ */
+export const REL_LIMIT = 1.2;
+
+/**
+ * Calibration times the line may be used for: the sampled 3.16 to 8.97 ms with 10 % added at each end.
+ * Outside it the line is a guess, so the test fails and says so.
+ */
+export const CAL_RANGE_MS = { min: 2.8, max: 9.9 };
 
 /** Game frames timed per scene: rounds x frames, as before the calibration. */
 export const SAMPLES = { rounds: 3, frames: 25 };
 
-/** The size of the slowdown the self-check adds: 35 % of the limit, in calibration frames. */
-export const PROOF_SLOWDOWN = (0.35 * FRAME_LIMIT_MS) / CAL_REFERENCE_MS;
+/**
+ * The work the self-check adds to every game frame, in calibration frames. By the line above that is 36 % of the
+ * expected frame on the fastest sampled runner and 49 % on the slowest.
+ * Do not change it without a new CI sample: REL_LIMIT was chosen from rows slowed by exactly this much.
+ */
+export const PROOF_SLOWDOWN = 1.63;
 
 /** Browser side: build the calibration scene and warm it up (compile its shader, let the JIT settle). Unthrottled. */
 export function installCalibration(warmUp = 80) {
@@ -147,15 +158,19 @@ function steadyPairs(rounds) {
   return pairs.slice(cut, pairs.length - cut);
 }
 
+/** The frame time the baseline line gives for a machine whose calibration frame costs `calMs`. */
+export const expectedMs = (calMs, { base, perCal } = BASELINE) => base + perCal * calMs;
+
 /**
- * Judge one scene's samples (from sampleFrames) against the limit scaled to this machine.
+ * Judge one scene's samples (from sampleFrames) against the frame time expected on this machine.
  * Business rule: game and calibration are averaged over the SAME pairs. A machine that changes speed half-way then
  * slows both alike; two separate medians can each land on a different speed (that gave a false alarm).
- * Returns: { ms, calMs, ratio, speed, budgetMs, refMs, bestRoundMs, drift, verdict }
- *   speed        calibration / reference: 1.2 = this machine is 20 % slower than the reference
- *   refMs        the frame time as the reference machine would read it: what to compare between runs
+ * Returns: { ms, calMs, ratio, expectedMs, rel, budgetMs, bestRoundMs, drift, targetMs, limitMs, verdict }
+ *   rel          ms / expectedMs: 1.1 = 10 % slower than the baseline. The number to compare between runs.
+ *   budgetMs     the slowest frame that passes on this machine
  *   bestRoundMs  the lowest round median, the number AC-14 judged before the calibration (for old logs)
  *   drift        slowest / fastest round of the calibration, minus 1. Reported, not judged.
+ *   targetMs, limitMs  NOMINAL, for the record
  *   verdict      "pass" | "slow" | "out-of-range"
  */
 export function judgeFrames(rounds) {
@@ -164,25 +179,30 @@ export function judgeFrames(rounds) {
   const ms = mean("frame");
   const calMs = mean("cal");
   const calRounds = rounds.map(({ cal }) => median(cal));
-  const speed = calMs / CAL_REFERENCE_MS;
-  const budgetMs = FRAME_LIMIT_MS * speed;
-  const inRange = speed >= SPEED_RANGE.min && speed <= SPEED_RANGE.max;
+  const expected = expectedMs(calMs);
+  const rel = ms / expected;
+  const inRange = calMs >= CAL_RANGE_MS.min && calMs <= CAL_RANGE_MS.max;
   return {
     ms: round(ms),
     calMs: round(calMs),
     ratio: round(ms / calMs, 3),
-    speed: round(speed),
-    budgetMs: round(budgetMs),
-    refMs: round(ms / speed),
+    expectedMs: round(expected),
+    rel: round(rel, 3),
+    budgetMs: round(expected * REL_LIMIT),
     bestRoundMs: round(Math.min(...rounds.map(({ frame }) => median(frame)))),
     drift: round(Math.max(...calRounds) / Math.min(...calRounds) - 1),
-    verdict: !inRange ? "out-of-range" : ms <= budgetMs ? "pass" : "slow",
+    ...NOMINAL,
+    verdict: !inRange ? "out-of-range" : rel > REL_LIMIT ? "slow" : "pass",
   };
 }
 
-/** One sentence for a failed assertion. */
-export function explain(row) {
-  if (row.verdict === "out-of-range")
-    return `machine out of range: calibration ${row.calMs} ms is ${row.speed}x the reference (allowed ${SPEED_RANGE.min}-${SPEED_RANGE.max}), so this run says nothing about the game`;
-  return `frame ${row.ms} ms, budget on this machine ${row.budgetMs} ms (${row.refMs} ms against ${FRAME_LIMIT_MS} ms on the reference machine)`;
+/** One sentence for a failed assertion. `onCi` picks the advice for a machine outside the range. */
+export function explain(row, onCi = Boolean(process.env.CI)) {
+  if (row.verdict === "out-of-range") {
+    const what = `machine out of range: calibration ${row.calMs} ms, sampled range ${CAL_RANGE_MS.min}-${CAL_RANGE_MS.max} ms, so this run says nothing about the game`;
+    return onCi
+      ? `${what}. BASELINE in tests/kq-frame-calibration.mjs must be re-derived for this runner class: features/kampung-quest-ac14-calibration/requirements.md`
+      : `${what}. Run it on a quieter machine or in CI`;
+  }
+  return `frame ${row.ms} ms is ${row.rel}x the ${row.expectedMs} ms expected on this machine (allowed ${REL_LIMIT}x = ${row.budgetMs} ms)`;
 }

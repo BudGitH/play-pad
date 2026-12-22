@@ -1108,6 +1108,11 @@ async function measureRow(page, labels) {
     body: JSON.stringify(row),
     contentType: "application/json",
   });
+  const nominal = `for the record: goal ${row.targetMs} ms, limit until 2026-12-22 ${row.limitMs} ms`;
+  test.info().annotations.push({
+    type: `AC-14 ${labels.tier} ${labels.scene}`,
+    description: `${explain(row)}; ${nominal}`,
+  });
   return row;
 }
 
@@ -1127,7 +1132,7 @@ async function openPerfPage(browser) {
   return { page, scene };
 }
 
-test("AC-14 @slow main-thread frame at 4x CPU throttle: 50 fps budget at the hawker and the mosque", async ({
+test("AC-14 @slow main-thread frame at 4x CPU throttle: no slower than the baseline at the hawker and the mosque", async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -1146,7 +1151,7 @@ test("AC-14 @slow main-thread frame at 4x CPU throttle: 50 fps budget at the haw
 
 // Its own page: a game frame gets cheaper as the page warms up (about 15 %), so this must be the same first scene on
 // a fresh page as the first row above. That row is the control: the same measurement without the added cost passes.
-test("AC-14 @slow self-check: a frame dearer by 35 % of the budget is judged too slow", async ({
+test("AC-14 @slow self-check: a frame with 1.63 calibration frames of added work is judged too slow", async ({
   browser,
 }) => {
   test.setTimeout(300_000);

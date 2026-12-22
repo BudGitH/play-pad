@@ -1,6 +1,6 @@
 # Feature: AC-14 frame time judged relative to the machine
 
-**Status:** IMPLEMENTED with a provisional reference; the final value needs CI data (below)
+**Status:** IMPLEMENTED on one ten-runner CI sample; a second, independent run must confirm it, and one owner decision is open (below)
 **Owner:** @BudGitH
 **Ticket:** none assigned
 **Created:** 2026-12-22
@@ -10,14 +10,14 @@
 
 ## What & why
 
-- **What:** the AC-14 `@slow` test still limits the game's 4x-throttled main-thread frame to 27 ms, but on a reference machine. On any other machine the limit is scaled by a fixed calibration frame timed in the same page, under the same throttle, before and after every game frame.
+- **What:** the AC-14 `@slow` test times the game's 4x-throttled main-thread frame and a fixed calibration frame in the same page. A straight line turns the calibration time into the frame time the unchanged game should take on that machine; the test fails when a scene is more than **20 % slower than that**.
 - **Why:** the limit was absolute and CI runners are not. Unchanged code read 22.3 to 29.9 ms on its slowest row over five runs on 2026-12-22, and two of the five failed. A fast runner could equally hide a real slowdown.
 
 ## Business requirements & success metrics
 
 - **Business outcome:** a red AC-14 means the game got slower, not that the runner was slow.
-- **Success metric:** no false red over 10 CI runs; the self-check red-flags a 35 % slowdown in every run.
-- **Must-have business rules:** same scenes, tiers, throttle and sample counts; the limit stays 27 ms; no added retry or longer timeout; no game code changed.
+- **Success metric:** no false red over 10 CI runs; the self-check red-flags its added work in every run.
+- **Must-have business rules:** same scenes, tiers, throttle and sample counts; the 20 ms goal and the old 27 ms limit stay in the log; no added retry or longer timeout; no game code changed.
 
 ## Target personas & success bar
 
@@ -29,19 +29,39 @@
 
 ## Acceptance criteria
 
-- [x] AC-1: the frame / calibration ratio varies much less between runs than the raw frame time.
-- [x] AC-2: a frame made dearer by 35 % of the limit is judged too slow (automated, in the same CI step).
-- [x] AC-3: every row leaves one `AC14-CAL {json}` line in the log and an attachment: raw ms, calibration ms, ratio, scaled budget, verdict.
-- [x] AC-4: a machine outside the allowed speed range fails with "machine out of range", never passes silently.
-- [ ] AC-5: `CAL_REFERENCE_MS` is set from CI data. **Open: today's 5.8 ms is provisional.**
+- [x] AC-1: the measured frame divided by the expected frame (`rel`) does not follow machine speed.
+- [x] AC-2: a frame with a fixed amount of added work is judged too slow (automated, in the same CI step).
+- [x] AC-3: every row leaves one `AC14-CAL {json}` line in the log and an attachment: raw ms, calibration ms, expected ms, `rel`, budget, the nominal 20 and 27 ms, verdict.
+- [x] AC-4: a machine outside the sampled speed range fails with "machine out of range", never passes silently.
+- [ ] AC-5: the line is set from CI data (done, run 51117725630) **and confirmed by a second independent run (open)**.
 
-## Setting the final reference
+## The rule
 
-1. Collect the `AC14-CAL` lines of **at least 10 CI jobs** (job "Sunset Stride; KQ frame time, looks"), both outcomes, first attempts only: `gh api repos/budgith/play-pad/actions/jobs/<id>/logs | grep -o 'AC14-CAL {.*'`. Ignore rows with `proof` until step 4.
-2. Per job, average `calMs` over its four rows. **`CAL_REFERENCE_MS` = the median of those job averages**: the reference is then the median CI runner. Change the constant and its comment in `tests/kq-frame-calibration.mjs`.
-3. Check that the yardstick works across runner types: per scene, `ratio` should vary by at most about 8 % (CV) between jobs and not rise or fall with `calMs`. If it does, the calibration scene does not match the game on that hardware; change the scene, not the limit.
-4. Recompute `refMs = ratio x CAL_REFERENCE_MS`. Wanted: the slowest plain row at most about 24.5 ms and every `proof: "slowed"` row at least about 29.5 ms, so noise crosses the 27 ms line from neither side.
-5. If plain rows sit above 24.5 ms, the game has too little head-room on a median runner. That is a decision for the owner (make the frame cheaper, or accept a stated limit), not a reason to pick another reference.
+`expected = 5.92 + 2.67 x calMs`, `rel = ms / expected`, and a scene is "slow" when `rel > 1.20`. The constants are `BASELINE`, `REL_LIMIT` and `CAL_RANGE_MS` in `tests/kq-frame-calibration.mjs`.
+
+- **Range:** the sample covers a calibration of 3.16 to 8.97 ms; the line is used from 2.8 to 9.9 ms (10 % added at each end). Outside it the test fails. Off CI the message says to use a quieter machine; on CI it says that the constants must be re-derived for this runner class.
+- **Self-check:** it still adds work worth 1.63 calibration frames, as in the sample. By the line that is 36 % of the expected frame on the fastest sampled runner, about 46 % on a median one and 49 % on the slowest. It was called "35 %" before; that was 35 % of 27 ms, not of the frame. It was not re-sized: the limit was chosen from rows slowed by this much, and by projection a true 35 % would put the weakest row at about 1.21.
+- **What it can see:** scaling the sample's plain rows, a slowdown of all four scenes by 5 / 10 / 15 / 20 % turns 0 / 1 / 9 / 10 of the ten runners red. A slowdown in one scene only needs more: low mosque sits about 6 % under the line and low hawker 8 % over it, so they trip at about 28 % and 12 %.
+
+## Setting the baseline
+
+1. Collect a run of at least 10 jobs (below).
+2. **Confirm:** `node tools/ac14-harvest.mjs --judge <new run id>` judges it by the committed constants. All must hold:
+
+   | Threshold                              | Wanted       | Run 51117725630 (the fit itself) | Leave one job out |
+   | -------------------------------------- | ------------ | -------------------------------- | ----------------- |
+   | jobs with samples                      | >= 10        | 10                               |                   |
+   | rows outside the calibration range     | 0            | 0                                |                   |
+   | median `rel` of the plain rows         | 0.95 to 1.05 | 1.01                             |                   |
+   | highest `rel` of a plain row           | <= 1.17      | 1.14                             | 1.14              |
+   | lowest `rel` of a slowed (`proof`) row | >= 1.23      | 1.26                             | 1.25              |
+
+3. **If it fails,** do not move `REL_LIMIT` to fit. Fit both runs together (`node tools/ac14-harvest.mjs <run 1> <run 2>`), which prints new constants, and confirm those with a third run.
+4. **Re-derive later** only for a new runner class or an accepted change of the game's cost. A line fitted on slower code hides that slowness, so fit on code whose cost the owner accepts, and update the date and run id beside the constants.
+
+## Open owner decision
+
+The limit is now "about 20 % slower than the game of 2026-12-22", not an absolute 27 ms. By the line, a median runner (calibration 7.4 ms) reads 25.7 ms with unchanged code, 5 % under 27 ms, while unchanged code scatters by up to 14 %: no absolute 27 ms limit can be reliable there. The owner either accepts the relative limit (the 20 ms goal then needs a real phone, as before) or asks for a cheaper frame.
 
 ### How to collect CI samples
 
@@ -55,8 +75,10 @@ gh api -X POST repos/budgith/play-pad/actions/workflows/probes.yml/dispatches \
 # the run id:
 gh api 'repos/budgith/play-pad/actions/workflows/probes.yml/runs?event=workflow_dispatch&per_page=5' \
   --jq '.workflow_runs[] | [.id, .head_branch, .status] | @tsv'
-# when it has finished, steps 1 to 4 above, with PASS or FAIL (several run ids are pooled):
-node tools/ac14-harvest.mjs <run id>
+# when it has finished, judge it by the committed constants, with PASS or FAIL:
+node tools/ac14-harvest.mjs --judge <run id>
+# or by a line fitted on another run:
+node tools/ac14-harvest.mjs --fit 51117725630 --judge <run id>
 ```
 
 A red copy still counts: its first attempt is a sample. Do not re-run failed jobs (GitHub then lists only the new attempt); start another run.
@@ -75,4 +97,4 @@ Do not use the speed factor of `npm run ci:rebalance` for this. It is wall time,
 
 ## Tech Lead feasibility
 
-- **Verdict:** PROCEED_WITH_NOTES: stability across CI's processor types is inferred from one machine type until step 3 is done.
+- **Verdict:** PROCEED_WITH_NOTES: ten runners is a small sample and only one of them was fast (calibration under 5.4 ms), so the fast end of the line rests on one machine until a second run confirms it.

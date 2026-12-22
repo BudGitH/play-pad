@@ -6,15 +6,51 @@
 
 ## Coverage map (AC → test)
 
-| Acceptance criterion | Test                                                                                              | Type          |
-| -------------------- | ------------------------------------------------------------------------------------------------- | ------------- |
-| AC-1                 | 18 repeated runs, table below                                                                     | measured      |
-| AC-2                 | `kampung-quest-ac.spec.mjs` › "AC-14 @slow self-check: a frame dearer by 35 % of the budget ..."  | e2e           |
-| AC-3                 | the same spec's `AC14-CAL` lines                                                                  | e2e           |
-| AC-4                 | `tests/kampung-quest/frame-calibration.test.mjs` (range, limit, speed, drift, hiccup, two speeds) | unit          |
-| AC-5                 | `requirements.md`, "Setting the final reference"                                                  | manual, in CI |
+| Acceptance criterion | Test                                                                                                           | Type          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- | ------------- |
+| AC-1                 | ten CI runners, table below                                                                                    | measured      |
+| AC-2                 | `kampung-quest-ac.spec.mjs` › "AC-14 @slow self-check: a frame with 1.63 calibration frames of added work ..." | e2e           |
+| AC-3                 | the same spec's `AC14-CAL` lines                                                                               | e2e           |
+| AC-4                 | `tests/kampung-quest/frame-calibration.test.mjs` (range, limit, real CI rows, drift, hiccup, two speeds)       | unit          |
+| AC-5                 | `requirements.md`, "Setting the baseline"; `tools/ac14-harvest.test.mjs`                                       | manual, in CI |
 
-## Evidence (one 4-core dev container, other jobs running on it, 2026-12-22)
+## Evidence: ten CI runners (Probes run 51117725630, 2026-12-22)
+
+First attempts only: 40 plain rows and 10 slowed. Times in ms; `rel` by the fitted line, `expected = 5.92 + 2.67 x calMs`.
+
+| Job (last 3 digits) | Calibration, mean | Plain frame  | Plain ratio | Highest plain `rel` | Slowed ratio | Slowed `rel` |
+| ------------------- | ----------------- | ------------ | ----------- | ------------------- | ------------ | ------------ |
+| 558                 | 4.22              | 16.1 to 16.5 | 3.46 - 4.77 | 1.084               | 6.77         | 1.491        |
+| 839                 | 5.78              | 19.8 to 23.1 | 3.42 - 4.06 | 1.080               | 4.73         | 1.287        |
+| 543                 | 6.57              | 21.5 to 24.6 | 3.18 - 3.85 | 1.071               | 4.75         | 1.289        |
+| 738                 | 7.02              | 22.7 to 26.0 | 3.25 - 3.76 | 1.065               | 5.36         | 1.516        |
+| 790                 | 7.33              | 25.8 to 27.8 | 3.48 - 4.00 | 1.136               | 5.21         | 1.453        |
+| 779                 | 7.48              | 23.1 to 25.4 | 2.99 - 3.63 | 1.025               | 4.68         | 1.337        |
+| 767                 | 7.60              | 25.6 to 28.4 | 3.26 - 3.76 | 1.087               | 4.82         | 1.405        |
+| 961                 | 7.74              | 24.4 to 28.4 | 2.99 - 3.75 | 1.085               | 5.80         | 1.638        |
+| 010                 | 8.30              | 28.2 to 31.1 | 3.46 - 3.77 | 1.089               | 5.26         | 1.532        |
+| 888                 | 8.39              | 26.1 to 28.9 | 3.11 - 3.71 | 1.082               | 4.27         | 1.264        |
+
+**Why the plain ratio failed.** The first rule divided the frame by the calibration and scaled 27 ms by it. But the frame has a part that does not grow with the calibration (5.92 ms), so the ratio falls as the machine gets slower: correlation with the calibration -0.90 at the low hawker. The fastest runner's normal low hawker (4.77) read higher than the slowest runner's slowed row (4.27): no single ratio limit can separate them. That fastest runner was refused, and one slowed row passed.
+
+**Models compared** (gap = lowest slowed / highest plain; above 1 means they can be told apart):
+
+| Model (fitted on `ms` unless stated)    | Highest plain | Lowest slowed | Gap  | Leave one job out: plain / slowed |
+| --------------------------------------- | ------------- | ------------- | ---- | --------------------------------- |
+| plain ratio ms / calMs (the first rule) | 4.772         | 4.268         | 0.89 | 4.772 / 4.268                     |
+| **one line for all scenes (chosen)**    | 1.136         | 1.264         | 1.11 | 1.142 / 1.251                     |
+| one line per scene                      | 1.086         | 1.173         | 1.08 | 1.177 / 1.174                     |
+| one line, on `bestRoundMs`              | 1.182         | 1.310         | 1.11 | 1.190 / 1.120                     |
+| one line per scene, on `bestRoundMs`    | 1.117         | 1.241         | 1.11 | 1.132 / 1.160                     |
+| one power curve                         | 1.135         | 1.272         | 1.12 | 1.141 / 1.263                     |
+
+The pooled line is the simplest model that keeps a clear gap on runners it was not fitted on. One line per scene fits its own rows closer, but with only ten points each the lines overlap once a job is left out. `bestRoundMs` separates as well in the fit, but overlaps (one line) or nearly does (per scene) once a job is left out. A power curve is only 0.01 better. `drift` hardly follows `rel` (r = 0.3), so it is still only reported.
+
+**Limits of the sample.** One runner gives all the calibrations under 5.4 ms; without it the line is 8.70 + 2.31 x calMs. The self-check's effect varies more than its size: `rel` rose by 0.18 to 0.55 over the same runner's plain low hawker. The line does not carry over to the slow dev container: one run there (calibration 10.1 to 15.9 ms, refused as out of range) read `rel` 1.06 to 1.31 on plain rows.
+
+## Earlier evidence for the plain ratio (one 4-core dev container, other jobs running on it, 2026-12-22)
+
+Kept for the choice of the calibration scene. "Reference ms" and the 27 ms limit belong to the replaced rule. One machine type could not show that the ratio depends on the machine.
 
 18 full runs of both tests: 12 as the box was, 3 beside three busy loops, 3 beside two memory-heavy loops. "Raw" is the number the old test judged (lowest round median). CV = standard deviation / mean.
 

@@ -155,6 +155,7 @@
     rig.group.position.copy(keepPos);
     rig.group.rotation.copy(keepRot);
     rig.group.updateMatrixWorld(true);
+    rig._seatSil = rig._seatSil || {}; // posing a hero may finish a change of clothes, which clears it
     rig._seatSil[pose] = sil;
     return sil;
   }

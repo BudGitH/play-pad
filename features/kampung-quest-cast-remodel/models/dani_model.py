@@ -16,7 +16,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
-PASS = "p6"
+PASS = "p10"
 OUT = os.environ.get("BW_OUT", ".")
 STEP = 0.005
 KEEP = {"REFERENCE_IMAGES", "REFERENCE_PREVIEW", "GUIDES"}
@@ -182,6 +182,10 @@ def trace():
         head = z > z_neck
         for a, b in fr:
             touches = b > -STEP * 1.5
+            # p7: a detached run beside the torso (under the arm, hand) is arm, not torso; as a
+            # slice ellipse it took the torso depth and hung fins under the forearm and elbow
+            if not touches and z_crotch + 0.05 < z < z_neck and a < -torso_edge - 0.02:
+                continue
             if k in band and touches:
                 a = -torso_edge
             if z < z_crotch:
@@ -193,7 +197,7 @@ def trace():
                 xc, rx = 0.0, -a
             else:
                 xc, rx = (a + b) / 2, (b - a) / 2
-            if head and 0.92 < z < 1.11:      # ear band only: clip the ears out
+            if head and 0.90 < z < 1.13:      # ear band only: clip the ears out
                 rx = min(rx, skull[k] + 0.003)
             rx += 0.002                           # offsets the smoothing shrink
             if rx <= 0:
@@ -206,17 +210,30 @@ def trace():
         zlo, zhi = min(zs[i] for i in band) - 0.06, max(zs[i] for i in band) + 0.03
         ks = np.where((zs > zlo) & (zs < zhi))[0]
         ya = np.nanmean([(y0[i] + y1[i]) / 2 for i in band])
+        # p7: column extents are pixel-noisy; median + mean filter them along x so the arm
+        # is one smooth tapered tube, and flatten the hand with a ramp instead of a step
+        ext = np.full((len(xs), 2), np.nan)
         for ix, x in enumerate(xs):
             if x > -torso_edge + 0.03:
                 continue
             c = int(round(fcol(x)))
             colv = [k for k in ks if MF[int(round(frow(zs[k]))), c]]
-            if not colv:
+            if colv:
+                ext[ix] = zs[min(colv)], zs[max(colv)]
+        for j in range(2):
+            v = ext[:, j].copy()
+            for ix in range(len(xs)):
+                w = ext[max(0, ix - 4): ix + 5, j]
+                if not np.isnan(ext[ix, j]):
+                    v[ix] = np.nanmedian(w)
+            ext[:, j] = zsmooth(v, 3)
+        Yc, Zc = np.meshgrid(ys, zs, indexing="ij")
+        for ix, x in enumerate(xs):
+            if np.isnan(ext[ix, 0]):
                 continue
-            za, zb = zs[min(colv)], zs[max(colv)]
+            za, zb = ext[ix]
             zc, r = (za + zb) / 2, (zb - za) / 2
-            ry = r * (0.75 if x < -0.36 else 0.95)    # hands are flatter than the arm
-            Yc, Zc = np.meshgrid(ys, zs, indexing="ij")
+            ry = r * (0.95 - 0.2 * min(1, max(0, (-0.33 - x) / 0.05)))  # hands are flatter
             occ[ix] |= (((Zc - zc) / max(r, 1e-3)) ** 2 + ((Yc - ya) / max(ry, 1e-3)) ** 2) <= 1.0
     # hand: the hull keeps the palm; fingers are separate parts from x_knuckle out to the tip
     x_tip = min(a for i in band for a, b in info[i][1]) if band else -0.43
@@ -311,6 +328,41 @@ def tube(name, col, pts, rad, m):
     o = bpy.data.objects.new(name, cu); col.objects.link(o); o.data.materials.append(m)
     return o
 
+# ---------------------------------------------------------------- digits
+def add_blob(bm, c, r, rz=0.0):
+    """Merge an ellipsoid into the body bmesh; the remesh below unions and blends it."""
+    t = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1)
+    M = Matrix.Translation(Vector(c)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Diagonal((*r, 1))
+    bmesh.ops.transform(bm, matrix=M, verts=t["verts"])
+
+def add_digits(body, meta):
+    """p8: fingers, thumb and toes are joined to the hull before the remesh and smoothing,
+    so they blend into the palm / foot with shallow gaps (separate primitives read as
+    sausages and beads). Overlap between neighbours sets the depth of the gaps."""
+    bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    hd = meta["hand"]; ay = meta["arm_y"]; ft = meta["foot"]
+    for s in (-1, 1):
+        # short fingers, slightly cupped (outer fingers a touch lower), side by side along y
+        for i, (dy, ln) in enumerate(((-0.0175, 0.042), (-0.006, 0.049), (0.006, 0.047), (0.017, 0.038))):
+            cx = s * (-hd["x_knk"] + ln / 2 - 0.006)
+            cup = 0.003 if i in (0, 3) else 0.0
+            add_blob(bm, (cx, ay + dy, hd["z"] - 0.002 - cup), (ln / 2 + 0.004, 0.0072, min(0.0088, hd["r"] * 0.8)))
+        # thumb toward the front, its base buried in the palm
+        add_blob(bm, (s * (-hd["x_knk"] - 0.010), ay - 0.024, hd["z"] - 0.004), (0.019, 0.0085, 0.009), s * 0.6)
+        # toes: a row on the foot's front surface, neighbours overlapping, big toe larger
+        w = ft["xb"] - ft["xa"]; sp = w * 0.84 / 5
+        for i in range(5):
+            u = (i + 0.5) / 5
+            x = ft["xb"] - 0.06 * w - u * w * 0.84           # big toe on the inside
+            x = x if s < 0 else -x
+            r = sp * (0.62 if i == 0 else 0.54 - 0.03 * i)
+            zt = r * 1.05
+            hit = bvh.ray_cast(Vector((x, -1, zt)), Vector((0, 1, 0)))
+            yf = hit[0].y if hit[0] else ft["y"]
+            add_blob(bm, (x, yf + r * 0.9, zt), (r, r * 1.5, r * 0.95))
+    bm.to_mesh(body.data); bm.free()
+
 # ---------------------------------------------------------------- build
 def build(col):
     occ, xs, ys, zs, meta, A, M = trace()
@@ -318,10 +370,36 @@ def build(col):
     me = voxel_mesh(occ, xs, ys, zs, "dani_body")
     body = obj("dani_body", me, col)
     rm = body.modifiers.new("remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.005
+    apply_mods(body)
+    # p7: drop tiny loose voxel islands (single pixels outside the ear clip band); the
+    # volume-preserving Laplacian below stretched them into long hairline slivers
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+    seen = set(); parts = []
+    for v0 in bm.verts:
+        if v0.index in seen:
+            continue
+        comp = [v0]; seen.add(v0.index); stack = [v0]
+        while stack:
+            v = stack.pop()
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w.index not in seen:
+                    seen.add(w.index); comp.append(w); stack.append(w)
+        parts.append(comp)
+    small = [v for c in parts if len(c) < 2000 for v in c]
+    print("ISLANDS", len(parts), "removed", sum(1 for c in parts if len(c) < 2000))
+    bmesh.ops.delete(bm, geom=small, context="VERTS"); bm.to_mesh(body.data); bm.free()
     sm = body.modifiers.new("smooth", "CORRECTIVE_SMOOTH"); sm.iterations = 25; sm.smooth_type = "SIMPLE"
     sm.use_only_smooth = True; sm.factor = 0.6
     ls = body.modifiers.new("lap", "LAPLACIANSMOOTH"); ls.iterations = 12; ls.lambda_factor = 0.8
     ls.use_volume_preserve = True; ls.use_normalized = True
+    apply_mods(body)
+    # digits join the smoothed body, then one fine remesh + light smooth blends the
+    # roots without melting the shallow gaps (the full smoothing above erased them)
+    add_digits(body, meta)
+    rm = body.modifiers.new("remesh2", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.0035
+    sm = body.modifiers.new("smooth2", "CORRECTIVE_SMOOTH"); sm.iterations = 4; sm.smooth_type = "SIMPLE"
+    sm.use_only_smooth = True; sm.factor = 0.5
     apply_mods(body)
     for p in body.data.polygons:
         p.use_smooth = True
@@ -432,26 +510,17 @@ def build(col):
         ellipsoid(f"ear_{s}", col, c0, (0.013, 0.056, 0.078), mats["skin"], rot=(0, 0, rz))
         R = Matrix.Rotation(rz, 3, "Z")
         ellipsoid(f"earbowl_{s}", col, c0 + R @ Vector((0.006 * s, 0.004, -0.004)), (0.006, 0.036, 0.052), mat(f"earbowl{s}", (222, 140, 100), 0.6), rot=(0, 0, rz))
+        # p7: rim and fold taper to a point at both ends, and the rim ends on the cheek side,
+        # inside the ear disc (blunt caps at the lobe read as a notch / crease)
         rim = []; fold = []
-        for a in np.linspace(-1.9, 2.6, 22):
-            rim.append((*(c0 + R @ Vector((0.007 * s, 0.050 * math.cos(a), 0.072 * math.sin(a)))), 1.0))
-        for a in np.linspace(-1.2, 2.2, 14):
-            fold.append((*(c0 + R @ Vector((0.009 * s, 0.020 * math.cos(a) + 0.004, 0.036 * math.sin(a) - 0.004))), 1.0))
+        for u in np.linspace(0, 1, 30):
+            a = -2.3 + u * 4.9
+            rim.append((*(c0 + R @ Vector((0.006 * s, 0.050 * math.cos(a) * (1 - 0.25 * u * u), 0.072 * math.sin(a)))), 0.15 + 0.85 * math.sin(math.pi * u) ** 0.5))
+        for u in np.linspace(0, 1, 16):
+            a = -1.2 + u * 3.4
+            fold.append((*(c0 + R @ Vector((0.008 * s, 0.020 * math.cos(a) + 0.004, 0.036 * math.sin(a) - 0.004))), 0.1 + 0.9 * math.sin(math.pi * u) ** 0.7))
         tube(f"earrim_{s}", col, rim, 0.010, mats["skin"])
         tube(f"earfold_{s}", col, fold, 0.0065, mats["skin"])
-    # fingers (palm down, side by side along y) and thumb toward the front, both hands
-    hd = meta["hand"]; ay = meta["arm_y"]
-    for s in (-1, 1):
-        for i, (dy, ln) in enumerate(((-0.017, 0.040), (-0.0055, 0.046), (0.0055, 0.044), (0.017, 0.036))):
-            cx = s * (-hd["x_knk"] + ln / 2 - 0.006)
-            ellipsoid(f"finger_{s}_{i}", col, (cx, ay + dy, hd["z"] - 0.002), (ln / 2 + 0.004, 0.0068, min(0.0085, hd["r"] * 0.8)), mats["skin"], seg=16)
-        ellipsoid(f"thumb_{s}", col, (s * (-hd["x_knk"] - 0.004), ay - 0.026, hd["z"] - 0.004), (0.017, 0.008, 0.0085), mats["skin"], rot=(0, 0, s * 0.6), seg=16)
-        ft = meta["foot"]; w = ft["xb"] - ft["xa"]
-        for i in range(5):
-            u = (i + 0.5) / 5
-            x = ft["xb"] - u * w * 0.9 - 0.05 * w          # big toe on the inside
-            r = 0.0145 - 0.0012 * i
-            ellipsoid(f"toe_{s}_{i}", col, (x if s < 0 else -x, ft["y"] + 0.014 + 0.004 * i, r * 0.9), (r, r * 1.2, r * 0.85), mats["skin"], seg=16)
     ellipsoid("nose", col, (0, surf(0, 1.022) + 0.010, 1.022), (0.040, 0.028, 0.029), mats["skin"])
     for s in (-1, 1):
         ellipsoid(f"nostril_{s}", col, (0.022 * s, surf(0.022 * s, 1.012) + 0.006, 1.012), (0.014, 0.014, 0.012), mats["skin"])

@@ -31,9 +31,9 @@ Silhouette error = pixels where model and reference silhouettes disagree / refer
 
 | View | p1 | p4 | p6 (best) | Main remaining mismatch |
 | --- | --- | --- | --- | --- |
-| Front | 5.5 % | 5.9 % | **5.4 %** | ear outline (2-3 px), finger tips thinner than the crop, smoothing shrink of 1-2 px at head top |
+| Front | 5.5 % | 5.9 % | **5.4 %** (p10: 5.3 %) | ear outline (2-3 px), finger tips thinner than the crop, smoothing shrink of 1-2 px at head top |
 | Side | 5.8 % (incl. hand stubs) | 3.2 % | **3.8 %** | nose / lip tips are parts, not hull; shorts back a few mm proud |
-| Back | 11.4 % | 11.6 % | **11.1 %** | legs: back crop has them ~1.4 cm closer together and narrower than the front crop (conflict, below) |
+| Back | 11.4 % | 11.6 % | **11.1 %** (p10: 10.8 %) | legs: back crop has them ~1.4 cm closer together and narrower than the front crop (conflict, below) |
 
 | Feature | Reference (measured) | Model p6 | Verdict |
 | --- | --- | --- | --- |

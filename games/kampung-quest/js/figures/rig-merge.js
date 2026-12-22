@@ -48,6 +48,7 @@
 
   /** Is a part drawn: itself and every parent up to (not including) the figure group visible and attached. */
   function shown(o, group) {
+    if (o.geometry && o.geometry.userData.measureOnly) return false; // drawn by another mesh (dani-body.js)
     for (let p = o; p && p !== group; p = p.parent) if (!p.visible) return false;
     let p = o.parent;
     while (p && p !== group) p = p.parent;

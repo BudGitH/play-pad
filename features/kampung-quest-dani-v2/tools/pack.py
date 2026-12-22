@@ -1,0 +1,148 @@
+"""Pack Dani's light mesh for the game: weights + quantised arrays + atlas -> dani-body-data.js.
+
+Reads models/dani_game.glb, dani_joints.json, dani_atlas_blank.png and dani_atlas.png.
+Weights are written from the measured joints (a ramp across each joint), then smoothed over the
+surface so no single edge takes a whole bend. Run: python3 features/kampung-quest-dani-v2/tools/pack.py
+"""
+import base64, io, json, struct
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent.parent
+OUT = HERE.parent.parent / "games/kampung-quest/js/figures/dani-body-data.js"
+BONES = ["hips", "legL", "kneeL", "footL", "legR", "kneeR", "footR", "torso", "head",
+         "armL", "foreL", "handL", "armR", "foreR", "handR"]
+B = {k: i for i, k in enumerate(BONES)}
+
+
+def read_glb(path):
+    raw = path.read_bytes()
+    n = struct.unpack("<I", raw[12:16])[0]
+    doc = json.loads(raw[20:20 + n])
+    blob = raw[28 + n:]
+    prim = doc["meshes"][0]["primitives"][0]
+
+    def acc(i):
+        a = doc["accessors"][i]
+        v = doc["bufferViews"][a["bufferView"]]
+        t = {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]]
+        w = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(blob, t, a["count"] * w, off).reshape(-1, w)
+
+    at = prim["attributes"]
+    return acc(at["POSITION"]), acc(at["NORMAL"]), acc(at["TEXCOORD_0"]), acc(prim["indices"]).ravel()
+
+
+def ramp(v, a, b):
+    t = np.clip((v - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def weights(P, J):
+    x, y, z = P.T
+    ax = np.abs(x)
+    W = np.zeros((len(P), len(BONES)))
+    head = ramp(y, J["head"][1] - 0.03, J["head"][1] + 0.02)
+    upper = ramp(y, 0.43, 0.55)
+    # the arm starts at the armhole: a slanted ramp, so the flank under the armpit stays on the torso
+    arm = ramp(ax + 0.55 * np.clip(y - 0.72, -0.08, 0.05), 0.10, 0.175) * ramp(y, 0.655, 0.70)
+    arm = arm * (1 - head)
+    fore = ramp(ax, J["foreL"][0] - 0.028, J["foreL"][0] + 0.028)
+    hand = ramp(ax, J["handL"][0] - 0.018, J["handL"][0] + 0.014)
+    leg = 1 - ramp(y, J["legL"][1] - 0.055, J["legL"][1] + 0.06)
+    knee = 1 - ramp(y, J["kneeL"][1] - 0.035, J["kneeL"][1] + 0.035)
+    # the ankle ramp leans with the instep: the front of the foot belongs to the foot higher up
+    foot = 1 - ramp(y - 0.35 * np.clip(z - 0.03, 0, 0.1), J["footL"][1] - 0.025, J["footL"][1] + 0.025)
+    left = ramp(x, -0.02, 0.02)
+    for s, w in (("L", left), ("R", 1 - left)):
+        W[:, B["leg" + s]] = w * leg * (1 - knee)
+        W[:, B["knee" + s]] = w * leg * knee * (1 - foot)
+        W[:, B["foot" + s]] = w * leg * knee * foot
+        side = (x > 0) if s == "L" else (x < 0)
+        W[:, B["arm" + s]] = side * arm * (1 - fore)
+        W[:, B["fore" + s]] = side * arm * fore * (1 - hand)
+        W[:, B["hand" + s]] = side * arm * fore * hand
+    W[:, B["head"]] = head
+    W[:, B["torso"]] = upper * (1 - head) * (1 - arm)
+    W[:, B["hips"]] = (1 - upper) * (1 - leg)
+    return W / W.sum(1, keepdims=True)
+
+
+def smooth(W, P, F, rounds):
+    """Average over the surface (seam copies welded by position), mostly keeping the ramp."""
+    _, weld = np.unique(np.round(P, 5), axis=0, return_inverse=True)
+    weld = weld.ravel()
+    n = weld.max() + 1
+    w = np.zeros((n, W.shape[1]))
+    w[weld] = W
+    tri = weld[F.reshape(-1, 3)]
+    e = np.unique(np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), 1), axis=0)
+    e = e[e[:, 0] != e[:, 1]]
+    deg = np.bincount(e.ravel(), minlength=n)[:, None]
+    for _ in range(rounds):
+        acc = np.zeros_like(w)
+        np.add.at(acc, e[:, 0], w[e[:, 1]])
+        np.add.at(acc, e[:, 1], w[e[:, 0]])
+        w = 0.5 * w + 0.5 * acc / np.maximum(deg, 1)
+    return w[weld]
+
+
+def four(W):
+    idx = np.argsort(-W, 1)[:, :4]
+    w = np.take_along_axis(W, idx, 1)
+    w = w / w.sum(1, keepdims=True)
+    q = np.floor(w * 255 + 0.5).astype(int)
+    q[:, 0] += 255 - q.sum(1)  # exactly 255 in total
+    idx[q == 0] = 0
+    return idx.astype(np.uint8), q.astype(np.uint8)
+
+
+def sole(P, ground):
+    """The sole's outline in the side plane: [z, height above ground] of the lowest point per slice."""
+    f = P[(P[:, 0] > 0) & (P[:, 1] < 0.06)]
+    cuts = np.linspace(f[:, 2].min(), f[:, 2].max(), 9)
+    rows = [f[(f[:, 2] >= a) & (f[:, 2] <= b)] for a, b in zip(cuts, cuts[1:])]
+    low = [r[r[:, 1].argmin()] for r in rows if len(r)]
+    return [[round(float(q[2]), 4), round(float(q[1] - ground), 4)] for q in low]
+
+
+def b64(a):
+    return base64.b64encode(a.tobytes()).decode()
+
+
+def picture(path, box=None):
+    im = Image.open(path).convert("RGB")
+    im = im.crop(box) if box else im
+    f = io.BytesIO()
+    im.save(f, "WEBP", quality=90, method=6)
+    return "data:image/webp;base64," + base64.b64encode(f.getvalue()).decode()
+
+
+def main():
+    P, N, UV, F = read_glb(HERE / "models/dani_game.glb")
+    info = json.loads((HERE / "models/dani_joints.json").read_text())
+    W = smooth(weights(P, info["joints"]), P, F, 3)
+    idx, w = four(W)
+    lo, hi = P.min(0), P.max(0)
+    q = np.round((P - lo) / (hi - lo) * 65535).astype("<u2")
+    data = {
+        "v": 1, "bones": BONES, "n": len(P), "tris": len(F) // 3,
+        "lo": [round(float(c), 6) for c in lo], "hi": [round(float(c), 6) for c in hi],
+        "joints": info["joints"], "head": info["head"], "ground": info["ground"],
+        "atlas": info["atlas"], "sole": sole(P, info["ground"]),
+        "p": b64(q), "nrm": b64(np.round(np.clip(N, -1, 1) * 127).astype(np.int8)),
+        "uv": b64(np.round(np.clip(UV, 0, 1) * 65535).astype("<u2")),
+        "f": b64(F.astype("<u2")), "si": b64(idx), "sw": b64(w),
+        "blank": picture(HERE / "models/dani_atlas_blank.png"),
+        "happy": picture(HERE / "models/dani_atlas.png"),
+    }
+    head = "// GENERATED by features/kampung-quest-dani-v2/tools/pack.py\n"
+    OUT.write_text(head + "(function (KQ) {\n  \"use strict\";\n  const F = (KQ.Figures = KQ.Figures || {});\n"
+                   "  F.DaniBodyData = " + json.dumps(data, separators=(",", ":")) + ";\n})((window.KQ = window.KQ || {}));\n")
+    print("verts", len(P), "tris", len(F) // 3, "KB", OUT.stat().st_size // 1024,
+          "max bones/vert", int((w > 0).sum(1).max()), "uv", UV.min(0), UV.max(0))
+
+
+main()

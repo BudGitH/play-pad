@@ -83,6 +83,17 @@
     rig.root.position.set(0, snap.y, snap.z);
   }
 
+  /** The vertices of feet that have their own ankle joint (Dani v2, dani-body.js); other rigs' feet are in the shins. */
+  function feet(rig, inv) {
+    const m = new THREE.Matrix4();
+    return ["footL", "footR"]
+      .filter(() => rig.measureFeet)
+      .map(function (k) {
+        m.multiplyMatrices(inv, rig[k].matrixWorld);
+        return transformed(rig.measureFeet[k], m.elements, 2);
+      });
+  }
+
   /** Vertex lists of a posed cast rig, in the group's own space, tagged by what they are used for. */
   function castParts(rig) {
     const g = rig.group;
@@ -97,7 +108,8 @@
       out.pts = transformed(node.geometry, m.elements, 2);
       return out;
     };
-    return [
+    const footParts = feet(rig, inv).map((pts) => ({ pts, low: true, front: true }));
+    return footParts.concat([
       own(rig.hips, { low: true, thigh: true, rear: true, pelvis: true }),
       own(rig.legL, { low: true, thigh: true, front: true }),
       own(rig.legR, { low: true, thigh: true, front: true }),
@@ -110,7 +122,7 @@
       own(rig.foreR, { band: true }),
       own(rig.handL, { band: true }),
       own(rig.handR, { band: true }),
-    ];
+    ]);
   }
 
   /** The silhouette of a cast rig in a pose (cached on the rig by pose name). */
@@ -275,7 +287,7 @@
     const inv = rig.group.matrixWorld.clone().invert();
     const m = new THREE.Matrix4();
     const head = [];
-    const body = [];
+    const body = [].concat(...feet(rig, inv));
     rig.group.traverse(function (o) {
       if (!o.isMesh || o.isSkinnedMesh || (o.name || "").indexOf("prop-") === 0) return; // the merged draw is not a part
       m.multiplyMatrices(inv, o.matrixWorld);

@@ -29,6 +29,7 @@
   /** Per frame: count the flash down and set the hero's face. */
   function update(P, dt, hungry) {
     E.left = Math.max(0, E.left - dt);
+    if (P.rig.blinkShut && KQ.Figures.isDaniV2(P.rig)) return; // let a blink finish
     KQ.Figures.setExpression(P.rig, face(hungry));
   }
 

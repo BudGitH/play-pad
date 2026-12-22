@@ -74,7 +74,7 @@ jobs:
     if: needs.changes.outputs.run == 'true'
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15 # a leg needs ~10; more than this is a hang
+    timeout-minutes: 20 # a leg needs ~10, ~14 on a slow runner; past 20 is a hang
     strategy:
       fail-fast: false # one red leg must not hide the others' results
       matrix:

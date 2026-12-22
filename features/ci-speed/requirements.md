@@ -37,7 +37,7 @@
 - [ ] AC-4: at most 20 jobs at once at the default setting. **Stated exception:** at one worker a PR starts 25 jobs (27 before) and wants about 22 at once for the first minute or two, so a few legs start late (run 1: the longest wait was 1.5 min).
 - [x] AC-5: `check`, `smoke` and `Probes gate` keep their names and report on every PR; the gate fails when any leg fails.
 - [x] AC-6: only a PR whose every file is documentation skips the browser legs; pushes to `main`, nightly and manual runs never do.
-- [x] AC-7: per-test timeouts and retries are unchanged; a hung leg stops after 15 minutes.
+- [x] AC-7: per-test timeouts and retries are unchanged; a hung leg stops after 20 minutes (15 was too tight: run 3 cancelled a slow but healthy leg as its last test finished).
 
 ## Out of scope
 

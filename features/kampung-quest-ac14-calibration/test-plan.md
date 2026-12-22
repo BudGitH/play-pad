@@ -8,7 +8,7 @@
 
 | Acceptance criterion | Test                                                                                                           | Type          |
 | -------------------- | -------------------------------------------------------------------------------------------------------------- | ------------- |
-| AC-1                 | ten CI runners, table below                                                                                    | measured      |
+| AC-1                 | twenty CI runners, below                                                                                       | measured      |
 | AC-2                 | `kampung-quest-ac.spec.mjs` › "AC-14 @slow self-check: a frame with 1.63 calibration frames of added work ..." | e2e           |
 | AC-3                 | the same spec's `AC14-CAL` lines                                                                               | e2e           |
 | AC-4                 | `tests/kampung-quest/frame-calibration.test.mjs` (range, limit, real CI rows, drift, hiccup, two speeds)       | unit          |
@@ -47,6 +47,21 @@ First attempts only: 40 plain rows and 10 slowed. Times in ms; `rel` by the fitt
 The pooled line is the simplest model that keeps a clear gap on runners it was not fitted on. One line per scene fits its own rows closer, but with only ten points each the lines overlap once a job is left out. `bestRoundMs` separates as well in the fit, but overlaps (one line) or nearly does (per scene) once a job is left out. A power curve is only 0.01 better. `drift` hardly follows `rel` (r = 0.3), so it is still only reported.
 
 **Limits of the sample.** One runner gives all the calibrations under 5.4 ms; without it the line is 8.70 + 2.31 x calMs. The self-check's effect varies more than its size: `rel` rose by 0.18 to 0.55 over the same runner's plain low hawker. The line does not carry over to the slow dev container: one run there (calibration 10.1 to 15.9 ms, refused as out of range) read `rel` 1.06 to 1.31 on plain rows.
+
+## Confirmation: ten other CI jobs (Probes run 51124237765, commit dfca788, 2026-12-22)
+
+`node tools/ac14-harvest.mjs --judge 51124237765`, judged by the committed constants, no refit. Calibration 4.58 to 9.15 ms, 40 plain and 10 slowed rows, no retry. **PASS.**
+
+| Row                | `rel` min / median / max |
+| ------------------ | ------------------------ |
+| low hawker         | 1.006 / 1.066 / 1.148    |
+| low mosque         | 0.892 / 0.947 / 1.044    |
+| med hawker         | 0.906 / 0.976 / 1.069    |
+| med mosque         | 0.936 / 0.967 / 1.136    |
+| **all plain rows** | 0.892 / 0.996 / 1.148    |
+| low hawker, slowed | 1.281 / 1.372 / 1.506    |
+
+The run itself is red for another reason: one of the ten copies failed a Sunset Stride check in the same leg (PLAY-029, `docs/IDEAS.md`). Both AC-14 tests passed on all ten.
 
 ## Earlier evidence for the plain ratio (one 4-core dev container, other jobs running on it, 2026-12-22)
 

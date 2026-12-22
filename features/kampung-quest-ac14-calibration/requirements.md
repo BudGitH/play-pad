@@ -1,6 +1,6 @@
 # Feature: AC-14 frame time judged relative to the machine
 
-**Status:** IMPLEMENTED on one ten-runner CI sample; a second, independent run must confirm it, and one owner decision is open (below)
+**Status:** DONE. Confirmed by a second ten-runner CI run; relative limit accepted by the owner on 2026-12-22
 **Owner:** @BudGitH
 **Ticket:** none assigned
 **Created:** 2026-12-22
@@ -33,7 +33,7 @@
 - [x] AC-2: a frame with a fixed amount of added work is judged too slow (automated, in the same CI step).
 - [x] AC-3: every row leaves one `AC14-CAL {json}` line in the log and an attachment: raw ms, calibration ms, expected ms, `rel`, budget, the nominal 20 and 27 ms, verdict.
 - [x] AC-4: a machine outside the sampled speed range fails with "machine out of range", never passes silently.
-- [ ] AC-5: the line is set from CI data (done, run 51117725630) **and confirmed by a second independent run (open)**.
+- [x] AC-5: the line is set from CI data (run 51117725630) and confirmed by a second, independent run (51124237765, commit dfca788).
 
 ## The rule
 
@@ -41,27 +41,30 @@
 
 - **Range:** the sample covers a calibration of 3.16 to 8.97 ms; the line is used from 2.8 to 9.9 ms (10 % added at each end). Outside it the test fails. Off CI the message says to use a quieter machine; on CI it says that the constants must be re-derived for this runner class.
 - **Self-check:** it still adds work worth 1.63 calibration frames, as in the sample. By the line that is 36 % of the expected frame on the fastest sampled runner, about 46 % on a median one and 49 % on the slowest. It was called "35 %" before; that was 35 % of 27 ms, not of the frame. It was not re-sized: the limit was chosen from rows slowed by this much, and by projection a true 35 % would put the weakest row at about 1.21.
-- **What it can see:** scaling the sample's plain rows, a slowdown of all four scenes by 5 / 10 / 15 / 20 % turns 0 / 1 / 9 / 10 of the ten runners red. A slowdown in one scene only needs more: low mosque sits about 6 % under the line and low hawker 8 % over it, so they trip at about 28 % and 12 %.
+- **What it can see:** scaling the plain rows of both samples, a slowdown of all four scenes by 5 / 10 / 15 / 20 % turns 1 / 5 / 15 / 20 of the twenty runners red. A slowdown in one scene only needs more: low mosque sits about 6 % under the line and low hawker 7 % over it, so they trip at about 27 % and 12 %.
+- **When the game gets faster:** the self-check's fixed extra work then no longer reaches the limit. By projection a 5 % cheaper frame turns it red on 0 of 20 runners, 10 % on 5 of 20. A red self-check beside a green main test therefore means: re-derive the baseline (step 4 below).
 
 ## Setting the baseline
 
 1. Collect a run of at least 10 jobs (below).
 2. **Confirm:** `node tools/ac14-harvest.mjs --judge <new run id>` judges it by the committed constants. All must hold:
 
-   | Threshold                              | Wanted       | Run 51117725630 (the fit itself) | Leave one job out |
-   | -------------------------------------- | ------------ | -------------------------------- | ----------------- |
-   | jobs with samples                      | >= 10        | 10                               |                   |
-   | rows outside the calibration range     | 0            | 0                                |                   |
-   | median `rel` of the plain rows         | 0.95 to 1.05 | 1.01                             |                   |
-   | highest `rel` of a plain row           | <= 1.17      | 1.14                             | 1.14              |
-   | lowest `rel` of a slowed (`proof`) row | >= 1.23      | 1.26                             | 1.25              |
+   | Threshold                              | Wanted       | Run 51117725630 (the fit itself) | Leave one job out | **Run 51124237765 (confirmation)** |
+   | -------------------------------------- | ------------ | -------------------------------- | ----------------- | ---------------------------------- |
+   | jobs with samples                      | >= 10        | 10                               |                   | 10                                 |
+   | rows outside the calibration range     | 0            | 0                                |                   | 0                                  |
+   | median `rel` of the plain rows         | 0.95 to 1.05 | 1.01                             |                   | 0.996                              |
+   | highest `rel` of a plain row           | <= 1.17      | 1.14                             | 1.14              | 1.148                              |
+   | lowest `rel` of a slowed (`proof`) row | >= 1.23      | 1.26                             | 1.25              | 1.281                              |
+
+   Confirmed on 2026-12-22: every threshold held, verdict PASS.
 
 3. **If it fails,** do not move `REL_LIMIT` to fit. Fit both runs together (`node tools/ac14-harvest.mjs <run 1> <run 2>`), which prints new constants, and confirm those with a third run.
 4. **Re-derive later** only for a new runner class or an accepted change of the game's cost. A line fitted on slower code hides that slowness, so fit on code whose cost the owner accepts, and update the date and run id beside the constants.
 
-## Open owner decision
+## Owner decision (closed, 2026-12-22)
 
-The limit is now "about 20 % slower than the game of 2026-12-22", not an absolute 27 ms. By the line, a median runner (calibration 7.4 ms) reads 25.7 ms with unchanged code, 5 % under 27 ms, while unchanged code scatters by up to 14 %: no absolute 27 ms limit can be reliable there. The owner either accepts the relative limit (the 20 ms goal then needs a real phone, as before) or asks for a cheaper frame.
+The owner (@BudGitH) accepted the limit as "about 20 % slower than the game of 2026-12-22" in place of an absolute 27 ms, and asked for the change to be merged. The reason: by the line, a median runner (calibration 7.4 ms) reads 25.7 ms with unchanged code, 5 % under 27 ms, while unchanged code scatters by up to 15 %, so no absolute 27 ms limit can be reliable there. The 20 ms goal still needs a real phone, as before.
 
 ### How to collect CI samples
 
@@ -97,4 +100,4 @@ Do not use the speed factor of `npm run ci:rebalance` for this. It is wall time,
 
 ## Tech Lead feasibility
 
-- **Verdict:** PROCEED_WITH_NOTES: ten runners is a small sample and only one of them was fast (calibration under 5.4 ms), so the fast end of the line rests on one machine until a second run confirms it.
+- **Verdict:** PROCEED_WITH_NOTES: twenty runners in two samples, and only one of them was fast (calibration under 5.4 ms on plain rows), so the fast end of the line still rests on one machine. The slope is loosely known: the second run alone would give `10.96 + 1.97 x calMs`, both together `7.82 + 2.40 x calMs`. Over the sampled range the committed line still judges both runs correctly.

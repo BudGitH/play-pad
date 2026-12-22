@@ -14,7 +14,7 @@
 #
 # ONE LEG, MANY RUNNERS: a manual run can start a single leg, up to 20 copies side by side, each on its own runner
 # (`gh workflow run probes.yml --ref <branch> -f leg=stride -f repeat=10`), to measure how a test varies between
-# runners. The gate then covers those copies only: such a run does not show that the other legs pass.
+# runners. Its gate covers those copies only, so it reports as `Probes gate (one leg only)`, never as `Probes gate`.
 #
 # Fork-safe like ci.yml: `pull_request` (not pull_request_target), read-only token, no secrets.
 # On failure a leg uploads its test-results/ (screenshots) as an artifact (retention-days: 7, capped by the repo's
@@ -119,7 +119,8 @@ jobs:
     # The ONE check of this workflow to require in a branch ruleset. Always runs and always reports, so a PR whose
     # changes skip the legs is not blocked; fails unless every leg passed (cancelled/skipped-when-needed = fail).
     # `needs.probes.result` covers every leg this event started, so nightly legs count when they run.
-    name: Probes gate
+    # A one-leg run reports under another name: its check lands on the same commit, and must not pass for the full gate.
+    name: ${{ inputs.leg && 'Probes gate (one leg only)' || 'Probes gate' }}
     needs: [changes, probes]
     if: always()
     runs-on: ubuntu-latest

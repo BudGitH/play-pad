@@ -139,8 +139,9 @@ export const LEGS = [
     name: "Sunset Stride; KQ frame time, looks",
     steps: [
       probe("tests/probes/stride-probe.mjs", 344, { needsServer: true }),
-      // The 4x-throttle frame probe measures CPU time, so it is a step of its own: one test, nothing beside it.
-      part(AC, "slow", 145, { slow: true }),
+      // The 4x-throttle frame probe measures CPU time, so it is a step of its own: nothing runs beside it.
+      // Seconds: 19 CI jobs with both tests (runs 51117725630, 51124237765) took 133 to 260 s, mean 197 s.
+      part(AC, "slow", 195, { slow: true }),
       kq({ looks: 39 }),
     ],
   },

@@ -62,7 +62,7 @@ Push to all green; about 22 min before this change.
 
 **Outcome:** about 7 minutes faster, 14.5-15 min when nothing fails. "Under 15" held in 3 of 4 green runs; it is not guaranteed.
 
-**AC-14 is the test most likely to turn a PR red.** It measures the median main-thread frame at a 4x CPU throttle. The nominal budget is 20 ms (50 fps); the assertion allows 35 % on top, so it fails above **27 ms** (37 fps). An absolute time depends on the runner's speed. A calibrated budget follows in a separate change (ledger `absolute-time-budget-on-varying-runner`).
+**AC-14 is the test most likely to turn a PR red.** It measures the median main-thread frame at a 4x CPU throttle. The nominal budget is 20 ms (50 fps); the assertion allows 35 % on top, so it fails above **27 ms** (37 fps). An absolute time depends on the runner's speed. Since replaced: the test is now judged relative to the runner (`features/kampung-quest-ac14-calibration/`).
 
 ## Run 1, measured
 

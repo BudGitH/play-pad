@@ -13,7 +13,7 @@
 ## Must-have rules (owner)
 
 - Same route as Dani v2: traced reference, Blender body, one skinned light mesh on the game's own skeleton.
-- Dani (Iqbal) is not changed. The boy and girl heroes were out of scope at first; the owner added them, and every older NPC, on 2026-12-22 (second round, below).
+- Dani (Iqbal) keeps his model and look; the owner later asked for two pose fixes on him as well (prayer hands, seat in the car). The boy and girl heroes were out of scope at first; the owner added them, and every older NPC, on 2026-12-22 (second round, below).
 - Animations, walking, interactions and rigging are tested; a film shows how the models are made and how they compare with Dani.
 
 ## The ten

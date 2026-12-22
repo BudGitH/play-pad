@@ -1,0 +1,440 @@
+{
+  "about": "Measured in CI on 2026-12-22 at one worker: Probes run 51036933950, CI run 51036934017, commit a477890. Seconds are log time, page boots and hooks included. `tests` counts skipped ones; null = a probe script. Leg ids are those of run 1, before the rebalance.",
+  "legs": {
+    "ac-boot": {
+      "jobSeconds": 459,
+      "setupSeconds": 35,
+      "cleanupSeconds": 3
+    },
+    "ac-shared": {
+      "jobSeconds": 666,
+      "setupSeconds": 34,
+      "cleanupSeconds": 5
+    },
+    "ac-budget": {
+      "jobSeconds": 754,
+      "setupSeconds": 32,
+      "cleanupSeconds": 4
+    },
+    "phone-landscape": {
+      "jobSeconds": 731,
+      "setupSeconds": 30,
+      "cleanupSeconds": 3
+    },
+    "stride": {
+      "jobSeconds": 560,
+      "setupSeconds": 48,
+      "cleanupSeconds": 3
+    },
+    "phone-touch": {
+      "jobSeconds": 558,
+      "setupSeconds": 34,
+      "cleanupSeconds": 4
+    },
+    "map": {
+      "jobSeconds": 393,
+      "setupSeconds": 27,
+      "cleanupSeconds": 5
+    },
+    "actions": {
+      "jobSeconds": 777,
+      "setupSeconds": 34,
+      "cleanupSeconds": 4
+    },
+    "tawaf": {
+      "jobSeconds": 493,
+      "setupSeconds": 50,
+      "cleanupSeconds": 4
+    },
+    "salon": {
+      "jobSeconds": 772,
+      "setupSeconds": 33,
+      "cleanupSeconds": 3
+    },
+    "wardrobe": {
+      "jobSeconds": 551,
+      "setupSeconds": 58,
+      "cleanupSeconds": 3
+    },
+    "phone-portrait": {
+      "jobSeconds": 560,
+      "setupSeconds": 31,
+      "cleanupSeconds": 4
+    },
+    "collision": {
+      "jobSeconds": 448,
+      "setupSeconds": 54,
+      "cleanupSeconds": 4
+    },
+    "buddies": {
+      "jobSeconds": 732,
+      "setupSeconds": 42,
+      "cleanupSeconds": 5
+    },
+    "prayer": {
+      "jobSeconds": 696,
+      "setupSeconds": 32,
+      "cleanupSeconds": 5
+    },
+    "homes": {
+      "jobSeconds": 441,
+      "setupSeconds": 28,
+      "cleanupSeconds": 3
+    },
+    "hud-clutter": {
+      "jobSeconds": 694,
+      "setupSeconds": 42,
+      "cleanupSeconds": 4
+    },
+    "smoke": {
+      "jobSeconds": 523,
+      "setupSeconds": 42,
+      "cleanupSeconds": 5
+    }
+  },
+  "files": {
+    "features/brick-buddies/probe.mjs": {
+      "seconds": 213,
+      "tests": null
+    },
+    "features/sparkle-salon/probe.mjs": {
+      "seconds": 169,
+      "tests": null
+    },
+    "tests/brick-buddies-help.spec.mjs": {
+      "seconds": 18,
+      "tests": 11
+    },
+    "tests/brick-buddies-v2.spec.mjs": {
+      "seconds": 27,
+      "tests": 19
+    },
+    "tests/kampung-quest-ac.spec.mjs (@slow)": {
+      "seconds": 129,
+      "tests": 1
+    },
+    "tests/kampung-quest-ac.spec.mjs (AC-1, AC-13, AC-15)": {
+      "seconds": 151,
+      "tests": 7
+    },
+    "tests/kampung-quest-ac.spec.mjs (one shared page)": {
+      "seconds": 189,
+      "tests": 22
+    },
+    "tests/kampung-quest-ac.spec.mjs (the rest)": {
+      "seconds": 584,
+      "tests": 7
+    },
+    "tests/kampung-quest-actions.spec.mjs": {
+      "seconds": 456,
+      "tests": 25
+    },
+    "tests/kampung-quest-ambience.spec.mjs": {
+      "seconds": 61,
+      "tests": 7
+    },
+    "tests/kampung-quest-bus-model.spec.mjs": {
+      "seconds": 50,
+      "tests": 6
+    },
+    "tests/kampung-quest-camera.spec.mjs": {
+      "seconds": 278,
+      "tests": 8
+    },
+    "tests/kampung-quest-cards.spec.mjs": {
+      "seconds": 186,
+      "tests": 16
+    },
+    "tests/kampung-quest-characters.spec.mjs": {
+      "seconds": 114,
+      "tests": 4
+    },
+    "tests/kampung-quest-collision.spec.mjs": {
+      "seconds": 195,
+      "tests": 9
+    },
+    "tests/kampung-quest-crowd-model.spec.mjs": {
+      "seconds": 4,
+      "tests": 5
+    },
+    "tests/kampung-quest-crowd.spec.mjs": {
+      "seconds": 158,
+      "tests": 7
+    },
+    "tests/kampung-quest-dani-default.spec.mjs": {
+      "seconds": 117,
+      "tests": 8
+    },
+    "tests/kampung-quest-dani-v2.spec.mjs": {
+      "seconds": 159,
+      "tests": 8
+    },
+    "tests/kampung-quest-figures.spec.mjs": {
+      "seconds": 27,
+      "tests": 4
+    },
+    "tests/kampung-quest-greetings.spec.mjs": {
+      "seconds": 297,
+      "tests": 3
+    },
+    "tests/kampung-quest-haramain-outskirts.spec.mjs": {
+      "seconds": 27,
+      "tests": 5
+    },
+    "tests/kampung-quest-haramain-world.spec.mjs": {
+      "seconds": 133,
+      "tests": 17
+    },
+    "tests/kampung-quest-hero-body.spec.mjs": {
+      "seconds": 96,
+      "tests": 6
+    },
+    "tests/kampung-quest-hero.spec.mjs": {
+      "seconds": 139,
+      "tests": 5
+    },
+    "tests/kampung-quest-homes.spec.mjs": {
+      "seconds": 169,
+      "tests": 17
+    },
+    "tests/kampung-quest-hud-clutter.spec.mjs": {
+      "seconds": 395,
+      "tests": 8
+    },
+    "tests/kampung-quest-hud-move.spec.mjs": {
+      "seconds": 115,
+      "tests": 5
+    },
+    "tests/kampung-quest-interactions.spec.mjs": {
+      "seconds": 180,
+      "tests": 16
+    },
+    "tests/kampung-quest-ipad.spec.mjs": {
+      "seconds": 74,
+      "tests": 4
+    },
+    "tests/kampung-quest-life-holy.spec.mjs": {
+      "seconds": 20,
+      "tests": 1
+    },
+    "tests/kampung-quest-life.spec.mjs": {
+      "seconds": 176,
+      "tests": 16
+    },
+    "tests/kampung-quest-looks.spec.mjs": {
+      "seconds": 33,
+      "tests": 2
+    },
+    "tests/kampung-quest-map.spec.mjs": {
+      "seconds": 129,
+      "tests": 16
+    },
+    "tests/kampung-quest-missions.spec.mjs": {
+      "seconds": 175,
+      "tests": 10
+    },
+    "tests/kampung-quest-mobile.spec.mjs (HUD layout, landscape)": {
+      "seconds": 390,
+      "tests": 9
+    },
+    "tests/kampung-quest-mobile.spec.mjs (HUD layout, the others)": {
+      "seconds": 247,
+      "tests": 7
+    },
+    "tests/kampung-quest-mobile.spec.mjs (the rest)": {
+      "seconds": 208,
+      "tests": 13
+    },
+    "tests/kampung-quest-mounts.spec.mjs": {
+      "seconds": 159,
+      "tests": 15
+    },
+    "tests/kampung-quest-npc-model.spec.mjs": {
+      "seconds": 4,
+      "tests": 4
+    },
+    "tests/kampung-quest-prayer-mat.spec.mjs": {
+      "seconds": 205,
+      "tests": 6
+    },
+    "tests/kampung-quest-prayer.spec.mjs": {
+      "seconds": 366,
+      "tests": 11
+    },
+    "tests/kampung-quest-quality-family.spec.mjs": {
+      "seconds": 46,
+      "tests": 12
+    },
+    "tests/kampung-quest-quality-grounding.spec.mjs": {
+      "seconds": 38,
+      "tests": 3
+    },
+    "tests/kampung-quest-quality-humanoid.spec.mjs": {
+      "seconds": 4,
+      "tests": 5
+    },
+    "tests/kampung-quest-quality-interiors.spec.mjs": {
+      "seconds": 12,
+      "tests": 9
+    },
+    "tests/kampung-quest-quality-mrt.spec.mjs": {
+      "seconds": 37,
+      "tests": 8
+    },
+    "tests/kampung-quest-quality-phone.spec.mjs": {
+      "seconds": 80,
+      "tests": 4
+    },
+    "tests/kampung-quest-quality-scale.spec.mjs": {
+      "seconds": 75,
+      "tests": 4
+    },
+    "tests/kampung-quest-quality-wardrobe.spec.mjs": {
+      "seconds": 35,
+      "tests": 2
+    },
+    "tests/kampung-quest-rituals.spec.mjs": {
+      "seconds": 467,
+      "tests": 19
+    },
+    "tests/kampung-quest-seating.spec.mjs": {
+      "seconds": 32,
+      "tests": 3
+    },
+    "tests/kampung-quest-stores.spec.mjs": {
+      "seconds": 112,
+      "tests": 3
+    },
+    "tests/kampung-quest-tawaf-guide.spec.mjs": {
+      "seconds": 202,
+      "tests": 5
+    },
+    "tests/kampung-quest-vehicle-life.spec.mjs": {
+      "seconds": 88,
+      "tests": 26
+    },
+    "tests/kampung-quest-vehicle-rig.spec.mjs": {
+      "seconds": 12,
+      "tests": 6
+    },
+    "tests/kampung-quest-vehicles-all.spec.mjs": {
+      "seconds": 227,
+      "tests": 10
+    },
+    "tests/kampung-quest-vehicles-ground.spec.mjs": {
+      "seconds": 36,
+      "tests": 12
+    },
+    "tests/kampung-quest-vehicles.spec.mjs": {
+      "seconds": 128,
+      "tests": 13
+    },
+    "tests/kampung-quest-voice.spec.mjs": {
+      "seconds": 49,
+      "tests": 20
+    },
+    "tests/kampung-quest-walkable.spec.mjs": {
+      "seconds": 181,
+      "tests": 10
+    },
+    "tests/kampung-quest-wardrobe.spec.mjs": {
+      "seconds": 297,
+      "tests": 11
+    },
+    "tests/kampung-quest-world-sg.spec.mjs": {
+      "seconds": 26,
+      "tests": 10
+    },
+    "tests/kampung-quest-wudu-water.spec.mjs": {
+      "seconds": 99,
+      "tests": 5
+    },
+    "tests/probes/stride-probe.mjs": {
+      "seconds": 310,
+      "tests": null
+    },
+    "tests/smoke.spec.mjs": {
+      "seconds": 197,
+      "tests": 26
+    },
+    "tests/sparkle-salon-v2.spec.mjs": {
+      "seconds": 215,
+      "tests": 80
+    },
+    "tests/viewport-fit.spec.mjs": {
+      "seconds": 18,
+      "tests": 14
+    }
+  },
+  "acSpecTheRestPerTest": {
+    "PM-01 a new player who finishes Nenek's errand is nudged to eat, can eat, and the marker clears": 82,
+    "PM-01 a low meter gets a soft highlight and words, a one-time toast, and Subuh is 'Prayed at home'": 28,
+    "RISK2-02 a newer save from another tab toasts once and this tab never overwrites it": 27,
+    "a texture that fails to load falls back to a stand-in: no black world, no errors": 16,
+    "AC-16 a hidden tab and the pause dialog stop the clock and all sound": 31,
+    "AC-14 phone layout: at most 400 draw calls per frame on the low tier, shadows included": 345,
+    "AC-14 / AC-6 slow device: auto-downgrade without a recompile; the game day keeps real time": 57
+  },
+  "usualAbout": "usualSeconds: medians of 2-7 earlier CI runs per file. Read from the logs where CI printed a file's time; otherwise the old leg's median, shared out in the proportions of run 1. Used only to check the grouping on another set of runners.",
+  "usualSeconds": {
+    "ac": 918,
+    "actions": 354,
+    "ambience": 78,
+    "brick-buddies/probe.mjs": 192,
+    "bus-model": 50,
+    "camera": 243,
+    "cards": 272,
+    "characters": 93,
+    "collision": 249,
+    "crowd": 144,
+    "crowd-model": 3,
+    "dani-default": 127,
+    "dani-v2": 172,
+    "figures": 22,
+    "greetings": 378,
+    "haramain-outskirts": 25,
+    "haramain-world": 119,
+    "hero": 114,
+    "hero-body": 78,
+    "homes": 170,
+    "hud-clutter": 408,
+    "hud-move": 146,
+    "interactions": 181,
+    "ipad": 80,
+    "life": 183,
+    "life-holy": 21,
+    "looks": 36,
+    "map": 188,
+    "missions": 165,
+    "mobile": 779,
+    "mounts": 130,
+    "npc-model": 3,
+    "prayer": 332,
+    "prayer-mat": 212,
+    "probes/stride-probe.mjs": 355,
+    "quality-family": 42,
+    "quality-grounding": 32,
+    "quality-humanoid": 4,
+    "quality-interiors": 10,
+    "quality-mrt": 31,
+    "quality-phone": 74,
+    "quality-scale": 62,
+    "quality-wardrobe": 32,
+    "rituals": 416,
+    "seating": 32,
+    "sparkle-salon/probe.mjs": 166,
+    "stores": 116,
+    "tawaf-guide": 324,
+    "vehicle-life": 88,
+    "vehicle-rig": 13,
+    "vehicles": 116,
+    "vehicles-all": 207,
+    "vehicles-ground": 36,
+    "voice": 45,
+    "walkable": 182,
+    "wardrobe": 372,
+    "world-sg": 23,
+    "wudu-water": 100,
+    "ac (@slow)": 135
+  }
+}

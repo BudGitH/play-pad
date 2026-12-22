@@ -4,9 +4,10 @@
 // tests/kampung-quest/*.test.mjs; touch play and phone layouts by kampung-quest-mobile.spec.mjs.
 //
 // Run:    npx playwright test tests/kampung-quest-ac.spec.mjs
-// Slow:   the perf probe (AC-14, 4x CPU throttle) is tagged @slow. `npm run smoke` and the CI
-//         "Kampung Quest" job skip it (--grep-invert @slow); `npm run perf:kq` runs only it, and
-//         .github/workflows/probes.yml runs it nightly and on PRs that touch the game.
+// Slow:   the perf probe (AC-14, 4x CPU throttle) is tagged @slow. `npm run smoke` skips it
+//         (--grep-invert @slow); `npm run perf:kq` runs only it, and so does the CI leg `stride`.
+// CI:     this file is long, so tools/ci-legs.mjs divides it over three legs by title. Keep each
+//         "(one shared page)" block whole: its tests hand one page on, in order.
 //
 // The game is opened with `?still=1` (no rAF loop; time moves only through __kq.step, so every test
 // is deterministic even though headless Chromium renders with software GL) and `?autoq=0` (no

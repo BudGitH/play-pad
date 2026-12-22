@@ -268,6 +268,29 @@ test("AC-12 ihram on and off, the cap off in the bow, and Dani and back", async 
   expect(r.fromDani[2]).toBe(false);
 });
 
+test("AC-13 the hands are fitted the same for someone who is only just appearing (drawn at no size)", async ({
+  page,
+  baseURL,
+}) => {
+  await figuresPage(page, baseURL);
+  const r = await page.evaluate(() => {
+    const F = window.KQ.Figures;
+    const turn = (size) => {
+      const spec = Object.assign({}, F.CAST.nenek, { id: "size_" + size });
+      const { rig } = F.build(spec).userData;
+      return ["julus", "ruku", "doa"].map(function (pose) {
+        rig.group.scale.setScalar(size);
+        F.pose(rig, pose, 0.3, 0.4);
+        F.pose(rig, pose, 0.3, 1);
+        return [rig.armL, rig.foreL].map((o) => o.rotation.toArray().slice(0, 3));
+      });
+    };
+    return [turn(1), turn(0), turn(0.001)].map((t) => t.flat(2));
+  });
+  for (const small of r.slice(1))
+    small.forEach((v, i) => expect(Math.abs(v - r[0][i])).toBeLessThan(0.01));
+});
+
 test("AC-13 everyone rests on the floor in ruku, sujud and julus: palms down, palms tilted to the face in doa", async ({
   page,
   baseURL,

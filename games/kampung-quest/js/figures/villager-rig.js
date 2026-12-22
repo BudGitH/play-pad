@@ -146,6 +146,24 @@
    * are fitted to this (seat-fit.js): a rigid slice reaches lower than the blended skin of a bent hip.
    */
   function drawnPoints(rig) {
+    return fullSize(rig, () => measured(rig));
+  }
+
+  /** Measure a figure at its own size: someone who is just appearing is drawn at (almost) none. */
+  function fullSize(rig, work) {
+    const { scale } = rig.group;
+    const now = scale.clone();
+    if (now.x > 0.99) return work();
+    scale.setScalar(1);
+    rig.group.updateMatrixWorld(true);
+    const out = work();
+    scale.copy(now);
+    rig.group.updateMatrixWorld(true);
+    return out;
+  }
+
+  /** The points of drawnPoints, from the pose as it is. */
+  function measured(rig) {
     const mesh = rig.villagerBody;
     const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
     const names = F.VillagerKit.bones;
@@ -801,7 +819,7 @@
 
   /** As reachFrom, from the pose as it is and, when that falls short, from a bent and from a straighter arm. */
   function reachSpot(rig, name, base, to) {
-    let best = { miss: Infinity };
+    let best = { fit: [0, 0, 0], miss: Infinity };
     [
       [0, 0, 0],
       [0.5, -0.8, 0],
@@ -818,13 +836,18 @@
   function fitRest(rig, name, phase) {
     const fits = (rig.villager.rests = rig.villager.rests || {});
     if (fits[name]) return;
+    fits[name] = fullSize(rig, () => measureRest(rig, name, phase));
+  }
+
+  /** The turns of the arms for fitRest, from the pose as it is drawn. */
+  function measureRest(rig, name, phase) {
     plainPose(rig, name, phase, 1);
     setPalms(rig, name, 1);
     setFeet(rig, name, 1, phase);
     const base = { arm: rig.armL.rotation.clone(), fore: rig.foreL.rotation.clone() };
     rig.group.updateMatrixWorld(true);
     const to = restSpot(rig, name, handAt(rig, name, base, [0, 0, 0]));
-    fits[name] = reachSpot(rig, name, base, to);
+    return reachSpot(rig, name, base, to);
   }
 
   /** Turn both arms by a fit. */

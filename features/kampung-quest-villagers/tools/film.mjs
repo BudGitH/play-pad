@@ -308,7 +308,7 @@ const total = await page.evaluate(async () => {
       const x = (i - (some.length - 1) / 2) * 0.95;
       show(hero(...a), "idle", n / 50 + i * 0.2, ((n % HERO_TIME) / HERO_TIME) * 6.283, x);
     });
-    look(5.6, 0.76, 0.3);
+    look(6.9, 0.72, 0.3);
     return [
       name,
       some
@@ -373,9 +373,9 @@ const total = await page.evaluate(async () => {
       figs.makcik_siti,
       figs.atuk,
     ];
-    const turn = 0.2 + 1.2 * smooth((n % 75) / 70);
+    const turn = 0.75 + 0.8 * smooth((n % 75) / 70);
     team.forEach((g, i) => show(g, pose, n / 120 + i * 0.1, turn, (i - 1.5) * 1.05));
-    look(4.7, 0.6, 0.45);
+    look(6, 0.55, 0.45);
     return [name, "The same for everyone: the wrists follow the mat, the lap or the face"];
   };
   const running = (n) => {

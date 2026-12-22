@@ -4,7 +4,8 @@
 # that list into one job per leg, so do not add a spec here. `npm run check` fails if a test is in no leg or in two.
 #
 # WHEN: the `changes` job decides. A PR skips the legs only when every changed file is documentation (the rule and
-# its tests: tools/detect-changes.mjs). Pushes to main, the nightly run and manual runs always run every leg.
+# its tests: tools/detect-changes.mjs). Pushes to main, the nightly run and manual runs never skip them. Legs marked
+# `when: "nightly"` in the manifest are added on the nightly run and on manual runs only.
 # The decision is made inside the workflow, not by a `paths:` filter, so the final `Probes gate` job always reports.
 # Require **`Probes gate`** in a ruleset, never a single leg: legs are skipped on docs-only PRs and get renamed.
 #
@@ -64,9 +65,11 @@ jobs:
         run: node tools/detect-changes.mjs
       - id: legs
         name: Legs from tools/ci-legs.mjs
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          legs="$(node tools/run-ci-leg.mjs --matrix)"
+          legs="$(node tools/run-ci-leg.mjs --matrix "$EVENT")"
           echo "legs=$legs" >> "$GITHUB_OUTPUT"
 
   probes:
@@ -101,6 +104,7 @@ jobs:
   gate:
     # The ONE check of this workflow to require in a branch ruleset. Always runs and always reports, so a PR whose
     # changes skip the legs is not blocked; fails unless every leg passed (cancelled/skipped-when-needed = fail).
+    # `needs.probes.result` covers every leg this event started, so nightly legs count when they run.
     name: Probes gate
     needs: [changes, probes]
     if: always()

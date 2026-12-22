@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileProblems, testProblems } from "./check-ci-legs.mjs";
-import { playwrightArgs } from "./ci-legs.mjs";
+import { LEGS, isNightly, legsFor, playwrightArgs } from "./ci-legs.mjs";
 
 /** A leg that runs whole specs. */
 const leg = (id, specs, seconds = 10) => ({ id, steps: [{ specs, seconds }] });
@@ -42,6 +42,30 @@ test("the same spec in two legs fails", () => {
 test("a spec run whole and again in part fails", () => {
   const legs = [leg("one", ["a"]), { id: "two", steps: [{ specs: ["a"], grep: "X", seconds: 1 }] }];
   assert.deepEqual(check(legs, ["a"]), ["a runs whole and also in parts"]);
+});
+
+test("a nightly leg may run the @slow tests of a spec whose other tests run in a PR leg", () => {
+  const slow = { id: "two", when: "nightly", steps: [{ specs: ["a"], slow: true, seconds: 1 }] };
+  assert.deepEqual(check([leg("one", ["a"]), slow], ["a"]), []);
+});
+
+test("a spec whole in a nightly leg and in a PR leg fails, and so does an unknown `when`", () => {
+  const nightly = { ...leg("two", ["a"]), when: "nightly" };
+  assert.deepEqual(check([leg("one", ["a"]), nightly], ["a"]), ["a is in more than one CI leg"]);
+  assert.deepEqual(check([{ ...leg("one", ["a"]), when: "weekly" }], ["a"]), [
+    'leg "one" has an unknown when: "weekly" (only "nightly" is known)',
+  ]);
+});
+
+test("nightly legs run on the schedule and on manual runs, never on a PR or a push", () => {
+  const nightly = LEGS.filter(isNightly);
+  assert.ok(nightly.length > 0);
+  for (const event of ["pull_request", "push", undefined])
+    assert.deepEqual(
+      legsFor(event),
+      LEGS.filter((l) => !nightly.includes(l)),
+    );
+  for (const event of ["schedule", "workflow_dispatch"]) assert.deepEqual(legsFor(event), LEGS);
 });
 
 test("a file that does not exist fails, in a leg or on the NOT_IN_CI list", () => {

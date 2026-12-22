@@ -2,13 +2,14 @@
 //
 // Usage: npm run ci:leg -- <id>              run the leg (every step runs even if an earlier one failed)
 //        node tools/run-ci-leg.mjs --table   the legs with their estimated minutes
-//        node tools/run-ci-leg.mjs --matrix  the job matrix for probes.yml, as one line of JSON
+//        node tools/run-ci-leg.mjs --matrix <event>   the job matrix probes.yml uses for a GitHub event, as one line
+//                                   of JSON (only `schedule` and `workflow_dispatch` include the nightly legs)
 // Env:   PW_WORKERS (Playwright workers), PW_PORT, PW_CHROMIUM_PATH: see playwright.config.mjs.
-// Exit:  1 when any step failed, 2 on an unknown leg.
+// Exit:  1 when any step failed, 2 on an unknown leg or a missing event.
 import { spawn, spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALL_LEGS, LEGS, legSeconds, playwrightArgs } from "./ci-legs.mjs";
+import { ALL_LEGS, isNightly, legSeconds, legsFor, playwrightArgs } from "./ci-legs.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PLAYWRIGHT = join(ROOT, "node_modules", "@playwright", "test", "cli.js");
@@ -92,18 +93,26 @@ async function runLeg(leg) {
 function table() {
   return [...ALL_LEGS]
     .sort((a, b) => legSeconds(b) - legSeconds(a))
-    .map((leg) => `${(legSeconds(leg) / 60).toFixed(1).padStart(5)} min  ${leg.id}  (${leg.name})`)
+    .map((leg) => {
+      const minutes = (legSeconds(leg) / 60).toFixed(1).padStart(5);
+      return `${minutes} min  ${leg.id}  (${leg.name})${isNightly(leg) ? "  [nightly only]" : ""}`;
+    })
     .join("\n");
 }
 
-/** The `include` list GitHub Actions turns into one job per leg. */
-function matrix() {
-  return LEGS.map(({ id, name, workers = 1 }) => ({ id, name, workers }));
+/** The `include` list GitHub Actions turns into one job per leg, for the event that started the run. */
+function matrix(event) {
+  return legsFor(event).map(({ id, name, workers = 1 }) => ({ id, name, workers }));
 }
 
 const wanted = process.argv[2];
 if (wanted === "--matrix") {
-  console.log(JSON.stringify(matrix()));
+  const event = process.argv[3];
+  if (!event) {
+    console.error("--matrix needs the GitHub event name, e.g. pull_request");
+    process.exit(2);
+  }
+  console.log(JSON.stringify(matrix(event)));
 } else if (wanted === "--table") {
   console.log(table());
 } else {

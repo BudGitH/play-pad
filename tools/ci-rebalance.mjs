@@ -12,9 +12,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { LEGS } from "./ci-legs.mjs";
+import { LEGS, isNightly } from "./ci-legs.mjs";
 import { fitJobFactors, packLegs, parseLegLog, unitOf, unitSeconds } from "./ci-timings.mjs";
 
+const PR_LEGS = LEGS.filter((leg) => !isNightly(leg));
+const NIGHTLY_IDS = LEGS.filter(isNightly).map(({ id }) => id);
 const REPO = "repos/budgith/play-pad/actions";
 const round = (value, digits = 0) => Number(value.toFixed(digits));
 const shortName = (unit) => unit.replace(/^tests\/(kampung-quest-)?|\.spec\.mjs/g, "");
@@ -28,7 +30,10 @@ function fetched(file, path) {
   return readFileSync(file, "utf8");
 }
 
-/** The legs one run ran, with their timings. Throws when a leg failed or needed a retry: its times would mislead. */
+/**
+ * The PR legs one run ran, with their timings; nightly legs take no part in the balance.
+ * Throws when a leg failed or needed a retry: its times would mislead.
+ */
 function readRun(run, dir) {
   const listing = fetched(join(dir, `jobs-${run}.json`), `${REPO}/runs/${run}/jobs?per_page=100`);
   const legs = JSON.parse(listing)
@@ -36,7 +41,7 @@ function readRun(run, dir) {
       const text = fetched(join(dir, `log-${run}-${id}.txt`), `${REPO}/jobs/${id}/logs`);
       return { key: `${run} ${name}`, run, name, ...parseLegLog(text) };
     })
-    .filter(({ leg }) => leg);
+    .filter(({ leg }) => leg && !NIGHTLY_IDS.includes(leg));
   const failed = legs.filter((leg) => leg.failed).map(({ name }) => name);
   if (failed.length) throw new Error(`run ${run} is not green at the first try: ${failed}`);
   if (!legs.length) throw new Error(`run ${run} has no leg logs (a docs-only run?)`);
@@ -93,9 +98,9 @@ function main() {
   const { factors, unlinked } = fitJobFactors(jobs);
   const unknown = jobs.filter(({ key }) => !factors.has(key)).map(({ key }) => key);
   if (unknown.length) throw new Error(`no test of 3 s or more to judge the runner by: ${unknown}`);
-  const units = unitSeconds(jobs, factors, (test) => unitOf(LEGS, test));
+  const units = unitSeconds(jobs, factors, (test) => unitOf(PR_LEGS, test));
   const weights = [...units].map(([unit, { normalised }]) => [unit, round(normalised)]);
-  report({ factors, unlinked, units, bins: packLegs(weights, LEGS.length) });
+  report({ factors, unlinked, units, bins: packLegs(weights, PR_LEGS.length) });
   if (values.json)
     writeFileSync(
       values.json,

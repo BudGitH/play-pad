@@ -15,6 +15,9 @@
 // REBALANCE: `npm run ci:rebalance -- <run id> <run id>` works the numbers out again and proposes legs. Never do it
 //   from one run, and not for differences under ~10 %.
 //
+// NIGHTLY ONLY: a leg with `when: "nightly"` runs on the schedule and on manual runs, never on a PR or a push to
+//   main (`legsFor`). A test belongs in a PR leg unless the owner decides it is not worth PR time.
+//
 // SPLIT FILES: a spec too long for one leg is divided by title (`grep` / `grepInvert`). The last part is always the
 //   `grepInvert` of the others, so a new test lands somewhere by itself. Cut only between describe blocks: the
 //   "(one shared page)" blocks of the AC spec are serial and hand one booted page from test to test.
@@ -22,26 +25,11 @@
 /** A leg's budget on an average runner. Setup and clean-up add ~0.7 min: under 11 minutes, or 14.2 on a 1.35x one. */
 export const MAX_LEG_SECONDS = 600;
 
-/** Spec files deliberately in no leg, with the reason. The check fails on any other spec that is left out. */
-export const NOT_IN_CI = {
-  // 12 tests, ~32 s locally. It was never wired into CI; adding it is the owner's call (open question, 2026-12-22).
-  "tests/kampung-quest-world-makkah.spec.mjs": "never wired into CI; owner to decide",
-};
+/** Spec files deliberately in no leg: `{ spec: reason }`. The check fails on any other spec that is left out. */
+export const NOT_IN_CI = {};
 
-/**
- * Single tests that run in no leg although their spec does: all are `@slow`, and only the AC spec has a slow step.
- * That was so before this manifest existed; it is listed here so it is visible. Adding them is the owner's call.
- */
-export const TESTS_NOT_IN_CI = [
-  "kampung-quest-ipad.spec.mjs › iPad at a 4x CPU throttle › AC-P22 @slow boot to Start enabled, then the deferred work finishes behind the pause menu",
-  "kampung-quest-quality-family.spec.mjs › kampung › a parent cooks for a hungry hero with no coins, then the family eats together @slow",
-  "kampung-quest-quality-family.spec.mjs › makkah › a parent cooks for a hungry hero with no coins, then the family eats together @slow",
-  "kampung-quest-quality-grounding.spec.mjs › AC1 @slow no prop floats in Makkah and Madinah",
-  "kampung-quest-quality-grounding.spec.mjs › AC1 @slow no prop floats in the kampung and the town centre",
-  "kampung-quest-quality-humanoid.spec.mjs › a hero stays inside the cast triangle budget @slow",
-  "kampung-quest-quality-humanoid.spec.mjs › in the game the boy hero boots as a humanoid kid @slow",
-  "kampung-quest-quality-humanoid.spec.mjs › in the game the girl hero boots as a humanoid kid @slow",
-];
+/** Single tests ("file › describe › title") that run in no leg although their spec does. Say why beside each. */
+export const TESTS_NOT_IN_CI = [];
 
 const AC = "tests/kampung-quest-ac.spec.mjs";
 const MOBILE = "tests/kampung-quest-mobile.spec.mjs";
@@ -54,6 +42,9 @@ const kq = (areas) => ({
   specs: Object.keys(areas).map((area) => `tests/kampung-quest-${area}.spec.mjs`),
   seconds: Object.values(areas).reduce((sum, s) => sum + s, 0),
 });
+
+/** A step that runs only the `@slow` tests of whole Kampung Quest specs; their other tests are in PR legs. */
+const kqSlow = (areas) => ({ ...kq(areas), slow: true });
 
 /** A step that runs one named part of a long Kampung Quest spec, picked by title. */
 const part = (spec, name, seconds, filter) => ({
@@ -89,6 +80,7 @@ export const SMOKE_LEG = {
 /**
  * The legs of probes.yml, one job each. `workers` (optional, default 1) sets PW_WORKERS for that leg only: a trial
  * switch, because software-GL specs have timed out when two browsers shared a runner (docs/findings-ledger.md).
+ * `when: "nightly"` (optional) keeps a leg off PRs and pushes to main.
  */
 export const LEGS = [
   {
@@ -206,10 +198,31 @@ export const LEGS = [
       kq({ vehicles: 132, "crowd-model": 3, "quality-humanoid": 3, "npc-model": 2 }),
     ],
   },
+  {
+    id: "nightly",
+    name: "Nightly: KQ Makkah east road, slow tests",
+    when: "nightly",
+    // Not measured in CI yet: local seconds x 1.5 (2026-12-22). Correct them from the first nightly's log.
+    steps: [
+      kq({ "world-makkah": 52 }),
+      kqSlow({ ipad: 72, "quality-family": 39, "quality-grounding": 87, "quality-humanoid": 36 }),
+    ],
+  },
 ];
 
 /** Every leg CI runs, across both workflows. */
 export const ALL_LEGS = [SMOKE_LEG, ...LEGS];
+
+/** True for a leg that runs only on the schedule and on manual runs. */
+export const isNightly = (leg) => leg.when === "nightly";
+
+/** The GitHub events that also run the nightly legs. */
+const NIGHTLY_EVENTS = ["schedule", "workflow_dispatch"];
+
+/** The legs of probes.yml that a GitHub event runs. Args: event, `github.event_name`. Returns: legs, in order. */
+export function legsFor(event) {
+  return LEGS.filter((leg) => !isNightly(leg) || NIGHTLY_EVENTS.includes(event));
+}
 
 /** Estimated seconds of tests in a leg, at one worker. */
 export function legSeconds(leg) {

@@ -33,16 +33,16 @@
 
 - [ ] AC-1: a PR that runs everything is all green in under 15 minutes. _Run 1: 13.9 min. Run 2: 15.1 min, so not met. Run 3 decides, see below._
 - [x] AC-2: CI selects the same set of tests as before; only the missions spec's second run is gone (`proof/`).
-- [x] AC-3: every spec and probe is in exactly one leg, or named with a reason as not in CI; `npm run check` enforces it.
+- [x] AC-3: every spec and probe is in exactly one leg, or named with a reason as not in CI (none today); `npm run check` enforces it.
 - [ ] AC-4: at most 20 jobs at once at the default setting. **Stated exception:** at one worker a PR starts 25 jobs (27 before) and wants about 22 at once for the first minute or two, so a few legs start late (run 1: the longest wait was 1.5 min).
 - [x] AC-5: `check`, `smoke` and `Probes gate` keep their names and report on every PR; the gate fails when any leg fails.
 - [x] AC-6: only a PR whose every file is documentation skips the browser legs; pushes to `main`, nightly and manual runs never do.
 - [x] AC-7: per-test timeouts and retries are unchanged; a hung leg stops after 20 minutes (15 was too tight: run 3 cancelled a slow but healthy leg as its last test finished).
+- [ ] AC-8: the 20 tests that ran in no leg run in the nightly-only leg, on the schedule and on manual runs; a PR and a push to `main` start the same jobs as before. _Checked locally; the first nightly run confirms it._
 
 ## Out of scope
 
 - Fixing flaky specs (separate work), per-game filtering, two workers by default.
-- Adding `kampung-quest-world-makkah.spec.mjs` and the 8 `@slow` tests that ran in no leg before. They are listed in `tools/ci-legs.mjs` for the owner to decide.
 
 ## Run 1, measured (2026-12-22)
 
@@ -105,6 +105,14 @@ Still 18 legs with `smoke`, which is unchanged. The total is 8961 s, so 527 s a 
 | `life`            | life, cards, stores                                                             | 524          | 9.4        | 12.5        |
 | `camera`          | camera, map, hud-move                                                           | 523          | 9.4        | 12.5        |
 | `ac-shared`       | ac (shared), mobile (touch), vehicles, crowd-model, quality-humanoid, npc-model | 523          | 9.4        | 12.5        |
+
+## The nightly-only leg
+
+Owner decision, 2026-12-22: `kampung-quest-world-makkah.spec.mjs` (12 tests) and the 8 `@slow` tests of the ipad, quality-family, quality-grounding and quality-humanoid specs had never run in CI. They now run in the leg `nightly` (`when: "nightly"` in the manifest), only on the 03:23 UTC run and on manual runs of `probes.yml`. The list is `proof/tests-nightly.txt`; `proof/tests-after.txt` is what a PR runs.
+
+- **Time:** 3.2 min of tests locally, all 20 passed; estimated 286 s in CI (local x 1.5), about 5.5 min with setup.
+- **Watch AC-P22** (iPad boot at a 4x throttle): 18.4 s locally against a 30 s limit, so a slow runner could miss it.
+- **Gate:** `Probes gate` counts the leg when it runs. A manual run on a PR's branch reports its own `Probes gate` on the same commit, nightly leg included.
 
 ## System packages
 

@@ -3,10 +3,11 @@
 // Fails when tools/ci-legs.mjs
 //   1. leaves out a tests/**/*.spec.mjs or a probe script (tests/probes/*.mjs, features/*/probe.mjs), unless the
 //      spec is in its NOT_IN_CI list;
-//   2. runs a whole spec, a probe script or a leg id twice, or names a file that does not exist;
+//   2. runs a whole spec, a probe script or a leg id twice, names a missing file, or misspells `when`;
 //   3. gives a leg more than MAX_LEG_SECONDS of estimated tests;
-//   4. runs any single TEST zero times or twice. This asks Playwright itself (`--list`, no browser needed) what each
-//      step selects, so a wrong `grep` on a split file, or a new @slow test no step runs, is caught.
+//   4. runs any single TEST zero times or twice, PR and nightly legs together. This asks Playwright itself (`--list`,
+//      no browser needed) what each step selects, so a wrong `grep` on a split file, or a new @slow test no step
+//      runs, is caught.
 //
 // Usage: node tools/check-ci-legs.mjs    Unit tests: npm run test:tools
 import { execFile } from "node:child_process";
@@ -20,6 +21,7 @@ import {
   MAX_LEG_SECONDS,
   NOT_IN_CI,
   TESTS_NOT_IN_CI,
+  isNightly,
   legSeconds,
   playwrightArgs,
 } from "./ci-legs.mjs";
@@ -50,7 +52,8 @@ export function fileProblems({ legs, notInCi, files, maxSeconds }) {
   const steps = legs.flatMap((leg) => leg.steps);
   const named = steps.flatMap((step) => step.specs ?? [step.script]);
   const whole = steps.flatMap((step) => (isPart(step) ? [] : (step.specs ?? [step.script])));
-  const split = steps.flatMap((step) => (isPart(step) ? step.specs : []));
+  // A `slow` step may stand beside a whole run of its spec: every other step leaves the @slow tests out.
+  const split = steps.flatMap((step) => (isPart(step) && !step.slow ? step.specs : []));
   const listed = new Set(named);
   const allowed = Object.keys(notInCi);
   const known = new Set(files);
@@ -65,6 +68,9 @@ export function fileProblems({ legs, notInCi, files, maxSeconds }) {
       .map((f) => `${f} is named in the manifest but does not exist`),
     ...allowed.filter((f) => listed.has(f)).map((f) => `${f} is in a leg and in NOT_IN_CI`),
     ...repeated(legs.map(({ id }) => id)).map((id) => `leg id "${id}" is used twice`),
+    ...legs
+      .filter((leg) => leg.when !== undefined && !isNightly(leg))
+      .map((leg) => `leg "${leg.id}" has an unknown when: "${leg.when}" (only "nightly" is known)`),
     ...legs
       .filter((leg) => legSeconds(leg) > maxSeconds)
       .map((leg) => `leg "${leg.id}" is ${legSeconds(leg)} s, over the ${maxSeconds} s budget`),
@@ -165,7 +171,11 @@ async function main() {
   if (problems.length) {
     console.error("CI leg check failed (tools/ci-legs.mjs):\n  " + problems.join("\n  "));
     process.exitCode = 1;
-  } else console.log(`CI legs: ok (${legs.length} legs, every test in exactly one)`);
+  } else {
+    const nightly = legs.filter(isNightly).length;
+    const counts = `${legs.length - nightly} PR legs with smoke, ${nightly} nightly`;
+    console.log(`CI legs: ok (${counts}, every test in exactly one)`);
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

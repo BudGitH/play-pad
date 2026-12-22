@@ -16,7 +16,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
-PASS = "p10"
+PASS = "p11"
 OUT = os.environ.get("BW_OUT", ".")
 STEP = 0.005
 KEEP = {"REFERENCE_IMAGES", "REFERENCE_PREVIEW", "GUIDES"}
@@ -105,6 +105,20 @@ def runs(b):
     s = np.where(d == 1)[0]; e = np.where(d == -1)[0] - 1
     return list(zip(s, e))
 
+def whittaker(v, w, lam):
+    """Penalised smoothing (3rd differences). Weight 0 rows are bridged smoothly, and the
+    ends need no neighbours (a moving average widened the last slices: flat crown)."""
+    n = len(v); D = np.diff(np.eye(n), 3, axis=0)
+    return np.linalg.solve(np.diag(w) + D.T @ (np.broadcast_to(lam, n - 3)[:, None] * D), w * np.nan_to_num(v))
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+Z_TOP = 1.381       # crown, where the squared half width of the front crop reaches zero
+Z_JOIN = 0.818      # head loft starts here, inside the neck
+X_WRIST = 0.345     # hand starts here (front crop: hand is 0.129 m long)
+
 # ---------------------------------------------------------------- traced hull
 def trace():
     A = {v: load_view(v) for v in ("front", "side", "back")}
@@ -157,6 +171,26 @@ def trace():
     torso_edge = hw[max(below)] if below else 0.13
     # side front-edge smoothing for the head (drops nose and lips, which are added as parts)
     y0 = np.array([i[2][0] if i[2] else np.nan for i in info]); y1 = np.array([i[2][1] if i[2] else np.nan for i in info])
+    # the near hand crosses the back in the side crop (z 0.69-0.79) and was traced as a ridge
+    hid = (zs > 0.688) & (zs < 0.795); y1[hid] = np.interp(zs[hid], zs[~hid], y1[~hid])
+    # head profile for the loft: squared radii are near linear at the crown, so smooth those;
+    # ear rows (front) are bridged, nose / lip rows (side) only pull lightly
+    hz = np.arange(Z_JOIN - 0.02, Z_TOP + 1e-6, 0.0025)
+    ear = (zs > 0.925) & (zs < 1.085)
+    med = np.array([np.nanmedian(y0[max(0, i - 9): i + 10]) if zs[i] > z_neck else y0[i] for i in range(len(zs))])
+    face = (zs > 0.935) & (zs < 1.04)
+    yf = np.where(face, med, y0)
+    fin = np.isfinite(yf) & np.isfinite(y1) & (hw > 0)
+    g = lambda v: np.interp(hz, zs[fin], v[fin])
+    top = hz > zs[fin].max()
+    wt = np.where(top, 0, 1.0); wt[-1] = 1e4
+    wx = wt * (1 - np.interp(hz, zs, ear.astype(float)) > 0.5); wy = wt * np.where(np.interp(hz, zs, face.astype(float)) > 0, 0.3, 1)
+    a2 = g(hw) ** 2; r2 = (g(y1 - yf) / 2) ** 2; a2[-1] = r2[-1] = 0
+    wc = wy.copy(); wc[-1] = 0
+    # stiff over the skull (no bands in glancing light), loose at the jaw and neck
+    ramp = smoothstep(0.90, 1.00, hz[1:-2]); lx = 10 ** (3.3 + 3.0 * ramp); ly = 10 ** (3.3 + 2.2 * ramp)
+    hprof = dict(z=hz, a=np.sqrt(np.maximum(whittaker(a2, wx, lx), 0)), b=np.sqrt(np.maximum(whittaker(r2, wy, ly), 0)),
+                c=whittaker(g((y1 + yf) / 2), wc, ly * 10))
     y0s = y0.copy()
     for i in range(len(zs)):
         if zs[i] > z_neck:
@@ -174,7 +208,7 @@ def trace():
     y0s[hd_] = zsmooth(y0s, 4)[hd_]; y1[hd_] = zsmooth(y1, 4)[hd_]
     occ = np.zeros((len(xs), len(ys), len(zs)), bool)
     for k, (z, fr, sr) in enumerate(info):
-        if sr is None or not fr:
+        if sr is None or not fr or z > Z_JOIN + 0.02:      # the head is lofted, not voxels
             continue
         ya, yb = y0s[k], y1[k]
         yc, ry = (ya + yb) / 2, (yb - ya) / 2
@@ -227,13 +261,15 @@ def trace():
                 if not np.isnan(ext[ix, j]):
                     v[ix] = np.nanmedian(w)
             ext[:, j] = zsmooth(v, 3)
+        w0 = int(np.argmin(np.abs(xs + X_WRIST + 0.005)))
+        ext[:w0] = ext[w0]                    # past the wrist the arm only runs on, the hand replaces it
         Yc, Zc = np.meshgrid(ys, zs, indexing="ij")
         for ix, x in enumerate(xs):
             if np.isnan(ext[ix, 0]):
                 continue
             za, zb = ext[ix]
             zc, r = (za + zb) / 2, (zb - za) / 2
-            ry = r * (0.95 - 0.2 * min(1, max(0, (-0.33 - x) / 0.05)))  # hands are flatter
+            ry = r * 0.95
             occ[ix] |= (((Zc - zc) / max(r, 1e-3)) ** 2 + ((Yc - ya) / max(ry, 1e-3)) ** 2) <= 1.0
     # hand: the hull keeps the palm; fingers are separate parts from x_knuckle out to the tip
     x_tip = min(a for i in band for a, b in info[i][1]) if band else -0.43
@@ -241,7 +277,7 @@ def trace():
     hc = int(round(fcol(x_knk + 0.01)))
     hz = [zs[k] for k in ks if MF[int(round(frow(zs[k]))), hc]] if band else [0.75]
     hand = dict(x_tip=float(x_tip), x_knk=float(x_knk), z=float((min(hz) + max(hz)) / 2), r=float((max(hz) - min(hz)) / 2))
-    occ[xs < x_knk] = False
+    occ[xs < -X_WRIST - 0.05] = False
     # foot (for toes): left foot interval at z = 0.02 and front of foot from the side view
     kf = int(np.argmin(np.abs(zs - 0.02)))
     fa, fb = min(info[kf][1], key=lambda t: t[0])
@@ -251,6 +287,7 @@ def trace():
     fx = np.concatenate([xs, -xs[-2::-1]])
     meta = dict(z_neck=float(z_neck), z_crotch=float(z_crotch), torso_edge=float(torso_edge),
                 leg_inner=leg_inner, arm_y=float(ya) if band else 0.0, hand=hand, foot=foot)
+    meta["head"] = hprof
     return full, fx, ys, zs, meta, A, M
 
 def voxel_mesh(occ, xs, ys, zs, name):
@@ -335,23 +372,12 @@ def add_blob(bm, c, r, rz=0.0):
     M = Matrix.Translation(Vector(c)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Diagonal((*r, 1))
     bmesh.ops.transform(bm, matrix=M, verts=t["verts"])
 
-def add_digits(body, meta):
-    """p8: fingers, thumb and toes are joined to the hull before the remesh and smoothing,
-    so they blend into the palm / foot with shallow gaps (separate primitives read as
-    sausages and beads). Overlap between neighbours sets the depth of the gaps."""
+def add_toes(body, meta):
+    """Toes join the smoothed body and are blended by the fine remesh that follows."""
     bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
     bm = bmesh.new(); bm.from_mesh(body.data)
-    hd = meta["hand"]; ay = meta["arm_y"]; ft = meta["foot"]
+    ft = meta["foot"]; w = ft["xb"] - ft["xa"]; sp = w * 0.84 / 5
     for s in (-1, 1):
-        # short fingers, slightly cupped (outer fingers a touch lower), side by side along y
-        for i, (dy, ln) in enumerate(((-0.0175, 0.042), (-0.006, 0.049), (0.006, 0.047), (0.017, 0.038))):
-            cx = s * (-hd["x_knk"] + ln / 2 - 0.006)
-            cup = 0.003 if i in (0, 3) else 0.0
-            add_blob(bm, (cx, ay + dy, hd["z"] - 0.002 - cup), (ln / 2 + 0.004, 0.0072, min(0.0088, hd["r"] * 0.8)))
-        # thumb toward the front, its base buried in the palm
-        add_blob(bm, (s * (-hd["x_knk"] - 0.010), ay - 0.024, hd["z"] - 0.004), (0.019, 0.0085, 0.009), s * 0.6)
-        # toes: a row on the foot's front surface, neighbours overlapping, big toe larger
-        w = ft["xb"] - ft["xa"]; sp = w * 0.84 / 5
         for i in range(5):
             u = (i + 0.5) / 5
             x = ft["xb"] - 0.06 * w - u * w * 0.84           # big toe on the inside
@@ -363,18 +389,112 @@ def add_digits(body, meta):
             add_blob(bm, (x, yf + r * 0.9, zt), (r, r * 1.5, r * 0.95))
     bm.to_mesh(body.data); bm.free()
 
-# ---------------------------------------------------------------- build
-def build(col):
-    occ, xs, ys, zs, meta, A, M = trace()
-    print("META", json.dumps(meta))
-    me = voxel_mesh(occ, xs, ys, zs, "dani_body")
-    body = obj("dani_body", me, col)
-    rm = body.modifiers.new("remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.005
-    apply_mods(body)
-    # p7: drop tiny loose voxel islands (single pixels outside the ear clip band); the
-    # volume-preserving Laplacian below stretched them into long hairline slivers
-    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
-    seen = set(); parts = []
+def add_head(body, head):
+    """Smooth lofted head (elliptic rings, closed to a pole at the crown)."""
+    bm = bmesh.new(); bm.from_mesh(body.data); N = 128
+    z = Z_TOP - (Z_TOP - Z_JOIN) * np.linspace(1, 0, 150) ** 2          # rings crowd at the crown
+    c = np.interp(z, head["z"], head["c"])
+    a, b = (np.sqrt(np.interp(z, head["z"], head[k] ** 2)) for k in "ab")
+    a[0] *= 0.85; b[0] *= 0.85
+    th = np.linspace(0, 2 * math.pi, N, endpoint=False); rings = []
+    for k in range(len(z) - 1):
+        rings.append([bm.verts.new((a[k] * math.cos(t), c[k] + b[k] * math.sin(t), z[k])) for t in th])
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(N):
+            bm.faces.new((r0[i], r0[(i + 1) % N], r1[(i + 1) % N], r1[i]))
+    bm.faces.new(rings[0][::-1]); pole = bm.verts.new((0, c[-1], Z_TOP))
+    for i in range(N):
+        bm.faces.new((rings[-1][i], rings[-1][(i + 1) % N], pole))
+    bm.to_mesh(body.data); bm.free()
+
+def hand_mesh():
+    """Right-reading left hand as a subdivided cage. Local axes: u out along the arm, v across
+    (thumb side negative = front), w up; origin at the wrist centre. The wrist ring stays open."""
+    bm = bmesh.new()
+    V = lambda u, v, w: bm.verts.new((u, v, w))
+    pitch = 0.0158; cols = [(-2 + i) * pitch for i in range(5)]
+    # palm rings: (u, width scale, half thickness, centre height)
+    P = [(0.000, 0.66, 0.0215, 0.0), (0.014, 0.70, 0.0205, -0.001), (0.030, 0.90, 0.0180, -0.004),
+         (0.050, 1.00, 0.0150, -0.007), (0.066, 1.00, 0.0110, -0.009)]
+    rings = []
+    for u, sc, h, w0 in P:
+        k = [0.55, 0.95, 1.0, 0.95, 0.55]
+        rings.append(([V(u, c * sc, w0 + h * q) for c, q in zip(cols, k)], [V(u, c * sc, w0 - h * q) for c, q in zip(cols, k)]))
+    side = None
+    for n, ((t0, b0), (t1, b1)) in enumerate(zip(rings, rings[1:])):
+        for i in range(4):
+            bm.faces.new((t0[i], t0[i + 1], t1[i + 1], t1[i])); bm.faces.new((b0[i], b1[i], b1[i + 1], b0[i + 1]))
+        bm.faces.new((t0[4], b0[4], b1[4], t1[4]))
+        if n == 1:
+            side = (t0[0], t1[0], b1[0], b0[0])                 # thumb grows from here
+        else:
+            bm.faces.new((t0[0], t1[0], b1[0], b0[0]))
+    def limb(base, c0, d, up, prof):
+        """Extrude a quad (verts ordered +side+up, ... ) along d; prof = (dist, half, half)."""
+        d = Vector(d).normalized(); up = Vector(up); sd = d.cross(up).normalized(); up = sd.cross(d).normalized()
+        prev = base
+        for t, hs, hu in prof:
+            c = Vector(c0) + d * t
+            ring = [bm.verts.new(c + sd * (a * hs) + up * (b * hu)) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+            # match the ring order to the previous one (nearest rotation keeps quads untwisted)
+            best = min((sum((ring[(i * q + o) % 4].co - prev[i].co).length for i in range(4)), q, o) for q in (1, -1) for o in range(4))
+            ring = [ring[(i * best[1] + best[2]) % 4] for i in range(4)]
+            for i in range(4):
+                bm.faces.new((prev[i], prev[(i + 1) % 4], ring[(i + 1) % 4], ring[i]))
+            prev = ring
+        bm.faces.new(prev)
+    t, b = rings[-1]; r = 0.0087
+    for i, (ln, ang) in enumerate(((0.050, -0.10), (0.055, -0.03), (0.052, 0.04), (0.044, 0.12))):
+        c0 = (P[-1][0], (cols[i] + cols[i + 1]) / 2, P[-1][3])
+        prof = [(0.007, 0.0079, r), (ln * 0.45, 0.0082, r), (ln * 0.80, 0.0077, r * 0.92), (ln * 0.95, 0.0058, r * 0.68), (ln + 0.002, 0.0026, r * 0.30)]
+        limb((t[i], t[i + 1], b[i + 1], b[i]), c0, (math.cos(ang), math.sin(ang), -0.10), (0, 0, 1), prof)
+    c = sum((v.co for v in side), Vector()) / 4
+    limb(side, c, (0.80, -0.62, -0.30), (0, 0, 1), [(0.012, 0.0100, 0.0100), (0.027, 0.0092, 0.0092), (0.038, 0.0084, 0.0082), (0.045, 0.0062, 0.0060), (0.049, 0.0028, 0.0027)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new("hand_cage"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("hand_cage", me); bpy.context.scene.collection.objects.link(o)
+    sb = o.modifiers.new("sub", "SUBSURF"); sb.levels = 3
+    apply_mods(o)
+    out = o.data.copy(); bpy.data.objects.remove(o)
+    return out
+
+def add_hands(body):
+    """Cut the arms at the wrist and sew on the hand mesh, after the last remesh. The hand's
+    wrist rings take the arm's own cross-section, fading out over 25 mm, so there is no step."""
+    hm = hand_mesh()
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    specks = [v for c in loose_parts(bm) if len(c) < 200 for v in c]       # remesh crumbs
+    bmesh.ops.delete(bm, geom=specks, context="VERTS")
+    for s in (-1, 1):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(s * X_WRIST, 0, 0),
+                                   plane_no=(s, 0, 0), clear_outer=True)
+        arm = [e for e in bm.edges if e.is_boundary]
+        pts = np.array([v.co[1:3] for v in {v for e in arm for v in e.verts}])
+        cy, cz = (pts.min(0) + pts.max(0)) / 2
+        an = np.arctan2(pts[:, 1] - cz, pts[:, 0] - cy); o = np.argsort(an)
+        ra = np.hypot(pts[:, 0] - cy, pts[:, 1] - cz)[o]; an = an[o]
+        old = set(bm.verts); bm.from_mesh(hm)      # freed slots are reused: never slice by index
+        hv = [v for v in bm.verts if v not in old]; hs = set(hv)
+        rim = [v for v in hv if v.is_boundary]
+        ha = np.array([math.atan2(v.co.z, v.co.y) for v in rim]); o = np.argsort(ha)
+        hr = np.array([math.hypot(v.co.z, v.co.y) for v in rim])[o]; ha = ha[o]
+        for v in hv:
+            u, y, z = v.co; t = math.atan2(z, y)
+            f = 1 - float(smoothstep(0.0, 0.025, u))
+            k = np.interp(t, an, ra, period=2 * math.pi) / np.interp(t, ha, hr, period=2 * math.pi)
+            k = 1 + (k - 1) * f
+            v.co = (s * (X_WRIST + 0.002 + u), cy + y * k, cz + z * k)
+        if s < 0:
+            bmesh.ops.reverse_faces(bm, faces=[f for f in bm.faces if f.verts[0] in hs])
+        rime = [e for e in bm.edges if e.is_boundary and e.verts[0] in hs and e.verts[1] in hs]
+        bmesh.ops.bridge_loops(bm, edges=arm + rime)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    print("HANDS boundary edges", sum(e.is_boundary for e in bm.edges), "nonmanifold", sum(not e.is_manifold for e in bm.edges))
+    bm.to_mesh(body.data); bm.free()
+
+def loose_parts(bm):
+    bm.verts.ensure_lookup_table(); seen = set(); parts = []
     for v0 in bm.verts:
         if v0.index in seen:
             continue
@@ -386,6 +506,20 @@ def build(col):
                 if w.index not in seen:
                     seen.add(w.index); comp.append(w); stack.append(w)
         parts.append(comp)
+    return parts
+
+# ---------------------------------------------------------------- build
+def build(col):
+    occ, xs, ys, zs, meta, A, M = trace()
+    print("META", json.dumps({k: v for k, v in meta.items() if k != "head"}))
+    me = voxel_mesh(occ, xs, ys, zs, "dani_body")
+    body = obj("dani_body", me, col)
+    rm = body.modifiers.new("remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.005
+    apply_mods(body)
+    # p7: drop tiny loose voxel islands (single pixels outside the ear clip band); the
+    # volume-preserving Laplacian below stretched them into long hairline slivers
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+    parts = loose_parts(bm)
     small = [v for c in parts if len(c) < 2000 for v in c]
     print("ISLANDS", len(parts), "removed", sum(1 for c in parts if len(c) < 2000))
     bmesh.ops.delete(bm, geom=small, context="VERTS"); bm.to_mesh(body.data); bm.free()
@@ -396,11 +530,12 @@ def build(col):
     apply_mods(body)
     # digits join the smoothed body, then one fine remesh + light smooth blends the
     # roots without melting the shallow gaps (the full smoothing above erased them)
-    add_digits(body, meta)
+    add_toes(body, meta); add_head(body, meta["head"])
     rm = body.modifiers.new("remesh2", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.0035
     sm = body.modifiers.new("smooth2", "CORRECTIVE_SMOOTH"); sm.iterations = 4; sm.smooth_type = "SIMPLE"
     sm.use_only_smooth = True; sm.factor = 0.5
     apply_mods(body)
+    add_hands(body)
     for p in body.data.polygons:
         p.use_smooth = True
 
@@ -433,30 +568,62 @@ def build(col):
     C = np.array([f.calc_center_median()[:] for f in bm.faces])
     cf, okf = sample(A["front"], fcol(C[:, 0]), frow(C[:, 2]))
     cb, okb = sample(A["back"], bcol(C[:, 0]), brow(C[:, 2]))
-    colr = np.where((C[:, 1] < 0)[:, None], cf, cb)
-    pc = pix_class(colr)
-    # singlet outline traced from the navy trim pixels of the front and back crops
-    # (armhole edge and neck scoop, see reference.md); the y sign picks front or back
-    z = C[:, 2]; ax = np.abs(C[:, 0]); front = C[:, 1] < 0
-    t = (z - 0.675) / (0.81 - 0.675)
-    xa = np.where(front, 0.124 + t * (0.099 - 0.124), 0.115 + t * (0.087 - 0.115))
-    zn = np.where(front, 0.765 + 0.045 * (ax / 0.068) ** 2, 0.795 + 0.015 * (ax / 0.06) ** 2)
-    zn = np.where(ax < np.where(front, 0.068, 0.06), zn, 9)
-    inside = (z > z_shirt) & (z < 0.86) & ((z < 0.67) | (ax < xa)) & (z < zn) & (ax < meta["torso_edge"] + 0.04)
+    # singlet: a smooth signed field g (> 0 cloth, 0..TRIM navy) fitted to the traced trim points
+    # (front / back: armhole and neck scoop, side: elliptic armhole); the mesh is cut along g = 0
+    # and again TRIM away from that edge, so the outline is a curve, not a staircase of faces
+    TRIM = 0.0075
+    def field(P):
+        x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+        k = smoothstep(-0.065, 0.02, y)                              # 0 front, 1 back
+        t = np.clip((z - 0.675) / 0.135, -0.5, 1.1)
+        xa = (1 - k) * (0.124 - 0.025 * t) + k * (0.115 - 0.028 * t)
+        zn = (1 - k) * (0.765 + 0.045 * (x / 0.068) ** 2) + k * (0.795 + 0.015 * (x / 0.06) ** 2)
+        rho = np.hypot((y + 0.020) / 0.068, (z - 0.748) / 0.080)
+        a_, b_ = (rho - 1) * 0.07, xa - x
+        arm = 0.5 * (a_ + b_ + np.sqrt((a_ - b_) ** 2 + 0.026 ** 2)) - 0.004    # rounded max: no notch
+        g = np.minimum(np.minimum(arm, zn - z), np.where(z > 0.66, 0.150 - x, 1))
+        return np.where(z > 0.832, np.minimum(g, -0.001), g)        # nothing above the neckline
+    def cut_level(gv):
+        bm.verts.index_update(); new = []
+        for e in list(bm.edges):
+            a, b = e.verts; ga, gb = gv[a.index], gv[b.index]
+            if a.co.z < z_shirt - 0.01 or ga * gb >= 0 or min(abs(ga), abs(gb)) > 0.02:
+                continue
+            new.append(bmesh.utils.edge_split(e, a, ga / (ga - gb))[1])
+        fs = {f for v in new for f in v.link_faces}
+        ns = set(new)
+        for f in fs:
+            vs = [v for v in f.verts if v in ns]
+            if len(vs) == 2:
+                try:
+                    bmesh.utils.face_split(f, vs[0], vs[1])
+                except ValueError:
+                    pass
+        bm.verts.index_update()
+        return new
+    from mathutils.kdtree import KDTree
+    rim = cut_level(field(np.array([v.co[:] for v in bm.verts])))
+    pts = [v.co.copy() for v in rim] + [(e.verts[0].co + e.verts[1].co) / 2 for e in {e for v in rim for e in v.link_edges}
+                                         if abs(field(np.array([((e.verts[0].co + e.verts[1].co) / 2)[:]]))[0]) < 2e-4]
+    kd = KDTree(len(pts))
+    for i, q in enumerate(pts):
+        kd.insert(q, i)
+    kd.balance()
+    dist = lambda q: kd.find(q)[2]
+    cut_level(np.array([dist(v.co) if v.co.z > z_shirt - 0.02 else 1.0 for v in bm.verts]) - TRIM)
+    # slivers left by the cuts tear once the shells are pushed out
+    bmesh.ops.dissolve_degenerate(bm, dist=0.0005, edges=bm.edges[:])
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.verts.index_update(); bm.faces.index_update(); bm.faces.ensure_lookup_table()
+    C = np.array([f.calc_center_median()[:] for f in bm.faces]); z = C[:, 2]
+    G = field(C)
     cls = np.zeros(len(C), int)
-    cls[inside] = 1
+    cls[(G > 0) & (z > z_shirt)] = 1
+    for i in np.nonzero(cls == 1)[0]:
+        if dist(Vector(C[i])) < TRIM:
+            cls[i] = 2
     cls[(z <= z_shirt) & (z > z_hem)] = 3
-    adj = [list({g.index for e in f.edges for g in e.link_faces if g is not f}) for f in bm.faces]
-    for _ in range(3):
-        new = cls.copy()
-        for i, a in enumerate(adj):
-            vals = np.bincount(cls[a + [i]], minlength=4)
-            new[i] = int(np.argmax(vals))
-        cls = new
-    # navy trim = shirt faces bordering skin inside the shirt band (neck scoop, armholes), 2 rings
-    for _ in range(2):
-        edge = [i for i, a in enumerate(adj) if cls[i] == 1 and z[i] > z_shirt + 0.015 and any(cls[j] in (0, 2) and (cls[j] == 2 or z[j] > z_shirt + 0.015) for j in a)]
-        cls[edge] = 2
+    print("CHECK cloth faces above neckline 0.832:", int(((cls > 0) & (z > 0.832)).sum()))
     # clothing shells
     for gname, ks, mname in (("dani_singlet", (1, 2), "yellow"), ("dani_shorts", (3,), "brown")):
         sel = np.isin(cls, ks)
@@ -485,12 +652,29 @@ def build(col):
         ex, ez = 0.105 * s, 1.090
         ey = surf(ex, ez)
         ellipsoid(f"eye_{s}", col, (ex, ey + 0.026, ez), (0.064, 0.042, 0.046), mats["white"])
-        iris = mat(f"iris{s}", (88, 46, 26), 0.12)
-        ellipsoid(f"iris_{s}", col, (ex - 0.006 * s, ey - 0.011, ez - 0.004), (0.041, 0.013, 0.043), iris)
-        ellipsoid(f"pupil_{s}", col, (ex - 0.006 * s, ey - 0.019, ez - 0.004), (0.022, 0.008, 0.024), mats["dark"])
-        hl = mat(f"hl{s}", (255, 255, 255), 0.2, emit=2.0)
-        ellipsoid(f"hl_{s}", col, (ex + 0.008 * s - 0.004, ey - 0.026, ez + 0.016), (0.009, 0.004, 0.009), hl)
-        ellipsoid(f"hl2_{s}", col, (ex - 0.016 * s, ey - 0.024, ez - 0.018), (0.004, 0.003, 0.004), hl)
+        iris = mat(f"iris{s}", (88, 46, 26), 0.12); hl = mat(f"hl{s}", (255, 255, 255), 0.2, emit=2.0)
+        def decal(name, dx, dz, rx, rz, lift, m):
+            """Disc wrapped on the eyeball, so the gaze is the same from every angle."""
+            vs = [(0, 0)]; fs = []; R_ = 10; S_ = 40
+            for i in range(1, R_ + 1):
+                vs += [(i / R_ * math.cos(2 * math.pi * j / S_), i / R_ * math.sin(2 * math.pi * j / S_)) for j in range(S_)]
+            for j in range(S_):
+                fs.append((0, 1 + j, 1 + (j + 1) % S_))
+                for i in range(R_ - 1):
+                    q = 1 + i * S_; fs.append((q + j, q + S_ + j, q + S_ + (j + 1) % S_, q + (j + 1) % S_))
+            co = []
+            for u, v in vs:
+                X, Z = dx + u * rx, dz + v * rz
+                q = max(0.0, 1 - (X / 0.064) ** 2 - (Z / 0.046) ** 2)
+                co.append((ex + X, ey + 0.026 - (0.042 + lift) * math.sqrt(q) - lift * 0.5, ez + Z))
+            me_ = bpy.data.meshes.new(name); me_.from_pydata(co, [], fs); me_.update()
+            for p_ in me_.polygons:
+                p_.use_smooth = True
+            return obj(name, me_, col, m)
+        decal(f"iris_{s}", 0.005 * s, -0.002, 0.034, 0.036, 0.0008, iris)
+        decal(f"pupil_{s}", 0.005 * s, -0.002, 0.021, 0.023, 0.0016, mats["dark"])
+        decal(f"hl_{s}", 0.005 * s + 0.010, 0.013, 0.008, 0.008, 0.0024, hl)          # same side: one light
+        decal(f"hl2_{s}", 0.005 * s - 0.012, -0.018, 0.0035, 0.0035, 0.0024, hl)
         # lash line over the eye
         pts = []
         for t in np.linspace(-1, 1, 15):
@@ -521,31 +705,48 @@ def build(col):
             fold.append((*(c0 + R @ Vector((0.008 * s, 0.020 * math.cos(a) + 0.004, 0.036 * math.sin(a) - 0.004))), 0.1 + 0.9 * math.sin(math.pi * u) ** 0.7))
         tube(f"earrim_{s}", col, rim, 0.010, mats["skin"])
         tube(f"earfold_{s}", col, fold, 0.0065, mats["skin"])
-    ellipsoid("nose", col, (0, surf(0, 1.022) + 0.010, 1.022), (0.040, 0.028, 0.029), mats["skin"])
+    ellipsoid("nose", col, (0, surf(0, 1.022) + 0.004, 1.022), (0.040, 0.028, 0.029), mats["skin"])
     for s in (-1, 1):
-        ellipsoid(f"nostril_{s}", col, (0.022 * s, surf(0.022 * s, 1.012) + 0.006, 1.012), (0.014, 0.014, 0.012), mats["skin"])
+        ellipsoid(f"nostril_{s}", col, (0.022 * s, surf(0.022 * s, 1.012) + 0.001, 1.012), (0.014, 0.014, 0.012), mats["skin"])
     # open smile: crescent from crop rows 123-133, cols 112-167
-    mouth = mat("mouth", (120, 30, 30), 0.4)
-    bm = bmesh.new(); N = 24; top = []; bot = []
-    for t in np.linspace(-1, 1, N):
-        x = t * 0.098
-        zt = 0.953 + 0.015 * t * t; zb = 0.953 - 0.024 * (1 - t * t) ** 0.8 + 0.015 * t * t
-        top.append(bm.verts.new((x, surf(x, zt) - 0.003, zt)))
-        bot.append(bm.verts.new((x, surf(x, zb) - 0.003, zb)))
-    for i in range(N - 1):
-        bm.faces.new((top[i], top[i + 1], bot[i + 1], bot[i]))
-    me = bpy.data.meshes.new("mouth"); bm.to_mesh(me); bm.free()
-    mo = obj("mouth", me, col, mouth)
-    so = mo.modifiers.new("t", "SOLIDIFY"); so.thickness = 0.003
-    pts = []
-    for t in np.linspace(-0.82, 0.82, 15):
-        x = t * 0.098; z = 0.953 + 0.015 * t * t - 0.007
-        pts.append((x, surf(x, z) - 0.004, z))
-    tube("teeth", col, pts, 0.0085, mats["white"])
+    # mouth cavity and teeth are flush sheets on the face; the lips stand proud of both
+    def recess(x_, z_):
+        """0 at the lip line .. 1 inside the mouth."""
+        t = np.clip(np.asarray(x_) / 0.104, -1, 1); zt = 0.953 + 0.015 * t * t
+        q = (zt - np.asarray(z_)) / np.maximum(0.024 * (1 - t * t) ** 0.8, 1e-5)
+        return smoothstep(0, 0.6, np.clip(4 * q * (1 - q), 0, 1) * np.sqrt(1 - t * t))
+    def sheet(name, t1, lo, hi, lift, m, N=48, K=9, deep=0.0):
+        co = []; fs = []
+        for t in np.linspace(-t1, t1, N):
+            zt = 0.953 + 0.015 * t * t; zb = zt - 0.024 * (1 - t * t) ** 0.8
+            for q in np.linspace(lo, hi, K):
+                z_ = zt + (zb - zt) * q; x_ = t * 0.104
+                co.append((x_, surf(x_, z_) - lift + deep * float(recess(x_, z_)), z_))
+        for i in range(N - 1):
+            for j in range(K - 1):
+                a = i * K + j; fs.append((a, a + K, a + K + 1, a + 1))
+        me = bpy.data.meshes.new(name); me.from_pydata(co, [], fs); me.update()
+        for p_ in me.polygons:
+            p_.use_smooth = True
+        return obj(name, me, col, m)
+    sheet("mouth", 1.0, 0, 1, 0.0008, mat("mouth", (70, 18, 18), 0.5), deep=0.012)
+    sheet("teeth", 0.74, 0.02, 0.66, -0.0045, mats["white"])
+    lip = mat("lip", (226, 138, 102), 0.45, 0.15)
+    for nm, q, rl in (("lip_up", 0.0, 0.0034), ("lip_low", 1.0, 0.0040)):
+        pts = []
+        for t in np.linspace(-1, 1, 41):
+            zt = 0.953 + 0.015 * t * t; z_ = zt - q * 0.024 * (1 - t * t) ** 0.8 + (0.0015 if q == 0 else -0.0025); x_ = t * 0.104
+            pts.append((x_, surf(x_, z_) - 0.0012, z_, 0.25 + 0.75 * (1 - t * t) ** 0.6))
+        tube(nm, col, pts, rl, lip)
     for s in (-1, 1):   # smile creases at the corners
-        pts = [(s * (0.098 + 0.008 * u), 0, 0.968 + 0.012 * u - 0.01 * u * u) for u in np.linspace(0, 1, 6)]
+        pts = [(s * (0.104 + 0.006 * u), 0, 0.968 + 0.012 * u - 0.01 * u * u) for u in np.linspace(0, 1, 6)]
         pts = [(x, surf(x, z) - 0.001, z, 1.0 - 0.6 * i / 5) for i, (x, _, z) in enumerate(pts)]
         tube(f"crease_{s}", col, pts, 0.0028, mat(f"crease{s}", (190, 110, 80), 0.6))
+    # carve the mouth into the face last (surf() above reads the uncarved face)
+    P = np.array([v.co[:] for v in body.data.vertices])
+    sel = (P[:, 1] < -0.12) & (np.abs(P[:, 0]) < 0.104) & (P[:, 2] > 0.92) & (P[:, 2] < 0.975)
+    P[sel, 1] += 0.016 * recess(P[sel, 0], P[sel, 2])
+    body.data.vertices.foreach_set("co", P.ravel()); body.data.update()
     # shorts: rolled hem cuffs, side seams and centre fly traced from the trace data
     seam = mat("seam", (92, 64, 44), 0.7)
     shorts = bpy.data.objects["dani_shorts"]
@@ -675,4 +876,24 @@ def main():
     print("SILHOUETTE_ERR_PCT", json.dumps(errs))
     bpy.ops.wm.save_as_mainfile(filepath=bpy.path.abspath("//scene.blend"))
 
-main()
+def checks():
+    """Cheap numbers for the job log."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    def co(n):
+        o = bpy.data.objects[n].evaluated_get(dg); m = o.to_mesh(); M = np.array(o.matrix_world)
+        v = np.array([p.co[:] for p in m.vertices]); o.to_mesh_clear(); return v @ M[:3, :3].T + M[:3, 3]
+    b = co("dani_body"); bm = bmesh.new(); bm.from_mesh(bpy.data.objects["dani_body"].data)
+    print("CHECK loose parts", len(loose_parts(bm)), "open edges", sum(e.is_boundary for e in bm.edges)); bm.free()
+    zt = b[:, 2].max()
+    for d in (0.0025, 0.01, 0.02):
+        t = b[b[:, 2] > zt - d]; print(f"CHECK crown {d * 1000:.1f} mm below top: wide {np.ptp(t[:, 0]):.3f} deep {np.ptp(t[:, 1]):.3f}")
+    print("CHECK top", round(float(zt), 4), "singlet max z", round(float(co("dani_singlet")[:, 2].max()), 4))
+    T, L = co("teeth"), np.concatenate([co("lip_up"), co("lip_low")])
+    m = np.abs(T[:, 0]) < 0.02; n = np.abs(L[:, 0]) < 0.02
+    print("CHECK teeth front y", round(float(T[m, 1].min()), 4), "lips front y", round(float(L[n, 1].min()), 4), "(lips must be lower)")
+    print("CHECK iris x", [round(float(co(f"iris_{s}")[:, 0].mean()), 4) for s in (-1, 1)])
+    back = [round(float(b[(np.abs(b[:, 2] - z) < 0.003) & (np.abs(b[:, 0]) < 0.02), 1].max()), 3) for z in np.arange(0.62, 0.81, 0.02)]
+    print("CHECK back profile y", back)
+
+if __name__ == "__main__" and not os.environ.get("NO_MAIN"):
+    main()

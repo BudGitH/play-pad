@@ -260,9 +260,22 @@
     return silhouette(rig, "sit").low;
   };
 
+  /** Room for hair, a cap or a songkok over the skull (m). */
+  const HAT_ROOM = 0.07;
   /** Drop from a crowd extra's origin to the seat top (m = { kid, outfit, scale }). */
   function crowdDrop(m) {
     return silhouette({ kid: m.kid, outfit: m.outfit }, "sit").low * (m.scale || 1);
+  }
+
+  /** Height of a seated crowd extra from the seat top to the crown, with a little for hair or a hat (as crowdDrop). */
+  function crowdTall(m) {
+    const { low } = silhouette({ kid: m.kid, outfit: m.outfit }, "sit");
+    const rig = F.CrowdBody.rigFor(m.outfit || {}, m.kid);
+    if (!rig._sitTop) {
+      F.pose(rig, "sit", 0.3, 1);
+      rig._sitTop = Math.max(...rig.drawnPoints().head.map((q) => q[1])) + HAT_ROOM;
+    }
+    return (rig._sitTop - low) * (m.scale || 1);
   }
 
   // ------------------------------------------------------------------ the bed
@@ -361,5 +374,5 @@
   const DUVET_GAP = 0.065; // a hand's breadth over a real-size body (0.045 for the old toy one)
   const DUVET_FALL = 1.1;
 
-  F.SeatFit = { at, pose, silhouette, floorY, crowdDrop, lie, duvet };
+  F.SeatFit = { at, pose, silhouette, floorY, crowdDrop, crowdTall, lie, duvet };
 })((window.KQ = window.KQ || {}));

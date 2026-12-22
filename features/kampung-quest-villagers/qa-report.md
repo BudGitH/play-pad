@@ -16,3 +16,20 @@ Date 2026-12-22. Two independent reviewers (code; product and culture) read the 
 | 10  | LOW    | visual   | `adi_jersey` and `hadi_batik` share a haircut.                                                                               | Open, `docs/IDEAS.md`.                                                                            |
 
 Compliance: no personal data, no third-party asset, no secrets. The likeness of the reference sheet to an existing series is recorded in `requirements.md`.
+
+## Second round (cast, crowd, boy and girl on the kit; prayer hands)
+
+Two new independent reviewers, read-only (code; product and culture from pictures).
+
+| #   | Sev    | Lens     | Finding                                                                                         | Resolution                                                                                            |
+| --- | ------ | -------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 11  | HIGH   | owner    | Palms turned the wrong way in sujud and julus; flat, not tilted, in doa.                        | Fixed for everyone on the kit; palm directions tested (AC-13). Dani is not changed (owner to decide). |
+| 12  | HIGH   | culture  | In ruku the hands dangled in front of the knees.                                                | Fixed: solved onto the knees for every body; tested.                                                  |
+| 13  | MEDIUM | culture  | In julus the hands hovered over the lap.                                                        | Fixed: solved onto the lap as drawn, also past a big belly.                                           |
+| 14  | MEDIUM | accuracy | Every change of clothes left one bone texture on the graphics card.                             | Fixed: the old skeleton is disposed.                                                                  |
+| 15  | LOW    | accuracy | The boy and girl kept a dim, constant reflection while everyone else follows day and night.     | Fixed in `loop.js`.                                                                                   |
+| 16  | LOW    | accuracy | With a flower hijab, a bag took the colours of the flower.                                      | Fixed: the bag keeps its own.                                                                         |
+| 17  | MEDIUM | visual   | The kneeling skirt was lit in jagged stripes.                                                   | Fixed: new normals for the folded cloth.                                                              |
+| 18  | MEDIUM | visual   | The flower floated off the girl's hijab.                                                        | Already fixed in the kit; the reviewer saw an older picture.                                          |
+| 19  | MEDIUM | visual   | Cap brims are thin; the thobe and the jubah differ mostly by the hat.                           | Open, `docs/IDEAS.md`.                                                                                |
+| 20  | HIGH   | culture  | The boy's ihram reads as a shirt with one sleeve; the right shoulder is bare outside tawaf too. | Open: the same design as before this change. `docs/IDEAS.md`; owner to decide.                        |

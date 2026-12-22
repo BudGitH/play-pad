@@ -129,13 +129,11 @@ test("the face switches by repainting, and the poses still work on the humanoid 
   expect(errors).toEqual([]);
 });
 
-test("the tailor switches the hero to Dani and back to the humanoid boy (kid)", async ({
-  page,
-}) => {
+test("the tailor switches the hero to Dani and back to the boy", async ({ page }) => {
   const errors = watch(page);
   await load(page, URL + "&hero=boy");
   await startGame(page);
-  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "kid" });
+  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "villager" });
   await kq(page, () => window.__kq.openWardrobe());
   await page.locator('.kq-wd-tab[data-tab="character"]').click();
   await page.locator('.kq-wd-gender[data-hero="dani"]').click();
@@ -147,6 +145,6 @@ test("the tailor switches the hero to Dani and back to the humanoid boy (kid)", 
   await page.locator('.kq-wd-gender[data-hero="boy"]').click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await kq(page, () => window.__kq.step(300));
-  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "kid" });
+  expect(await rigInfo(page)).toMatchObject({ gender: "boy", human: true, proportion: "villager" });
   expect(errors).toEqual([]);
 });

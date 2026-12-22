@@ -183,12 +183,33 @@
     });
   }
 
-  /** Slide the seated rig toward the wheel when the arms would not reach it (a toy's arms are short). */
-  function sitForward(rig, w) {
+  /** How low (m) and how far back from the seat's middle the boy or girl sits: a big head clears the windscreen. */
+  const KIT_SEAT = [0.11, 0.07];
+  /** The wheel comes to the boy or girl (the column is adjustable) instead of the driver going to the glass. */
+  function wheelToDriver(rig, w) {
+    const home = (w.userData.home = w.userData.home || w.position.clone());
+    w.position.copy(home);
+    rig.wheel = w;
+    rig.root.position.y -= KIT_SEAT[0];
+    rig.root.position.z -= KIT_SEAT[1];
+    rig.group.updateMatrixWorld(true);
+    w.updateWorldMatrix(true, false);
+    const need = armShort(rig, w, 0.34);
+    w.position.z -= need / w.parent.getWorldScale(A.q).z;
+    w.updateWorldMatrix(true, false);
+  }
+
+  /** How far (m) the wheel is out of an easy reach, at most `most`. */
+  function armShort(rig, w, most) {
     rig.armL.getWorldPosition(A.q);
     w.getWorldPosition(A.p);
     const reach = KQ.Figures.Reach.armLength(rig) * rig.dims.scale * 0.6;
-    const need = U.clamp(A.p.distanceTo(A.q) - reach, 0, 0.26);
+    return U.clamp(A.p.distanceTo(A.q) - reach, 0, most);
+  }
+
+  /** Slide the seated rig toward the wheel when the arms would not reach it (a toy's arms are short). */
+  function sitForward(rig, w) {
+    const need = armShort(rig, w, 0.26);
     if (need <= 0) return;
     rig.root.position.z += need;
     rig.group.updateMatrixWorld(true);
@@ -203,10 +224,11 @@
     A.sway = U.damp(A.sway, U.clamp(accel, -3, 3), 4, dt);
     rig.torso.rotation.x += -A.sway * 0.012;
     body(rig, v, dt, 0.7);
-    rig.torso.rotation.x += 0.12; // lean in to the wheel
+    rig.torso.rotation.x += rig.villager ? 0 : 0.12; // lean in to the wheel
     rig.group.updateMatrixWorld(true);
     w.updateWorldMatrix(true, false);
-    sitForward(rig, w);
+    if (rig.villager) wheelToDriver(rig, w);
+    else sitForward(rig, w);
     [1, -1].forEach(function (side) {
       const a = Math.PI / 2 - side * WHEEL.a; // the left hand (+x) takes the ten o'clock point
       A.p.set(Math.cos(a) * WHEEL.r, Math.sin(a) * WHEEL.r, 0);
@@ -227,6 +249,8 @@
   function remove(P) {
     if (!P.rig || !P.rig.post) return;
     P.rig.post = null;
+    if (P.rig.wheel) P.rig.wheel.position.copy(P.rig.wheel.userData.home);
+    P.rig.wheel = null;
     if (P.rig.footL)
       ["footL", "footR", "handL", "handR"].forEach((f) => P.rig[f].rotation.set(0, 0, 0));
   }

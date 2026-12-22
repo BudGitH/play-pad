@@ -204,9 +204,33 @@ async function checkParking(page) {
   expect(r.driverBack, "it drove off with a driver").toBe(true);
 }
 
+/** Seated people of every age, as they are drawn in every car style: the crown stays under the roof. */
+async function checkHeads(page) {
+  const over = await kq(page, () => {
+    const F = window.KQ.Figures;
+    const O = window.KQ.Game.Occupants;
+    const out = [];
+    F.VehicleCars.STYLES.forEach(function (style) {
+      const { roof } = F.VehicleCarShape.style(style);
+      ["driver", "rear"].forEach(function (kind) {
+        for (let i = 0; i < 24; i += 1) {
+          const p = O.makePerson(["adult", "elder", "kid", "teen"][i % 4]);
+          const fit = O.fitUnder({ kind: "car", style }, { kind, y: 0.6 }, p);
+          out.push([0.6 + F.SeatFit.crowdTall(p) * fit - 0.12 - roof, fit]);
+        }
+      });
+    });
+    return { most: Math.max(...out.map((r) => r[0])), least: Math.min(...out.map((r) => r[1])) };
+  });
+  expect(over.most, "the crown over the roof (m)").toBeLessThan(-0.05);
+  expect(over.least, "still a person, not a doll").toBeGreaterThan(0.55);
+}
+
 function trafficTests(getPage) {
   test("traffic: cars drive the road with a driver (and sometimes passengers), up to the tier's count", () =>
     checkTrafficRuns(getPage()));
+  test("traffic: nobody's head goes through a car's roof (every style, front and rear, all ages)", () =>
+    checkHeads(getPage()));
   test("traffic: a person on the zebra crossing (even off its lane) stops the car before it", () =>
     checkCrossing(getPage()));
   test("traffic: it stops short of the hero in its lane, honks once, and goes on when he steps aside", () =>

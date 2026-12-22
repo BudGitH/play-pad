@@ -1003,6 +1003,7 @@
       rig.kitBody = mesh;
     }
     rig.kitBody.visible = true;
+    rig.group.add(rig.kitBody);
     if (rig.kitBody.skeleton) rig.kitBody.skeleton.dispose(); // its bone texture on the graphics card
     rig.kitBody.bind(new THREE.Skeleton(bones, L.inverses), new THREE.Matrix4());
     return rig.kitBody;
@@ -1032,7 +1033,10 @@
 
   /** Take that body off again. */
   F.takeKitOff = function (rig) {
-    if (rig.kitBody) rig.kitBody.visible = false;
+    if (rig.kitBody) {
+      rig.kitBody.visible = false;
+      rig.group.remove(rig.kitBody);
+    }
     rig.villager = rig.villagerBody = rig.villagerSpec = null;
     rig.drawnPoints = rig.measureFeet = rig._seatSil = null;
     rig.capOff = false;

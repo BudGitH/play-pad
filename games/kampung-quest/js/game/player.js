@@ -69,10 +69,14 @@
     return (sim && sim.hero) || KQ.Sim.Hero.DEFAULT;
   }
 
-  /** The ritual look now: in ihram or not, and the haircut after tahallul ("none", "trim", "shave"). */
+  /**
+   * The ritual look now: in ihram or not, `bare` = the right shoulder uncovered (idtiba, in the tawaf only),
+   * and the haircut after tahallul ("none", "trim", "shave").
+   */
   function ritualLook() {
     const u = G.S && G.S.sim && G.S.sim.umrah;
-    return u ? { ihram: u.ihram, cut: u.cut } : { ihram: false, cut: "none" };
+    if (!u) return { ihram: false, bare: false, cut: "none" };
+    return { ihram: u.ihram, bare: Boolean(G.RitualFlow) && G.RitualFlow.inTawaf(), cut: u.cut };
   }
 
   /**
@@ -122,7 +126,7 @@
     KQ.Figures.restoreToy(P.rig); // coming back from Dani (a no-op for the toy hero)
     const W = KQ.Sim.Wardrobe;
     KQ.Figures.dressHero(P.rig, l.ihram || W.isDefault(w) ? null : W.specFor(w));
-    KQ.Figures.setIhram(P.rig, l.ihram);
+    KQ.Figures.setIhram(P.rig, l.ihram, l.bare);
     const spec = l.ihram
       ? KQ.Figures.IHRAM_HEAD[l.cut === "none" ? "none" : l.cut]
       : KQ.Figures.cutHead(boyHead(outfit, w), l.cut);

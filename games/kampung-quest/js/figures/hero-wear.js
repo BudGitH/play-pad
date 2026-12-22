@@ -19,7 +19,7 @@
 
   /** Note what the hero should wear; settle() makes it. */
   function want(rig, change) {
-    rig.kit = Object.assign({ base: null, over: null, head: null, ihram: false }, rig.kit, change);
+    rig.kit = Object.assign({ base: null, over: null, head: null, ihram: null }, rig.kit, change);
     rig.kit.stale = true;
   }
 
@@ -57,7 +57,7 @@
     rig.dressId = over ? "hero-kit" : null;
     rig.humanId = null;
     rig.ihram = null;
-    want(rig, { base, over, ihram: false });
+    want(rig, { base, over, ihram: null });
   };
 
   const plainSetHeadPiece = F.setHeadPiece;
@@ -69,15 +69,18 @@
   };
 
   const plainSetIhram = F.setIhram;
-  /** The men's two cloths are one of the looks: there are no separate meshes. */
-  F.setIhram = function (rig, on) {
+  /**
+   * The men's two cloths are one of the looks: there are no separate meshes. `bare` = the right shoulder is
+   * uncovered (idtiba), as the men do for the tawaf only.
+   */
+  F.setIhram = function (rig, on, bare) {
     if (!isHero(rig)) return plainSetIhram(rig, on);
     rig.ihram = on ? { parts: [], on: true } : null;
     if (on) {
       rig.dressId = null;
       rig.faceSpec = Object.assign({}, rig.kit.base, { hands: null }); // no gloves in ihram
     }
-    want(rig, { ihram: Boolean(on) });
+    want(rig, { ihram: on ? (bare ? "bare" : "both") : null });
   };
 
   // whoever draws, poses or changes the face of the hero sees the finished look

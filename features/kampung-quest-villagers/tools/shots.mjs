@@ -64,7 +64,7 @@ const res = await page.evaluate(async (o) => {
       F.setHeadPiece(rig, w.ihram ? H.ihramHead() : H.headFor({ gender: "girl", ...w }, f));
     } else {
       F.dressHero(rig, w.ihram || W.isDefault(f) ? null : W.specFor(f));
-      F.setIhram(rig, Boolean(w.ihram));
+      F.setIhram(rig, Boolean(w.ihram), Boolean(w.tawaf));
       const own = w.ihram
         ? F.IHRAM_HEAD.none
         : W.isDefault(f) && W.headIsOwn(f)

@@ -7,6 +7,7 @@
 | Every villager on every street seat (AC-6)                                                | `tests/kampung-quest-seating.spec.mjs` (leg play5; `KQ_SEAT_ALL=1` for every body)     |
 | Dani's prayer hands in every outfit, all heroes behind the windscreen (AC-13)             | `tests/kampung-quest-dani-default.spec.mjs`                                            |
 | No older body in the cast, heroes' outfits, heads, ihram, floor and palms (AC-11..AC-13)  | `tests/kampung-quest-hero-kit.spec.mjs` (leg play2)                                    |
+| The boy's right shoulder: bare in the tawaf only (AC-14)                                  | `tests/kampung-quest-rituals.spec.mjs`                                                 |
 | The instanced crowd on the kit (AC-11)                                                    | `tests/kampung-quest-crowd-model.spec.mjs` (leg play2)                                 |
 | Outline against the sheet (AC-1)                                                          | `node tools/fit.mjs [dir]` prints the overlap; `models/compare.py` draws it in Blender |
 | Pictures and film                                                                         | `tools/shots.mjs`, `tools/film.mjs`                                                    |

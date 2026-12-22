@@ -151,13 +151,15 @@
     return { wear, top, low: plain(low), sleeve: arms, hues: Object.assign(hues, r.hues) };
   }
 
-  /** The two white cloths and sandals of a man in ihram (his head stays bare). */
-  function ihram() {
+  /** The lower cloth is a warmer white, so that the two are told apart. */
+  const LOWER = "#f1ece1";
+  /** The two white cloths and sandals of a man in ihram (his head stays bare); `bare` = the right shoulder too. */
+  function ihram(bare) {
     return {
-      wear: ["sarong", "rida", "slippers"],
+      wear: ["sarong", bare ? "ridabare" : "rida", "slippers"],
       top: plain(CLOTH),
-      low: plain(CLOTH),
-      hues: { over: CLOTH, sole: "#7a5434", strap: "#a8794b" },
+      low: plain(LOWER),
+      hues: { over: CLOTH, trim: "#e6dfd2", sole: "#7a5434", strap: "#a8794b" },
     };
   }
 
@@ -213,13 +215,13 @@
    * A hero's look as a villager spec.
    * @param {object} s the merged outfit spec (CAST.hero or HERO_GIRL with the tailor's overrides)
    * @param {object} head the head spec (hat, haircut or hijab)
-   * @param {boolean} inIhram a boy in ihram: the two white cloths
+   * @param {string|null} inIhram a boy in ihram: "both" shoulders covered, or the right one "bare" (tawaf)
    * @returns {object} { id, skin, skirt, head, face, villager }
    */
   F.heroLook = function (s, head, inIhram) {
     const girl = /girl/.test(s.id) || Boolean(s.face && s.face.lashes);
     const who = girl ? "girl" : "boy";
-    const c = inIhram ? ihram() : clothes(Object.assign({}, s, { female: girl }));
+    const c = inIhram ? ihram(inIhram === "bare") : clothes(Object.assign({}, s, { female: girl }));
     const h = headOf(head || {}, girl);
     const v = Object.assign(c, { build: "hero_" + who, face: FACE[who], hat: h.hat });
     // the flower of a hijab shares its colours with a bag: with both on, the bag keeps its own

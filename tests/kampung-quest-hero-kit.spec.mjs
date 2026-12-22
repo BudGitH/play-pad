@@ -248,6 +248,33 @@ test("AC-12 every haircut, hijab, hat and extra is its own look within the budge
   for (const r of rows) expect(r.tris, `${r.kind} ${r.id}`).toBeLessThanOrEqual(9200);
 });
 
+test("AC-12 the boy's ihram: two cloths, both shoulders or the right one bare, in budget in every posture", async ({
+  page,
+  baseURL,
+}) => {
+  await figuresPage(page, baseURL);
+  const rows = await page.evaluate(() => {
+    const { span, tris } = window.__hk;
+    const F = window.KQ.Figures;
+    const { rig } = F.build(F.CAST.hero).userData;
+    return [false, true].map(function (bare) {
+      F.setIhram(rig, true, bare);
+      F.refreshRig(rig);
+      const low = {};
+      ["idle", "walk", "ruku", "sujud", "julus"].forEach((p) => (low[p] = span(rig, p).lo));
+      F.pose(rig, "idle", 0, 1);
+      return { bare, low, tris: tris(rig), wear: rig.villagerSpec.villager.wear };
+    });
+  });
+  expect(rows[0].wear).toEqual(expect.arrayContaining(["sarong", "rida"]));
+  expect(rows[1].wear).toEqual(expect.arrayContaining(["sarong", "ridabare"]));
+  for (const r of rows) {
+    expect(r.tris, `bare ${r.bare}: triangles`).toBeLessThanOrEqual(TRIS);
+    for (const p of Object.keys(r.low))
+      expect(r.low[p], `bare ${r.bare}, ${p}: under the floor`).toBeGreaterThan(-0.025);
+  }
+});
+
 test("AC-12 ihram on and off, the cap off in the bow, and Dani and back", async ({
   page,
   baseURL,

@@ -191,6 +191,12 @@
     G.RitualLook.cancel();
     if (v.step.walk) G.RitualTrek.track(v.step.walk, v.count, v.target, onWalked);
     else G.RitualTrek.stop();
+    if (umrah().ihram) G.RitualLook.sync(); // the right shoulder is bare for the rounds and covered after them
+  }
+
+  /** The hero is on the rounds of a tawaf (men in ihram uncover the right shoulder for them). */
+  function inTawaf() {
+    return Boolean(RF.rite) && umrah().view(RF.rite).step.walk === "tawaf";
   }
 
   /* ------------------------------ buttons ------------------------------ */
@@ -424,6 +430,7 @@
     reopen,
     update,
     debug,
+    inTawaf,
     summary: () => (umrah() ? umrah().summary() : null),
   };
 })((window.KQ = window.KQ || {}));

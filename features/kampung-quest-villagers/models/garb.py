@@ -75,16 +75,132 @@ def coats():
 def wraps():
     m = G["drape"](G["band"](.475, .51, .010), .255, .004, .004, .008, .05)
     G["piece"]("sampin", [(G["lite"](m, G["LITE"]["low"]), "over")], 0)
-    # ihram: the upper cloth lies over the left shoulder and leaves the right one free
-    m = G["cut"](lambda p: .835 - .1 * (p[:, 2] - .03) - p[:, 1], lambda p: p[:, 1] - .478, lambda p: .225 - p[:, 0], lambda p: p[:, 0] + .170,
-                 lambda p: .755 + .95 * (p[:, 0] - .02) - p[:, 1])
-    K.inflate(m, .018); K.smooth(m, 4)
-    v = m.v; far = ramp(v[:, 0], .13, .22); v[:, 1] -= .035 * far * (v[:, 1] < .752)  # it hangs from the arm
-    G["hems"](m, .010)
-    fold = K.tube([[x, .755 + .95 * (x - .02), out_z(x, .755 + .95 * (x - .02), .020)] for x in np.linspace(-.125, .085, 8)], .012, 6, flat=.6, up=(0, 0, 1))
-    fold.w = trunk_w(fold.v)
-    G["piece"]("rida", [(G["lite"](m, .6), "over"), (fold, "over")], .06,
-               cover=lambda p: np.minimum(np.minimum(.725 + .95 * (p[:, 0] - .02) - p[:, 1], p[:, 1] - .488), np.minimum(p[:, 0] + .158, .19 - p[:, 0])))
+    crowd_rida(); G["CROWD"]["rida"] = G["PIECES"].pop("rida")
+    # ihram: the upper cloth, over both shoulders, and for the tawaf with the right one bare
+    for name, bare in (("rida", False), ("ridabare", True)):
+        m, zones, hide = sheet(bare)
+        G["piece"](name, [(m, zones)], 0, cover=hide, keep=0)
+        G["PIECES"][name]["reach"] = 1e-6  # only what `hide` says: rays would find the bare arm under the open cloth
+
+
+ARM_DOWN = math.pi / 2 - .27  # how he stands
+
+
+def bone_moves(turn=ARM_DOWN):
+    """Per bone, the 4x4 that takes a T-pose point to where it is while he stands with his arms down."""
+    B, J = G["B"], G["INFO"]["joints"]
+    out = np.repeat(np.eye(4)[None], 15, 0)
+    for side, s in (("L", -1), ("R", 1)):
+        c, n = math.cos(s * turn), math.sin(s * turn); j = np.array(J["arm" + side])
+        R = np.array([[c, -n, 0], [n, c, 0], [0, 0, 1]]); M = np.eye(4); M[:3, :3] = R; M[:3, 3] = j - R @ j
+        for part in ("arm", "fore", "hand"):
+            out[B[part + side]] = M
+    return out
+
+
+def move(v, w, back=False):
+    M = np.einsum("ij,jkl->ikl", w, bone_moves())
+    if back:
+        M = np.linalg.inv(M)
+    return np.einsum("ikl,il->ik", M, np.c_[v, np.ones(len(v))])[:, :3]
+
+
+def hull_radius(pts, angles, cz):
+    """How far a taut cloth round these points stands from the axis, at each angle (a = 0 in front, + his left)."""
+    d = np.stack([np.sin(angles), np.cos(angles)], 1)
+    probe = np.linspace(0, TAU, 180, False); n = np.stack([np.sin(probe), np.cos(probe)], 1)
+    h = ((pts - [0, cz]) @ n.T).max(0)  # the support of the slice
+    k = d @ n.T
+    return np.where(k > .05, h / np.maximum(k, .05), 9).min(1)
+
+
+def sheet(bare):
+    """
+    One flat cloth hung on the standing boy (models/ihram-reference.svg), then taken back to the T-pose by its weights:
+    it bridges from the chest to the arm and hangs free of it, which no cloth cut from the skin does.
+    """
+    B = G["B"]; BODY = G["BODY"]; CZ = .03
+    stand = move(BODY.v, BODY.w)
+    arm = BODY.w[:, [B[p + s] for p in ("arm", "fore", "hand") for s in "LR"]].sum(1)
+    use = stand[:, 1] < .86
+    use &= BODY.w[:, B["head"]] < .5
+    if bare:
+        use &= ~((arm > .35) & (stand[:, 0] < 0))
+    body = stand[use]
+    # columns go round him from the front edge: a full turn and the end that is thrown over the left shoulder
+    start, over = -.62, 1.55
+    cols, rows = 45, 10
+    A = start + np.linspace(0, TAU + over, cols)
+    ys = np.arange(.850, .44, -.005)
+    ring = np.zeros((len(ys), 240)); fine = np.linspace(-math.pi, math.pi, 240, False)
+    for i, y in enumerate(ys):
+        near = body[np.abs(body[:, 1] - y) < .012]
+        ring[i] = hull_radius(near[:, [0, 2]], fine, CZ) if len(near) > 6 else 0
+    ring = np.maximum.accumulate(ring, 0)  # cloth hangs straight down from the widest place
+    k = np.exp(-(np.arange(-14, 15) / 6.0) ** 2); k /= k.sum()
+    ring = np.stack([np.convolve(np.r_[r[-14:], r, r[:14]], k, "valid") for r in ring])
+    P = np.zeros((rows, cols, 3)); T = np.linspace(0, 1, rows)
+    wrap = lambda a: (a + math.pi) % TAU - math.pi
+    for c, a0 in enumerate(A):
+        end = ramp(a0 - start, TAU - .35, TAU + .25)  # the second layer lies on the first
+        a = wrap(a0); side = abs(math.sin(a)); left = math.sin(a)
+        top = .846 - .030 * max(0, math.cos(a)) ** 2
+        if bare:  # from the left shoulder down under the right arm
+            top -= .165 * ramp(-left, -.30, .75)
+        hem = .455 + .155 * ramp(side, .70, .97) * (1 if left > 0 or not bare else 0)
+        r_neck = .078 + .012 * side
+        col = np.array([np.interp(a, fine, q, period=TAU) for q in ring])
+        yy = np.linspace(top, hem, 80); rr = np.interp(-yy, -ys, col)
+        if not bare or left > -.1:
+            rr = np.minimum(rr, r_neck + (top - yy) * 6.0 + .002)
+        s = np.r_[0, np.cumsum(np.hypot(np.diff(yy), np.diff(rr)))]; s /= s[-1]
+        y, r = np.interp(T, s, yy), np.interp(T, s, rr)
+        # the visible edges run aslant: the cloth is turned a little more the lower it is
+        slant = .75 * (.5 - T) * (ramp(a0 - start, 1.6, 0) * .4 + ramp(a0 - start, TAU - .2, TAU + over))
+        aa = a + slant
+        deep = ramp(T, .12, .75)
+        fold = .0125 * np.sin(aa * 9 + 3.2 * T + .8 * np.sin(aa * 2)) + .0055 * np.sin(aa * 17 - 2 * T + 1)
+        r = r + .026 + .005 * T + np.maximum(fold * deep * (1 - .5 * end), -.008) + .021 * end
+        P[:, c] = np.stack([r * np.sin(aa), y + .016 * end * (1 - T), CZ + r * np.cos(aa)], 1)
+    m = K.grid(P, False); woven = (np.arange(len(m.t)) // 2) % (cols - 1) == cols - 3  # a line along the outer edge
+    a, b, c = (m.v[m.t[:, i]] for i in range(3)); mid = (a + b + c) / 3 - [0, 0, CZ]; mid[:, 1] = 0
+    if np.einsum("ij,ij->i", mid, np.cross(b - a, c - a)).sum() < 0:
+        m.t = m.t[:, ::-1]
+    # weights: the skin beneath, arms as the upper arm only (the cloth hangs free of the elbow), spread like cloth
+    w = G["near_w"](m.v, Mesh(stand, BODY.t, BODY.w))
+    for s in "LR":
+        w[:, B["arm" + s]] += w[:, B["fore" + s]] + w[:, B["hand" + s]]; w[:, B["fore" + s]] = w[:, B["hand" + s]] = 0
+        low = w[:, B["leg" + s]] + w[:, B["knee" + s]] + w[:, B["foot" + s]]
+        w[:, B["hips"]] += low; w[:, B["leg" + s]] = w[:, B["knee" + s]] = w[:, B["foot" + s]] = 0
+    w[:, B["torso"]] += w[:, B["head"]]; w[:, B["head"]] = 0
+    if bare:
+        w[:, B["torso"]] += w[:, B["armR"]]; w[:, B["armR"]] = 0
+    e = np.unique(np.sort(np.concatenate([m.t[:, [0, 1]], m.t[:, [1, 2]], m.t[:, [2, 0]]]), 1), axis=0)
+    deg = np.bincount(e.ravel(), minlength=len(m.v))[:, None]
+    for _ in range(5):
+        q = np.zeros_like(w); np.add.at(q, e[:, 0], w[e[:, 1]]); np.add.at(q, e[:, 1], w[e[:, 0]])
+        w = .5 * w + .5 * q / deg
+    m.w = w / w.sum(1, keepdims=True)
+    # a lifted arm or a bow shows the inside of the cloth: it has one
+    lining = Mesh(m.v - m.normals() * .006, m.t[:, ::-1].copy(), m.w.copy())
+    for r in K.loops(m):
+        K.hem(m, r, .006)
+    # and the layer beneath keeps the waist covered
+    under = G["lite"](K.smooth(G["band"](.478, .60 if bare else .67, .008), 2), .4)
+    under.w[:, B["torso"]] += under.w[:, [B["armL"], B["armR"]]].sum(1); under.w[:, [B["armL"], B["armR"]]] = 0
+    m.v = move(m.v, m.w, back=True)
+    lining.v = move(lining.v, lining.w, back=True)
+    m = K.join(m, lining, under)
+    zones = np.full(len(m.t), G["Z"]["over"]); zones[: len(woven)][woven] = G["Z"]["trim"]
+
+    def hide(p):  # the trunk under it and the top of the shoulders; never the arm, which shows from below
+        up = .815 - .5 * np.abs(p[:, 2] - .03)
+        d = np.minimum(np.minimum(up - p[:, 1], p[:, 1] - .50), .125 - np.abs(p[:, 0]))
+        flank = np.minimum(np.minimum((.575 if bare else .64) - p[:, 1], p[:, 1] - .50), .21 - np.abs(p[:, 0]))  # under the inner layer
+        if bare:
+            d = np.minimum(d, .665 + .9 * (p[:, 0] + .09) - p[:, 1])
+        return np.maximum(d, flank)
+    return m, zones, hide
 
 
 def hands_feet():
@@ -156,6 +272,19 @@ def packs():
         straps.append(K.tube(P, .016, 6, flat=.4, up=U))
     st = K.join(*straps); st.w = G["near_w"](st.v)
     G["piece"]("backpack", [(m, "acc"), (pocket, "acc2"), (st, "acc2")], 0)
+
+
+def crowd_rida():
+    """The pilgrims of the crowd: the cloth over the left shoulder only, cut from the body, so that it thins well."""
+    m = G["cut"](lambda p: .835 - .1 * (p[:, 2] - .03) - p[:, 1], lambda p: p[:, 1] - .478, lambda p: .225 - p[:, 0], lambda p: p[:, 0] + .170,
+                 lambda p: .755 + .95 * (p[:, 0] - .02) - p[:, 1])
+    K.inflate(m, .018); K.smooth(m, 4)
+    v = m.v; far = ramp(v[:, 0], .13, .22); v[:, 1] -= .035 * far * (v[:, 1] < .752)  # it hangs from the arm
+    G["hems"](m, .010)
+    fold = K.tube([[x, .755 + .95 * (x - .02), out_z(x, .755 + .95 * (x - .02), .020)] for x in np.linspace(-.125, .085, 8)], .012, 6, flat=.6, up=(0, 0, 1))
+    fold.w = trunk_w(fold.v)
+    G["piece"]("rida", [(G["lite"](m, .6), "over"), (fold, "over")], .06,
+               cover=lambda p: np.minimum(np.minimum(.725 + .95 * (p[:, 0] - .02) - p[:, 1], p[:, 1] - .488), np.minimum(p[:, 0] + .158, .19 - p[:, 0])))
 
 
 def crowd_heads():

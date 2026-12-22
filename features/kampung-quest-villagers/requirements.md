@@ -1,6 +1,6 @@
 # Feature: Kampung Quest, ten new villagers
 
-**Status:** built, waiting for the owner's verdict (PLAY-028)
+**Status:** built; likeness and Bakri's vest accepted by the owner, the boy's new ihram waits for a look (PLAY-028)
 **Owner:** @BudGitH
 **Created:** 2026-12-22
 **Feature tier:** Standard
@@ -35,7 +35,7 @@ Ling and Veer are not Muslim, so they live only in the kampung: non-Muslims do n
 
 ## Names, prints and the reference
 
-The sheet closely resembles the cast of an existing animated series. The builds, hair and garment types follow the sheet; the names, shirt prints and badges are our own, and the sheet is not in this public repository (only traced outlines in `models/traces.json` and our own renders). Whether the likeness is acceptable for publication is the owner's decision.
+The sheet closely resembles the cast of an existing animated series. The builds, hair and garment types follow the sheet; the names, shirt prints and badges are our own, and the sheet is not in this public repository (only traced outlines in `models/traces.json` and our own renders). The owner looked at the likeness and accepted it (2026-12-22).
 
 ## Acceptance criteria
 
@@ -55,6 +55,7 @@ The sheet closely resembles the cast of an existing animated series. The builds,
 - [x] AC-11: no older NPC body is drawn anywhere: the cast, guides, helpers, event actors, the home family and the instanced crowd all use the kit, as men and women, big and small, old and young.
 - [x] AC-12: the boy and the girl hero are on the kit too, each with a face of their own, and keep every outfit, haircut, hijab, hat, extra, the ihram and the haircut of the tahallul; no two outfits look alike.
 - [x] AC-13: in the prayer everybody rests on the floor, and the palms are right: folded on the chest in qiyam, on the knees in ruku, flat on the mat in sujud, flat on the thighs in julus and salam, together and tilted back to the face in doa.
+- [x] AC-14: the boy's ihram is two loose white cloths, over both shoulders; the right shoulder is bare on the rounds of the tawaf only and covered again after them. Dani's ihram and the pilgrims of the crowd are as they were.
 
 ## Out of scope
 

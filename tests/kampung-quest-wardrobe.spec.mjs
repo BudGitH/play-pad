@@ -272,11 +272,13 @@ test("the sheet has seven tabs with picture tiles, and the arrow keys walk the t
   await openAtStall(page);
   const names = await page.locator(".kq-wd-tab").allTextContents();
   expect(names).toEqual(["Character", "Outfit", "Colour", "Pattern", "Hair", "Head", "Extras"]);
-  const counts = { outfit: 14, hair: 8, head: 7, extras: 4 };
+  const counts = { outfit: 14, hair: 9, head: 7, extras: 4 };
   for (const [id, n] of Object.entries(counts)) {
     await inTab(page, id);
     await expect(page.locator(".kq-wd-panel .kq-wd-tile")).toHaveCount(n);
   }
+  await inTab(page, "hair");
+  await expect(tileIn(page, "hair", "bald")).toHaveCount(1); // the ninth haircut (PLAY-024)
   await inTab(page, "pattern");
   expect(await page.locator(".kq-wd-panel .kq-wd-tile").count()).toBeGreaterThanOrEqual(2);
   await inTab(page, "character");

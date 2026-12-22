@@ -97,7 +97,7 @@ export const LEGS = [
     steps: [
       part(AC, "boot", 203, { grep: AC_BOOT }),
       // villagers and hero-kit: local seconds x 1.5 (2026-12-22), not measured in CI yet
-      kq({ homes: 200, "bus-model": 52, "hero-kit": 36, villagers: 32, figures: 22 }),
+      kq({ homes: 200, "bus-model": 52, "hero-kit": 36, villagers: 70, figures: 22 }),
     ],
   },
   {

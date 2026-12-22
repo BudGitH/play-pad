@@ -118,7 +118,12 @@
       out.pts = transformed(node.geometry, m.elements, 2);
       return out;
     };
-    const footParts = feet(rig, inv).map((pts) => ({ pts, low: true, front: true, shin: Boolean(drawn) }));
+    const footParts = feet(rig, inv).map((pts) => ({
+      pts,
+      low: true,
+      front: true,
+      shin: Boolean(drawn),
+    }));
     return footParts.concat([
       own(rig.hips, { low: true, thigh: true, rear: true, pelvis: true }),
       own(rig.legL, { low: true, thigh: true, front: true }),

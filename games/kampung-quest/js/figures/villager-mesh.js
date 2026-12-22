@@ -230,9 +230,8 @@
   }
 
   /** A piece's points bent to a build. */
-  function bentPoints(own, name) {
+  function bentPoints(own, name, q) {
     const b = SKIRTED.test(name) && !own.skirt ? robeOf(own) : own;
-    const q = piece(name);
     const out = new Float32Array(q.n * 3);
     const leggy = LEGGY.test(name);
     for (let i = 0; i < q.n; i += 1)
@@ -278,12 +277,67 @@
     });
   }
 
-  /** Append one bent piece to the joined arrays; `hidden` = triangle bits to leave out. */
-  function append(acc, b, name, hidden) {
+  const BRIMMED = /^(cap|sunhat)$/;
+  const LOCKS = /^(bob|braids|ponytail|buns?|longhair)$/;
+  /** Middle of the skull, how far the hair is pressed, between which heights (m, on the shared body), and the tilt of the hat. */
+  const PRESS = { y: 1.12, by: 0.032, from: 1.14, to: 1.2, tilt: 0.2 };
+  const pressed = new Map();
+  /** Long hair under a hat with a brim: flat on the skull above the brim, free below it. */
+  function underHat(name) {
+    if (pressed.has(name)) return pressed.get(name);
     const q = piece(name);
-    const p = bentPoints(b, name);
+    const p = Float32Array.from(q.p);
+    for (let i = 0; i < p.length; i += 3) {
+      const t = Math.max(
+        0,
+        Math.min(1, (p[i + 1] - PRESS.tilt * p[i + 2] - PRESS.from) / (PRESS.to - PRESS.from)),
+      );
+      const r = Math.hypot(p[i], p[i + 1] - PRESS.y, p[i + 2]);
+      const k = 1 - (PRESS.by * t) / r;
+      p[i] *= k;
+      p[i + 1] = PRESS.y + (p[i + 1] - PRESS.y) * k;
+      p[i + 2] *= k;
+    }
+    pressed.set(name, Object.assign({}, q, { p }));
+    return pressed.get(name);
+  }
+
+  const LEGS = /^(trousers|threeq|skirt|sampin)$/;
+  const PINNED = /^(tee|longtee)$/;
+  /** The hem of each shirt (m, on the shared body), and how far up under it the lower clothes go on. */
+  const HEMS = { tee: 0.445, longtee: 0.445, raglan: 0.445, coat: 0.4, baju: 0.37, kurung: 0.385 };
+  HEMS.kurunglong = 0.3;
+  const UNDER = 0.012;
+
+  const picked = {};
+  /** Bits of the triangles of a piece whose middle passes the test (cached by key). */
+  function pick(name, key, test) {
+    const id = name + key;
+    if (picked[id]) return picked[id];
+    const q = piece(name);
+    const bits = new Uint8Array(Math.ceil(q.t.length / 24));
+    const mid = (k, e) => (corner(k, e) + corner(k + 1, e) + corner(k + 2, e)) / 3;
+    const corner = (k, e) => q.p[q.from[q.t[k]] * 3 + e];
+    for (let k = 0; k < q.t.length; k += 3)
+      if (test(mid(k, 1), mid(k, 2), mid(k, 0))) bits[(k / 3) >> 3] |= 1 << ((k / 3) & 7);
+    return (picked[id] = bits);
+  }
+
+  /** The triangles of a piece that lie under another: left out, they cannot come through it when he bows. */
+  function covered(name, names) {
+    if (PINNED.test(name) && names.includes("pinafore"))
+      return pick(name, "pinafore", (y, z, x) => y < 0.64 && Math.abs(x) < 0.14);
+    if (!LEGS.test(name)) return null;
+    const hem = Math.min(...names.map((w) => HEMS[w] || 9));
+    return hem < 1 ? pick(name, "<" + hem, (y) => y > hem + UNDER) : null;
+  }
+
+  /** Append one bent piece to the joined arrays; `hidden` = triangle bits to leave out. */
+  function append(acc, b, name, hidden, flat) {
+    const q = flat ? underHat(name) : piece(name);
+    const p = bentPoints(b, name, q);
     const n = normalsOf(p, q);
-    if (hidden) tuck(b, q, p, n, hidden);
+    if (hidden && name === "body") tuck(b, q, p, n, hidden);
     const base = acc.zone.length;
     for (let i = 0; i < q.from.length; i += 1) {
       const v = q.from[i];
@@ -306,10 +360,28 @@
         acc.index.push(base + q.t[k], base + q.t[k + 1], base + q.t[k + 2]);
   }
 
-  /** The inside of an open piece: the same cloth turned round. */
-  function lining(acc, b, name) {
+  /**
+   * Cloth whose inside is seen in the bows of the prayer: the small of the back, where a shirt folds over, and the
+   * back of a hijab's cape; and the skirt of a long tunic, which opens over the lap of a seated child.
+   */
+  const FOLDS = [
+    [/^kurunglong$/, 0.28, 0.45, 1],
+    [/^kurung$/, 0.46, 0.62, -0.045],
+    [/^(tee|longtee|raglan|baju|thobe|abaya|pinafore)$/, 0.43, 0.66, 0.02],
+    [/^tudung/, 0.4, 0.8, -0.04],
+  ];
+  /** The triangles of a piece that need no inside, or null when it needs none at all. */
+  function offFold(name) {
+    const f = FOLDS.find(([re]) => re.test(name));
+    if (!f) return null;
+    const bits = pick(name, "fold", (y, z) => y > f[1] && y < f[2] && z < f[3]);
+    return bits.map((v) => ~v);
+  }
+
+  /** The inside of an open piece, or of the part of it that `skip` leaves: the same cloth turned round. */
+  function lining(acc, b, name, skip) {
     const [from, first] = [acc.zone.length, acc.index.length];
-    append(acc, b, name, null);
+    append(acc, b, name, skip || null);
     for (let i = from * 3; i < acc.normal.length; i += 1) acc.normal[i] *= -1;
     for (let k = first; k < acc.index.length; k += 3)
       [acc.index[k], acc.index[k + 1]] = [acc.index[k + 1], acc.index[k]];
@@ -327,8 +399,11 @@
     Object.assign(acc, { bones: [], shares: [], index: [] });
     append(acc, b, "body", hiddenBy(names));
     names.forEach(function (n) {
-      append(acc, b, n, null);
+      const under = covered(n, names);
+      const back = under && PINNED.test(n) ? null : offFold(n);
+      append(acc, b, n, under, LOCKS.test(n) && names.some((w) => BRIMMED.test(w)));
       if (OPEN.test(n)) lining(acc, b, n);
+      else if (back) lining(acc, b, n, back);
     });
     return acc;
   }

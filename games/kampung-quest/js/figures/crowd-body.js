@@ -112,9 +112,9 @@
     g.setAttribute("aBone", new THREE.BufferAttribute(bones, 4));
     g.setAttribute("aShare", new THREE.BufferAttribute(new Uint8Array(m.shares), 4, true));
     g.setAttribute("aLook", new THREE.BufferAttribute(looksOf(m, hang, waist), 4));
-    const seat = new Float32Array(n);
-    if (person && person.skirt) hang.forEach((h, i) => (seat[i] = h[1]));
-    g.setAttribute("aSeat", new THREE.BufferAttribute(seat, 1));
+    const seat = new Float32Array(n * 2);
+    if (person && person.skirt) hang.forEach((h, i) => seat.set([h[1], h[2]], i * 2));
+    g.setAttribute("aSeat", new THREE.BufferAttribute(seat, 2));
     g.setIndex(m.index);
     return g;
   }
@@ -178,7 +178,7 @@
 
   /**
    * One pose of one body: { parts: 14 part matrices, bones: 16 bones as 3 x 4, mode } in the figure's own space.
-   * mode: how a skirt hangs (0 standing, 1 walking, 2 seated).
+   * mode: how a skirt hangs (0 standing, 1 walking, 2 seated, 3 kneeling).
    */
   function pose(id, name, phase, hat) {
     const p = person(id);
@@ -201,13 +201,13 @@
     rows(out.bones, HEAD_BONE * 12, tmp.multiply(hatFit(p)).elements);
     const L = rig.villager;
     const worn = rig.villagerBody.geometry;
-    out.mode = worn === L.geo ? 0 : worn === L.stride ? 1 : 2;
+    out.mode = Math.max(0, [L.geo, L.stride, L.seated, L.knelt].indexOf(worn));
     return out;
   }
 
   // ---------- the shader ----------
   const HEAD_GLSL = `
-    attribute vec4 aBone; attribute vec4 aShare; attribute vec4 aLook; attribute float aSeat;
+    attribute vec4 aBone; attribute vec4 aShare; attribute vec4 aLook; attribute vec2 aSeat;
     attribute vec4 iTint; attribute vec4 iWear;
     uniform highp sampler2D uBones; uniform float uRows;
     varying vec3 vTint; varying vec3 vCell;
@@ -263,7 +263,7 @@
     vec3 objectNormal = vec3(dot(ba.xyz, normal), dot(bb.xyz, normal), dot(bc.xyz, normal));`;
   const PLACE_GLSL = `
     vec4 bent = vec4(position, 1.0);
-    if (mode == 2.0) bent.z += aSeat;
+    if (mode > 1.5) bent.z += mode < 2.5 ? aSeat.x : aSeat.y;
     bent.z += max(0.0, iWear.z - 1.05) * 0.75 * aLook.z / 255.0;
     // a stout body is wider, its head is not
     bent.xz /= mix(1.0, iWear.z, min(1.0, headed));

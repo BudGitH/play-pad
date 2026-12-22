@@ -41,7 +41,7 @@ const look = (page) =>
       dressed: Boolean(rig.dressId),
       cloths: Boolean(rig.ihram && rig.ihram.on),
       torso: window.__kq.wardrobe().torso,
-      heads: rig.accessory.geometry.attributes.position.count,
+      heads: rig.villagerSpec.villager.wear.join(" "),
     };
   });
 

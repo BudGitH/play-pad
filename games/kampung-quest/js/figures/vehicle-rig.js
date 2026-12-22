@@ -189,10 +189,26 @@
   }
   const cache = {};
 
+  /** A villager's helmet: over the hair, clear of the eyes; a hat with a brim comes off under it. */
+  function wearVillager(rig, mesh) {
+    rig.helmet = true;
+    F.villagerCapOff(rig, true);
+    const head = rig.head.geometry;
+    head.computeBoundingBox();
+    const size = head.boundingBox.getSize(new THREE.Vector3());
+    const c = head.boundingBox.getCenter(new THREE.Vector3());
+    mesh.scale.set(size.x * 1.0, size.y * 1.02, size.z * 1.14);
+    mesh.position.set(c.x, c.y + size.y * 0.12, c.z - size.z * 0.02);
+    mesh.rotation.x = -0.2;
+    rig.head.add(mesh);
+    return true;
+  }
+
   /** Fit a helmet to a cast figure's head (its head piece's box) and hide the hair / cap piece. */
   function wear(figure, mesh) {
     const rig = figure && figure.userData && figure.userData.rig;
     if (!rig || !rig.head) return false;
+    if (F.villagerCapOff && rig.villager) return wearVillager(rig, mesh);
     const acc = rig.accessory;
     acc.geometry.computeBoundingBox();
     const box = acc.geometry.boundingBox;
@@ -212,6 +228,10 @@
   function remove(figure, mesh) {
     const rig = figure && figure.userData && figure.userData.rig;
     if (mesh.parent) mesh.parent.remove(mesh);
+    if (rig && rig.helmet) {
+      rig.helmet = false;
+      F.villagerCapOff(rig, false);
+    }
     if (rig && rig.accessory) rig.accessory.visible = true;
   }
 

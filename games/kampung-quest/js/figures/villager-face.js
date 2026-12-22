@@ -253,6 +253,17 @@
     });
   }
 
+  /** Three freckles on each cheek. */
+  function freckles(c) {
+    [1, -1].forEach((s) =>
+      [
+        [0.5, 0.33],
+        [0.6, 0.38],
+        [0.68, 0.31],
+      ].forEach(([x, y]) => oval(c, s * x, y, 0.017, 0.015, "rgba(150,84,50,0.55)")),
+    );
+  }
+
   const both = (fn) => [1, -1].forEach(fn);
   const eyesOpen = (c, f, wide) => both((s) => openEye(c, s, f, wide));
   /** What each expression changes: eyes, brow lift and turn, mouth. */
@@ -289,6 +300,7 @@
     glow(c, 0, f.nose + 0.1, 0.17, "#a04a30", 0.3);
     both((s) => glow(c, s * f.apart, 0, f.eye * 1.6, "#8a4128", 0.16));
     wrinkles(c, f);
+    if (f.freckles) freckles(c);
     (LOOKS[name] || LOOKS.happy)(c, f);
   };
 })((window.KQ = window.KQ || {}));

@@ -447,12 +447,26 @@
     return W.handle;
   }
 
+  const hexOf = (d) => "#" + ((1 << 24) | (d[0] << 16) | (d[1] << 8) | d[2]).toString(16).slice(1);
+
+  /** The commonest colour of the cell the shirt is painted in (villager-paint.js CELLS.top). */
+  function topColour(canvas) {
+    const [x, y, w, h] = KQ.Figures.VillagerPaint.CELLS.top;
+    const d = canvas.getContext("2d").getImageData(x, y, w, h).data;
+    const seen = new Map();
+    for (let i = 0; i < d.length; i += 148) {
+      const k = hexOf(d.subarray(i, i + 3));
+      seen.set(k, (seen.get(k) || 0) + 1);
+    }
+    return [...seen].sort((a, b) => b[1] - a[1])[0][0];
+  }
+
   /** The colour of the hero's torso as painted now (a pixel of the atlas), for tests. */
   function torsoColour(rig) {
+    if (rig.villagerBody) return topColour(rig.villagerBody.material.map.image);
     const mat = rig.humanId ? rig.bodyMat : rig.dressId ? rig.dressMat : rig.material;
     const ctx = mat.map.image.getContext("2d");
-    const d = ctx.getImageData(4, 128, 1, 1).data;
-    return "#" + ((1 << 24) | (d[0] << 16) | (d[1] << 8) | d[2]).toString(16).slice(1);
+    return hexOf(ctx.getImageData(4, 128, 1, 1).data);
   }
 
   /** What a test can see: is the sheet open, the choice being tried, and how the hero is painted. */

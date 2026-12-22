@@ -76,14 +76,15 @@ def wraps():
     m = G["drape"](G["band"](.475, .51, .010), .255, .004, .004, .008, .05)
     G["piece"]("sampin", [(G["lite"](m, G["LITE"]["low"]), "over")], 0)
     # ihram: the upper cloth lies over the left shoulder and leaves the right one free
-    m = G["cut"](lambda p: .835 - .1 * (p[:, 2] - .03) - p[:, 1], lambda p: p[:, 1] - .53, lambda p: .225 - p[:, 0], lambda p: p[:, 0] + .170,
+    m = G["cut"](lambda p: .835 - .1 * (p[:, 2] - .03) - p[:, 1], lambda p: p[:, 1] - .478, lambda p: .225 - p[:, 0], lambda p: p[:, 0] + .170,
                  lambda p: .755 + .95 * (p[:, 0] - .02) - p[:, 1])
     K.inflate(m, .018); K.smooth(m, 4)
     v = m.v; far = ramp(v[:, 0], .13, .22); v[:, 1] -= .035 * far * (v[:, 1] < .752)  # it hangs from the arm
     G["hems"](m, .010)
     fold = K.tube([[x, .755 + .95 * (x - .02), out_z(x, .755 + .95 * (x - .02), .020)] for x in np.linspace(-.125, .085, 8)], .012, 6, flat=.6, up=(0, 0, 1))
     fold.w = trunk_w(fold.v)
-    G["piece"]("rida", [(G["lite"](m, .6), "over"), (fold, "over")], .06)
+    G["piece"]("rida", [(G["lite"](m, .6), "over"), (fold, "over")], .06,
+               cover=lambda p: np.minimum(np.minimum(.725 + .95 * (p[:, 0] - .02) - p[:, 1], p[:, 1] - .488), np.minimum(p[:, 0] + .158, .19 - p[:, 0])))
 
 
 def hands_feet():

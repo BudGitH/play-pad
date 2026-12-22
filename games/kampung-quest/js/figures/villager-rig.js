@@ -36,6 +36,8 @@
     fore: "arm",
     hand: "fore",
   };
+  const X_AXIS = new THREE.Vector3(1, 0, 0);
+  const Y_AXIS = new THREE.Vector3(0, 1, 0);
   const Z_AXIS = new THREE.Vector3(0, 0, 1);
   /** Everything a look shares between figures: geometry, slices, joints. Keyed by spec id. */
   const made = new Map();
@@ -220,6 +222,34 @@
     return g;
   }
 
+  /** How thick a shin is, as a share of the knee's height. */
+  const SHIN_FRONT = 0.2;
+  /** How far the cloth may stand out behind the thighs in a kneel, in the same measure. */
+  const THIGH_BACK = 0.44;
+  /**
+   * A long skirt while kneeling: the cloth in front of the shins lies under them, and a wide hem behind the thighs
+   * is sat on, so neither goes through the floor. How far (m) a point of the T-pose moves ahead.
+   */
+  function kneltShift(J, hung, y, z) {
+    const [, knee, at] = J.kneeL;
+    const front = at + knee * SHIN_FRONT;
+    const back = at - knee * THIGH_BACK;
+    const share = (v) => Math.max(0, Math.min(1, v));
+    if (z < back && y > knee)
+      return 0.7 * (back - z) * share((J.legL[1] - y) / (0.5 * (J.legL[1] - knee)));
+    if (!hung || z <= front) return 0;
+    return 0.95 * (front - z) * share((1.7 * knee - y) / (0.55 * knee));
+  }
+
+  /** The kneeling shape of a look with a skirt. */
+  function kneltGeometry(L, m) {
+    const g = L.geo.clone();
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i += 1)
+      p.setZ(i, p.getZ(i) + kneltShift(L.J, m.hung[i], p.getY(i), p.getZ(i)));
+    return g;
+  }
+
   /**
    * A long skirt while walking: the further its hem stands from the shins, the more it hangs from the hips, so a
    * wide robe sways instead of dipping into the ground with the lower legs. Shares everything but the weights.
@@ -261,8 +291,9 @@
   }
 
   /**
-   * How a skirt is worn while walking and sitting, per corner: the share its legs' weights give to the hips
-   * (strideGeometry) and how far (m) the cloth behind the calves moves (seatedGeometry). For the crowd's shader.
+   * How a skirt is worn while walking, sitting and kneeling, per corner: the share its legs' weights give to the hips
+   * (strideGeometry) and how far (m) the cloth behind the calves moves (seatedGeometry), and
+   * the same for the kneel (kneltShift). For the crowd's shader.
    */
   F.villagerHang = function (m, J) {
     const names = F.VillagerKit.bones;
@@ -272,7 +303,8 @@
       const reach = (Math.hypot(x, z) - HANG[0]) / (HANG[1] - HANG[0]);
       const free = m.hung[i] && y <= J.kneeL[1] ? Math.max(0, Math.min(1, reach)) * HANG[2] : 0;
       const calf = /^knee/.test(names[mainBone(m, i)]) && z < z0;
-      return [free, calf ? (z0 - z) * (1 - CALF_CLOTH) : 0];
+      const sat = calf ? (z0 - z) * (1 - CALF_CLOTH) : 0;
+      return [free, sat, kneltShift(J, m.hung[i], y, z)];
     });
   };
 
@@ -292,6 +324,7 @@
     L.lap = lapOf(L.parts, J);
     L.seated = spec.skirt ? seatedGeometry(L) : L.geo;
     L.stride = spec.skirt ? strideGeometry(L, mesh) : L.geo;
+    L.knelt = spec.skirt ? kneltGeometry(L, mesh) : L.geo;
     L.contour = F.headContour(L.parts.head, false);
     made.set(spec.id, L);
     return L;
@@ -337,19 +370,24 @@
     });
   }
 
-  /** One joint: a mesh that only carries a slice to measure. */
-  function joint(rig, name, parent, L) {
+  /** Where a joint sits in its parent's rest space (figure units). */
+  function placeOf(name, L) {
     const kind = name.replace(/[LR]$/, "");
     const side = kind === name ? "" : name.slice(-1);
     const from = JOINT_PARENT[kind] + (/^(leg|arm|torso|head)$/.test(kind) ? "" : side);
+    const at = new THREE.Vector3().fromArray(L.J[name]);
+    const base = from === "hips" ? [0, L.J.legL[1], L.J.hips[2]] : L.J[from];
+    at.sub(new THREE.Vector3().fromArray(base)).multiplyScalar(1 / SCALE);
+    return at.applyAxisAngle(Z_AXIS, restTurn(from));
+  }
+
+  /** One joint: a mesh that only carries a slice to measure. */
+  function joint(rig, name, parent, L) {
     const o = new THREE.Mesh(L.parts[name], rig.material);
     o.name = name;
     o.castShadow = true;
     o.layers.set(HIDDEN_LAYER);
-    const at = new THREE.Vector3().fromArray(L.J[name]);
-    const base = from === "hips" ? [0, L.J.legL[1], L.J.hips[2]] : L.J[from];
-    at.sub(new THREE.Vector3().fromArray(base)).multiplyScalar(1 / SCALE);
-    o.position.copy(at.applyAxisAngle(Z_AXIS, restTurn(from)));
+    o.position.copy(placeOf(name, L));
     parent.add(o);
     rig[name] = o;
     return o;
@@ -392,6 +430,7 @@
   function emptyPiece() {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0.1, 0], 3));
+    g.setIndex([]);
     g.userData.measureOnly = true;
     return g;
   }
@@ -437,6 +476,7 @@
     group.name = "figure-" + spec.id;
     const rig = { spec, group, dims: dimsOf(spec, L), material: material(spec), faceSpec: spec };
     rig.villager = L;
+    rig.villagerSpec = spec;
     rig.expression = "happy";
     skeletonOf(rig, L);
     rig.hipsStand = L.parts.hips;
@@ -465,8 +505,9 @@
     if (rig.expression === name || (F.EXPRESSIONS.indexOf(name) === -1 && name !== "blink"))
       return false;
     rig.expression = name;
-    F.VillagerPaint.paintFace(rig.material.map.image, rig.spec, name);
-    rig.material.map.needsUpdate = true;
+    const { map } = rig.villagerBody.material;
+    F.VillagerPaint.paintFace(map.image, rig.villagerSpec, name);
+    map.needsUpdate = true;
     return true;
   };
 
@@ -538,9 +579,180 @@
       const r = rig["foot" + s].rotation;
       r.x += ((ANKLE[name] === undefined ? flat : ANKLE[name]) - r.x) * w;
     });
-    if (DOWN.test(name)) rig.root.position.y -= kneelHeight(rig, name === "sujud") * w;
+    if (DOWN.test(name)) rig.root.position.y -= kneelHeight(rig, name !== "sit_cross") * w;
     else if (GROUNDED.test(name))
       rig.root.position.y -= Math.min(soleHeight(rig, "L"), soleHeight(rig, "R")) * w;
+  }
+
+  // ---------- the palms in the prayer ----------
+  /**
+   * How a hand lies, as turns of the T-pose hand (palm down, fingers out to the side; left hand, the right one
+   * mirrors it): `roll` about the fingers, then `yaw` about the upright, then `pitch` tips the fingers down.
+   * Qiyam: across the body, palm to the chest. Ruku: over the knees, fingers down. Sujud: flat on the mat, fingers
+   * forward. Julus and salam: flat on the thighs, which slope down a little. Doa: tilted
+   * back so the palms look up at the face, their little fingers together like a cup.
+   */
+  const AHEAD = -Math.PI / 2;
+  const ON_THIGH = { roll: 0, yaw: AHEAD, pitch: 0.32 };
+  const CUPPED = { roll: Math.PI + 0.3, yaw: AHEAD, pitch: -0.78 };
+  const PALMS = {
+    qiyam: { roll: AHEAD, yaw: -Math.PI, pitch: 0 },
+    ruku: { roll: 0, yaw: AHEAD, pitch: 1.35 },
+    sujud: { roll: 0, yaw: AHEAD, pitch: 0 },
+    julus: ON_THIGH,
+    salam_r: ON_THIGH,
+    salam_l: ON_THIGH,
+    doa: CUPPED,
+    sit_doa: CUPPED,
+    dua_stand: CUPPED,
+  };
+  const ARM_CHAIN = ["root", "hips", "torso", "arm", "fore"];
+  const [turn, up, flat] = [0, 1, 2].map(() => new THREE.Quaternion());
+
+  /** Turn both wrists so the palms face down onto the mat or the thighs, whatever the arms had to do. */
+  function setPalms(rig, name, w) {
+    const P = PALMS[name];
+    if (!P) return;
+    [
+      ["L", 1],
+      ["R", -1],
+    ].forEach(function ([s, side]) {
+      up.identity();
+      ARM_CHAIN.forEach((k) => up.multiply(rig[/^(arm|fore)$/.test(k) ? k + s : k].quaternion));
+      flat.setFromAxisAngle(X_AXIS, P.pitch);
+      flat.multiply(turn.setFromAxisAngle(Y_AXIS, side * P.yaw));
+      flat.multiply(turn.setFromAxisAngle(X_AXIS, P.roll));
+      flat.multiply(turn.setFromAxisAngle(Z_AXIS, -restTurn("hand" + s)));
+      rig["hand" + s].quaternion.slerp(up.invert().multiply(flat), w);
+    });
+  }
+
+  /** The postures in which the hands rest on the figure itself, and the one each is fitted in. */
+  const RESTS = { qiyam: "qiyam", julus: "julus", salam_r: "julus", salam_l: "julus" };
+  ["doa", "sit_doa", "dua_stand"].forEach((k) => (RESTS[k] = k));
+  /** The hands lie this far (m) off the cloth: they touch it, and the cloth may breathe. */
+  const TOUCH = 0.004;
+
+  /** The highest (axis 1) or foremost (axis 2) drawn point of some bones near a spot (m). */
+  function surface(points, bones, axis, near) {
+    let most = -Infinity;
+    bones.forEach((b) =>
+      points[b].forEach(function (q) {
+        if (near(q) && q[axis] > most) most = q[axis];
+      }),
+    );
+    return most;
+  }
+
+  /** Where the left hand is, with some turns added to the arm: its middle x, its lowest y, its rearmost z (m). */
+  function handAt(rig, name, base, fit) {
+    rig.armL.rotation.copy(base.arm);
+    rig.foreL.rotation.copy(base.fore);
+    rig.armL.rotation.x += fit[0];
+    rig.foreL.rotation.x += fit[1];
+    rig.foreL.rotation.y += fit[2];
+    setPalms(rig, name, 1);
+    rig.armL.updateMatrixWorld(true);
+    const pos = rig.villager.parts.handL.attributes.position;
+    m4.copy(rig.group.matrixWorld).invert().multiply(rig.handL.matrixWorld);
+    const out = [0, Infinity, Infinity];
+    for (let i = 0; i < pos.count; i += 1) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m4);
+      out[0] += v.x / pos.count;
+      out[1] = Math.min(out[1], v.y);
+      out[2] = Math.min(out[2], v.z);
+    }
+    return out;
+  }
+
+  /** Doa: the hands side by side in front of the chest: [x as a share of the shoulder's, below it, off the chest]. */
+  const CUP = [0.25, 0.17, 0.07];
+  /** Where the hands are held in doa (as handAt). */
+  function cupSpot(rig, points) {
+    const chest = rig.group.worldToLocal(rig.armL.getWorldPosition(new THREE.Vector3()));
+    const y = chest.y - CUP[1];
+    const near = (q) => Math.abs(q[0]) < 0.1 && Math.abs(q[1] - y) < 0.06;
+    const front = surface(points, ["hips", "torso"], 2, near);
+    const off = Number.isFinite(front) ? front : chest.z + 0.1;
+    return [rig.villager.J.armL[0] * CUP[0], y, off + CUP[2]];
+  }
+
+  /** Where the hand should rest (as handAt), read off the drawn body. */
+  function restSpot(rig, name, now) {
+    const points = rig.drawnPoints();
+    if (PALMS[name] === CUPPED) return cupSpot(rig, points);
+    const [x, y] = now;
+    const J = rig.villager.J;
+    if (name === "qiyam") {
+      const near = (q) => Math.abs(q[0]) < 0.1 && q[1] > y - 0.02 && q[1] < y + 0.1;
+      const front = surface(points, ["hips", "torso"], 2, near);
+      return [x, y, Number.isFinite(front) ? front + TOUCH : now[2]];
+    }
+    const side = (J.legL[0] + J.armL[0]) / 2;
+    const beside = (q) => Math.abs(q[0] - side) < 0.05;
+    const hip = rig.group.worldToLocal(rig.legL.getWorldPosition(new THREE.Vector3()));
+    // on the thigh, past the belly
+    const belly = surface(points, ["hips", "torso"], 2, (q) => beside(q) && q[1] > hip.y + 0.08);
+    const z = Math.max(hip.z + 0.4 * (J.legL[1] - J.kneeL[1]), belly - 0.02);
+    const under = (q) => beside(q) && q[2] > z + 0.05 && q[2] < z + 0.13;
+    const top = surface(points, ["legL", "kneeL"], 1, under);
+    return [side, Number.isFinite(top) ? top + TOUCH : y, z];
+  }
+
+  /** Solve three equations by Cramer's rule: the columns a, b, c and the right-hand side r. */
+  function solve3(a, b, c, r) {
+    const det = (p, q, s) =>
+      p[0] * (q[1] * s[2] - q[2] * s[1]) -
+      q[0] * (p[1] * s[2] - p[2] * s[1]) +
+      s[0] * (p[1] * q[2] - p[2] * q[1]);
+    const d = det(a, b, c);
+    return [det(r, b, c) / d, det(a, r, c) / d, det(a, b, r) / d];
+  }
+
+  /** The turns of shoulder, elbow and forearm that bring the hand to a spot (damped least squares). */
+  function reachSpot(rig, name, base, to) {
+    const fit = [0, 0, 0];
+    const h = 0.02;
+    for (let i = 0; i < 10; i += 1) {
+      const at = handAt(rig, name, base, fit);
+      const off = to.map((c, e) => c - at[e]);
+      const J = [0, 1, 2].map(function (k) {
+        const more = fit.map((f, e) => (e === k ? f + h : f));
+        return handAt(rig, name, base, more).map((c, e) => (c - at[e]) / h);
+      });
+      const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+      const N = J.map((p, r) => J.map((q, c) => dot(p, q) + (r === c ? 0.0015 : 0)));
+      const step = solve3(
+        N[0],
+        N[1],
+        N[2],
+        J.map((p) => dot(p, off)),
+      );
+      step.forEach((t, k) => (fit[k] = Math.max(-0.9, Math.min(0.9, fit[k] + t))));
+    }
+    return fit;
+  }
+
+  /** Once per look: how much the arms turn so both hands rest on the thighs, or on the chest, as it is drawn. */
+  function fitRest(rig, name, phase) {
+    const fits = (rig.villager.rests = rig.villager.rests || {});
+    if (fits[name]) return;
+    plainPose(rig, name, phase, 1);
+    setPalms(rig, name, 1);
+    setFeet(rig, name, 1, phase);
+    const base = { arm: rig.armL.rotation.clone(), fore: rig.foreL.rotation.clone() };
+    rig.group.updateMatrixWorld(true);
+    const to = restSpot(rig, name, handAt(rig, name, base, [0, 0, 0]));
+    fits[name] = reachSpot(rig, name, base, to);
+  }
+
+  /** Turn both arms by a fit. */
+  function turnArms(rig, fit, w) {
+    ["L", "R"].forEach(function (s) {
+      rig["arm" + s].rotation.x += fit[0] * w;
+      rig["fore" + s].rotation.x += fit[1] * w;
+      rig["fore" + s].rotation.y += (s === "L" ? fit[2] : -fit[2]) * w;
+    });
   }
 
   /** The gaits bring their own ankles and height (gait-folk.js). */
@@ -576,6 +788,7 @@
       const fit = (rig.dims.kneel = { hip: 0, head: 0, palm: 0 });
       for (let i = 0; i < 12; i += 1) {
         plainPose(rig, "sujud", phase, 1);
+        setPalms(rig, "sujud", 1);
         rig.footL.rotation.x = rig.footR.rotation.x = ANKLE.sujud;
         const down = kneelHeight(rig, true);
         rig.root.position.y -= down;
@@ -592,33 +805,154 @@
   const REST = 0.006;
 
   F.pose = function (rig, name, phase01, weight) {
-    if (rig.villager && name === "sujud") fitKneel(rig, phase01);
+    if (rig.villager) {
+      const fn = F.POSES[name];
+      if (weight === undefined || weight >= 0.5)
+        F.villagerCapOff(rig, rig.helmet || (fn && fn.capBack));
+      if (name === "sujud") fitKneel(rig, phase01);
+      if (RESTS[name]) fitRest(rig, RESTS[name], phase01);
+    }
     plainPose(rig, name, phase01, weight);
     if (!rig.villager) return;
     const seated = rig.legL.rotation.x < -1.2 && rig.kneeL.rotation.x > 1 && !DOWN.test(name);
     const L = rig.villager;
-    rig.villagerBody.geometry = seated ? L.seated : OWN_FEET[name] ? L.stride : L.geo;
-    setFeet(rig, name, weight === undefined ? 1 : Math.max(0, Math.min(1, weight)), phase01);
+    if (DOWN.test(name) && name !== "sit_cross") rig.villagerBody.geometry = L.knelt;
+    else rig.villagerBody.geometry = seated ? L.seated : OWN_FEET[name] ? L.stride : L.geo;
+    const w = weight === undefined ? 1 : Math.max(0, Math.min(1, weight));
+    if (RESTS[name]) turnArms(rig, rig.villager.rests[RESTS[name]], w);
+    setPalms(rig, name, w);
+    setFeet(rig, name, w, phase01);
   };
 
-  /** Put another look of the same person on a figure: the joints stay, the mesh and the picture change. */
-  F.wearVillager = function (rig, spec) {
-    const L = look(spec);
-    rig.spec = rig.faceSpec = spec;
+  /** Take the joints' slices, the mesh and the measures of a look onto a rig of the same build. */
+  function putOn(rig, L, spec) {
     rig.villager = L;
     rig.villagerBody.geometry = L.geo;
     PARTS.concat(["footL", "footR"]).forEach((k) => (rig[k].geometry = L.parts[k]));
     rig.hipsStand = L.parts.hips;
     rig.shinStand = [L.parts.kneeL, L.parts.kneeR];
     rig.measureFeet = L.parts;
-    rig.headSpec = spec.head;
     rig.dims.longSkirt = Boolean(spec.skirt);
     rig.dims.headContour = L.contour;
     rig.dims.lap = L.lap;
     rig.dims.hemR = L.hemR;
-    rig.expression = "happy";
     rig._seatSil = null; // seat-fit.js measures the new clothes
+  }
+
+  /** Put another look of the same person on a figure: the joints stay, the mesh and the picture change. */
+  F.wearVillager = function (rig, spec) {
+    putOn(rig, look(spec), spec);
+    rig.spec = rig.faceSpec = rig.villagerSpec = spec;
+    rig.headSpec = spec.head;
+    rig.expression = "happy";
+    rig.capOff = false;
     rig.material.map.image = F.VillagerPaint.paint(spec, "happy");
     rig.material.map.needsUpdate = true;
+  };
+
+  // ---------- a cap in prayer ----------
+  /** The same look without its peaked cap or straw hat: the hair under it shows. */
+  function bareSpec(spec) {
+    const cut = spec.female ? "bob" : "mop";
+    const wear = spec.villager.wear
+      .filter((w) => !BRIM.test(w))
+      .map((w) => (w === "underhat" ? cut : w));
+    const id = spec.id + "~bare";
+    return Object.assign({}, spec, { id, villager: Object.assign({}, spec.villager, { wear }) });
+  }
+  const BRIM = /^(cap|sunhat)$/;
+
+  /** Take a hat with a brim off (the prayer postures, a helmet) or put it back on; nothing for any other head. */
+  F.villagerCapOff = function (rig, off) {
+    const spec = rig.villagerSpec;
+    if (!spec || Boolean(off) === Boolean(rig.capOff)) return;
+    if (!spec.villager.wear || !spec.villager.wear.some((w) => BRIM.test(w))) return;
+    rig.capOff = Boolean(off);
+    putOn(rig, look(off ? bareSpec(spec) : spec), spec);
+  };
+
+  // ---------- the heroes: a villager's body on a rig that is already there ----------
+  /** Hero looks kept ready: trying on a whole wardrobe must not keep every one of them. */
+  const KEEP = 8;
+  const heroIds = [];
+
+  /** Remember a hero look as the newest and forget the oldest. */
+  function keepLook(id) {
+    const at = heroIds.indexOf(id);
+    if (at !== -1) heroIds.splice(at, 1);
+    heroIds.push(id);
+    while (heroIds.length > KEEP) {
+      const old = heroIds.shift();
+      [old, old + "~bare"].forEach(function (k) {
+        const L = made.get(k);
+        if (L) [L.geo, L.seated, L.stride, L.knelt].forEach((g) => g.dispose());
+        made.delete(k);
+      });
+    }
+  }
+
+  /** Every joint of the rig to where a build has it. */
+  function placeJoints(rig, L) {
+    rig.root.scale.setScalar(SCALE);
+    rig.hips.position.set(0, rig.dims.hipH, L.J.hips[2] / SCALE);
+    ["torso", "head"].forEach((k) => rig[k].position.copy(placeOf(k, L)));
+    rig.head.scale.setScalar(L.headScale);
+    ["L", "R"].forEach(function (s) {
+      if (!rig["foot" + s]) {
+        rig["foot" + s] = new THREE.Group();
+        rig["foot" + s].name = "foot" + s;
+        rig["knee" + s].add(rig["foot" + s]);
+      }
+      ["leg", "knee", "foot", "arm", "fore", "hand"].forEach((k) =>
+        rig[k + s].position.copy(placeOf(k + s, L)),
+      );
+    });
+  }
+
+  /** The drawn mesh of a hero, made once and bound to the joints the rig has now. */
+  function heroMesh(rig, spec, L) {
+    const bones = F.VillagerKit.bones.map((n) => rig[n]);
+    if (!rig.kitBody) {
+      const mesh = new THREE.SkinnedMesh(L.geo, material(spec));
+      mesh.name = "heroKitBody";
+      mesh.castShadow = mesh.receiveShadow = true;
+      rig.group.add(mesh);
+      const parts = PARTS.map((k) => rig[k]);
+      mesh.onBeforeRender = () => (mesh.castShadow = parts.some((o) => o.castShadow));
+      rig.kitBody = mesh;
+    }
+    rig.kitBody.visible = true;
+    rig.kitBody.bind(new THREE.Skeleton(bones, L.inverses), new THREE.Matrix4());
+    return rig.kitBody;
+  }
+
+  /** Dress a hero's rig in a villager look, whatever body it has now (hero-wear.js). */
+  F.wearKit = function (rig, spec) {
+    const L = look(spec);
+    keepLook(spec.id);
+    const d = dimsOf(spec, L);
+    Object.keys(rig.dims).forEach((k) => delete rig.dims[k]);
+    Object.assign(rig.dims, d);
+    rig.villagerSpec = spec;
+    rig.capOff = false;
+    placeJoints(rig, L);
+    rig.villagerBody = heroMesh(rig, spec, L);
+    putOn(rig, L, spec);
+    rig.hipsSeated = rig.shinSeated = null;
+    rig.accessory.geometry = emptyPiece();
+    rig.accessory.visible = true;
+    rig.drawnPoints = () => drawnPoints(rig);
+    rig.expression = rig.expression || "happy";
+    const { map } = rig.kitBody.material;
+    map.image = F.VillagerPaint.paint(spec, rig.expression);
+    map.needsUpdate = true;
+  };
+
+  /** Take that body off again. */
+  F.takeKitOff = function (rig) {
+    if (rig.kitBody) rig.kitBody.visible = false;
+    rig.villager = rig.villagerBody = rig.villagerSpec = null;
+    rig.drawnPoints = rig.measureFeet = rig._seatSil = null;
+    rig.capOff = false;
   };
 })((window.KQ = window.KQ || {}));

@@ -13,7 +13,7 @@
 ## Must-have rules (owner)
 
 - Same route as Dani v2: traced reference, Blender body, one skinned light mesh on the game's own skeleton.
-- Dani, the boy hero and the girl hero are not changed.
+- Dani (Iqbal) is not changed. The boy and girl heroes were out of scope at first; the owner added them, and every older NPC, on 2026-12-22 (second round, below).
 - Animations, walking, interactions and rigging are tested; a film shows how the models are made and how they compare with Dani.
 
 ## The ten
@@ -48,8 +48,16 @@ The sheet closely resembles the cast of an existing animated series. The builds,
 - [x] AC-7: on the low tier at most three are drawn; the phone budget of 400 draw calls holds. Clothes change by the day, and to long clothes from 18:00, never while on screen.
 - [x] AC-8: dress is modest, prayer clothes are right for the place, food is halal, the salaam is exchanged only between Muslims.
 
+## Second round (owner, 2026-12-22)
+
+- [x] AC-9: the run bounces less, and the waving arm keeps clear of the head and hair.
+- [x] AC-10: Bakri is round, not stocky: a soft belly and sloping shoulders, no wedge shapes.
+- [x] AC-11: no older NPC body is drawn anywhere: the cast, guides, helpers, event actors, the home family and the instanced crowd all use the kit, as men and women, big and small, old and young.
+- [x] AC-12: the boy and the girl hero are on the kit too, each with a face of their own, and keep every outfit, haircut, hijab, hat, extra, the ihram and the haircut of the tahallul; no two outfits look alike.
+- [x] AC-13: in the prayer everybody rests on the floor, and the palms are right: folded on the chest in qiyam, on the knees in ruku, flat on the mat in sujud, flat on the thighs in julus and salam, together and tilted back to the face in doa.
+
 ## Out of scope
 
-- The existing cast is not replaced. No missions are given by the ten.
+- No missions are given by the ten.
 - They never enter the flats, so sofas and beds are not fitted (measured there: up to 4.4 cm above the sofa, 0.9 cm into the duvet).
 - Frame rate on a real phone: not measurable here.

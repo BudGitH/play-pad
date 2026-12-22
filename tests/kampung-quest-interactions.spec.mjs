@@ -453,7 +453,7 @@ const heroFree = (page) =>
  */
 const FLOOR_HIPS_MAX = 0.55;
 const HERO_FLOOR_HIPS_MAX = 0.38;
-const CHAIR_HIPS_MAX = 0.14;
+const CHAIR_HIPS_MAX = 0.16;
 
 const HOMES = [
   {

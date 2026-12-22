@@ -89,7 +89,7 @@
     if (o._wear) return o._wear;
     const C = F.CrowdCast;
     const P = F.CrowdPaint;
-    const long = o.kid && !o.skirt;
+    const long = Boolean(o.kid && !o.skirt); // an adult has no `kid` at all: without this the code is not a number
     o._wear = {
       body: C.bodyOf(o),
       hat: C.headOf(o),

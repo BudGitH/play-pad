@@ -37,14 +37,14 @@ const rigState = (page) =>
       heroGroups: S.scene.children.filter((c) => c.name === "hero").length,
       meshes,
       skinned,
-      verts: m.mesh.geometry.attributes.position.count,
+      verts: (S.player.rig.villagerBody || m.mesh).geometry.attributes.position.count,
       // does the merged draw hold the parts' CURRENT geometry and material? (stale = the glitch)
-      // Dani's body is a skinned mesh of its own: only his head piece is in the merged draw
+      // every hero's body is a skinned mesh of its own: only Dani's head piece is in the merged draw
       fresh: m.parts.every((o, i) => {
-        const shown = o.visible && (o === S.player.rig.accessory || S.player.gender !== "dani");
+        const shown = o.visible && o === S.player.rig.accessory && S.player.gender === "dani";
         return !shown || m.last[2 * i] === o.geometry;
       }),
-      mapId: mats[0].map ? mats[0].map.uuid : null,
+      mapId: mats[0] && mats[0].map ? mats[0].map.uuid : null,
       gender: S.player.gender,
     };
   });
@@ -65,7 +65,7 @@ test("ten quick Character switches leave exactly one rig and a fresh merged mesh
     await pick(page, name);
     const now = await rigState(page); // before any frame is drawn: the first frame must already be right
     expect(now.heroGroups).toBe(1);
-    expect(now.skinned, name).toBe(name === "Dani" ? 2 : 1); // the merged draw, and Dani's body
+    expect(now.skinned, name).toBe(2); // the merged draw (a head piece, or nothing) and the one body
     expect(now.fresh, name + ": merged mesh is stale").toBe(true);
     expect(now.meshes, name).toBeLessThanOrEqual(first.meshes + 2);
     expect(now.gender).toBe(name.toLowerCase());

@@ -92,12 +92,12 @@ PIECES = {}
 LITE = dict(top=.53, low=.55, hair=.55, hat=.6, foot=.6)
 
 
-def piece(name, parts, reach=0.07, cover=None):
+def piece(name, parts, reach=0.07, cover=None, keep=0):
     """parts: [(Mesh, zone name or per-triangle zone array)]; reach = how far under it the body is hidden."""
     parts = [(m, z) for m, z in parts if len(m.t)]
     m = K.join(*[p[0] for p in parts])
     z = np.concatenate([np.full(len(p[0].t), Z[p[1]]) if isinstance(p[1], str) else np.asarray(p[1]) for p in parts])
-    PIECES[name] = dict(m=m, z=z, reach=reach, cover=cover)
+    PIECES[name] = dict(m=m, z=z, reach=reach, cover=cover, keep=keep)
 
 
 def zoned(m, rules, default):
@@ -121,7 +121,7 @@ def split_zones(m, rules, default):
 def cover_top(sleeve, low, gap=None):
     def f(p):
         side = sleeve - .014 + 1.6 * np.maximum(0, .685 - p[:, 1])  # under the arm the whole flank is covered
-        d = np.minimum(np.minimum(side - np.abs(p[:, 0]), p[:, 1] - low - .018), NECK(p) - .010)
+        d = np.minimum(np.minimum(side - np.abs(p[:, 0]), p[:, 1] - low - .002), NECK(p) - .010)
         return np.where((p[:, 2] > .02) & (np.abs(p[:, 0]) < gap + .02), -1, d) if gap else d
     return f
 
@@ -200,7 +200,11 @@ def drape(m, hem_y, more=0.0, flare=0.0, folds=0.022, wrap=0.0, slim=0.0):
 def tops():
     def top(name, m, rules, low, sleeve, more=(), reach=.07):
         band = neckband(m)
-        piece(name, [split_zones(hems(m), rules, "top"), band, *more], reach, cover_top(sleeve, low))
+        hems(m)
+        for r in K.loops_where(m, lambda c: abs(c[0]) > .15):  # the inside of a sleeve, up to the arm
+            c = m.v[r].mean(0)
+            K.extrude(m, r, [.62], lambda p, k: c + (p - c) * k - [np.sign(c[0]) * .022, 0, 0])
+        piece(name, [split_zones(m, rules, "top"), band, *more], reach, cover_top(sleeve, low))
     top("tee", straighten(shirt(.215, .445), .95), top_rules(.215, .014), .445, .215)
     top("raglan", straighten(shirt(.23, .445), .95), [("sleeve", lambda p: np.abs(p[:, 0]) - 0.075 - 0.25 * np.maximum(0, 0.80 - p[:, 1]) * (p[:, 1] > .1))], .445, .23)
     top("tank", cut_tank(), [], .445, .12)
@@ -325,7 +329,15 @@ def trousers(hem_y, trim=0.1, wide=0.0):
         return np.stack([s * (cx + dx * f), np.full(len(p), y), cz + dz * f], 1), leg_w(s, np.full(len(p), y))
     for r in K.loops_where(m, lambda c: c[1] < .35):
         K.extrude(m, r, hs, make)
-    return hems(m, .007, lambda c: c[1] < .4)
+    hems(m, .007, lambda c: c[1] < .4)
+
+    def close(p, y):  # a dark sleeve up to the leg: a swinging leg never shows daylight inside the cloth
+        s = np.sign(p[:, 0]); d = np.stack([p[:, 0] - s * np.interp(y, SHIN[:, 0], SHIN[:, 1]), p[:, 2] - np.interp(y, SHIN[:, 0], SHIN[:, 2])], 1)
+        d *= (.030 if long else .036) / np.linalg.norm(d, axis=1, keepdims=True)
+        return np.stack([p[:, 0] * 0 + s * np.interp(y, SHIN[:, 0], SHIN[:, 1]) + d[:, 0], np.full(len(p), y), np.interp(y, SHIN[:, 0], SHIN[:, 2]) + d[:, 1]], 1), leg_w(s, np.full(len(p), y))
+    for r in K.loops_where(m, lambda c: c[1] < .3):
+        K.extrude(m, r, [hem_y + .03], close)
+    return m
 
 
 def band(lo, hi, by):
@@ -334,8 +346,8 @@ def band(lo, hi, by):
 
 
 def lowers():
-    piece("trousers", [split_zones(trousers(.068, .1, .004), [("low2", lambda p: .084 - p[:, 1])], "low")], .2, cover=cover_low(.068))
-    piece("threeq", [split_zones(trousers(.17, .1, .006), [("low2", lambda p: .188 - p[:, 1])], "low")], .2, cover=cover_low(.17))
+    piece("trousers", [split_zones(trousers(.068, .1, .004), [("low2", lambda p: .084 - p[:, 1])], "low")], .2, cover=cover_low(.068), keep=.15)
+    piece("threeq", [split_zones(trousers(.17, .1, .006), [("low2", lambda p: .188 - p[:, 1])], "low")], .2, cover=cover_low(.17), keep=.25)
     m = drape(band(.475, .51, .006), .085, -.012, 0, .008, .06, .022)
     piece("sarong", [(lite(m, LITE["low"]), "low")], .25, cover=cover_low(.085))
     m = drape(band(.475, .51, .006), .10, -.008, .022, .035)
@@ -508,7 +520,7 @@ def hair():
     base = line([[-60, 1.17], [-46, 1.27], [-30, 1.285], [0, 1.262], [30, 1.285], [46, 1.27], [60, 1.17]])
     r, t = locks(base, 26, .0, .004, .012, -180, 180, 0, .010)
     piece("slick", [(shell(r, t, 56, 8), "hair")])
-    piece("buzz", [(shell(line(sym([[0, 1.262], [25, 1.268], [46, 1.25], [58, 1.17]])), lambda d, t: .0055, 44, 8), "hair")])
+    piece("buzz", [(shell(line(sym([[0, 1.262], [25, 1.268], [46, 1.25], [58, 1.17]])), lambda d, t: .010, 44, 8), "hair")])
     curly(); quiff(); girls(); hats()
 
 
@@ -553,7 +565,7 @@ def braid(s, zone=None):
             rot = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
             parts.append((on("head", K.ellipsoid(p + [q * .010, 0, .004 * q], [.027 - .004 * k, .029, .025 - .003 * k], 5, 4, rot)), "hair"))
     e = x0 + np.array([s * .02, -.152, .034])
-    parts.append((on("head", K.ellipsoid(e, [.021, .013, .021], 8, 4)), "tie"))
+    parts.append((on("head", K.ellipsoid(e, [.021, .013, .021], 6, 3)), "tie"))
     for a in (-.5, 0, .5):
         parts.append((tuft(e, e + [.03 * a, -.062 + .01 * abs(a), .004], e + [.04 * a, -.03, .006], .017, 6), "hair"))
     return parts
@@ -561,7 +573,7 @@ def braid(s, zone=None):
 
 def girls():
     r, t = fringe(14)
-    cap = shell(r, t, 64, 10)
+    cap = shell(r, t, 64, 9)
     piece("braids", [(cap, "hair")] + braid(1) + braid(-1))
     # one high ponytail with a tie
     q = np.array([0, 1.235, -.262]); tail = [(tuft(q + [x, 0, 0], q + [x * 2.4, -.27, -.045 + .02 * abs(x) * 10], q + [x * 3.2, -.02, -.13], .046, 7, 6, .8), "hair") for x in (-.022, 0, .022)]
@@ -672,7 +684,7 @@ def tudung(name, low, side_y, point, wide, rim_band):
     for r in face:
         if rim_band:
             t = K.tube(m.v[r][:: max(1, len(r) // 26)] + [0, 0, .004], .010, 4, True); band_.append((on("head", t), "hat2"))
-        K.hem(m, r, .014)
+        K.hem(m, r, .030)  # reaches the cheek: no daylight between the cloth and the face
     for r in rim:
         def make(p, s):
             a = np.arctan2(p[:, 0], p[:, 2] - .03); side = np.abs(np.sin(a)) ** 1.5; k = s
@@ -711,7 +723,7 @@ def extras():
         parts.append(K.tube([[-.022, ny + .07, z - .004], [0, ny + .078, z], [.022, ny + .07, z - .004]], w, 5))
         piece(name, [(on("head", K.join(*parts)), "dark")], 0)
     # five petals over the ear
-    p = at(-52, 1.215, .040); n = p - C0; n /= np.linalg.norm(n); u = np.cross([0, 1, 0], n); u /= np.linalg.norm(u); v = np.cross(n, u)
+    p = at(-52, 1.215, .024); n = p - C0; n /= np.linalg.norm(n); u = np.cross([0, 1, 0], n); u /= np.linalg.norm(u); v = np.cross(n, u)
     R = np.stack([u, v, n], 1)
     pet = [on("head", K.ellipsoid(p + (u * math.cos(a) + v * math.sin(a)) * .024, [.018, .018, .008], 8, 4, R)) for a in np.arange(5) / 5 * TAU]
     piece("flower", [(K.join(*pet), "acc"), (on("head", K.ellipsoid(p + n * .007, [.010, .010, .007], 8, 4, R)), "acc2")], 0)
@@ -785,7 +797,7 @@ def corner_uv(v, t, z):
     del hi
     for k, (y0, y1) in lo.items():
         s = z == Z[k]
-        uv[s, :, 0] = (a[s] + .1) / 1.2; uv[s, :, 1] = np.clip((P[s][..., 1] - y0) / (y1 - y0), 0, 1)
+        uv[s, :, 0] = (a[s] + .1) / 1.2; uv[s, :, 1] = np.clip(np.abs((P[s][..., 1] - y0) / (y1 - y0)), 0, 1)  # below its picture a long robe mirrors the print
     s = z == Z["sleeve"]
     b = np.arctan2(P[..., 1] - .748, P[..., 2] - .035) / TAU + .5
     b = np.where(b.max(1, keepdims=True) - b.min(1, keepdims=True) > .5, np.where(b < .5, b + 1, b), b)
@@ -837,7 +849,7 @@ def light(m, tree, n=40):
     return out
 
 
-def hidden(piece_, reach, cover=None):
+def hidden(piece_, reach, cover=None, keep=0):
     """Body triangles this piece hides: every corner and its neighbours look straight into it."""
     if not reach:
         return np.zeros(len(BODY.t), bool)
@@ -853,6 +865,9 @@ def hidden(piece_, reach, cover=None):
     out = ~bad[BODY.t].any(1)
     if cover:
         out |= (cover(BODY.v) >= 0)[BODY.t].all(1)
+    y = BODY.v[BODY.t][..., 1]
+    if keep:  # the ankle shows between a trouser leg and the shoe when the leg swings
+        out &= ~((y.min(1) > .02) & (y.min(1) < keep))
     return out
 
 
@@ -916,7 +931,7 @@ def main():
     data["body"] = pack(BODY, body_zones(), None, TREE)
     data["body"]["ear"] = b64(np.packbits(EAR, bitorder="little"))
     for k, p in PIECES.items():
-        h = hidden(p["m"], p["reach"], p["cover"])
+        h = hidden(p["m"], p["reach"], p["cover"], p["keep"])
         if k.startswith("tudung"):
             h |= EAR[BODY.t].any(1)
         tree = K.join(BODY, p["m"]).bvh()

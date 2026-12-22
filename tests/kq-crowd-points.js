@@ -13,6 +13,7 @@
     const look = g.attributes.aLook;
     let z = p.getZ(i) + (Math.max(0, girth - 1.05) * 0.75 * look.getZ(i)) / 255;
     if (mode === 2) z += g.attributes.aSeat.getX(i);
+    if (mode === 3) z += g.attributes.aSeat.getY(i);
     const free = mode === 1 ? look.getY(i) / 255 : 0;
     const mix = new Float64Array(12);
     let headed = 0;

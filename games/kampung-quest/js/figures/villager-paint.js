@@ -218,6 +218,33 @@
         dot(c, Math.cos(t) * s * k, Math.sin(t) * s * k, s * (i === 5 ? 0.17 : 0.1), b);
       }
     },
+    /** The number of a jersey. */
+    number(c, s, [a, b], text) {
+      c.fillStyle = a;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = `bold ${Math.round(s * 1.5)}px sans-serif`;
+      c.lineWidth = s * 0.3;
+      c.lineJoin = "round";
+      c.strokeStyle = b;
+      c.strokeText(text, 0, 0);
+      c.fillText(text, 0, 0);
+    },
+    spot: (c, s, [a]) => dot(c, 0, 0, s, a),
+    /** A sash with a bow. */
+    bow(c, s, [a]) {
+      bar(c, -400, -s * 0.16, 800, s * 0.32, a);
+      leaf(c, 0, 0, s * 1.1, 0.25, a);
+      leaf(c, 0, 0, s * 1.1, Math.PI - 0.25, a);
+      leaf(c, 0, 0, s * 1.3, 1.2, a);
+      leaf(c, 0, 0, s * 1.3, 1.95, a);
+      dot(c, 0, 0, s * 0.24, a);
+    },
+    /** Embroidery down the front of a tunic. */
+    neckline(c, s, [a, b]) {
+      bar(c, -s * 0.24, -s * 1.6, s * 0.48, s * 3.2, a);
+      for (let i = 0; i < 6; i += 1) dot(c, 0, s * (0.5 * i - 1.2), s * 0.09, b);
+    },
     star(c, s, [a]) {
       c.beginPath();
       for (let i = 0; i < 10; i += 1) {
@@ -263,8 +290,15 @@
     const from = turn < 1 ? x + w * 0.1 * TURN - one : x;
     for (let i = 0; i < 3; i += 1) c.drawImage(tile, Math.round(from + i * one), y);
     if (p.badge && cell === "top") {
-      c.translate(x + w * 0.5, y + h * 0.36);
-      BADGES[p.badge.kind](c, p.badge.size || 22, p.badge.hexes);
+      const b = p.badge;
+      const put = function (dx, k) {
+        c.save();
+        c.translate(x + w * 0.5 + dx * one, y + h * (b.y || 0.36));
+        BADGES[b.kind](c, (b.size || 22) * k, b.hexes, b.text);
+        c.restore();
+      };
+      put(b.at || 0, 1);
+      if (b.back) [-0.5, 0.5].forEach((dx) => put(dx, 2)); // half a turn on, at both ends of the cell
     }
     c.restore();
   }

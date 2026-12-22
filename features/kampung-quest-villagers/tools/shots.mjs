@@ -51,6 +51,31 @@ const res = await page.evaluate(async (o) => {
   ctx.font = "13px sans-serif";
   const figs = {},
     info = {};
+  // "boy" or "girl", then the wardrobe choice as json: 'girl {"wear":"dress","style":"braids"}'; ihram: true, cut: "trim"
+  const hero = (id) => {
+    const [, who, json] = /^(boy|girl)\s*(.*)$/.exec(id);
+    const w = JSON.parse(json || "{}");
+    const [H, W] = [KQ.Sim.Hero, who === "girl" ? KQ.Sim.Hero.GIRL : KQ.Sim.Wardrobe];
+    const g = F.build("hero"),
+      rig = g.userData.rig;
+    const f = W.fill(w.wear ? w : Object.assign({}, W.DEFAULT, w));
+    if (who === "girl") {
+      F.dressHero(rig, w.ihram ? H.ihramSpec() : W.specFor(f), F.HERO_GIRL);
+      F.setHeadPiece(rig, w.ihram ? H.ihramHead() : H.headFor({ gender: "girl", ...w }, f));
+    } else {
+      F.dressHero(rig, w.ihram || W.isDefault(f) ? null : W.specFor(f));
+      F.setIhram(rig, Boolean(w.ihram));
+      const own = w.ihram
+        ? F.IHRAM_HEAD.none
+        : W.isDefault(f) && W.headIsOwn(f)
+          ? F.CAST.hero.head
+          : W.headFor(f);
+      F.setHeadPiece(rig, F.cutHead(own, w.cut));
+    }
+    F.mergeRig(g);
+    info[id] = rig.villagerBody.geometry.index.count / 3;
+    return g;
+  };
   const make = async (id) => {
     if (figs[id]) return figs[id];
     const t = performance.now();
@@ -64,6 +89,7 @@ const res = await page.evaluate(async (o) => {
       await new Promise((ok) => setTimeout(ok, 700));
       return (figs[id] = g);
     }
+    if (/^(boy|girl)\b/.test(id)) return (figs[id] = hero(id));
     const g = F.build(F.VILLAGERS[id] || F.CAST[id]);
     F.mergeRig(g);
     const m = g.userData.rig.villagerBody;

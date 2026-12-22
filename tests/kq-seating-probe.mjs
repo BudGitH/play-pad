@@ -296,7 +296,7 @@ export function installSeatProbe() {
     rig.group.updateMatrixWorld(true);
     const out = F.isDaniV2(rig)
       ? skinnedPoints(rig, rig.daniBody, step, F.DaniBodyData.bones)
-      : rig.villager
+      : rig.villagerBody
         ? skinnedPoints(rig, rig.villagerBody, step, F.VillagerKit.bones)
         : [];
     rig.group.traverse((o) => {
@@ -320,8 +320,7 @@ export function installSeatProbe() {
   }
   const skipped0 = (o) =>
     (o.name || "").indexOf("prop-") === 0 ||
-    o.name === "daniBody" ||
-    o.name === "villagerBody" ||
+    o.isSkinnedMesh || // a body: counted once, as it is drawn
     o.geometry.userData.measureOnly ||
     o.isSprite ||
     o.isPoints;

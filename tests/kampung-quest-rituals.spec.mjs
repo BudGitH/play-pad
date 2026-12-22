@@ -146,19 +146,12 @@ test("Umrah: the dock button opens the rites; Next alone reaches done, in order,
 /** What the hero's figure shows: the ihram cloths, the ihram head (short hair) or the cap. */
 const look = () =>
   ev(() => {
-    const F = window.KQ.Figures;
-    // the hero's head pieces: human-fit, on the hero skull (PLAY-020), with nape hair, longer under a cap (PLAY-027)
-    const hp = (h) =>
-      F.headPieceGeometry({
-        ...F.humanizeHead(h, true),
-        nape: true,
-        ...(h.type === "cap" ? { long: true } : {}),
-      });
     const rig = window.KQ.Game.S.player.rig;
+    const { wear } = rig.villagerSpec.villager;
     return {
       wrap: Boolean(rig.ihram && rig.ihram.on),
-      head: rig.accessory.geometry === hp(F.IHRAM_HEAD.none),
-      cap: rig.accessory.geometry === hp(F.CAST.hero.head),
+      head: wear.includes("quiff") && wear.includes("sarong") && wear.includes("rida"),
+      cap: wear.includes("cap"),
     };
   });
 
@@ -173,11 +166,12 @@ async function shaveAtTheSalon() {
   expect((await ritual()).cutting).toBe(false);
   expect(await ev(() => window.KQ.Game.S.player.locked)).toBe(false);
   expect(await ev(() => window.KQ.Game.S.sim.umrah.cut)).toBe("shave");
-  const bald = await ev(() => {
-    const F = window.KQ.Figures;
-    const hp = (h) => F.headPieceGeometry({ ...F.humanizeHead(h, true), nape: true });
-    return window.KQ.Game.S.player.rig.accessory.geometry === hp(F.IHRAM_HEAD.shave);
-  });
+  const bald = await ev(
+    () =>
+      !window.KQ.Game.S.player.rig.villagerSpec.villager.wear.some((w) =>
+        /hair|quiff|buzz|mop|part|curly|spiky|slick|cap/.test(w),
+      ),
+  );
   expect(bald, "the shaved head shows").toBe(true);
 }
 

@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: wardrobe.js
  * PURPOSE: The tailor's wardrobe sheet (Butik in the kampung, the tailor's stall in Makkah and
- *          Madinah): tabs Character / Outfit / Colour / Pattern / Hair / Head / Extras with picture
+ *          Madinah): tabs Character / Outfit / Colour / Pattern / Hair / Head / Shoes / Extras with picture
  *          tiles, a live preview on the hero (drag the picture or press Turn to see every side),
  *          "Surprise me", three saved looks, Save or Cancel. The choice is saved with the game and
  *          worn in every region.
@@ -100,10 +100,9 @@
     preview();
   }
 
-  /** The head: what a girl's covered hair cannot also wear (a hat), kept valid after any change. */
+  /** The head: what a girl's covered hair cannot also wear (a hat, a scarf), kept valid after any change. */
   function settle() {
-    if (W.hero.gender === "girl" && Hero().isCovered(W.hero) && W.draft.hat)
-      W.draft = Rules().patch(W.draft, { hat: "auto" });
+    W.draft = KQ.Sim.Looks.clean({ hero: W.hero, wardrobe: W.draft }).wardrobe;
   }
 
   /** Change to another hero, in their own default clothes (a favourite colour carries over when it can). */
@@ -128,6 +127,7 @@
     pickHair: (id) => ((W.draft = Rules().pickHair(W.draft, id)), changed()),
     pickHairTone: (id) => ((W.draft = Rules().patch(W.draft, { hairTone: id })), changed()),
     pickHat: (id) => ((W.draft = Rules().patch(W.draft, { hat: id })), changed()),
+    pickShoes: (id) => ((W.draft = Rules().patch(W.draft, { shoes: id })), changed()),
     toggleExtra: (id) => ((W.draft = Rules().toggleExtra(W.draft, id)), changed()),
     pickStyle: (id) => pickHead("style", id),
     pickScarf: (id) => pickHead("scarf", id),

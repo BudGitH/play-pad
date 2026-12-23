@@ -9,7 +9,7 @@ const KQ = loadSim();
 const { Wardrobe, Hero, Looks, Catalog, Save } = KQ.Sim;
 const HEX = /^#[0-9a-f]{6}$/;
 const SETS = { boy: Wardrobe, girl: Hero.GIRL };
-const TOY_HEADS = /^(cap|songkok|kopiah|kufi|sunhat|hair_\w+|girl_\w+|hijab\w*)$/;
+const TOY_HEADS = /^(cap|songkok|kopiah|kufi|sunhat|beanie|bucket|hair_\w+|girl_\w+|hijab\w*)$/;
 
 /** A seeded 0 <= n < 1 generator so a failing look can be replayed. */
 function seeded(seed) {
@@ -54,7 +54,7 @@ test("there are many outfits for the boy (and Dani) and for the girl", () => {
     for (const o of set.OUTFITS) assert.ok(o.palette.length >= 6 && o.palette.length <= 8, o.id);
 });
 
-test("the catalogues: 7 patterns, 8 boys' haircuts, 3 natural hair colours, hats and 4 extras", () => {
+test("the catalogues: 13 patterns, 8 boys' haircuts, 3 natural hair colours, hats and 6 extras", () => {
   assert.deepEqual(plain(Catalog.ids(Catalog.PATTERNS)), [
     "solid",
     "stripes",
@@ -63,15 +63,28 @@ test("the catalogues: 7 patterns, 8 boys' haircuts, 3 natural hair colours, hats
     "floral",
     "check",
     "polka",
+    "stars",
+    "hearts",
+    "zigzag",
+    "argyle",
+    "pinstripe",
+    "leaves",
   ]);
   for (const h of ["crop", "buzz", "side", "curly", "spiky", "fringe", "slick"])
     assert.ok(Catalog.ids(Catalog.HAIRS).includes(h), h);
   assert.equal(Catalog.HAIR_TONES.length, 3);
   for (const c of Catalog.HAIR_TONES)
     assert.ok(Catalog.lum(c.hex) < 0.35, c.id + " is a natural dark tone");
-  for (const h of ["songkok", "kopiah", "kufi", "cap", "sunhat", "none"])
+  for (const h of ["songkok", "kopiah", "kufi", "cap", "sunhat", "beanie", "bucket", "none"])
     assert.ok(Catalog.ids(Catalog.HATS).includes(h), h);
-  assert.deepEqual(plain(Catalog.ids(Catalog.EXTRAS)), ["glasses", "backpack", "watch", "sling"]);
+  assert.deepEqual(plain(Catalog.ids(Catalog.EXTRAS)), [
+    "glasses",
+    "backpack",
+    "watch",
+    "sling",
+    "glasses_big",
+    "scarf",
+  ]);
   for (const s of ["bawal", "instant", "shawl"])
     assert.ok(
       Hero.STYLES.some((x) => x.id === "hijab_" + s && x.covered),

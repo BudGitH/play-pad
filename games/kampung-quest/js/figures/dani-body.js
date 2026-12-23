@@ -277,7 +277,8 @@
   /** Hair and hats, refitted to his skull while he wears the new body. */
   F.setHeadPiece = function (rig, headSpec) {
     plainSetHeadPiece(rig, headSpec);
-    if (F.isDaniV2(rig)) refitHead(rig, headSpec || rig.headSpec);
+    rig.wornHead = headSpec || rig.headSpec; // as it was asked for: rig.headSpec is the older skull's version of it
+    if (F.isDaniV2(rig)) refitHead(rig, rig.wornHead);
   };
 
   /** Put a head spec's piece on his skull now, and its outline for the sujud solver. */

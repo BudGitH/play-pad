@@ -200,9 +200,28 @@
       '<path fill="currentColor" d="M9 2h6a2 2 0 0 1 2 2v1.3A5 5 0 0 1 20 10v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-9a5 5 0 0 1 3-4.7V4a2 2 0 0 1 2-2zm0 2v1h6V4zm-2 11v4h10v-4z"/>',
     watch:
       '<path fill="currentColor" d="M8 1h8l1 4H7zM7 19h10l-1 4H8zM12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-.8 3v4.4l3 1.8.8-1.3-2.2-1.3V8z"/>',
+    glasses_big:
+      '<rect x="1.500" y="7.500" width="9.200" height="9.200" rx="3.600" fill="none" stroke="currentColor" stroke-width="2.800"/><rect x="13.300" y="7.500" width="9.200" height="9.200" rx="3.600" fill="none" stroke="currentColor" stroke-width="2.800"/><path d="M10.700 11.500h2.600" fill="none" stroke="currentColor" stroke-width="2.800"/>',
+    scarf:
+      '<path fill="currentColor" d="M5 5c2 2.200 12 2.200 14 0 1.600 1.200 2 3.600.8 5-1.500 1.700-3.400 2.300-5.300 2.600V21h-5v-8.300C7.400 12.400 5.600 11.700 4.200 10 3 8.600 3.400 6.200 5 5zM9.500 22h1.200v1.400H9.500zM11.400 22h1.200v1.400h-1.200zM13.300 22h1.200v1.400h-1.200z"/>',
     sling:
       '<path fill="currentColor" d="M4 2l2-.5 14 15-1.6 1.5zM9 15h10a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm1 2v1.5h8V17z"/>',
   };
+
+  /** A shoe, and a sandal, 24 x 24, seen from the side. */
+  const SHOE =
+    "M3 8c1.500 1 3.500 1 5 0l5.500 5.500c2 1 5 1 7 2.300.8.600 1 1.700.9 2.700H2.600C2 15 2.200 11 3 8zM2.600 19.300h18.900v1.500H2.600z";
+  const SANDAL =
+    "M2.500 17.500h19v2.600h-19zM4 16.700c1-3.400 2.600-5.700 4.400-6.700l2 1.600c-1.700 1-2.800 2.700-3.500 5.100zM12 16.700c.4-2.500 1.600-4.400 3.600-5.600l2.400 1.300c-1.600 1-2.600 2.400-2.900 4.300z";
+  /** A pair's picture in its colour (our own constants, never player text). */
+  function shoePic(hex, open) {
+    const edge = '" stroke="rgba(190,198,215,0.9)" stroke-width="0.7" d="';
+    const markup = '<path fill="' + hex + edge + (open ? SANDAL : SHOE) + '"/>';
+    const el = U.svgFrom(markup, "kq-wd-pic");
+    el.setAttribute("width", "44");
+    el.setAttribute("height", "44");
+    return el;
+  }
 
   /** An extra's icon. */
   function extraIcon(id) {
@@ -212,5 +231,5 @@
     return el;
   }
 
-  G.WardrobePics = { headPic, patternPic, extraIcon, cached: () => done.size };
+  G.WardrobePics = { headPic, patternPic, extraIcon, shoePic, cached: () => done.size };
 })((window.KQ = window.KQ || {}));

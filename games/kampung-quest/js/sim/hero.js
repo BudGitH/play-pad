@@ -42,6 +42,10 @@
     sw("navy", "Navy", "#2c3e6b", "#c9d3ea"),
     sw("cream", "Cream", "#efe3c4", "#c9a24a"),
     sw("black", "Black", "#2b2b30", "#9a9ca6"),
+    sw("coral", "Coral", "#e8705a", "#fde3dc"),
+    sw("forest", "Forest green", "#2f6a4a", "#d4e6d6"),
+    sw("grey", "Grey", "#8a8d96", "#eceef2"),
+    sw("mocha", "Mocha", "#8a6248", "#f0dfcc"),
   ]);
 
   /** Hair or hijab styles: id, name, and whether the hair is covered. */
@@ -49,6 +53,7 @@
     Object.freeze({ id: "hijab", name: "Plain hijab", covered: true }),
     Object.freeze({ id: "hijab_sport", name: "Sporty hijab", covered: true }),
     Object.freeze({ id: "hijab_flower", name: "Flower hijab", covered: true }),
+    Object.freeze({ id: "hijab_print", name: "Printed hijab", covered: true }),
     Object.freeze({ id: "hijab_bawal", name: "Bawal (square)", covered: true }),
     Object.freeze({ id: "hijab_instant", name: "Instant hijab", covered: true }),
     Object.freeze({ id: "hijab_shawl", name: "Shawl drape", covered: true }),
@@ -154,14 +159,16 @@
   const NO_HEAD = () => null;
 
   /** One girl outfit entry. */
-  function outfit(id, patterns, name, blurb, dressFn, palette) {
-    return Object.freeze({ id, patterns, name, blurb, dress: dressFn, head: NO_HEAD, palette });
+  function outfit(group, id, patterns, name, blurb, dressFn, palette) {
+    const o = { id, group, patterns, name, blurb, dress: dressFn, head: NO_HEAD, palette };
+    return Object.freeze(o);
   }
 
-  const GIRL_OUTFITS = Object.freeze([
+  const FIRST = [
     outfit(
+      "festive",
       "kurung",
-      ["solid", "songket", "batik", "polka", "stripes"],
+      ["solid", "songket", "batik", "polka", "stripes", "leaves"],
       "Baju kurung",
       "A flowery top and a long skirt.",
       kurung,
@@ -177,8 +184,9 @@
       ],
     ),
     outfit(
+      "daily",
       "dress",
-      ["solid", "floral", "polka", "check", "stripes"],
+      ["solid", "floral", "polka", "check", "stripes", "hearts", "stars", "leaves"],
       "Long dress",
       "A long dress with a bow, over leggings.",
       dress,
@@ -194,8 +202,9 @@
       ],
     ),
     outfit(
+      "daily",
       "tunic",
-      ["solid", "batik", "floral", "songket"],
+      ["solid", "batik", "floral", "songket", "argyle", "leaves"],
       "Tunic & trousers",
       "A tunic to the knee over cream trousers.",
       tunic,
@@ -210,19 +219,28 @@
         sw("navy", "Navy", "#2c3e6b", "#e8dcc0"),
       ],
     ),
-    outfit("abaya", ["solid", "songket"], "Abaya", "A long, flowing robe.", abaya, [
-      sw("black", "Black", "#25262b", "#c9a24a"),
-      sw("navy", "Navy", "#23396b", "#e8dcc0"),
-      sw("plum", "Plum", "#5e3470", "#e8dcc0"),
-      sw("brown", "Brown", "#6b4a2e", "#e8dcc0"),
-      sw("teal", "Teal", "#1f6a6a", "#e8dcc0"),
-      sw("grey", "Grey", "#6a6d75", "#f2efe6"),
-      sw("maroon", "Maroon", "#6e2438", "#e2c46a"),
-      sw("cream", "Cream", "#e6dcc4", "#8a5a2b"),
-    ]),
     outfit(
+      "festive",
+      "abaya",
+      ["solid", "songket", "argyle", "pinstripe"],
+      "Abaya",
+      "A long, flowing robe.",
+      abaya,
+      [
+        sw("black", "Black", "#25262b", "#c9a24a"),
+        sw("navy", "Navy", "#23396b", "#e8dcc0"),
+        sw("plum", "Plum", "#5e3470", "#e8dcc0"),
+        sw("brown", "Brown", "#6b4a2e", "#e8dcc0"),
+        sw("teal", "Teal", "#1f6a6a", "#e8dcc0"),
+        sw("grey", "Grey", "#6a6d75", "#f2efe6"),
+        sw("maroon", "Maroon", "#6e2438", "#e2c46a"),
+        sw("cream", "Cream", "#e6dcc4", "#8a5a2b"),
+      ],
+    ),
+    outfit(
+      "sporty",
       "tracksuit",
-      ["solid", "stripes"],
+      ["solid", "stripes", "zigzag", "stars"],
       "Tracksuit",
       "Sporty and comfy, for running about.",
       tracksuit,
@@ -237,19 +255,28 @@
         sw("orange", "Orange", "#ee7b2d", "#2b3548"),
       ],
     ),
-    outfit("raincoat", ["solid", "polka"], "Raincoat", "Splash in puddles, stay dry.", raincoat, [
-      sw("yellow", "Yellow", "#f2c230", "#d9a41a"),
-      sw("pink", "Pink", "#ee6fa0", "#c9507f"),
-      sw("purple", "Purple", "#8a5ac8", "#6b3fa8"),
-      sw("sky", "Sky blue", "#3fa0e0", "#2a7fba"),
-      sw("green", "Green", "#3fa564", "#2b8049"),
-      sw("red", "Red", "#d8403a", "#b02a26"),
-      sw("orange", "Orange", "#ee7b2d", "#c95f18"),
-      sw("teal", "Teal", "#1fa39a", "#16807a"),
-    ]),
     outfit(
+      "daily",
+      "raincoat",
+      ["solid", "polka", "hearts", "stars"],
+      "Raincoat",
+      "Splash in puddles, stay dry.",
+      raincoat,
+      [
+        sw("yellow", "Yellow", "#f2c230", "#d9a41a"),
+        sw("pink", "Pink", "#ee6fa0", "#c9507f"),
+        sw("purple", "Purple", "#8a5ac8", "#6b3fa8"),
+        sw("sky", "Sky blue", "#3fa0e0", "#2a7fba"),
+        sw("green", "Green", "#3fa564", "#2b8049"),
+        sw("red", "Red", "#d8403a", "#b02a26"),
+        sw("orange", "Orange", "#ee7b2d", "#c95f18"),
+        sw("teal", "Teal", "#1fa39a", "#16807a"),
+      ],
+    ),
+    outfit(
+      "festive",
       "kebaya",
-      ["solid", "floral", "songket", "batik"],
+      ["solid", "floral", "songket", "batik", "leaves"],
       "Kebaya",
       "A lacy long top and a long skirt.",
       kebaya,
@@ -265,8 +292,9 @@
       ],
     ),
     outfit(
+      "daily",
       "pinafore",
-      ["solid", "check"],
+      ["solid", "check", "pinstripe"],
       "School pinafore",
       "A white blouse and a pinafore.",
       pinafore,
@@ -280,6 +308,7 @@
       ],
     ),
     outfit(
+      "festive",
       "raya",
       ["songket", "solid", "floral"],
       "Hari Raya set",
@@ -296,7 +325,9 @@
         sw("lilac", "Lilac", "#9a7fd0", "#e2b13c"),
       ],
     ),
-  ]);
+  ];
+  /** The girl's whole rail: these nine and the ten of wardrobe-more.js. */
+  const GIRL_OUTFITS = Object.freeze(FIRST.concat(KQ.Sim.WardrobeMore.GIRLS));
 
   /** The girl as shipped: a teal baju kurung (her rose hijab comes from DEFAULT). */
   const GIRL_WARDROBE = Object.freeze({ wear: "kurung", tone: "teal" });
@@ -305,6 +336,7 @@
   /** Dani's own clothes, the ones he is modelled in (`ownClothes`: the figure layer adds no garment). */
   const DANI_OWN = Object.freeze({
     id: "own",
+    group: "daily",
     patterns: ["solid"],
     name: "Vest and shorts",
     blurb: "Dani's own yellow vest and brown shorts.",
@@ -376,9 +408,20 @@
     return { hero, wardrobe: { wear: rules.DEFAULT.wear, tone: rules.DEFAULT.tone } };
   }
 
+  /** A hat over her own hair, in the scarf colour (a sun hat is straw with a ribbon). */
+  function girlHat(type, c, hair, style) {
+    const more = {
+      cap: { colour: c.hex, peak: c.alt },
+      sunhat: { colour: "#e7cf94", accent: c.hex },
+      beanie: { colour: c.hex, accent: c.alt },
+      bucket: { colour: c.hex, accent: W.shade(c.hex, -0.24) },
+    }[type];
+    return Object.assign({ type }, more, { hair, style });
+  }
+
   /**
    * The girl's head piece for her style: a hijab in the scarf colour, or hair (in the chosen natural
-   * colour) with a scarf-coloured tie; over her own hair she may wear a cap or a sun hat. `w` is her
+   * colour) with a scarf-coloured tie; over her own hair she may wear a hat. `w` is her
    * wardrobe choice (hat, hair colour); without it she has the default look.
    */
   function headFor(hero, w) {
@@ -388,13 +431,8 @@
     const f = GIRL.fill(w || GIRL_WARDROBE);
     if (style.covered) return { type: h.style, colour: c.hex, accent: c.alt };
     const hair = KQ.Sim.Catalog.byId(KQ.Sim.Catalog.HAIR_TONES, f.hairTone).hex;
-    if (f.hat === "cap" || f.hat === "sunhat") {
-      const hat =
-        f.hat === "cap"
-          ? { type: "cap", colour: c.hex, peak: c.alt, hair, style: h.style }
-          : { type: "sunhat", colour: "#e7cf94", accent: c.hex, hair, style: h.style };
-      return hat;
-    }
+    const hat = f.hat !== "auto" && f.hat !== "none" && girlHat(f.hat, c, hair, h.style);
+    if (hat) return hat;
     return { type: "girl_" + h.style, colour: hair, accent: c.hex };
   }
 

@@ -169,8 +169,75 @@
       bar(c, 0, 0, w, h * 0.23, a);
       bar(c, 0, h * 0.23, w, h * 0.045, b);
     },
+    stars(c, w, h, [, a, b], k) {
+      scatter(w, h, 38 * k, 4, (x, y, t, r) => star(c, x, y, (8 + 3 * r) * k, r > 0.7 ? b : a));
+    },
+    hearts(c, w, h, [, a, b], k) {
+      scatter(w, h, 36 * k, 7, (x, y, t, r) => heart(c, x, y, (7 + 2 * r) * k, r > 0.7 ? b : a));
+    },
+    zigzag(c, w, h, [, a], k) {
+      const n = Math.round(w / (30 * k));
+      const s = w / n;
+      c.strokeStyle = a;
+      c.lineWidth = 6 * k;
+      c.lineJoin = "miter";
+      for (let y = s * 0.3; y < h + s; y += s * 1.1) {
+        c.beginPath();
+        for (let i = -1; i <= n * 2 + 1; i += 1) c.lineTo((i * s) / 2, y + (i % 2 ? s * 0.45 : 0));
+        c.stroke();
+      }
+    },
+    leaves(c, w, h, [, a, b], k) {
+      scatter(w, h, 40 * k, 9, (x, y, t, r) =>
+        [-0.8, 0, 0.8].forEach((d) => leaf(c, x, y, 17 * k, t + d, r > 0.6 ? b : a)),
+      );
+    },
+    /** Shiny bands round a suit; `k` moves them down the cell (0.62 = chest height on a shirt). */
+    bands(c, w, h, [, a, b], k) {
+      [0, 0.34].forEach(function (d) {
+        bar(c, 0, h * (k + d) - 4, w, h * 0.1 + 8, b);
+        bar(c, 0, h * (k + d), w, h * 0.1, a);
+      });
+    },
+    /** Little petals over a scarf: narrow, as the hat cell is pulled wide, and none on the cape, where it is pressed flat. */
+    petals(c, w, h, [, a, b]) {
+      const n = Math.round(w / 15);
+      for (let j = 0; j < 7; j += 1)
+        for (let i = 0; i < n; i += 1) {
+          const x = ((i + (j % 2) / 2 + 0.25) * w) / n;
+          c.beginPath();
+          c.ellipse(x, h * (0.16 + j * 0.13), 2.1, 3.6, 0, 0, TAU);
+          c.fillStyle = (i + j) % 3 ? a : b;
+          c.fill();
+        }
+    },
+    /** The rings at the joints of a space suit. */
+    cuffs(c, w, h, [, a]) {
+      [0.3, 0.88].forEach((y) => bar(c, 0, h * y, w, h * 0.07, a));
+    },
     plain() {},
   };
+
+  /** A five-pointed star. */
+  function star(c, x, y, r, hex) {
+    c.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const t = (i / 10) * TAU - Math.PI / 2;
+      c.lineTo(x + Math.cos(t) * r * (i % 2 ? 0.44 : 1), y + Math.sin(t) * r * (i % 2 ? 0.44 : 1));
+    }
+    c.fillStyle = hex;
+    c.fill();
+  }
+
+  /** A heart with its point down. */
+  function heart(c, x, y, r, hex) {
+    c.beginPath();
+    c.moveTo(x, y + r);
+    c.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.8, y - r * 1.3, x, y - r * 0.4);
+    c.bezierCurveTo(x + r * 0.8, y - r * 1.3, x + r * 1.7, y - r * 0.2, x, y + r);
+    c.fillStyle = hex;
+    c.fill();
+  }
 
   /** A filled bar. */
   function bar(c, x, y, w, h, hex) {
@@ -245,15 +312,28 @@
       bar(c, -s * 0.24, -s * 1.6, s * 0.48, s * 3.2, a);
       for (let i = 0; i < 6; i += 1) dot(c, 0, s * (0.5 * i - 1.2), s * 0.09, b);
     },
-    star(c, s, [a]) {
+    star: (c, s, [a]) => star(c, 0, 0, s * 0.66, a),
+    /** The control box of a space suit, with a ringed planet above it. */
+    panel(c, s, [a, b]) {
+      bar(c, -s * 0.8, 0, s * 1.6, s, "#cfd5dc");
+      ["#d8403a", "#f2c230", "#3fa564"].forEach((q, i) =>
+        dot(c, s * (i - 1) * 0.45, s * 0.3, s * 0.15, q),
+      );
+      bar(c, -s * 0.5, s * 0.6, s, s * 0.18, "#33405e");
+      c.translate(s * 0.75, -s * 0.75);
+      BADGES.planet(c, s * 0.75, [a, b]);
+    },
+    /** A planet with its ring. */
+    planet(c, s, [a, b]) {
+      dot(c, 0, 0, s * 0.5, a);
+      c.save();
+      c.rotate(-0.35);
       c.beginPath();
-      for (let i = 0; i < 10; i += 1) {
-        const t = (i / 10) * TAU - Math.PI / 2;
-        const r = s * (i % 2 ? 0.28 : 0.66);
-        c.lineTo(Math.cos(t) * r, Math.sin(t) * r);
-      }
-      c.fillStyle = a;
-      c.fill();
+      c.ellipse(0, 0, s * 0.85, s * 0.22, 0, 0, TAU);
+      c.lineWidth = s * 0.13;
+      c.strokeStyle = b;
+      c.stroke();
+      c.restore();
     },
     fish(c, s, [a, b]) {
       leaf(c, -s * 0.62, 0, s * 1.05, 0, a);

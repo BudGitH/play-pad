@@ -174,10 +174,30 @@
     return new Type(bytes.buffer);
   }
 
+  /** The bucket hat is the sun hat with its brim taken in and turned down (m, on the shared head). */
+  const BUCKET = { from: 0.262, keep: 0.5, drop: 0.4 };
+  /** Pieces made from another piece of the kit. */
+  const MADE = {
+    bucket() {
+      const q = piece("sunhat");
+      const p = Float32Array.from(q.p);
+      for (let i = 0; i < p.length; i += 3) {
+        const r = Math.hypot(p[i], p[i + 2]);
+        const out = r - BUCKET.from;
+        if (out <= 0) continue;
+        const k = (BUCKET.from + out * BUCKET.keep) / r;
+        [p[i], p[i + 2]] = [p[i] * k, p[i + 2] * k];
+        p[i + 1] -= out * BUCKET.drop;
+      }
+      return Object.assign({}, q, { p });
+    },
+  };
+
   const opened = {};
   /** A kit piece as typed arrays (unpacked once). */
   function piece(name) {
     if (opened[name]) return opened[name];
+    if (MADE[name]) return (opened[name] = MADE[name]());
     const K = F.VillagerKit;
     const d = name === "body" ? K.body : K.pieces[name];
     if (!d) throw new Error("villager kit has no piece " + name);
@@ -277,7 +297,7 @@
     });
   }
 
-  const BRIMMED = /^(cap|sunhat)$/;
+  const BRIMMED = /^(cap|sunhat|bucket)$/;
   const LOCKS = /^(bob|braids|ponytail|buns?|longhair)$/;
   /** Middle of the skull, how far the hair is pressed, between which heights (m, on the shared body), and the tilt of the hat. */
   const PRESS = { y: 1.12, by: 0.032, from: 1.14, to: 1.2, tilt: 0.2 };
@@ -307,6 +327,11 @@
   /** The hem of each shirt (m, on the shared body), and how far up under it the lower clothes go on. */
   const HEMS = { tee: 0.445, longtee: 0.445, raglan: 0.445, coat: 0.4, baju: 0.37, kurung: 0.385 };
   HEMS.kurunglong = 0.3;
+  /** What an open jacket hides of the clothes below: to its shirt's hem in front, a little higher all round. */
+  function underJacket(y, z, x) {
+    if (z > 0.09 && Math.abs(x) < 0.1) return y > 0.466;
+    return y > (z < 0 && Math.abs(x) < 0.035 ? 0.483 : 0.49);
+  }
   const UNDER = 0.012;
 
   const picked = {};
@@ -327,9 +352,16 @@
   function covered(name, names) {
     if (PINNED.test(name) && names.includes("pinafore"))
       return pick(name, "pinafore", (y, z, x) => y < 0.64 && Math.abs(x) < 0.14);
+    if (name === "tee" && names.includes("vest"))
+      return pick(name, "vest", (y, z, x) => y < 0.72 && z < 0 && Math.abs(x) < 0.1);
     if (!LEGS.test(name)) return null;
     const hem = Math.min(...names.map((w) => HEMS[w] || 9));
-    return hem < 1 ? pick(name, "<" + hem, (y) => y > hem + UNDER) : null;
+    if (hem > 1 && names.includes("inner")) return pick(name, "inner", underJacket);
+    if (hem > 1) return null;
+    // an open coat shows what is worn in front
+    const open = names.includes("coat");
+    const seen = (z, x) => open && z > 0 && Math.abs(x) < 0.09;
+    return pick(name, (open ? "coat<" : "<") + hem, (y, z, x) => y > hem + UNDER && !seen(z, x));
   }
 
   /** Append one bent piece to the joined arrays; `hidden` = triangle bits to leave out. */
@@ -367,7 +399,7 @@
   const FOLDS = [
     [/^kurunglong$/, 0.28, 0.45, 1],
     [/^kurung$/, 0.46, 0.62, -0.045],
-    [/^(tee|longtee|raglan|baju|thobe|abaya|pinafore)$/, 0.43, 0.66, 0.02],
+    [/^(tee|longtee|raglan|baju|jacket|thobe|abaya|pinafore)$/, 0.43, 0.66, 0.02],
     [/^tudung/, 0.4, 0.8, -0.04],
   ];
   /** The triangles of a piece that need no inside, or null when it needs none at all. */

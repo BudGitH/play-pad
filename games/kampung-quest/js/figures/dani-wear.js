@@ -8,7 +8,7 @@
  *   list of pieces { cloth, hex, print }. A printed piece samples the torso wrap of the look's atlas, the
  *   rest are plain vertex colours, so the whole outfit is one draw. The body's triangles under the cloth are
  *   left out of its index, so skin or his own vest can never poke through.
- * DEPENDENCIES: THREE (r147), dani-body.js, dani-cloth.js, dress-extras.js, humanoid-shapes.js. Classic script.
+ * DEPENDENCIES: THREE (r147), dani-body.js, dani-cloth.js, dani-trims.js, dress-extras.js, humanoid-shapes.js. Classic script.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -195,8 +195,8 @@
     return finish(M, 0.2);
   }
 
-  /** Two soles and two straps over the instep. */
-  function sandals() {
+  /** Two soles and two straps over the instep, the straps in the pair's own colour. */
+  function sandals(strapHex) {
     const sole = C.copy(C.clip(body, (q) => 0.014 - q.p[1]));
     C.inflate(sole, 0.006);
     sole.v.forEach((q) => (q.p[1] = q.p[1] < 0.007 ? 0 : 0.012));
@@ -206,7 +206,7 @@
     const M = C.inflate(C.copy(C.clip(strap, (q) => q.p[1] - 0.008)), 0.005);
     return [
       { cloth: C.normals(sole), hex: IHRAM.sole },
-      { cloth: C.normals(C.smooth(M, 1)), hex: IHRAM.strap },
+      { cloth: C.normals(C.smooth(M, 1)), hex: strapHex || IHRAM.strap },
     ];
   }
 
@@ -224,7 +224,7 @@
     return [
       { cloth: C.clip(trunk, (q) => q.p[0]), hex: "#ffffff", print: 1 },
       { cloth: C.clip(trunk, (q) => -q.p[0]), hex: "#ffffff", print: -1 },
-      { cloth: sleeves, hex: look.arms || look.torso },
+      { cloth: sleeves, hex: look.arms || look.torso, part: "sleeve" },
     ];
   }
 
@@ -232,10 +232,26 @@
   function topPieces(look) {
     const sleeve = look.sleeves === "long" ? SLEEVE.long : SLEEVE.short;
     const sk = look.skirt;
-    if (!sk || !sk.top) return shirtPieces(finish(shirt(sleeve, sk ? 0.478 : 0.445), WAIST), look);
+    const tucked = sk || (look.print && look.print.apron);
+    if (!sk || !sk.top)
+      return shirtPieces(finish(shirt(sleeve, tucked ? 0.478 : 0.445), WAIST), look);
     const M = drape(shirt(sleeve, WAIST), sk.lower ? 0.06 : 0.215);
     const [upper, skirt] = split(M, 0.462);
     return shirtPieces(upper, look).concat({ cloth: skirt, hex: sk.lower || sk.upper });
+  }
+
+  /** The lower half of an apron: the front of a wrap to the knee, its edges turned in. */
+  function apron() {
+    const wrap = C.inflate(band(WAIST - 0.025, WAIST + 0.008), 0.021);
+    const front = C.clip(drape(wrap, 0.25, 0.007), (q) => q.p[2] - 0.055);
+    const slim = C.copy(
+      C.clip(
+        C.clip(front, (q) => 0.15 - q.p[0]),
+        (q) => 0.15 + q.p[0],
+      ),
+    );
+    C.loopsWhere(slim, () => true).forEach((r) => C.hem(slim, r, 0.006));
+    return C.normals(slim);
   }
 
   /** What he wears below the waist, with the cloth round the hips of a baju Melayu. */
@@ -243,16 +259,20 @@
     const out = [];
     const robe = look.skirt && look.skirt.lower;
     const hemY = look.bareShins ? 0.222 : 0.07;
-    out.push({ cloth: trousers(robe ? 0.12 : hemY, look.skirt ? 0.3 : 0.1), hex: look.legs });
+    const legs = trousers(robe ? 0.12 : hemY, look.skirt ? 0.3 : 0.1);
+    out.push({ cloth: legs, hex: look.legs, part: "leg" });
     if (look.skirt && !look.skirt.top) {
       const wrap = C.inflate(band(WAIST - 0.025, WAIST + 0.008), 0.021);
-      out.push({ cloth: drape(wrap, 0.27, 0.007), hex: look.skirt.upper });
+      const cloth = drape(wrap, robe ? 0.09 : 0.27, robe ? 0 : 0.007);
+      out.push({ cloth, hex: look.skirt.upper, part: "wrap" });
     }
+    if (look.print && look.print.apron) out.push({ cloth: apron(), hex: look.print.apron });
     return out;
   }
 
   /** Closed shoes with a sole, and white socks under shorts. */
   function feetPieces(look) {
+    if (look.sandals) return sandals(look.shoes);
     const [upper, sole] = split(shoes(), 0.016);
     const light = F.lin(look.shoes || SKIN).g > 0.6;
     const out = [
@@ -355,10 +375,12 @@
       return (q) =>
         (q.p[1] > 0.262 && q.p[1] < 0.49 && Math.abs(q.p[0]) < 0.25) ||
         (q.p[1] >= 0.46 && Math.abs(q.p[0]) < ARMHOLE + 0.03 && NECK(q) > 0);
+    const foot = look.sandals ? () => false : (q) => COLLAR(q) > 0.003;
+    if (look.ownClothes) return look.shoes ? foot : () => false;
     return function (q) {
       const [ax, y] = [Math.abs(q.p[0]), q.p[1]];
       if (y > 0.46) return ax < sleeve - 0.012 && NECK(q) > 0.008;
-      return y > leg || COLLAR(q) > 0.003;
+      return y > leg || foot(q);
     };
   }
 
@@ -401,13 +423,10 @@
   /** The pieces of a look: the ihram, or a tailor outfit with its extras. */
   function piecesOf(look) {
     if (look.bare) return ihramPieces();
-    if (look.ownClothes) return F.daniExtras(look, body);
-    return [].concat(
-      topPieces(look),
-      lowerPieces(look),
-      feetPieces(look),
-      F.daniExtras(look, body),
-    );
+    const extras = F.daniExtras(look, body);
+    if (look.ownClothes) return (look.shoes ? feetPieces(look) : []).concat(extras);
+    const clothes = [].concat(topPieces(look), lowerPieces(look), feetPieces(look));
+    return [].concat(...clothes.map((p) => F.daniTrim(p, look)), extras);
   }
 
   /**
@@ -428,6 +447,6 @@
     mesh.geometry = geometryOf(piecesOf(look));
     mesh.material = rig.bodyMat;
     if (old) old.dispose();
-    if (!look.ownClothes) rig.daniBody.geometry = trimmed(full, look);
+    if (!look.ownClothes || look.shoes) rig.daniBody.geometry = trimmed(full, look);
   };
 })((window.KQ = window.KQ || {}));

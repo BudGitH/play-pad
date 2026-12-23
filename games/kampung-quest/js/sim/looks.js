@@ -30,6 +30,7 @@
     w.hairTone = pickFrom(C().ids(C().HAIR_TONES), rng);
     w.hat = pickFrom(rules.hatsOf(), rng);
     if (!rules.girl) w.hair = pickFrom(C().ids(C().HAIRS), rng);
+    if (rng() < 0.4) w.shoes = pickFrom(C().ids(C().SHOES), rng);
     w.extras = C()
       .ids(C().EXTRAS)
       .filter(() => rng() < 0.22);
@@ -41,6 +42,14 @@
     return clean({ hero, wardrobe: w });
   }
 
+  /** A hijab is her headwear and her scarf: a hat or a second scarf comes off. */
+  function uncover(wardrobe) {
+    delete wardrobe.hat;
+    if (!wardrobe.extras) return;
+    wardrobe.extras = wardrobe.extras.filter((x) => x !== "scarf");
+    if (!wardrobe.extras.length) delete wardrobe.extras;
+  }
+
   /** Clean one look: the hero through Sim.Hero, the clothes through that hero's own rules. */
   function clean(raw) {
     const ok = raw !== null && typeof raw === "object" && !Array.isArray(raw);
@@ -49,7 +58,7 @@
       .wardrobeFor(hero.gender)
       .sanitize(ok ? raw.wardrobe : null);
     const girl = hero.gender === "girl";
-    if (girl && Hero().isCovered(hero) && wardrobe.hat) delete wardrobe.hat; // a hijab is her headwear
+    if (girl && Hero().isCovered(hero)) uncover(wardrobe);
     return { hero, wardrobe };
   }
 

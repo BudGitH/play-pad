@@ -739,7 +739,7 @@
     const id = spec.id + "~bare";
     return Object.assign({}, spec, { id, villager: Object.assign({}, spec.villager, { wear }) });
   }
-  const BRIM = /^(cap|sunhat)$/;
+  const BRIM = /^(cap|sunhat|bucket)$/;
 
   /** Take a hat with a brim off (the prayer postures, a helmet) or put it back on; nothing for any other head. */
   F.villagerCapOff = function (rig, off) {

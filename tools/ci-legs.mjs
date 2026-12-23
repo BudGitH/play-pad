@@ -103,7 +103,15 @@ export const LEGS = [
   {
     id: "vehicles",
     name: "KQ every vehicle, crowd, hero",
-    steps: [kq({ "vehicles-all": 203, crowd: 194, hero: 104, "quality-wardrobe": 29 })],
+    steps: [
+      kq({
+        "vehicles-all": 203,
+        crowd: 194,
+        hero: 104,
+        "quality-wardrobe": 29,
+        "wardrobe-variety": 60,
+      }),
+    ],
   },
   {
     id: "wardrobe",

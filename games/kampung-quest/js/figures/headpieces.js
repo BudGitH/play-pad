@@ -164,6 +164,7 @@
     hijab: [-0.085, 0.42],
     hijab_sport: [-0.06, 0.25],
     hijab_flower: [-0.085, 0.42],
+    hijab_print: [-0.085, 0.42],
     hijab_bawal: [-0.115, 0.5],
     hijab_instant: [-0.062, 0.22],
     hijab_shawl: [-0.13, 0.55],
@@ -349,6 +350,46 @@
     return list;
   }
 
+  /** A beanie: a round knitted hat with a turned-up band and a bobble. */
+  function beanie(hd) {
+    const prof = [0, 0.146, 0.1095, 0.146, 0.1115, 0.17, 0.11, 0.188, 0.1035, 0.205, 0.091, 0.219];
+    prof.push(0.07, 0.23, 0.042, 0.236, 0, 0.238);
+    const list = [G.paint(smoothLathe(prof, 48), hd.colour)];
+    list.push(ring(0.1095, 0.1165, 0.144, 0.174, hd.accent || hd.colour));
+    list.push(blob([0.02, 0.02, 0.02], [0, 0.246, 0], null, hd.accent || hd.colour));
+    if (hd.hair) list.push(F.napeHair(hd.hair, 0.15));
+    return list;
+  }
+
+  /** A bucket hat: a cloth crown with a flat top and a short brim that slopes down. */
+  function bucket(hd) {
+    const crown = [0.1075, 0.142, 0.111, 0.186, 0.102, 0.222, 0.09, 0.23, 0, 0.233];
+    const brim = [
+      0.105, 0.152, 0.132, 0.144, 0.152, 0.128, 0.153, 0.124, 0.13, 0.137, 0.105, 0.144, 0.105,
+      0.152,
+    ];
+    const list = [crown, brim].map((prof) => G.paint(smoothLathe(prof, 48), hd.colour));
+    list.push(ring(0.1095, 0.1125, 0.15, 0.158, hd.accent || hd.colour));
+    if (hd.hair) list.push(F.napeHair(hd.hair, 0.146));
+    return list;
+  }
+
+  /** A printed hijab: the plain one with flowers all over the hood. */
+  function hijabPrint(hd) {
+    const list = hood({ type: "hijab", colour: hd.colour });
+    const spots = [
+      [1.12, 0.13],
+      [1.05, 0.19],
+      [-1.1, 0.13],
+      [-1.0, 0.19],
+      [0.35, 0.205],
+      [-0.35, 0.205],
+    ];
+    return list.concat(
+      ...spots.map(([a, y]) => flower(a, y, 0.009, hd.accent || "#ffffff", "#f2c230")),
+    );
+  }
+
   /** Bawal: a square scarf folded over, a longer drape and a brooch pin at the chin. */
   function hijabBawal(hd) {
     const list = hood({ type: "hijab", colour: hd.colour, human: hd.human });
@@ -386,6 +427,9 @@
     hijab_shawl: hijabShawl,
     kufi: kufi,
     sunhat: sunhat,
+    beanie: beanie,
+    bucket: bucket,
+    hijab_print: hijabPrint,
   };
   F.HEAD_PIECE_FN = PIECES; // headpieces-hair.js adds the hair pieces
   F.HeadKit = { blob, densify, carve, smoothLathe };
@@ -482,7 +526,7 @@
 
   /** The short hair at the nape of a hat, grown on the hero skull. */
   function skullNape(hd) {
-    const top = /^(cap|sunhat)$/.test(hd.type) ? 0.146 : 0.15;
+    const top = /^(cap|sunhat|bucket)$/.test(hd.type) ? 0.146 : 0.15;
     const strip = F.heroFitHead(
       F.napeHair(hd.hair, top, top - (hd.long ? 0.08 : 0.024)),
       false,
@@ -514,7 +558,7 @@
     if (real)
       F.heroFitHead(
         pieceCache[key],
-        /^(songkok|kopiah|kufi|sunhat)$/.test(hd.type),
+        /^(songkok|kopiah|kufi|sunhat|beanie|bucket)$/.test(hd.type),
         undefined,
         hd.nape,
       ); // the hero's own head is not the toy egg (hero-body.js)

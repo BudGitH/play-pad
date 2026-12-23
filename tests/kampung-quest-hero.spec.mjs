@@ -131,14 +131,14 @@ test("the tailor switches Boy / Girl and offers the girl's hair and hijab styles
   await expect.poll(async () => (await wardrobe(page)).open).toBe(true);
   const tab = (id) => page.locator(`.kq-wd-tab[data-tab="${id}"]`).click();
   await tab("outfit");
-  await expect(page.locator(".kq-wd-tile")).toHaveCount(14);
+  await expect(page.locator(".kq-wd-tile")).toHaveCount(24);
   await tab("character");
   await page.locator('.kq-wd-gender[data-hero="girl"]').click();
   await tab("outfit");
-  await expect(page.locator(".kq-wd-tile")).toHaveCount(9);
+  await expect(page.locator(".kq-wd-tile")).toHaveCount(19);
   await tab("hair");
-  await expect(page.locator(".kq-wd-tile[data-style]")).toHaveCount(10);
-  await expect(page.locator(".kq-wd-scarf")).toHaveCount(12);
+  await expect(page.locator(".kq-wd-tile[data-style]")).toHaveCount(11);
+  await expect(page.locator(".kq-wd-scarf")).toHaveCount(16);
   expect((await look(page)).gender).toBe("girl"); // live preview
   await page.locator('.kq-wd-tile[data-style="ponytail"]').click();
   await tab("outfit");

@@ -27,6 +27,16 @@ const OUTFITS = [
   "hoodie",
   "batik",
   "raya",
+  "raglan",
+  "dungarees",
+  "blazer",
+  "pelikat",
+  "tracksuit",
+  "doctor",
+  "chef",
+  "explorer",
+  "firefighter",
+  "astronaut",
 ];
 
 /** Collect console errors and uncaught exceptions (GL driver chatter is a warning, not an error). */
@@ -265,16 +275,25 @@ test("phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save
   expect((await wardrobe(page)).torso).toBe("#ee6fa0");
 });
 
-/** The seven tabs, each with its own tiles; arrow keys move between them. */
-test("the sheet has seven tabs with picture tiles, and the arrow keys walk the tab bar", async ({
+/** The eight tabs, each with its own tiles; arrow keys move between them. */
+test("the sheet has eight tabs with picture tiles, and the arrow keys walk the tab bar", async ({
   page,
 }) => {
   const errors = watch(page);
   await begin(page, KAMPUNG);
   await openAtStall(page);
   const names = await page.locator(".kq-wd-tab").allTextContents();
-  expect(names).toEqual(["Character", "Outfit", "Colour", "Pattern", "Hair", "Head", "Extras"]);
-  const counts = { outfit: 14, hair: 9, head: 7, extras: 4 };
+  expect(names).toEqual([
+    "Character",
+    "Outfit",
+    "Colour",
+    "Pattern",
+    "Hair",
+    "Head",
+    "Shoes",
+    "Extras",
+  ]);
+  const counts = { outfit: 24, hair: 9, head: 9, shoes: 10, extras: 6 };
   for (const [id, n] of Object.entries(counts)) {
     await inTab(page, id);
     await expect(page.locator(".kq-wd-panel .kq-wd-tile")).toHaveCount(n);

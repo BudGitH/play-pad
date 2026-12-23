@@ -163,7 +163,7 @@
   /** How far his hair runs up under a hat's rim (head units). */
   const TUCK = 0.014;
   const TEMPLE_Z = 0.03;
-  const HAT = /^(songkok|kopiah|kufi|cap|sunhat)$/;
+  const HAT = /^(songkok|kopiah|kufi|cap|sunhat|beanie|bucket)$/;
   const hatted = {};
   /**
    * The fitted piece for a head spec. The toy hats carry a strip of nape hair for the toy's head, which leaves
@@ -179,7 +179,7 @@
       F.headPieceGeometry({ type: "human_crop", colour: F.DANI.head.colour }),
     );
     hat.computeBoundingBox();
-    const rim = spec.type === "sunhat" ? skull.cy + 0.05 : hat.boundingBox.min.y;
+    const rim = /^(sunhat|bucket)$/.test(spec.type) ? skull.cy + 0.05 : hat.boundingBox.min.y;
     hatted[key] = F.Geo.merge([hat.clone(), nape(crop, rim + TUCK)]);
     return hatted[key];
   };

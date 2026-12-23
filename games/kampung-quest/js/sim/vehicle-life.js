@@ -15,7 +15,8 @@
 
   /**
    * Phases (name, seconds) of getting in and out per kind. A four-wheeler: walk to the door, open it, climb in,
-   * close it (1.55 s; the lorry's cab is higher, 1.7 s). A two-wheeler: a quick step and a swing over.
+   * close it (1.55 s; the lorry's cab is higher, 1.7 s). The bus: in at its front door and across to the driver's
+   * place on the other side. A two-wheeler: a quick step and a swing over.
    */
   const PLANS = {
     car: {
@@ -42,6 +43,19 @@
         ["open", 0.3],
         ["climb", 0.55],
         ["close", 0.35],
+      ],
+    },
+    bus: {
+      in: [
+        ["walk", 0.55],
+        ["open", 0.5],
+        ["climb", 1.1],
+        ["close", 0.5],
+      ],
+      out: [
+        ["open", 0.5],
+        ["climb", 1.1],
+        ["close", 0.5],
       ],
     },
     moto: {
@@ -85,9 +99,9 @@
     return { phases, total: t };
   }
 
-  /** Is this kind one with a door to open (a car or a lorry)? */
+  /** Is this kind one with a door to open (a car, a lorry or the bus)? */
   function hasDoor(kind) {
-    return kind === "car" || kind === "lorry";
+    return kind === "car" || kind === "lorry" || kind === "bus";
   }
 
   /**
@@ -196,11 +210,21 @@
   /** Which side the driver's door is on: "R" when the driver sits right of the middle (seatX < 0), else "L". */
   const driverSide = (seatX) => (seatX < 0 ? "R" : "L");
 
+  /** The bus's floor above the ground (m), and the shares of the way in at which he is up the step and sits down. */
+  const BUS_FLOOR = 0.373;
+  const STEP_UP = 0.3;
+  const SIT_DOWN = 0.8;
+
   /**
    * The hero's height above the ground while climbing between the door point and the seat: a little hop up
-   * over the sill (the seat's own height at `seat` = 1). `seat` 0..1, `seatY` the seat's height.
+   * over the sill (the seat's own height at `seat` = 1); in the bus up the step, along the floor, down on the
+   * seat. `seat` 0..1, `seatY` the seat's height.
    */
   function climbHeight(seat, seatY, kind) {
+    if (kind === "bus") {
+      const floor = BUS_FLOOR * ease(clamp(seat / STEP_UP, 0, 1));
+      return floor + (seatY - floor) * ease(clamp((seat - SIT_DOWN) / (1 - SIT_DOWN), 0, 1));
+    }
     const lift = kind === "lorry" ? 0.22 : kind === "car" ? 0.1 : 0.14;
     return seatY * ease(seat) + Math.sin(seat * Math.PI) * lift;
   }
@@ -310,6 +334,8 @@
     hasDoor,
     driverSide,
     climbHeight,
+    BUS_FLOOR,
+    SIT_DOWN,
     lightsFor,
     blinkOn,
     indicatorFor,

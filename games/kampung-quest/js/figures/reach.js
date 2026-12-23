@@ -129,6 +129,12 @@
     return limb(describe(rig, "leg", side), world, w === undefined ? 1 : w);
   }
 
+  /** How far the knees point outward while the legs reach (0 = straight ahead; astride a motorcycle about 2). */
+  function knees(rig, out) {
+    describe(rig, "leg", "L").pole.set(out, 0.1, 1).normalize();
+    describe(rig, "leg", "R").pole.set(-out, 0.1, 1).normalize();
+  }
+
   /** The longest an arm of this rig can reach from the shoulder (for fitting a prop distance). */
   function armLength(rig) {
     const c = describe(rig, "arm", "R");
@@ -143,5 +149,5 @@
     return rig.head.localToWorld(out);
   }
 
-  F.Reach = { hand, wrist, foot, armLength, mouth };
+  F.Reach = { hand, wrist, foot, knees, armLength, mouth };
 })((window.KQ = window.KQ || {}));

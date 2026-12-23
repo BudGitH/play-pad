@@ -9,7 +9,8 @@
  * CONVENTIONS: a route has an `axis` ("z" runs north-south, "x" east-west), a stretch `from`..`to` along it and a
  *   lane `lane` (metres off the road's middle). Direction +1 goes toward increasing coordinate. Left-hand traffic
  *   in the kampung (a car keeps to the left of the middle), right-hand in Makkah.
- * DEPENDENCIES: KQ.WorldParts.LAYOUT (kampung roads and zebra crossings), KQ.Holy (Haramain no-drive zones).
+ * DEPENDENCIES: KQ.WorldParts.LAYOUT (kampung roads, bays and zebra crossings), KQ.VehicleColours, KQ.Holy
+ *   (Haramain no-drive zones).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -17,32 +18,18 @@
   const PI = Math.PI;
   /** Where cars enter and leave the kampung's N-S road (|z|), as the bus does at |x| 70. */
   const END = 70;
-  /** The kampung lane and the bay's lateral offset (m off the road's middle); a bay is on the car's left kerb. */
-  const LANE = 0.95;
-  const BAY_X = 2.7;
-  /** Kerbside parking bays on the N-S road (z), clear of the zebra crossings at z -31, -10, 10, 40 and the E-W junction. */
-  const BAYS = [-52, -21, 22, 52];
-  /** The same for Jalan Pasar, the town centre's N-S road (x = 150): clear of its zebra crossings at z -22, 22 and 48. */
-  const PASAR_BAYS = [-52, -36, 36, 58];
-  /** A Makkah lane's offset from the street's middle (m): between the rows of parked cars at +-3. */
-  const HOLY_LANE = 1.3;
+  /**
+   * The kampung lane and a parked car's place (m off the road's middle), in the bay on the car's left kerb: a car in
+   * its lane, 0.1 m clear of the middle, passes one in a bay with 0.2 m to spare.
+   */
+  const LANE = 1.05;
+  const BAY_X = 3.15;
+  /** A Makkah lane's offset from the street's middle (m): between the rows of parked cars at +-3.3. */
+  const HOLY_LANE = 1.25;
   /** Minimum clear distance from every Haramain no-drive zone for a lane to be used (m). */
   const ZONE_CLEAR = 6;
-  const LOOKS = {
-    kampung: [
-      { style: "sedan", color: 0xf1f1ee },
-      { style: "suv", color: 0x8e9399 },
-      { style: "taxi", color: 0xf4f4f0 },
-      { style: "hatch", color: 0x7a1f26 },
-      { style: "mpv", color: 0xe9e9e6 },
-      { style: "sedan", color: 0x23395b },
-    ],
-    haramain: [
-      { style: "taxi", color: 0xf4f3ee },
-      { style: "suv", color: 0xf1f0ea },
-      { style: "sedan", color: 0xc9ccd2 },
-    ],
-  };
+  /** The body styles of the pool's cars; each trip a car comes in the next of its colours (KQ.VehicleColours). */
+  const STYLES = { kampung: ["sedan", "mpv", "taxi", "sedan"], haramain: ["taxi", "mpv", "sedan"] };
   /** Makkah's outer streets (centre z, stretch in x, half width): the ones the Haram's zones never touch. */
   const HOLY_STREETS = [
     { at: 85, from: -125, to: 120, half: 7, name: "Makkah south street" },
@@ -64,7 +51,7 @@
         from: -END,
         to: END,
         lane: LANE,
-        bays: BAYS,
+        bays: L ? L.road.bays : [],
         bayLat: BAY_X,
         rightHand: false,
       },
@@ -77,7 +64,7 @@
       from: -END,
       to: END,
       lane: LANE,
-      bays: PASAR_BAYS,
+      bays: L.centre.ns.bays,
       bayLat: BAY_X,
       rightHand: false,
     });
@@ -92,7 +79,7 @@
     return true;
   }
 
-  /** Makkah's outer routes: right-hand traffic, lanes 1.3 m off the middle (the parked cars stand at +-3, in the usual lanes), only where both lanes are clear of zones. */
+  /** Makkah's outer routes: right-hand traffic between the rows of parked cars, only where both lanes are clear of zones. */
   function holyRoutes() {
     return HOLY_STREETS.filter(
       (s) => laneClear(s, s.at + HOLY_LANE) && laneClear(s, s.at - HOLY_LANE),
@@ -145,10 +132,11 @@
       .map((c) => ({ axis: "z", at: c.at, half: L.road.half, margin: 0.8 }));
   }
 
-  /** The look of the nth traffic car. */
-  function lookOf(n) {
-    const list = LOOKS[region()];
-    return list[n % list.length];
+  /** The look of the nth traffic car on its `trip`th trip: its body style and one of its colours. */
+  function lookOf(n, trip) {
+    const list = STYLES[region()];
+    const style = list[n % list.length];
+    return Object.assign({ style }, KQ.VehicleColours.pick("car", style, n * 5 + 3 + trip * 3));
   }
 
   G.TrafficRoutes = {
@@ -161,7 +149,6 @@
     alongOf,
     crossingsOf,
     lookOf,
-    BAYS,
     LANE,
     BAY_X,
     ZONE_CLEAR,

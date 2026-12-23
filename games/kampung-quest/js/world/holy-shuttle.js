@@ -12,9 +12,9 @@
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
-  /** The bus's middle door (bus frame): how far out from the middle (half the body width) and along z. */
-  const DOOR_LAT = 1.225;
-  const DOOR_Z = 0.3;
+  /** The bus's one door, front left (bus frame): how far out from the middle and along z. */
+  const DOOR_LAT = 1.25;
+  const DOOR_Z = 4.47;
 
   /** A stop on the east leg (north footway): the bus faces west so its left doors open to the shelter. */
   function eastStop(id, name, sx) {

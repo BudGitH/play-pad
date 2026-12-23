@@ -10,20 +10,12 @@
     const cx = L.centre.ns.x;
     const r = L.road.half;
     const w = L.road.walk;
-    const k = L.road.kerb;
     const e = P.Roads.reach(L);
     B.aabb("asphalt", cx - r, -0.2, e.z0, cx + r, 0.012, e.z1, 0x707070);
     [-1, 1].forEach((s) => {
-      const a = cx + (s < 0 ? -w : r);
-      const b = cx + (s < 0 ? -r : w);
-      B.aabb("paving", a, 0, e.z0, b, k, -w);
-      B.aabb("paving", a, 0, w, b, k, e.z1);
-      const k0 = cx + (s < 0 ? -r - 0.2 : r);
-      B.aabb("concrete", k0, 0, e.z0, k0 + 0.2, k + 0.015, -w);
-      B.aabb("concrete", k0, 0, w, k0 + 0.2, k + 0.015, e.z1);
-      const yl = cx + s * (r - 0.25);
-      B.aabb("marking", yl - 0.05, 0.015, e.z0, yl + 0.05, 0.025, -r, 0xe8b818);
-      B.aabb("marking", yl - 0.05, 0.015, r, yl + 0.05, 0.025, e.z1, 0xe8b818);
+      const run = { cx, side: s, bays: L.centre.ns.bays };
+      P.Bays.pavement(B, L, Object.assign({ z0: e.z0, z1: -w }, run));
+      P.Bays.pavement(B, L, Object.assign({ z0: w, z1: e.z1 }, run));
     });
     for (let t = e.z0; t < e.z1; t += 6) {
       if (Math.abs(t) < r + 4 || L.centre.crossings.some((c) => c.cx && Math.abs(c.at - t) < 9))

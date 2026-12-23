@@ -1,9 +1,9 @@
 /* ============================================================================
  * FILE: bus.js
- * PURPOSE: The kampung's town bus (route 21, "Kampung"): a generic, unbranded single-deck bus that runs along
+ * PURPOSE: The kampung's town bus (route 21, "Kampung"): the articulated bus of the reference sheet, which runs along
  *          the E-W road, westbound on the left-hand lane, pulls in at the bus stop (LAYOUT.busStop), opens its
- *          left-side doors for a few seconds, pulls out, leaves town at the west end, and comes back eastbound
- *          a little later. The hero cannot drive it or ride in it, but he can watch it: a driver and seated
+ *          front door on the left for a few seconds, pulls out, leaves town at the west end, and comes back eastbound
+ *          a little later. The hero can ride in it (bus-ride.js; another one stands ready for him to drive): a driver and seated
  *          passengers show through its windows, at the stop the doors open, 1-3 people get off and walk away
  *          into the crowd and 1-3 waiting people get on (vehicle-occupants.js); its lights, indicators, exhaust
  *          and sounds (door hiss, kneel) come from the vehicle-life files.
@@ -22,7 +22,7 @@
   const SV = () => KQ.Sim.Vehicle;
   const S = () => G.S;
   /** Lane centre off the road's middle (left-hand traffic: westbound on +z, eastbound on -z), and at the stop. */
-  const LANE = 0.3;
+  const LANE = 0.25;
   const KERB_LANE = 1.9;
   /** Where it leaves and enters town (the west end x = -END_W, the east end x = END_E), its cruising speed (m/s), how long it waits with the doors open (s). */
   const END_W = 70;
@@ -36,10 +36,11 @@
   const CREEP = 0.8;
   /** Held this long (s), the bus stops holding back for the crossing's people for the next 12 s (loiterers). */
   const CROSSING_PATIENCE = 3;
-  /** The middle door and the front door (z in the bus frame) and how far out the pavement spot is (lateral). */
-  const DOOR_MID = 0.35;
-  const DOOR_FRONT = 3.95;
+  /** Its one door (z in the bus frame, everybody gets in and out there) and how far out the pavement spot is (lateral). */
+  const DOOR = 4.47;
   const OUTSIDE = 2.4;
+  /** How quickly it pulls away (m/s^2): gentler than the one the hero drives. */
+  const PULL_AWAY = 1.6;
   /** Passengers walk at this pace (m/s); a stop's waiting people within this reach of the door may board (m). */
   const WALK = 1.7;
   const BOARD_REACH = 9;
@@ -49,8 +50,6 @@
   /** It pulls in over this many metres before the stop and back out over PULL_OUT after it. */
   const PULL = 24;
   const PULL_OUT = 15;
-  /** The front door's distance ahead of the bus's middle (it stops with this door at the shelter). */
-  const FRONT_DOOR = 3.95;
   /** Comfortable stopping rate for the stop (m/s^2) and how quickly it speeds up again. */
   const STOP_RATE = 1.5;
   /** Anyone or anything farther than this is not looked at (m). */
@@ -72,6 +71,7 @@
     elapsed: 0,
     plan: [],
     pending: 0,
+    leaving: 0,
     alighted: 0,
     boarded: 0,
     waitingSeen: 0,
@@ -85,7 +85,7 @@
   /** The middle of the bus when its front door is at the kampung shelter (westbound). */
   function stopX() {
     const bs = KQ.WorldParts.LAYOUT.busStop;
-    return (bs.x0 + bs.x1) / 2 + FRONT_DOOR;
+    return (bs.x0 + bs.x1) / 2 + DOOR;
   }
 
   /**
@@ -98,11 +98,11 @@
     const mid = (s) => (s.x0 + s.x1) / 2;
     if (dir > 0)
       return [
-        { id: "bus_stop_n", x: mid(c.busStops[2]) - FRONT_DOOR },
-        { id: "bus_town_n", x: mid(c.busStops[1]) - FRONT_DOOR },
+        { id: "bus_stop_n", x: mid(c.busStops[2]) - DOOR },
+        { id: "bus_town_n", x: mid(c.busStops[1]) - DOOR },
       ];
     return [
-      { id: "bus_town", x: mid(c.busStops[0]) + FRONT_DOOR },
+      { id: "bus_town", x: mid(c.busStops[0]) + DOOR },
       { id: "bus_stop", x: stopX() },
     ];
   }
@@ -248,7 +248,7 @@
     B.heldT = sim.speed < 0.2 && want < 0.5 ? B.heldT + dt : 0;
     if (B.heldT > CROSSING_PATIENCE) B.noHoldUntil = B.clock + 12;
     if (sim.speed > want) SV().brakeFor(sim, want, dt);
-    else sim.speed = Math.min(want, sim.speed + sim.spec.accel * dt);
+    else sim.speed = Math.min(want, sim.speed + PULL_AWAY * dt);
     const nx = sim.x + B.dir * sim.speed * dt;
     const nz = laneZ(nx);
     if (Math.abs(nx - sim.x) > 1e-5) sim.heading = Math.atan2(nx - sim.x, nz - sim.z);
@@ -275,7 +275,7 @@
     B.t -= dt;
     B.elapsed += dt;
     G.BusPeople.step(B);
-    const wait = (B.pending > 0 && B.t > -WAIT_MORE) || B.rider === "boarding";
+    const wait = (B.pending + B.leaving > 0 && B.t > -WAIT_MORE) || B.rider === "boarding";
     const open = B.t > 0 || wait ? 1 : 0;
     const was = B.doors;
     B.doors += Math.sign(open - B.doors) * Math.min(Math.abs(open - B.doors), dt * 1.6);
@@ -315,7 +315,9 @@
     });
     B.sim.speed = CRUISE * 0.6;
     B.mesh.group.visible = true;
-    B.pending = 0;
+    B.pending = B.leaving = 0;
+    B.reserved = [];
+    KQ.Figures.Vehicles.rest(B.mesh);
     G.Occupants.fillBus(B.car, 2 + Math.floor(G.Occupants.rng() * 4));
   }
 
@@ -330,7 +332,7 @@
     g.rotation.set(-pose.pitch, sim.heading, pose.roll);
     B.car.y = pose.y;
     F.suspend(B.mesh, pose.off);
-    F.animate(B.mesh, dt, sim.speed, 0);
+    F.animate(B.mesh, dt, sim.speed, G.Rig.steerFor(B.car, dt), sim.heading);
     G.Rig.setBusDoors(B.mesh, B.doors);
   }
 
@@ -450,6 +452,8 @@
       alighted: B.alighted,
       boarded: B.boarded,
       pending: B.pending,
+      leaving: B.leaving,
+      bend: r(B.mesh.bent || 0),
       rider: B.rider || null,
       lights: G.VehicleLights.state(B.car),
     };
@@ -492,7 +496,7 @@
   }
 
   /** State the passenger code (bus-people.js) works on. */
-  const model = () => ({ B, DOOR_MID, DOOR_FRONT, OUTSIDE, WALK, BOARD_REACH });
+  const model = () => ({ B, DOOR, OUTSIDE, WALK, BOARD_REACH });
 
   G.Bus = {
     update,

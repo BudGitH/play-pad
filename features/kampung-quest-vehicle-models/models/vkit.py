@@ -661,7 +661,9 @@ class Skin:
             for k, (p, q) in enumerate(((a, b), (b, c), (c, a))):
                 edges.setdefault((min(p, q), max(p, q)), []).append((t, k))
         quads, mats, owns = [], [], []
-        for pair in edges.values():
+        for (one, other), pair in edges.items():
+            if len(pair) == 1 and self.depth[pair[0][0]] > 0 and not self.seam(one, other):
+                self.rim(pair[0], wall, quads, mats, owns)  # it ends at the edge of the skin
             if len(pair) != 2:
                 continue
             (t0, k0), (t1, _) = pair
@@ -683,10 +685,28 @@ class Skin:
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
             mesh.add(q, np.repeat(n[:, None], 3, 1), np.array(mats), np.array(owns))
 
+    def seam(self, a, b):
+        """Does the edge a-b lie on the middle plane, where the mirrored half goes on?"""
+        u = self.uv[[a, b], 0]
+        return u.max() < 1e-6 or u.min() > self.s.length - 1e-6
+
+    def rim(self, spot, wall, quads, mats, owns):
+        """The wall of a recess whose side is the edge of the skin itself."""
+        t, i = spot
+        j = (i + 1) % 3
+        a, b = self.P[t, i], self.P[t, j]
+        c, d = b - self.N[t, j] * self.depth[t], a - self.N[t, i] * self.depth[t]
+        quads += [(a, b, c), (a, c, d)]
+        mats += [str(wall[t] or self.mat[t])] * 2
+        owns += [str(self.own[t])] * 2
+
     def shell(self, owner, thick, mat, keep=("glass",), where=None):
         """The inner skin and rim of a panel, so that a door is solid when open and a
         cabin has a lining; where(centres) can pick a part of the panel."""
         rows = (self.own == owner) & ~np.isin(self.mat.astype(str), keep)
+        panel = np.sort(np.concatenate([self.tri[rows][:, k] for k in ([0, 1], [1, 2], [2, 0])]), axis=1)
+        inner_edge, times = np.unique(panel, axis=0, return_counts=True)
+        inside_ = {tuple(e) for e in inner_edge[times > 1].tolist()}  # a rim there would only show through the paint
         if where:
             rows &= where(self.P.mean(1))
         P, N, tri = self.P[rows], self.N[rows], self.tri[rows]
@@ -698,8 +718,8 @@ class Skin:
             for k, (p, q) in enumerate(((a, b), (b, c), (c, a))):
                 seen.setdefault((min(p, q), max(p, q)), []).append((t, k))
         quads = []
-        for hits in seen.values():
-            if len(hits) == 1:
+        for edge, hits in seen.items():
+            if len(hits) == 1 and edge not in inside_ and not self.seam(*edge):
                 t, i = hits[0]
                 j = (i + 1) % 3
                 a, b, c, d = P[t, i], P[t, j], P[t, j] - N[t, j] * thick, P[t, i] - N[t, i] * thick

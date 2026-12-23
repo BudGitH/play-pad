@@ -11,7 +11,11 @@
     "Lilac": { "paint": "#9a8fc4" },
     "Sand": { "paint": "#c9b390" },
     "Orange": { "paint": "#e2631a" },
-    "Mint": { "paint": "#9fd6c1" }
+    "Mint": { "paint": "#9fd6c1" },
+    "Coral": { "paint": "#ef6f5c" },
+    "Lemon": { "paint": "#f2d43a" },
+    "Pink": { "paint": "#ee9bbd" },
+    "Turquoise": { "paint": "#18a5a7" }
   },
   "alphard": {
     "Pearl white": { "paint": "#e8e7e4" },
@@ -23,7 +27,11 @@
     "Champagne": { "paint": "#cbbd9f" },
     "Forest": { "paint": "#24443a" },
     "Sky": { "paint": "#8fb4d6" },
-    "Grey": { "paint": "#6c7178" }
+    "Grey": { "paint": "#6c7178" },
+    "Red": { "paint": "#a81a20" },
+    "Rose gold": { "paint": "#c98f7f" },
+    "Lavender": { "paint": "#a79bcb" },
+    "Teal": { "paint": "#1d7077" }
   },
   "dyna": {
     "White": { "paint": "#e8e8e7", "paint2": "#e8e8e7" },
@@ -33,7 +41,9 @@
     "Green": { "paint": "#2b7a45", "paint2": "#2b7a45" },
     "Silver": { "paint": "#a9afb5", "paint2": "#a9afb5" },
     "Orange cab": { "paint": "#dd6b1f", "paint2": "#e6e6e4" },
-    "Teal cab": { "paint": "#1f8a8c", "paint2": "#d9dcdd" }
+    "Teal cab": { "paint": "#1f8a8c", "paint2": "#d9dcdd" },
+    "Pink cab": { "paint": "#e58aae", "paint2": "#eceae8" },
+    "Purple cab": { "paint": "#6a45a3", "paint2": "#d9d6e0" }
   },
   "bus": {
     "SG Bus green": { "paint": "#a8fc00" },
@@ -41,7 +51,9 @@
     "Purple": { "paint": "#6a3fa0" },
     "Blue": { "paint": "#1f6fc4" },
     "White": { "paint": "#eceeee" },
-    "Orange": { "paint": "#f08a1c" }
+    "Orange": { "paint": "#f08a1c" },
+    "Yellow": { "paint": "#f4cc1d" },
+    "Pink": { "paint": "#ea6fa3" }
   },
   "vstrom": {
     "Blue and white": { "paint": "#0074dc", "paint2": "#dadde2" },
@@ -51,6 +63,8 @@
     "Green and white": { "paint": "#1d8a4c", "paint2": "#e2e3e5" },
     "Orange and grey": { "paint": "#e8661a", "paint2": "#5a5f66" },
     "White and red": { "paint": "#ecedee", "paint2": "#b9171d" },
-    "Purple and silver": { "paint": "#6b3fa6", "paint2": "#c9ccd2" }
+    "Purple and silver": { "paint": "#6b3fa6", "paint2": "#c9ccd2" },
+    "Pink and white": { "paint": "#e76aa0", "paint2": "#eceae8" },
+    "Teal and black": { "paint": "#12979b", "paint2": "#24262a" }
   }
 }

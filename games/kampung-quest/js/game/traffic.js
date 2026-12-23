@@ -57,7 +57,7 @@
   /** Build one car record (hidden, in the scene). */
   function build(i) {
     const s = S();
-    const look = R().lookOf(i);
+    const look = R().lookOf(i, 0);
     const lhd = G.VehicleSpots.region() === "haramain";
     const mesh = KQ.Figures.Vehicles.build("car", look.color, {
       style: look.style,
@@ -66,6 +66,8 @@
     });
     const c = {
       id: "traffic" + (i + 1),
+      n: i,
+      trip: 0,
       kind: "car",
       style: mesh.style,
       sim: SV().create("car", 0, 0, 0),
@@ -355,6 +357,8 @@
       speed: opts.speed,
       steer: 0,
     });
+    c.trip += 1; // another car now, as far as anyone can see: the next colour
+    KQ.Figures.Vehicles.repaint(c.mesh, R().lookOf(c.n, c.trip).color);
     if (opts.bay) planBay(c, opts.bay);
     G.Occupants.fillCar(c, opts.passengers);
     addCollider(c);
@@ -471,7 +475,7 @@
     g.rotation.order = "YXZ";
     g.rotation.set(-pose.pitch, sim.heading, pose.roll);
     F.suspend(c.mesh, pose.off);
-    F.animate(c.mesh, dt, sim.speed, 0);
+    F.animate(c.mesh, dt, sim.speed, G.Rig.steerFor(c, dt), sim.heading);
   }
 
   /** The indicator side the car shows: left to pull in to the kerb (left-hand traffic), right to pull out. */

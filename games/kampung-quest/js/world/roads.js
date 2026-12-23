@@ -41,25 +41,26 @@
       const b = s < 0 ? -r : w;
       B.aabb("paving", e.x0, 0, a, -r, k, b);
       eastSpans(L, r, e).forEach(([x0, x1]) => B.aabb("paving", x0, 0, a, x1, k, b));
-      B.aabb("paving", a, 0, e.z0, b, k, -w);
-      B.aabb("paving", a, 0, w, b, k, e.z1);
       kerbLine(B, s, r, k, e, L);
+      const run = { cx: 0, side: s, bays: L.road.bays };
+      P.Bays.pavement(B, L, Object.assign({ z0: e.z0, z1: -w }, run));
+      P.Bays.pavement(B, L, Object.assign({ z0: w, z1: e.z1 }, run));
     });
   }
   /**
-   * Lay the 0.2 m kerb strips beside the road on side s (-1 / 1), on all four arms of the
-   * crossroads.
+   * Lay the 0.2 m kerb strips beside the E-W road on side s (-1 / 1), and round the corners of the
+   * crossroads (parking-bays.js lays the N-S road's from there on).
    */
   function kerbLine(B, s, r, k, e, L) {
     const e0 = s < 0 ? -r - 0.2 : r;
     const e1 = e0 + 0.2;
     B.aabb("concrete", e.x0, 0, e0, -r, k + 0.015, e1);
     eastSpans(L, r, e).forEach(([x0, x1]) => B.aabb("concrete", x0, 0, e0, x1, k + 0.015, e1));
-    B.aabb("concrete", e0, 0, e.z0, e1, k + 0.015, -r);
-    B.aabb("concrete", e0, 0, r, e1, k + 0.015, e.z1);
+    B.aabb("concrete", e0, 0, -L.road.walk, e1, k + 0.015, -r);
+    B.aabb("concrete", e0, 0, r, e1, k + 0.015, L.road.walk);
   }
 
-  /** Dashed white centre lines and solid yellow kerb lines. */
+  /** Dashed white centre lines and the E-W road's solid yellow kerb lines. */
   function laneLines(B, L) {
     const r = L.road.half;
     const y = 0.02;
@@ -79,8 +80,6 @@
       eastSpans(L, r, e).forEach(([x0, x1]) =>
         B.aabb("marking", x0, y - 0.005, c - 0.05, x1, y + 0.005, c + 0.05, 0xe8b818),
       );
-      B.aabb("marking", c - 0.05, y - 0.005, e.z0, c + 0.05, y + 0.005, -r, 0xe8b818);
-      B.aabb("marking", c - 0.05, y - 0.005, r, c + 0.05, y + 0.005, e.z1, 0xe8b818);
     });
   }
   /** Is position t along the road within 9 m of a zebra crossing? (no street furniture there) */

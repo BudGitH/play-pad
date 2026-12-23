@@ -21,7 +21,7 @@
   /** Carriers farther than this from the camera are not drawn (m). */
   const DRAW_RANGE = 52;
   /** The bus floor above the ground (m), where a standing or walking passenger's feet are. */
-  const BUS_FLOOR = 0.42;
+  const BUS_FLOOR = KQ.Sim.VehicleLife.BUS_FLOOR;
   const O = {
     carriers: [],
     transits: [],
@@ -74,9 +74,9 @@
 
   /** How much smaller a person is drawn in a car so that the big toy head stays under the roof (1 = as they are). */
   function fitUnder(c, s, p) {
-    if (c.kind !== "car") return 1;
-    const style = KQ.Figures.VehicleCarShape.style(c.style);
-    const room = style.roof - UNDER_ROOF[s.kind === "rear" ? "rear" : "front"] - s.y;
+    const spec = c.mesh.spec;
+    if (!spec || c.kind === "bus") return 1;
+    const room = spec.roof - UNDER_ROOF[s.kind === "rear" ? "rear" : "front"] - s.y;
     return Math.min(1, (room + SINK) / KQ.Figures.SeatFit.crowdTall(p));
   }
 

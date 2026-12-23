@@ -232,12 +232,56 @@ def halves(p, n, u, slot, owner):
 
 
 def weld(q):
-    """A piece as shared points, triangles and a group (colour and part) per triangle."""
+    """A piece as shared points, triangles and a group (colour and part) per triangle, without hairline cracks."""
     c = corner_ids(q["p"])
     first = np.unique(c.reshape(-1), return_index=True)[1]
+    p = q["p"].reshape(-1, 3)[first]
+    a, b = cKDTree(p).query_pairs(1.6e-4, output_type="ndarray").T  # the same point, rounded two ways
+    same = connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(len(p), len(p))), directed=False)[1]
+    c = np.unique(same, return_index=True)[1][same[c]]
     names, g = np.unique(np.char.add(np.char.add(q["slot"], ":"), q["owner"]), return_inverse=True)
     good = (c[:, 0] != c[:, 1]) & (c[:, 1] != c[:, 2]) & (c[:, 0] != c[:, 2])
-    return dict(p=q["p"].reshape(-1, 3)[first], t=c[good], g=g[good], names=names.tolist())
+    t, g = zipped(p, c[good], g[good])
+    return dict(p=p, t=t, g=g, names=names.tolist())
+
+
+def open_edges(t):
+    """The edges that only one triangle has: rows of (from, to, triangle, corner)."""
+    f, k = np.repeat(np.arange(len(t)), 3), np.tile(np.arange(3), len(t))
+    e = np.c_[t[f, k], t[f, (k + 1) % 3]]
+    _, back, times = np.unique(np.sort(e, axis=1), axis=0, return_inverse=True, return_counts=True)
+    one = times[back.reshape(-1)] == 1
+    return np.c_[e, f, k][one]
+
+
+def zipped(p, t, g, reach=6e-4):
+    """Close hairline cracks: where a long open edge has points of the neighbours on it, its triangle is
+    split at those points. (They come from flat triangles that the tracing left out.)"""
+    t, g = t.tolist(), g.tolist()
+    for _ in range(4):
+        rows = open_edges(np.array(t))
+        ends = np.unique(rows[:, :2])
+        tree, done, more = cKDTree(p[ends]), set(), 0
+        for a, b, f, k in rows.tolist():
+            if f in done:
+                continue
+            way = p[b] - p[a]
+            long = np.linalg.norm(way)
+            near_ = [v for v in ends[tree.query_ball_point((p[a] + p[b]) / 2, long / 2)].tolist() if v not in t[f]]
+            s = [float((p[v] - p[a]) @ way) / long**2 for v in near_]
+            on = sorted((x, v) for x, v in zip(s, near_) if 1e-3 < x < 1 - 1e-3 and np.linalg.norm(p[v] - p[a] - x * way) < reach)
+            if not on:
+                continue
+            run, c = [a, *(v for _, v in on), b], t[f][(k + 2) % 3]
+            fan = [[u, v, c] for u, v in zip(run, run[1:])]
+            t[f], g[f] = fan[0], g[f]
+            t += fan[1:]
+            g += [g[f]] * (len(fan) - 1)
+            done.add(f)
+            more += 1
+        if not more:
+            break
+    return np.array(t), np.array(g)
 
 
 def weight(name, tier):

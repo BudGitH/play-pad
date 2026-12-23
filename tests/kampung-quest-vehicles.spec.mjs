@@ -104,11 +104,11 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => page && (await page.close()));
 test.afterEach(async () => reset(page));
 
-test("the kampung's cars, bicycles and scooters are all vehicles, each in a free spot", async () => {
+test("the kampung's cars, bicycles, motorcycles, lorry and bus are all vehicles, each in a free spot", async () => {
   const d = await veh(page);
   expect(d.region).toBe("kampung");
   const count = (k) => d.list.filter((v) => v.kind === k).length;
-  expect([count("car"), count("bike"), count("moto")]).toEqual([10, 10, 6]);
+  expect(["car", "bike", "moto", "lorry", "bus"].map(count)).toEqual([11, 10, 6, 1, 1]);
   const stuck = await kq(page, () => {
     const G = window.KQ.Game;
     return G.Vehicles.debug().list.filter((v) => {
@@ -118,12 +118,12 @@ test("the kampung's cars, bicycles and scooters are all vehicles, each in a free
     });
   });
   expect(stuck, "no parked vehicle inside a wall, prop or another vehicle").toEqual([]);
-  // each parked vehicle is solid: ONE oriented-box collider the size of its body (AC-P12)
+  // each parked vehicle is solid: ONE collider the size of its body (AC-P12)
   const solid = await kq(
     page,
     () => window.KQ.Game.S.world.colliders.filter((c) => c.vehicle).length,
   );
-  expect(solid).toBe(28); // 26 cars, bikes and scooters + the lorry + the moving bus (bus.js)
+  expect(solid).toBe(30); // the 29 above + the bus on its round (bus.js)
 });
 
 test("beside a car the prompt says Drive, beside a bicycle Ride, and far away there is none", async () => {

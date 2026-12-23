@@ -43,7 +43,9 @@
   /** The sign's geometry (shared), standing on y 0. */
   function geometry() {
     if (made) return made;
-    const parts = [P().tag(P().block(0.5, 0.15, 0.2, [0, 0, 0], "#fff1b0"), F.VehicleMats.CLS.sign)];
+    const parts = [
+      P().tag(P().block(0.5, 0.15, 0.2, [0, 0, 0], "#fff1b0"), F.VehicleMats.CLS.sign),
+    ];
     parts.push(...word(0.102, 1), ...word(-0.102, -1));
     parts.push(P().block(0.42, 0.04, 0.16, [0, -0.09, 0], "#111215"));
     made = F.Geo.merge(parts).translate(0, 0.11, 0);

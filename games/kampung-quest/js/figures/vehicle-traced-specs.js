@@ -43,7 +43,10 @@
       hands: [0.155, 0.32, 0.2],
       wheel: { r: 0.165, tilt: 14, hub: HUB },
       lock: 34,
-      doors: { front: { hinge: [0.88, 0.88], angle: 62 }, rear: { hinge: [0.9, -0.29], angle: 58 } },
+      doors: {
+        front: { hinge: [0.88, 0.88], angle: 62 },
+        rear: { hinge: [0.9, -0.29], angle: 58 },
+      },
       rows: [
         [0.37, 0.566, -0.838, "rear"],
         [-0.37, 0.566, -0.838, "rear"],
@@ -94,7 +97,10 @@
       hands: [0.18, 0.32, 0.2],
       wheel: { r: 0.18, tilt: 18, hub: HUB },
       lock: 38,
-      leaves: { door1: { hinge: [1.2, 5.02], angle: -86 }, door3: { hinge: [1.2, 3.92], angle: 86 } },
+      leaves: {
+        door1: { hinge: [1.2, 5.02], angle: -86 },
+        door3: { hinge: [1.2, 3.92], angle: 86 },
+      },
       joint: { from: -1.18, to: -2.08, most: 34 },
       rows: busSeats(),
       floor: 0.373,

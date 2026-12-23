@@ -212,6 +212,27 @@
     return hatted[key];
   };
 
+  /** Hair under a car's roof is pressed down to this height, from there up (head units; his crop ends at 0.242). */
+  const ROOF = { from: 0.2, to: 0.246 };
+  const pressed = new WeakMap();
+
+  /** A hair piece with its tall locks pressed down, as under a low roof (cached per geometry; short hair stays as it is). */
+  F.daniLowHair = function (geo) {
+    if (pressed.has(geo)) return pressed.get(geo);
+    geo.computeBoundingBox();
+    const top = geo.boundingBox.max.y;
+    const out = top > ROOF.to ? geo.clone() : geo;
+    if (out !== geo) {
+      const k = (ROOF.to - ROOF.from) / (top - ROOF.from);
+      const pos = out.attributes.position;
+      for (let i = 0; i < pos.count; i += 1)
+        if (pos.getY(i) > ROOF.from) pos.setY(i, ROOF.from + (pos.getY(i) - ROOF.from) * k);
+      out.computeVertexNormals();
+    }
+    pressed.set(geo, out);
+    return out;
+  };
+
   // ---------- the face ----------
   /** Atlas rectangles (px): the painted face, one eye with its lashes (his right, his left), the brows. */
   const FACE = [130, 540, 430, 352];

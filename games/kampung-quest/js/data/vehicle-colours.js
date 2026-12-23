@@ -92,7 +92,8 @@
 
   /** The colour sets of a kind (a car: of its style). */
   function of(kind, style) {
-    if (kind === "car") return SETS[style === "mpv" ? "alphard" : style === "taxi" ? "taxi" : "seal"];
+    if (kind === "car")
+      return SETS[style === "mpv" ? "alphard" : style === "taxi" ? "taxi" : "seal"];
     return SETS[MODEL[kind]] || [];
   }
 

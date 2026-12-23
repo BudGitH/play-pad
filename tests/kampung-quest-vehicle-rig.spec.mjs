@@ -220,7 +220,7 @@ test("every vehicle has the rig: doors, seats inside the body, lights, exhaust b
       else expect(r.pipe, "an electric car has no pipe: " + why).toBeNull();
     }
     if (r.kind === "bus")
-      expect([r.doors, r.fuel, r.seatKinds.includes("bus")], why).toEqual([2, "diesel", true]);
+      expect([r.doors, r.fuel, r.seatKinds.includes("bus")], why).toEqual([1, "diesel", true]);
     if (r.kind === "lorry") expect([r.doors, r.fuel], why).toEqual([2, "diesel"]);
     if (r.kind === "moto")
       expect([r.fuel, r.stand, r.helmet, r.twoWheel], why).toEqual(["petrol", true, true, true]);
@@ -229,9 +229,9 @@ test("every vehicle has the rig: doors, seats inside the body, lights, exhaust b
   const fuels = rows.filter((r) => r.kind === "car").map((r) => r.fuel);
   expect(
     fuels.filter((f) => f === "electric").length,
-    "a couple of electric cars",
+    "the sedans are electric",
   ).toBeGreaterThanOrEqual(2);
-  expect(fuels.filter((f) => f === "petrol").length).toBeGreaterThan(4);
+  expect(fuels.filter((f) => f === "petrol").length, "the MPVs run on petrol").toBeGreaterThan(2);
 });
 
 test("car doors swing open about 65 degrees and close; the body is cut only while a door is open", async () => {

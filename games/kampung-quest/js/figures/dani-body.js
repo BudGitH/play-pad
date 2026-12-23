@@ -281,9 +281,10 @@
     if (F.isDaniV2(rig)) refitHead(rig, rig.wornHead);
   };
 
-  /** Put a head spec's piece on his skull now, and its outline for the sujud solver. */
-  function refitHead(rig, headSpec) {
-    rig.accessory.geometry = F.daniHeadFor(headSpec, rig.accessory.geometry);
+  /** Put a head spec's piece on his skull now (`low`: under a car's roof), and its outline for the sujud solver. */
+  function refitHead(rig, headSpec, low) {
+    const piece = F.daniHeadFor(headSpec, rig.accessory.geometry);
+    rig.accessory.geometry = low ? F.daniLowHair(piece) : piece;
     rig.dims.headContour = F.headContour(rig.accessory.geometry, false);
     if (rig.dims.headContour.some((q) => !q)) rig.dims.headContour = [];
   }

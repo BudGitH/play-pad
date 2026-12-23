@@ -131,7 +131,10 @@
     v.steering.name = "steering";
     const rim = mesh(set.part("trim", Traced().BIT.steer), v.trimMat, "steering-rim", false);
     rim.rotation.x = -t;
-    rim.position.copy(column.position).negate().applyAxisAngle(new THREE.Vector3(1, 0, 0), -t);
+    rim.position
+      .copy(column.position)
+      .negate()
+      .applyAxisAngle(new THREE.Vector3(1, 0, 0), -t);
     v.steering.add(rim);
     v.steering.visible = false;
     column.add(v.steering);
@@ -230,7 +233,14 @@
       hinge: [spec.leaves[part].hinge[0], 0, spec.leaves[part].hinge[1]],
       angle: rad(spec.leaves[part].angle),
     });
-    const door = { side: "L", sx: 1, seat: -1, kind: "fold", leaves: [leaf("door1"), leaf("door3")] };
+    // everybody uses the front door, the driver too
+    const door = {
+      side: "L",
+      sx: 1,
+      seat: 0,
+      kind: "fold",
+      leaves: [leaf("door1"), leaf("door3")],
+    };
     return finish(v, spec, seats, [door]);
   }
 

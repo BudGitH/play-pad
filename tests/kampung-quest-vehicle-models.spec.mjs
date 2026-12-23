@@ -1,0 +1,358 @@
+// Kampung Quest, the five traced vehicles in the game (PLAY-032): BYD Seal, Toyota Alphard, Toyota Dyna, SG Bus and
+// Suzuki V-Strom, driven by Dani, the boy and the girl.
+//   AC-3 / AC-4  every hero gets in, drives and gets out; straight and at full lock nothing of the hero cuts the vehicle
+//                but the hands on the rim and the body in the soft seat; the head keeps clear of the roof under every
+//                hat, helmet, haircut and hijab
+//   AC-5         doors open for the hero and nothing stays open or bent afterwards; the bus's tail follows the turn
+//   AC-6 / AC-7  the town shows many colours at once; no parked vehicle overlaps another
+//   AC-8         right-hand drive in the kampung, left-hand drive in Makkah and Madinah; the bus door at the kerb
+//   AC-9 / AC-10 draw calls of a parked vehicle; one switch takes every maker's mark off
+//   PIECES       no part of a model floats loose
+// The measuring is in tests/kq-vehicle-fit-probe.mjs and kq-vehicle-town-probe.mjs. Colour data: tests/kampung-quest/vehicle-looks.test.mjs.
+// Run: npx playwright test tests/kampung-quest-vehicle-models.spec.mjs --project=kampung-quest
+import { test, expect } from "@playwright/test";
+import { installSeatProbe } from "./kq-seating-probe.mjs";
+import { installVehicleFitProbe } from "./kq-vehicle-fit-probe.mjs";
+import { loosePieces, townFacts } from "./kq-vehicle-town-probe.mjs";
+
+const BASE = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
+const kq = (page, fn, arg) => page.evaluate(fn, arg);
+
+/** The five models as the game lists them: [kind, body style]. */
+const MODELS = [
+  ["car", "sedan"],
+  ["car", "mpv"],
+  ["lorry", "lorry"],
+  ["bus", "bus"],
+  ["moto", "moto"],
+];
+/** What a part of the body may sink into (m): skin and cloth in the soft seat, fingers round the rim or a grip. */
+const SOFT = { legL: 0.075, legR: 0.075, hips: 0.02, kneeL: 0.025, kneeR: 0.025, torso: 0.02 };
+const HOLD = 0.055;
+/** A skirt hangs over the saddle between the knees: its cloth meets the machine, not the legs. */
+const SADDLE = 0.135;
+/** The back of a bun, a ponytail or curls against the headrest. */
+const HEADREST = 0.035;
+
+test.describe.configure({ timeout: 240_000 });
+
+/** Start the game as a hero in a region. */
+async function boot(page, hero, more = "&enter=0") {
+  await page.goto(`${BASE}&hero=${hero}${more}`);
+  await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 150_000 }).toBe(true);
+  await page.locator("#kqStart").click();
+  await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
+  await page.evaluate(installSeatProbe);
+  await page.evaluate(installVehicleFitProbe);
+  await page.evaluate(installHelpers);
+}
+
+/** Browser-side: window.__vm, what the tests below share. */
+function installHelpers() {
+  const G = window.KQ.Game;
+  const frames = (n, each) => {
+    for (let i = 0; i < n; i += 1) {
+      G.Loop.frame(1 / 30, true);
+      if (each) each();
+    }
+  };
+  const find = ([kind, style]) =>
+    G.Vehicles.debug().list.find(
+      (v) => v.kind === kind && G.Vehicles.byId(v.id).mesh.style === style,
+    );
+  /** Put the hero beside the first parked vehicle of a model and press Drive. */
+  const enter = function (model) {
+    G.Vehicles.returnAll();
+    const v = find(model);
+    const beside = model[0] === "bus" ? 2.4 : 1.5;
+    window.__kq.place(
+      v.x + Math.cos(v.heading) * beside,
+      v.z - Math.sin(v.heading) * beside,
+      v.heading,
+      true,
+    );
+    G.Vehicles.press("vehicle:" + v.id);
+    return G.Vehicles.byId(v.id);
+  };
+  const sticks = function (on) {
+    ["up", "down", "left", "right"].forEach((k) => window.__kq.input(k, on.includes(k)));
+  };
+  /** Every doors' and gates' opening, 0..1. */
+  const open = (v) => Math.max(0, ...(v.mesh.rig.doors || []).map((d) => d.t || 0));
+  window.__vm = { frames, find, enter, sticks, open };
+}
+
+/* ------------------------------ AC-3, AC-4: every hero in every vehicle ------------------------------ */
+
+/** Browser-side: get in, sit, drive at full lock both ways, get out; the fit in each. */
+function driveIt(model) {
+  const G = window.KQ.Game;
+  const T = window.__vm;
+  const v = T.enter(model);
+  T.frames(40);
+  const out = { mounted: G.Vehicles.debug().mounted === v.id, fit: {}, short: {} };
+  const look = function (name) {
+    out.fit[name] = window.__vf.measure(2);
+    const { L, R } = G.DriveFit.debug();
+    out.short[name] = Math.max(L, R);
+  };
+  const from = { x: v.sim.x, z: v.sim.z };
+  look("straight");
+  T.sticks(["up", "right"]);
+  T.frames(24);
+  look("right");
+  T.sticks(["up", "left"]);
+  T.frames(24);
+  look("left");
+  out.metres = Math.hypot(v.sim.x - from.x, v.sim.z - from.z);
+  T.sticks([]);
+  T.frames(45);
+  G.Vehicles.press("vehicle:exit");
+  T.frames(60);
+  const P = G.S.player;
+  out.left = G.Vehicles.debug().mounted === null;
+  out.free = !G.Collide.blockedAt(G.S.world.colliders, P.pos.x, P.pos.z, 0.28);
+  out.open = T.open(v);
+  out.stand = v.kind === "moto" ? v.mesh.rig.stand : null;
+  return out;
+}
+
+/** The most a part may sink into a layer of the vehicle, for a hero. */
+function allowed(part, layer, kind, hero) {
+  if (/^hand|^fore/.test(part)) return /rim|fork/.test(layer) ? HOLD : 0;
+  if (layer !== "trim") return 0;
+  if (kind === "moto" && hero === "girl" && /leg|knee/.test(part)) return SADDLE;
+  return part === "head" ? HEADREST : SOFT[part] || 0;
+}
+
+/** The pokes of a measurement that are deeper than allowed, as short lines. */
+const tooDeep = (fit, kind, hero) =>
+  Object.entries(fit.parts)
+    .filter(([part, w]) => w.deep > allowed(part, w.layer, kind, hero))
+    .map(([part, w]) => `${part} ${w.deep} m into ${w.layer} at ${w.at}`);
+
+for (const hero of ["dani", "boy", "girl"])
+  test(`AC-3 AC-4 ${hero} gets into every vehicle, drives it without a clip and gets out`, async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await boot(page, hero);
+    for (const model of MODELS) {
+      const r = await kq(page, driveIt, model);
+      const who = `${hero} in the ${model[1]}`;
+      expect(r.mounted, `${who}: gets in`).toBe(true);
+      expect(r.metres, `${who}: it drives (m)`).toBeGreaterThan(0.4);
+      for (const [when, fit] of Object.entries(r.fit)) {
+        expect(tooDeep(fit, model[0], hero), `${who}, ${when}`).toEqual([]);
+        expect(r.short[when], `${who}, ${when}: hands to the wheel (m)`).toBeLessThan(0.025);
+        if (model[0] === "moto") expect(fit.headroom, "open sky").toBeNull();
+        else expect(fit.headroom, `${who}, ${when}: head to roof (m)`).toBeGreaterThan(0.018);
+      }
+      expect(r, `${who}: gets out on free ground, all shut`).toMatchObject({
+        left: true,
+        free: true,
+        open: 0,
+        stand: model[0] === "moto" ? "down" : null,
+      });
+    }
+    expect(errors).toEqual([]);
+  });
+
+/** Browser-side: the head's room in a vehicle with every head piece this hero can choose. */
+function everyHead([hero, model]) {
+  const { Sim, Game: G } = window.KQ;
+  const T = window.__vm;
+  const boys = Sim.Wardrobe.HAIRS || [];
+  const styles = Sim.Hero.STYLES.map((s) => s.id);
+  const hats = ["songkok", "kopiah", "cap", "sunhat", "beanie", "helm_fire", "helm_dragon"].concat(
+    "helm_space",
+    "helm_cat",
+  );
+  const hairs = boys.length ? boys.map((h) => h.id) : ["crop", "side", "curly", "spiky", "slick"];
+  const wear = function (wardrobe, style) {
+    const h = { ...G.S.sim.hero, gender: hero, ...(style && { style }) };
+    const w = Sim.Looks.clean({ hero: h, wardrobe: { wear: "hoodie", ...wardrobe } });
+    G.Player.applyOutfit(
+      G.S.player,
+      G.S.sim.outfit,
+      { ihram: false, cut: "none" },
+      w.wardrobe,
+      w.hero || h,
+    );
+    T.frames(3);
+    const m = window.__vf.measure(1);
+    return { room: m.headroom, head: m.parts.head || null };
+  };
+  T.enter(model);
+  T.frames(40);
+  const out = {};
+  hats.forEach((hat) => (out[hat] = wear({ hat })));
+  if (hero === "girl") styles.forEach((s) => (out[s] = wear({ hat: "none" }, s)));
+  else hairs.forEach((hair) => (out[hair] = wear({ hat: "none", hair })));
+  G.Vehicles.press("vehicle:exit");
+  T.frames(40);
+  return out;
+}
+
+for (const hero of ["dani", "boy", "girl"])
+  test(`AC-4 ${hero}: no hat, helmet, haircut or hijab goes through the roof of the lowest car`, async ({
+    page,
+  }) => {
+    await boot(page, hero);
+    const rows = await kq(page, everyHead, [hero, ["car", "sedan"]]);
+    expect(Object.keys(rows).length).toBeGreaterThan(12);
+    for (const [name, r] of Object.entries(rows)) {
+      expect(r.room, `${name}: head to roof (m)`).toBeGreaterThan(0);
+      if (!r.head) continue;
+      expect(r.head.layer, `${name}: ${JSON.stringify(r.head)}`).toBe("trim");
+      expect(r.head.deep, `${name}: against the headrest only`).toBeLessThan(HEADREST);
+    }
+  });
+
+/* ------------------------------ AC-5: the parts move, and go back ------------------------------ */
+
+/** Browser-side: the whole scene of getting in and out of a vehicle: how far the doors opened, and what is left. */
+function sceneOf(model) {
+  const G = window.KQ.Game;
+  const T = window.__vm;
+  const v = T.enter(model);
+  const r = { in: 0, out: 0 };
+  T.frames(260, () => (r.in = Math.max(r.in, T.open(v))));
+  r.mounted = G.Vehicles.debug().mounted === v.id;
+  r.shutIn = T.open(v);
+  G.Vehicles.press("vehicle:exit");
+  T.frames(260, () => (r.out = Math.max(r.out, T.open(v))));
+  r.left = G.Vehicles.debug().mounted === null;
+  r.shutOut = T.open(v);
+  return r;
+}
+
+test("AC-5 the door opens to get in and to get out, and is shut after both", async ({ page }) => {
+  await boot(page, "boy", "");
+  for (const model of MODELS.filter(([kind]) => kind !== "moto")) {
+    const r = await kq(page, sceneOf, model);
+    const why = `${model[1]} ${JSON.stringify(r)}`;
+    expect(r, why).toMatchObject({ mounted: true, left: true, shutIn: 0, shutOut: 0 });
+    expect(Math.min(r.in, r.out), why).toBeGreaterThan(0.9);
+  }
+});
+
+/** Browser-side: drive the bus out on the road, turn, go straight on; how its rear section bends. */
+function bendIt() {
+  const T = window.__vm;
+  const v = T.enter(["bus", "bus"]);
+  T.frames(20);
+  const { rear } = v.mesh;
+  const turn = function (sticks, n) {
+    let most = 0;
+    T.sticks(sticks);
+    T.frames(n, () => {
+      if (Math.abs(rear.rotation.y) > Math.abs(most)) most = rear.rotation.y;
+    });
+    return most;
+  };
+  T.sticks(["up"]);
+  T.frames(30);
+  const right = turn(["up", "right"], 40);
+  turn(["up"], 24);
+  const straight = rear.rotation.y;
+  const left = turn(["up", "left"], 40);
+  T.sticks([]);
+  T.frames(60);
+  window.KQ.Game.Vehicles.press("vehicle:exit");
+  T.frames(30);
+  window.KQ.Game.Vehicles.returnAll();
+  return { right, left, straight, home: rear.rotation.y, most: v.mesh.spec.joint.most };
+}
+
+test("AC-5 the bus bends at its joint: the tail trails the turn, straightens out and is straight in its park", async ({
+  page,
+}) => {
+  await boot(page, "dani");
+  const r = await kq(page, bendIt);
+  const why = JSON.stringify(r);
+  const limit = (r.most * Math.PI) / 180 + 0.01;
+  expect(r.right, "turning right, the tail still points left: " + why).toBeGreaterThan(0.05);
+  expect(r.left, "turning left, the other way: " + why).toBeLessThan(-0.05);
+  expect(Math.max(r.right, -r.left), "no further than the joint goes").toBeLessThan(limit);
+  expect(Math.abs(r.straight), "straighter after going straight: " + why).toBeLessThan(
+    Math.abs(r.right) * 0.5,
+  );
+  expect(r.home, why).toBe(0);
+});
+
+/* ------------------------------ AC-6 to AC-10: the town ------------------------------ */
+
+/** The facts that hold in every region. */
+function checkTown(t) {
+  expect(t.overlap, "parked vehicles that share ground").toEqual([]);
+  const of = (kind) => t.rows.filter((r) => r.kind === kind);
+  const cars = new Set(of("car").map((r) => r.colour));
+  expect(cars.size, "different car colours at once").toBeGreaterThanOrEqual(5);
+  expect(new Set(of("moto").map((r) => r.colour)).size).toBeGreaterThanOrEqual(3);
+  of("car").forEach((r) => expect(r.draws, JSON.stringify(r)).toBeLessThanOrEqual(10));
+}
+
+test("AC-6 AC-7 AC-8 the kampung: many colours, nobody parked in another, right-hand drive, bus door at the kerb", async ({
+  page,
+}) => {
+  await boot(page, "boy");
+  const t = await kq(page, townFacts);
+  checkTown(t);
+  expect(new Set(t.rows.map((r) => r.style))).toEqual(
+    new Set(["sedan", "mpv", "taxi", "lorry", "bus", "moto"]),
+  );
+  t.rows
+    .filter((r) => r.kind !== "moto")
+    .forEach((r) => expect(r.seat, r.id + ": the driver sits on the right").toBeLessThan(-0.3));
+  expect(t.rows.find((r) => r.kind === "bus").doors, "the kerb is on the left").toEqual(["L"]);
+});
+
+test("AC-6 AC-7 AC-8 Makkah and Madinah: many colours, nobody parked in another, left-hand drive", async ({
+  page,
+}) => {
+  await boot(page, "boy", "&enter=0&region=haramain");
+  const t = await kq(page, townFacts);
+  checkTown(t);
+  t.rows
+    .filter((r) => r.kind === "car")
+    .forEach((r) => expect(r.seat, r.id + ": the driver sits on the left").toBeGreaterThan(0.3));
+});
+
+/** Browser-side: the layers of every model with the marks on and off. */
+function marks() {
+  const F = window.KQ.Figures;
+  const models = [
+    ["car", "sedan"],
+    ["car", "mpv"],
+    ["lorry", "lorry"],
+    ["bus", "bus"],
+    ["moto", "moto"],
+  ];
+  const count = () =>
+    models.map(function ([kind, style]) {
+      let n = 0;
+      const v = F.Vehicles.build(kind, undefined, { low: true, style });
+      v.group.traverse((o) => (n += /^(decal|led)/.test(o.name) ? 1 : 0));
+      return n;
+    });
+  const on = count();
+  F.VehicleTraced.decals = false;
+  const off = count();
+  F.VehicleTraced.decals = true;
+  return { on, off };
+}
+
+test("AC-10 one switch takes every maker's mark off; no piece of any model floats loose", async ({
+  page,
+}) => {
+  await page.goto(BASE);
+  await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 150_000 }).toBe(true);
+  const m = await kq(page, marks);
+  m.on.forEach((n) => expect(n, "marks are layers of their own").toBeGreaterThan(0));
+  expect(m.off).toEqual([0, 0, 0, 0, 0]);
+  const loose = await kq(page, loosePieces);
+  expect(loose.seen).toBeGreaterThan(100);
+  expect(loose.out).toEqual([]);
+});

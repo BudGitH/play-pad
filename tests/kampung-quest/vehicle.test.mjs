@@ -29,24 +29,55 @@ test("a car accelerates gently to its top speed and never beyond", () => {
   assert.equal(v.speed, v.spec.maxFwd);
 });
 
-test("the bicycle is faster than the hero can run, the scooter faster still, the car fastest", () => {
+test("the bicycle is faster than the hero can run, the motorcycle faster still, the car fastest", () => {
   const RUN = 4.4;
   assert.ok(Veh.SPECS.bike.maxFwd > RUN);
   assert.ok(Veh.SPECS.moto.maxFwd > Veh.SPECS.bike.maxFwd);
   assert.ok(Veh.SPECS.car.maxFwd > Veh.SPECS.moto.maxFwd);
 });
 
-test("every kind of vehicle is known, labelled Drive / Ride and has a body that fits its two rings", () => {
+test("every kind of vehicle is known, labelled Drive / Ride, and its circles cover the whole body", () => {
   assert.deepEqual(Object.keys(Veh.SPECS).sort(), ["bike", "bus", "car", "lorry", "moto"]);
-  const LABEL = { car: "Drive", lorry: "Drive", bike: "Ride", moto: "Ride", bus: "" }; // the bus is never driven
+  const LABEL = { car: "Drive", lorry: "Drive", bus: "Drive", bike: "Ride", moto: "Ride" };
   Object.entries(Veh.SPECS).forEach(([kind, spec]) => {
     assert.equal(spec.label, LABEL[kind]);
-    assert.ok(spec.ring.off + spec.ring.r >= spec.halfLen - 0.1, kind + ": rings cover the length");
-    assert.ok(spec.ring.r >= spec.halfWid - 0.05, kind + ": rings cover the width");
+    const { at, r } = spec.ring;
+    assert.ok(Math.max(...at) + r >= spec.halfLen - 0.1, kind + ": circles reach the nose");
+    assert.ok(Math.min(...at) - r <= 0.1 - spec.halfLen, kind + ": circles reach the tail");
+    assert.ok(r >= spec.halfWid - 0.05, kind + ": circles cover the width");
+    at.slice(1).forEach((z, i) => assert.ok(z - at[i] < 2 * r, kind + ": no gap between circles"));
   });
 });
 
-test("a scooter accelerates, turns even when slow, reverses gently and is never faster than the car", () => {
+test("the circles stand along the heading, and a bent bus's rear ones swing with its rear section", () => {
+  const v = Veh.create("bus", 10, 20, Math.PI / 2); // facing +x
+  const straight = Veh.circles(v);
+  straight.forEach((c, i) => {
+    assert.ok(Math.abs(c.x - (10 + v.spec.ring.at[i])) < 1e-9);
+    assert.ok(Math.abs(c.z - 20) < 1e-9);
+  });
+  v.bend = 0.5;
+  const bent = Veh.circles(v);
+  v.spec.ring.at.forEach((off, i) => {
+    const moved = Math.hypot(bent[i].x - straight[i].x, bent[i].z - straight[i].z);
+    if (off >= v.spec.joint) assert.ok(moved < 1e-9, "the front section stays");
+    else assert.ok(Math.abs(moved - 2 * Math.abs(off - v.spec.joint) * Math.sin(0.25)) < 1e-9);
+  });
+});
+
+test("cars, the lorry and the bus turn on a real circle, never on the spot", () => {
+  ["car", "lorry", "bus"].forEach((kind) => {
+    for (const speed of [0.5, 2, 4]) {
+      const v = Veh.create(kind, 0, 0, 0);
+      v.speed = speed;
+      Veh.stepHeading(v, 1, DT);
+      const radius = speed / (Math.abs(v.heading) / DT);
+      assert.ok(radius >= v.spec.radius - 1e-6, `${kind} at ${speed} m/s: radius ${radius}`);
+    }
+  });
+});
+
+test("a motorcycle accelerates, turns even when slow, reverses gently and is never faster than the car", () => {
   const v = Veh.create("moto", 0, 0, 0);
   drive(v, { x: 0, y: 1 }, 8);
   assert.equal(v.speed, v.spec.maxFwd);

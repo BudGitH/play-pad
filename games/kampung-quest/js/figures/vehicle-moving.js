@@ -97,7 +97,8 @@
     const d = Object.assign({}, info, { pivot: leaves[0].pivot, leaves, t: 0, split: false });
     d.open = function (t) {
       const x = clamp01(t);
-      if (x > 0 && !d.split) leaves.forEach((q) => cut(v, q.bit, q.pivot, q.hinge, { name: "door" }));
+      if (x > 0 && !d.split)
+        leaves.forEach((q) => cut(v, q.bit, q.pivot, q.hinge, { name: "door" }));
       leaves.forEach((q) => pose(q, x));
       if (x === 0 && d.split) leaves.forEach((q) => mend(v, q.bit, q.pivot));
       d.split = x > 0;

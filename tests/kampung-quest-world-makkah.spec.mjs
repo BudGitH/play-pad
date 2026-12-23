@@ -246,6 +246,9 @@ function wheelsOf(scene) {
   scene.traverse((o) => {
     if (o.name !== "wheel" || !o.isMesh) return;
     let up = o;
+    while (up && !(up.userData && up.userData.vehicle)) up = up.parent;
+    if (!up || up.userData.vehicle.kind !== "bus") return; // a parked car's or motorcycle's
+    up = o;
     while (up && up.visible) up = up.parent;
     if (up) return; // hidden somewhere up the tree
     const box = new THREE.Box3().setFromObject(o);
@@ -321,7 +324,7 @@ test("M3: the shuttle runs every way, Skip jumps to the stop, and the wheels are
     expect(r.end.active).toBe(false);
     expect(Math.hypot(r.x - at.x, r.z - at.z), from + " -> " + to).toBeLessThan(3);
     expect(r.wheels.length, "wheels").toBeGreaterThanOrEqual(2);
-    r.wheels.forEach((w) => expect(w.size).toBeGreaterThan(0.8)); // a tyre pair is at least a metre wide
+    r.wheels.forEach((w) => expect(w.size).toBeGreaterThan(0.8)); // the bus's tyres are 0.91 m high
   }
   expect(errors).toEqual([]);
 });

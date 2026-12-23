@@ -291,7 +291,8 @@ def inside_parts(drive=-1):
     out.join(box(0, 0.170, z(345), 1.36, 0.03, 2.3, "trim", "inside"))
     dash = extrude([(z(196), y(75)), (z(228), y(73.5)), (z(248), y(78)), (z(252), y(92)), (z(240), y(110)), (z(236), y(150)), (z(196), y(150))], 1.42, "trim", "inside", 0.02)
     out.join(dash.moved(move(ry=-math.pi / 2)))
-    out.join(box(0, y(80), z(262), 0.36, 0.21, 0.015, "black", "inside", 0.006).moved(move()))
+    out.join(box(0, y(80), z(262), 0.36, 0.21, 0.015, "black", "inside", 0.006))
+    out.join(box(0, y(83), z(256.5), 0.10, 0.05, 0.10, "trim", "inside"))  # the arm that holds the screen
     out.join(box(0, y(140), z(300), 0.24, 0.22, 0.95, "trim", "inside", 0.03))
     out.join(car.seat(-HIP[0] * drive, HIP[1] - 0.10, HIP[2], wide=0.50, back=0.56, lean=0.42, depth=0.40))
     out.join(car.cockpit(HIP, drive, 0.42, 14, 0.165, (y(92), z(250))))

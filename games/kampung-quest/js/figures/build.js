@@ -227,8 +227,11 @@
   }
 
   /** A hat with a brim in the prayer postures: a cap turns peak-back, a hat with a brim all round comes off. */
-  F.prayerHead = function (spec) {
-    if (spec.type === "cap") return Object.assign({}, spec, { reversed: true });
+  F.prayerHead = (spec) =>
+    spec.type === "cap" ? Object.assign({}, spec, { reversed: true }) : F.bareHead(spec);
+
+  /** The hair of a head without its hat. */
+  F.bareHead = function (spec) {
     const hair = { type: "human_crop", colour: spec.hair || "#2a1c14", hair: undefined };
     return Object.assign({}, spec, hair, { accent: undefined });
   };

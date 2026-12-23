@@ -12,7 +12,7 @@
  *          - wheels: laced spokes; the rear one carries the sprocket.
  *          F.VehicleTwoWheel.bike(basket, low) -> { frame, trimFor(mask), fork, wheel, rearWheel, crank, crankAt, ...}
  *          F.VehicleTwoWheel.rig(v, hex) attaches the two-wheeler rig (pedals, wheels, steer, kickstand, helmet).
- *          The scooter is vehicle-two-wheel-dress.js. Local frame: faces +z, left +x, origin on the ground
+ *          The motorcycle is traced (vehicle-traced.js). Local frame: faces +z, left +x, origin on the ground
  *          mid-wheelbase; pivotZ is the steering axis, frontZ the front hub.
  * BUSINESS CONTEXT: owner's realism pass ("bicycles: realistic city bike"), AC-P14,
  *   features/kampung-quest-playability/notes-vehicles.md.

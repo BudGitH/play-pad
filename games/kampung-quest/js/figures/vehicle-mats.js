@@ -10,8 +10,8 @@
  *          - paint(hex, tier): clearcoat paint (MeshPhysicalMaterial) on med / high, plain standard paint on low;
  *            silvers, greys and deep colours get a metallic flake. Shared per colour and tier.
  *          - roof(hex, tier): the same paint, one instance per vehicle (its roof fades while the hero drives).
- *          - glass(): tinted, slightly see-through glass with sky reflections (people inside show);
- *            tracedGlass(): the same with the tint in the vertices. decal(led): badges, plates and the bus's sign.
+ *          - tracedGlass(): see-through glass with sky reflections, the tint in the vertices (people inside show).
+ *          - decal(led): badges, plates and the bus's sign.
  * BUSINESS CONTEXT: owner's realism pass (lights that come on, clearcoat paint, see-through glass),
  *   features/kampung-quest-playability/notes-vehicles.md, "Realism pass".
  * DEPENDENCIES: THREE (r147). Reads scene.environment through the renderer (the sky's PMREM, world/lighting.js).
@@ -158,21 +158,6 @@
     return cache.paint[key] || (cache.paint[key] = makePaint(hex, tier));
   }
 
-  /** The tinted glass (shared): dark, glossy, about 60 % see-through. */
-  function glass() {
-    if (cache.glass) return cache.glass;
-    cache.glass = new THREE.MeshStandardMaterial({
-      color: 0x16222b,
-      roughness: 0.05,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.45,
-      depthWrite: false,
-      envMapIntensity: 1.0,
-    });
-    return cache.glass;
-  }
-
   /** The traced vehicles' glass (shared): colour and see-through from the vertices (a windscreen, dark rear glass). */
   function tracedGlass() {
     if (cache.traced) return cache.traced;
@@ -210,5 +195,14 @@
     return (cache[key] = m);
   }
 
-  F.VehicleMats = { CLS, trim, sharedTrim, paint, roof: makePaint, glass, tracedGlass, decal, flake };
+  F.VehicleMats = {
+    CLS,
+    trim,
+    sharedTrim,
+    paint,
+    roof: makePaint,
+    tracedGlass,
+    decal,
+    flake,
+  };
 })((window.KQ = window.KQ || {}));

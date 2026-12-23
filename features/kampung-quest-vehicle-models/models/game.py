@@ -55,6 +55,18 @@ def islands(p):
     return connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n)), directed=False)[1][c[:, 0]]
 
 
+def sheets(p):
+    """Like islands, but a piece ends where two neighbours face opposite ways: all of a sheet can be turned as one."""
+    c = corner_ids(p)
+    n, f = c.max() + 1, np.repeat(np.arange(len(c)), 3)
+    a, b = c.reshape(-1), c[:, [1, 2, 0]].reshape(-1)
+    order = np.argsort(b * n + a, kind="stable")  # a neighbour runs along the shared edge the other way
+    at = np.searchsorted((b * n + a)[order], a * n + b)
+    good = (at < len(order)) & ((b * n + a)[order[np.minimum(at, len(order) - 1)]] == a * n + b)
+    mate = f[order[at[good]]]
+    return connected_components(coo_matrix((np.ones(len(mate)), (f[good], mate)), shape=(len(c), len(c))), directed=False)[1]
+
+
 def key(p, slot, owner, grain=5e-4):
     """A hashable name of a triangle: middle, size, colour and owner."""
     mid, size = p.mean(1), np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
@@ -193,6 +205,43 @@ def split(name, arrays):
     rest = ~np.char.startswith(o, "wheel")
     out += halves(p[rest], n[rest], u[rest], slot[rest], o[rest])
     return out
+
+
+def seen(p, glass, step):
+    """Per triangle: the picture dots that show its outer side and its inner side, from many views (tools/facing.mjs)."""
+    a, b = (os.path.join(WORK, f"face{os.getpid()}{k}.json") for k in "ab")
+    with open(a, "w", encoding="utf-8") as f:
+        json.dump(dict(p=text(p, "<f4"), **{"pass": text(glass, "u1")}, step=step), f)
+    subprocess.run(["node", os.path.join(HERE, "..", "tools", "facing.mjs"), a, b], check=True)
+    with open(b, encoding="utf-8") as f:
+        got = json.load(f)
+    os.remove(a), os.remove(b)
+    return [np.frombuffer(base64.b64decode(got[k]), "<f4").astype(float) for k in ("front", "back")]
+
+
+def outward(name, arrays):
+    """Every surface turned to the side it is seen from. The game draws one side only, so a part that was modelled
+    inside out would be a hole there. First the vehicle as a whole decides; a part that cannot be seen from outside
+    (the cabin, a door's lining) is looked at with only its own kind round it."""
+    p, n, u, m, o = arrays
+    part = np.unique(np.char.add(np.char.add(sheets(p).astype("U8"), m.astype("U12")), o.astype("U12")), return_inverse=True)[1]
+    glass = np.isin(m, ["glass", "tint", "clear"]).astype(np.uint8)
+    step = 0.004 if name == "vstrom" else 0.008
+    votes = np.zeros((2, part.max() + 1))
+    for k, side in enumerate(seen(p, glass, step)):
+        votes[k] = np.bincount(part, side, part.max() + 1)
+    hidden = votes.sum(0) < 25
+    for own in np.unique(o[hidden[part]]):
+        mine = o == own
+        alone = [np.bincount(part[mine], side, part.max() + 1) for side in seen(p[mine], glass[mine], step)]
+        votes = np.where(hidden, votes + alone, votes)
+    turn = (votes[1] > 1.5 * votes[0])[part]
+    p, n, u = p.copy(), n.copy(), u.copy()
+    p[turn], n[turn], u[turn] = p[turn][:, ::-1], n[turn][:, ::-1], u[turn][:, ::-1]
+    wrong = np.einsum("ijk,ik->ij", n, np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])) < 0
+    n[wrong & turn[:, None]] *= -1
+    print(name, "turned", int(turn.sum()), "of", len(p), "triangles outward:", sorted(set(np.char.add(np.char.add(m[turn], ":"), o[turn]).tolist())))
+    return p, n, u, m, o
 
 
 class Loaded:
@@ -378,7 +427,7 @@ def make(name):
     out = {}
     for tier, fine in FINE.items():
         vkit.FINE = fine
-        source = importlib.import_module(name + "_model").build().arrays()
+        source = outward(name, importlib.import_module(name + "_model").build().arrays())
         pieces = split(name, source)
         for q in pieces:
             q["w"] = weld(q)

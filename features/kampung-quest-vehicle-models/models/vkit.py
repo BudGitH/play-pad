@@ -525,7 +525,7 @@ class Skin:
         return self.s.at(self.to_uv(view, pts, closed=False, **kw) if len(pts) > 1 else self.to_uv(view, list(pts) * 2, closed=False, **kw)[:1])
 
     def tunnel(self, view, pts, depth_x, mat="gap", own="body", **kw):
-        """A wheel-house: walls from a traced opening on the skin inwards to x = depth_x."""
+        """A wheel-house: walls from a traced opening on the skin inwards to x = depth_x, facing the wheel."""
         P, _ = self.s.at(self.to_uv(view, pts, closed=False, **kw))
         inner = P.copy()
         inner[:, 0] = depth_x
@@ -533,7 +533,10 @@ class Skin:
         faces = grid_faces(2, n) + [tuple(int(n + i) for i in t) for t in fill(inner[:, [2, 1]])]
         one = faceted(np.vstack([P, inner]), faces, mat, own, 50)
         p, nor, u, m, o = one.arrays()
-        return Mesh().add(p, nor, m, o, u).add(p[:, ::-1], -nor[:, ::-1], m, o, u[:, ::-1])
+        size = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+        if np.einsum("ij,ij->", size, P.mean(0) - p.mean(1)) < 0:
+            p, nor, u = p[:, ::-1], -nor[:, ::-1], u[:, ::-1]
+        return Mesh().add(p, nor, m, o, u)
 
     def region(self, uv, mat=None, own=None, inset=0.0, wall=None):
         """Give the inside of a (u, v) polygon a material, an owner and a depth."""

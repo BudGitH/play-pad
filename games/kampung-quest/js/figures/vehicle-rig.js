@@ -21,8 +21,7 @@
  *                  from the speed it is given; set v.rig.auto = false to drive them yourself.
  *   v.rig.exhaust  { pos: Vector3 (local tail-pipe tip), fuel: "petrol" | "diesel" | "electric" } or, for a
  *                  bicycle, null. Electric cars have no pipe (pos is null).
- *   v.rig.interior { wheel: the steering wheel Object3D (shown while occupied), seats: rig.seats.length, glass:
- *                  opacity of the tinted glass }: dash, seats and wheel are part of the trim mesh.
+ *   v.rig.interior { wheel: the steering wheel Object3D or null, seats: rig.seats.length }.
  *   v.rig.wheels(spin)  wheel roll angle (rad);   v.rig.steer(angle)  front wheels / fork yaw (rad, > 0 = left).
  *   Bicycles: v.rig.pedals(phase) crank angle (rad; the crank becomes its own mesh on first use).
  *   Motorcycles: v.rig.kickstand(down) side stand down (parked) or up (riding); v.rig.stand is its state.
@@ -204,7 +203,6 @@
       interior: {
         wheel: v.steering || null,
         seats: (opts.seats || []).length,
-        glass: F.VehicleMats.glass().opacity,
       },
       wheels: (spin) => v.wheels.forEach((w) => (w.rotation.x = spin)),
       steer: (a) => v.pivots.forEach((p) => (p.rotation.y = a)),

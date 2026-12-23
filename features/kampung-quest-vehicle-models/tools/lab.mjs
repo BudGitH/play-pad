@@ -7,18 +7,15 @@
 // A sheet is "<vehicle>[-low][-lhd][-act]": e.g. seal, alphard-act (doors open, lamps on, wheels turned), colours-seal.
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import {
-  figureScripts,
-  launchArgs,
-} from "../../kampung-quest-playability/figures/audit-lib.mjs";
+import { figureScripts, launchArgs } from "../../kampung-quest-playability/figures/audit-lib.mjs";
 
 const [, , out, sheets] = process.argv;
 const BASE = process.env.BASE || "http://localhost:5599";
 const SCALE = Number(process.env.SCALE || 1);
 mkdirSync(out, { recursive: true });
 
-/** In the page: a renderer set up as the game's, a soft sky for reflections, sun, ground. */
-function studio([w, h, flat]) {
+/** In the page: a renderer set up as the game's and a soft sky for reflections. */
+function studio([w, h]) {
   const T = window.THREE;
   T.ColorManagement.legacyMode = false;
   const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -35,12 +32,22 @@ function studio([w, h, flat]) {
   const col = [];
   for (let i = 0; i < geo.attributes.position.count; i += 1) {
     const y = geo.attributes.position.getY(i) / 20;
-    const c = new T.Color(y > 0 ? 0xbfd8f2 : 0x8a8f8a).lerp(new T.Color(y > 0 ? 0x4f8fd6 : 0x6d6f6a), Math.abs(y));
+    const c = new T.Color(y > 0 ? 0xbfd8f2 : 0x8a8f8a).lerp(
+      new T.Color(y > 0 ? 0x4f8fd6 : 0x6d6f6a),
+      Math.abs(y),
+    );
     col.push(c.r, c.g, c.b);
   }
   geo.setAttribute("color", new T.Float32BufferAttribute(col, 3));
   sky.add(new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
   scene.environment = new T.PMREMGenerator(r).fromScene(sky).texture;
+  window.lab = { r, scene, w, h, cars: [] };
+}
+
+/** In the page: the sun, the sky light and the ground. */
+function lights(flat) {
+  const T = window.THREE;
+  const { scene } = window.lab;
   const sun = new T.DirectionalLight(0xfff2dc, 1.7);
   sun.position.set(6, 11, 7);
   sun.castShadow = !flat;
@@ -48,11 +55,13 @@ function studio([w, h, flat]) {
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
   sun.shadow.bias = -0.0006;
   scene.add(sun, new T.HemisphereLight(0xdceaff, 0x8c8474, 0.35));
-  const floor = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshStandardMaterial({ color: 0x8d9196, roughness: 0.95 }));
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(80, 80),
+    new T.MeshStandardMaterial({ color: 0x8d9196, roughness: 0.95 }),
+  );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-  window.lab = { r, scene, w, h, cars: [] };
 }
 
 /** In the page: one view of what is in the scene; [x, y, width, height] is its tile in pixels. */
@@ -113,44 +122,66 @@ function views(size) {
   const d = size * 1.55 + 0.6;
   const y = size > 8 ? 1.3 : size < 2 ? 0.5 : 0.75;
   const at = (x, up, z) => [[x * d, up * d, z * d], [0, y, 0], 30];
-  const list = [at(0.62, 0.3, 0.8), at(-0.62, 0.34, -0.8), at(1.02, 0.12, 0.02), at(-1.02, 0.12, 0.02), at(0.04, 0.12, 1.0), at(0.04, 0.16, -1.0)];
+  const list = [
+    at(0.62, 0.3, 0.8),
+    at(-0.62, 0.34, -0.8),
+    at(1.02, 0.12, 0.02),
+    at(-1.02, 0.12, 0.02),
+    at(0.04, 0.12, 1.0),
+    at(0.04, 0.16, -1.0),
+  ];
   return list.map((v, i) => [[(i % 2) * (W / 2), Math.floor(i / 2) * (H / 3), W / 2, H / 3], ...v]);
+}
+
+/** Every colour of one vehicle, side by side. */
+async function coloursSheet(page, of, low) {
+  const [kind, opts, size] = KIND[of];
+  const sets = await page.evaluate(
+    ([k, s]) => window.KQ.VehicleColours.of(k, s),
+    [kind, opts.style],
+  );
+  const cols = size > 8 ? 4 : 6;
+  for (let i = 0; i < sets.length; i += 1) {
+    const x = ((i % cols) - (cols - 1) / 2) * size * (size > 8 ? 0.45 : size < 2 ? 0.8 : 0.62);
+    const at = [x, -Math.floor(i / cols) * size * 1.25, 0.5];
+    const look = { ...opts, low, color2: sets[i][2] };
+    await page.evaluate(place, [kind, sets[i][1], look, at, false]);
+  }
+  const rows = Math.ceil(sets.length / cols);
+  const far = size * (size > 8 ? 2.6 : size < 2 ? 3.6 : 4.1);
+  const mid = -size * 0.6 * (rows - 1);
+  await page.evaluate(view, [[0, 0, W, H], [0, far * 0.62, mid + far], [0, 0, mid], 38]);
+}
+
+/** Close-ups of one vehicle: NEAR = [eye x, y, z, look x, y, z] each. */
+async function nearSheet(page, of, low, act) {
+  const [kind, opts] = KIND[of];
+  await page.evaluate(place, [kind, null, { ...opts, low }, [0, 0, 0], act]);
+  const eyes = JSON.parse(process.env.NEAR || "[[2.2,1.6,3.2,0.3,0.8,1.4]]");
+  const n = Math.ceil(Math.sqrt(eyes.length));
+  for (let i = 0; i < eyes.length; i += 1) {
+    const tile = [(i % n) * (W / n), Math.floor(i / n) * (H / n), W / n, H / n];
+    await page.evaluate(view, [tile, eyes[i].slice(0, 3), eyes[i].slice(3), 32]);
+  }
+}
+
+/** The six views of one vehicle on one sheet; prints its draw calls and triangles. */
+async function viewsSheet(page, name, look, act) {
+  const [kind, opts, size] = KIND[name.split("-")[0]];
+  await page.evaluate(place, [kind, null, { ...opts, ...look }, [0, 0, 0], act]);
+  let info = null;
+  for (const v of views(size)) info = await page.evaluate(view, v);
+  console.log(name, JSON.stringify(info));
 }
 
 /** Take one sheet. */
 async function shoot(page, name) {
   const parts = name.split("-");
-  const has = (k) => parts.includes(k);
-  const low = has("low");
+  const [low, lhd, act] = ["low", "lhd", "act"].map((k) => parts.includes(k));
   await page.evaluate(clear);
-  if (parts[0] === "colours") {
-    const [kind, opts, size] = KIND[parts[1]];
-    const sets = await page.evaluate(([k, s]) => window.KQ.VehicleColours.of(k, s), [kind, opts.style]);
-    const cols = size > 8 ? 4 : 6;
-    for (let i = 0; i < sets.length; i += 1) {
-      const at = [((i % cols) - (cols - 1) / 2) * size * (size > 8 ? 0.45 : size < 2 ? 0.8 : 0.62), -Math.floor(i / cols) * size * 1.25, 0.5];
-      await page.evaluate(place, [kind, sets[i][1], { ...opts, low, color2: sets[i][2] }, at, false]);
-    }
-    const rows = Math.ceil(sets.length / cols);
-    const far = size * (size > 8 ? 2.6 : size < 2 ? 3.6 : 4.1);
-    const mid = -size * 0.6 * (rows - 1);
-    await page.evaluate(view, [[0, 0, W, H], [0, far * 0.62, mid + far], [0, 0, mid], 38]);
-  } else if (parts[0] === "near") {
-    const [kind, opts] = KIND[parts[1]];
-    await page.evaluate(place, [kind, null, { ...opts, low }, [0, 0, 0], has("act")]);
-    const eyes = JSON.parse(process.env.NEAR || "[[2.2,1.6,3.2,0.3,0.8,1.4]]"); // [eye x, y, z, look x, y, z] each
-    const n = Math.ceil(Math.sqrt(eyes.length));
-    for (let i = 0; i < eyes.length; i += 1) {
-      const tile = [(i % n) * (W / n), Math.floor(i / n) * (H / n), W / n, H / n];
-      await page.evaluate(view, [tile, eyes[i].slice(0, 3), eyes[i].slice(3), 32]);
-    }
-  } else {
-    const [kind, opts, size] = KIND[parts[0]];
-    await page.evaluate(place, [kind, null, { ...opts, low, lhd: has("lhd") }, [0, 0, 0], has("act")]);
-    let info = null;
-    for (const v of views(size)) info = await page.evaluate(view, v);
-    console.log(name, JSON.stringify(info));
-  }
+  if (parts[0] === "colours") await coloursSheet(page, parts[1], low);
+  else if (parts[0] === "near") await nearSheet(page, parts[1], low, act);
+  else await viewsSheet(page, name, { low, lhd }, act);
   await page.locator("canvas").screenshot({ path: `${out}/${name}.png` });
 }
 
@@ -159,8 +190,12 @@ const page = await browser.newPage({ viewport: { width: W, height: H }, deviceSc
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 page.on("console", (m) => m.type() === "error" && console.log("console", m.text()));
 await page.goto(`${BASE}/features/_TEMPLATE/`, { waitUntil: "commit" }).catch(() => null);
-await page.setContent(`<!doctype html><body style="margin:0">${figureScripts(BASE).join("")}</body>`, { waitUntil: "load" });
-await page.evaluate(studio, [W, H, Boolean(process.env.FLAT)]);
+await page.setContent(
+  `<!doctype html><body style="margin:0">${figureScripts(BASE).join("")}</body>`,
+  { waitUntil: "load" },
+);
+await page.evaluate(studio, [W, H]);
+await page.evaluate(lights, Boolean(process.env.FLAT));
 await page.evaluate(async () => {
   window.KQ.Figures.VehicleMats.decal(false);
   const { image } = window.KQ.Figures.VehicleMats.decal(false).map;

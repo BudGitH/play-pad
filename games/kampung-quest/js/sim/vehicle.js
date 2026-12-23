@@ -75,7 +75,7 @@
       minGrip: 0.3,
       halfLen: 0.77,
       halfWid: 0.28,
-      ring: { at: [-0.4, 0.4], r: 0.37 },
+      ring: { at: [-0.4, 0, 0.4], r: 0.37 },
       camDist: 4.6,
       camPitch: 0.3,
       camFar: 1.2,

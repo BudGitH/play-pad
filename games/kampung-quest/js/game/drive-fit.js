@@ -29,6 +29,8 @@
   /** A rider's shoulders go this share of the way round with the handlebar, and bend down to it by this much of that. */
   const SHOULDERS = 0.95;
   const BEND_DOWN = 0.9;
+  /** A rider whose hands do not reach the grips bends down to them: radians per metre short, and the most. */
+  const STOOP = { per: 5, most: 0.22 };
   /** `short` is how far (m) each hand still is from its grip after the last fit. */
   const A = { k: 0, lean: 0, sway: 0, short: { L: 0, R: 0 } };
   Object.assign(A, {
@@ -134,10 +136,15 @@
     lean(rig, v, dt);
     hipsOver(rig, m, k);
     R.knees(rig, m.spec.knees || 0);
-    SIDES.forEach(function ([name, side]) {
-      R.foot(rig, name, ankle(m, side, A.p), k);
-      A.short[name] = holdOn(rig, v, name, side, k);
-    });
+    SIDES.forEach(([name, side]) => R.foot(rig, name, ankle(m, side, A.p), k));
+    const hold = () =>
+      SIDES.forEach(([name, side]) => (A.short[name] = holdOn(rig, v, name, side, k)));
+    hold();
+    const short = Math.max(A.short.L, A.short.R);
+    if (m.steering || short < 0.002) return;
+    rig.torso.rotation.x += Math.min(short * STOOP.per, STOOP.most);
+    rig.torso.updateWorldMatrix(true, true);
+    hold();
   }
 
   /** The hero sat down: settle from the pose he came in with. */

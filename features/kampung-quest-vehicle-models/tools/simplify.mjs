@@ -49,7 +49,10 @@ function addPlane(Q, o, n, q, w) {
 /** The error of a quadric (10 numbers) at a point. */
 function errorAt(q, [x, y, z]) {
   const a = q[0] * x * x + q[4] * y * y + q[7] * z * z + q[9];
-  return Math.max(0, a + 2 * (q[1] * x * y + q[2] * x * z + q[3] * x + q[5] * y * z + q[6] * y + q[8] * z));
+  return Math.max(
+    0,
+    a + 2 * (q[1] * x * y + q[2] * x * z + q[3] * x + q[5] * y * z + q[6] * y + q[8] * z),
+  );
 }
 
 /** The point with the least error, or null when it is not well defined. */
@@ -64,7 +67,11 @@ function best(q) {
   const D = a * h - c * c;
   const E = b * c - a * f;
   const G = a * e - b * b;
-  return [-(A * d + B * g + C * i) / det, -(B * d + D * g + E * i) / det, -(C * d + E * g + G * i) / det];
+  return [
+    -(A * d + B * g + C * i) / det,
+    -(B * d + D * g + E * i) / det,
+    -(C * d + E * g + G * i) / det,
+  ];
 }
 
 /** A smallest-first queue of [cost, piece, a, b, stamp a, stamp b]. */
@@ -163,7 +170,11 @@ class Piece {
     const len = Math.hypot(...d) || 1e-9;
     const hold = BORDER * Math.max(...list.map(({ f }) => this.b[this.g[f]]));
     list.forEach(({ f, n }) => {
-      const m = [(d[1] * n[2] - d[2] * n[1]) / len, (d[2] * n[0] - d[0] * n[2]) / len, (d[0] * n[1] - d[1] * n[0]) / len];
+      const m = [
+        (d[1] * n[2] - d[2] * n[1]) / len,
+        (d[2] * n[0] - d[0] * n[2]) / len,
+        (d[0] * n[1] - d[1] * n[0]) / len,
+      ];
       const w = (len * len * hold * this.w[this.g[f]]) / list.length;
       [a, b].forEach((v) => addPlane(this.Q, v * 10, m, p, w));
     });
@@ -195,7 +206,10 @@ class Piece {
     const close = (s) => s && Math.hypot(s[0] - mid[0], s[1] - mid[1], s[2] - mid[2]) < span * 1.5;
     const on = [p, r].filter((s) => this.twin && Math.abs(s[0]) < MID);
     if (!on.length) return spots.filter(close).filter((s) => !this.twin || s[0] > MID);
-    return spots.filter(close).map((s) => [0, s[1], s[2]]).concat(on);
+    return spots
+      .filter(close)
+      .map((s) => [0, s[1], s[2]])
+      .concat(on);
   }
   /** Would the triangles round v (not those with `other`) stay the right way up if v moved to s? */
   keeps(v, other, s) {
@@ -205,7 +219,8 @@ class Piece {
       const was = face(...c.map((k) => this.at(k)));
       const now = face(...c.map((k) => (k === v ? s : this.at(k))));
       if (!was[3]) continue;
-      if (now[3] < 1e-10 || was[0] * now[0] + was[1] * now[1] + was[2] * now[2] < FLIP) return false;
+      if (now[3] < 1e-10 || was[0] * now[0] + was[1] * now[1] + was[2] * now[2] < FLIP)
+        return false;
     }
     return true;
   }
@@ -256,7 +271,11 @@ class Piece {
         t.push(map.get(v));
       });
     });
-    return { p: shut(Float32Array.from(p)), t: shut(Uint32Array.from(t)), g: shut(Uint16Array.from(g)) };
+    return {
+      p: shut(Float32Array.from(p)),
+      t: shut(Uint32Array.from(t)),
+      g: shut(Uint16Array.from(g)),
+    };
   }
 }
 
@@ -269,7 +288,9 @@ function offer(queue, pieces, k, a, b) {
 
 /** Queue every edge of every piece. */
 function fill(queue, pieces) {
-  pieces.forEach((q, k) => q.round.forEach((_, a) => q.around(a).forEach((b) => a < b && offer(queue, pieces, k, a, b))));
+  pieces.forEach((q, k) =>
+    q.round.forEach((_, a) => q.around(a).forEach((b) => a < b && offer(queue, pieces, k, a, b))),
+  );
 }
 
 /** Collapse edges until no more than `budget` triangles are drawn. */

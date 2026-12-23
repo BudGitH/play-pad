@@ -89,12 +89,15 @@
   const cache = {};
 
   /** Numbers of a base64 text as a typed array. */
-  const read = (Type, text) =>
-    new Type(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
+  const read = (Type, text) => new Type(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
 
   /** The whole of a packed piece as typed arrays. */
   function open(raw) {
-    const out = { p: read(Int16Array, raw.p), n: read(Int8Array, raw.n), t: read(Uint16Array, raw.t) };
+    const out = {
+      p: read(Int16Array, raw.p),
+      n: read(Int8Array, raw.n),
+      t: read(Uint16Array, raw.t),
+    };
     out.u = raw.u ? read(Uint16Array, raw.u) : null;
     return out;
   }
@@ -127,8 +130,7 @@
       c.nrm[i] = (a.n[lo * 3 + i] / 127) * s;
     }
     c.idx = Uint32Array.from(a.t.subarray(tri[0], tri[1]), (k) => k - lo);
-    if (side < 0)
-      for (let i = 0; i < c.idx.length; i += 3) c.idx.subarray(i + 1, i + 3).reverse();
+    if (side < 0) for (let i = 0; i < c.idx.length; i += 3) c.idx.subarray(i + 1, i + 3).reverse();
     colour(c, slot, look);
     if (a.u) c.uv = Float32Array.from(a.u.subarray(lo * 2, hi * 2), uv);
     return c;

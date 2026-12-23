@@ -103,7 +103,10 @@
       [sim.heading, f.mid + f.hl - joint],
       [sim.heading + sim.bend, f.mid - f.hl - joint],
     ].map(function ([h, len]) {
-      const hinge = { x: sim.x + Math.sin(sim.heading) * joint, z: sim.z + Math.cos(sim.heading) * joint };
+      const hinge = {
+        x: sim.x + Math.sin(sim.heading) * joint,
+        z: sim.z + Math.cos(sim.heading) * joint,
+      };
       return Object.assign(SV().box(sim, 0), {
         x: hinge.x + (Math.sin(h) * len) / 2,
         z: hinge.z + (Math.cos(h) * len) / 2,
@@ -497,10 +500,14 @@
     return G.VehicleEnter.enabled();
   }
 
+  /** Under a low roof the hero's hat comes off while the driving pose lasts (F.Hats.offIn); the bus has room for it. */
+  const hatOff = (v) => (S().player.rig.hatOff = v.kind === "car" || v.kind === "lorry");
+
   /** Get in: the hero takes the seat, the vehicle stops being a collider, the camera eases back. */
   function mount(v) {
     const s = S();
     unpark(v);
+    hatOff(v);
     V.mounted = v;
     V.exiting = false;
     V.entering = null;
@@ -604,6 +611,7 @@
   /** Start walking to the vehicle: the hero heads for the door, the camera eases back, input is locked. */
   function beginEnter(v) {
     unpark(v);
+    hatOff(v);
     V.entering = v;
     V.cam = { eased: false, extra: 0, dist: G.Camera.state.dist, pitch: G.Camera.state.pitch };
     G.VehicleEnter.start(sceneOf(v, "in"));

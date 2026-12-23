@@ -3,7 +3,7 @@
  * PURPOSE: Ride bus 21 yourself (G.BusRide). At a stop where the bus stands with its doors open, "Bus" walks the hero
  *          to the front door, in, taps the card reader, to a free seat and sits; the doors close, the bus drives the
  *          real road to the next stop (the inside camera looks along the aisle), the doors open, the hero stands up
- *          and walks out of the middle door. A "Skip ride" button puts the bus at the next stop at once.
+ *          and walks out of the same front door. A "Skip ride" button puts the bus at the next stop at once.
  * BUSINESS CONTEXT: PLAY-018 ("we should also be able to go into the bus, which will go to the other town").
  *   The hero is held (Player.lock) the whole time; the bus's body is out of the world's colliders while he is aboard.
  *   Routes: westbound town centre -> kampung; eastbound kampung (north side stop) -> town centre (bus.js `routeOf`).

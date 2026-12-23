@@ -111,16 +111,28 @@ async function checkHeadLights(page) {
   expect(r.mounted).toBeNull();
 }
 
+/** The id of the first parked car of a body style. */
+const styled = (page, style) =>
+  kq(
+    page,
+    (s) =>
+      window.__vl
+        .veh()
+        .list.map((v) => window.KQ.Game.Vehicles.byId(v.id))
+        .find((v) => v.kind === "car" && v.mesh.style === s).id,
+    style,
+  );
+
 async function checkExhaust(page) {
   await kq(page, () => window.__kq.setMinute(12 * 60));
-  const petrol = await kq(page, D.exhaustDrive, ["car1", null]);
+  const petrol = await kq(page, D.exhaustDrive, [await styled(page, "mpv"), null]);
   expect(petrol.puffs, "a petrol car: " + JSON.stringify(petrol)).toBeGreaterThan(2);
   expect(petrol.peak).toBeGreaterThan(0);
   expect(petrol.peak, "a capped pool").toBeLessThanOrEqual(petrol.cap);
   const lorry = await kq(page, () => window.__vl.veh().list.find((v) => v.kind === "lorry").id);
   const diesel = await kq(page, D.exhaustDrive, [lorry, null]);
   expect(diesel.puffs, "a diesel lorry: " + JSON.stringify(diesel)).toBeGreaterThan(petrol.puffs);
-  const electric = await kq(page, D.exhaustDrive, ["car2", "electric"]);
+  const electric = await kq(page, D.exhaustDrive, [await styled(page, "sedan"), null]);
   expect(electric.puffs, "an electric car never puffs: " + JSON.stringify(electric)).toBe(0);
   expect(electric.silent, "it was seen with its engine on").toBeGreaterThan(0);
   expect(await kq(page, D.pointsCount), "one Points for all puffs").toBe(1);
@@ -210,13 +222,15 @@ async function checkHeads(page) {
     const F = window.KQ.Figures;
     const O = window.KQ.Game.Occupants;
     const out = [];
-    F.VehicleCars.STYLES.forEach(function (style) {
-      const { roof } = F.VehicleCarShape.style(style);
-      ["driver", "rear"].forEach(function (kind) {
+    ["seal", "alphard"].forEach(function (name) {
+      const spec = F.VehicleSpecs[name];
+      const seats = F.VehicleSpecs.seats(name, -1).filter((s) => s.kind !== "front");
+      seats.forEach(function ({ kind, pos }) {
         for (let i = 0; i < 24; i += 1) {
           const p = O.makePerson(["adult", "elder", "kid", "teen"][i % 4]);
-          const fit = O.fitUnder({ kind: "car", style }, { kind, y: 0.6 }, p);
-          out.push([0.6 + F.SeatFit.crowdTall(p) * fit - 0.12 - roof, fit]);
+          const y = pos[1] + 0.27; // the cushion's top
+          const fit = O.fitUnder({ kind: "car", mesh: { spec } }, { kind, y }, p);
+          out.push([y + F.SeatFit.crowdTall(p) * fit - 0.12 - spec.roof, fit]);
         }
       });
     });

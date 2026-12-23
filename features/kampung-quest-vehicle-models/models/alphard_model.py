@@ -323,15 +323,16 @@ def inside_parts(drive=-1):
     out = Mesh()
     y, z = lambda Y: float(SIDE.y(Y)), lambda X: float(SIDE.z(X))
     out.join(box(0, y(188), z(356), 1.36, 0.04, 2.7, "trim", "inside"))
+    low = y(188)
     dash = extrude([(z(128), y(84)), (z(168), y(82)), (z(188), y(86)), (z(192), y(100)), (z(182), y(118)), (z(178), y(165)), (z(170), y(165)), (z(167), y(120)), (z(128), y(112))], 1.52, "trim", "inside", 0.02)
     out.join(dash.moved(move(ry=-math.pi / 2)))
     out.join(box(0, y(92), z(193), 0.30, 0.17, 0.015, "black", "inside", 0.006))
     out.join(box(0, y(132), z(186), 0.30, 0.40, 0.14, "trim", "inside", 0.03))
-    out.join(car.seat(-HIP[0] * drive, HIP[1] - 0.10, HIP[2], wide=0.54, back=0.58, lean=0.38, depth=0.40))
-    out.join(car.cockpit(HIP, drive, 0.38, 16, 0.17, (y(104), z(190)), wide=0.54, back=0.58))
+    out.join(car.seat(-HIP[0] * drive, HIP[1] - 0.10, HIP[2], wide=0.54, back=0.58, lean=0.38, depth=0.40, floor=low))
+    out.join(car.cockpit(HIP, drive, 0.38, 16, 0.17, (y(104), z(190)), wide=0.54, back=0.58, floor=low))
     for x in (0.40, -0.40):
-        out.join(car.seat(x, y(140), z(352), wide=0.58, back=0.68, lean=0.34))
-        out.join(car.seat(x, y(138), z(462), wide=0.62, back=0.60))
+        out.join(car.seat(x, y(140), z(352), wide=0.58, back=0.68, lean=0.34, floor=low))
+        out.join(car.seat(x, y(138), z(462), wide=0.62, back=0.60, floor=low))
     return out
 
 

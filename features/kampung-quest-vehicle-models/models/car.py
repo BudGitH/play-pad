@@ -149,21 +149,23 @@ def brake(rim, x, own):
     return out
 
 
-def cockpit(hip, side, lean, tilt, radius, dash, wide=0.50, back=0.56):
+def cockpit(hip, side, lean, tilt, radius, dash, wide=0.50, back=0.56, floor=None):
     """The driver's place, built round the middle of the hip joints: seat, steering wheel, column.
 
     hip: (x, y, z) with x >= 0; side: +1 drives on the left, -1 on the right; lean of the seat
     back (radians); tilt of the wheel from upright (degrees); dash: (y, z) where the column ends."""
     x, y, z = hip
-    out = seat(x * side, y - 0.10, z, wide=wide, back=back, lean=lean, depth=0.40)
+    out = seat(x * side, y - 0.10, z, wide=wide, back=back, lean=lean, depth=0.40, floor=floor)
     at = (x * side, y + 0.32, z + 0.21)
     out.join(steering_wheel(radius).moved(move(*at, rx=math.radians(tilt - 180))))
     return out.join(tube([(at[0], at[1] - 0.02, at[2] + 0.05), (at[0], *dash)], [0.028, 0.040], "trim", "inside", 10))
 
 
-def seat(x, y, z, own="inside", mat="seat", wide=0.50, back=0.62, lean=0.28, depth=0.50):
-    """A car seat: cushion, back and head rest; y is the cushion top."""
+def seat(x, y, z, own="inside", mat="seat", wide=0.50, back=0.62, lean=0.28, depth=0.50, floor=None):
+    """A car seat: cushion, back and head rest; y is the cushion top. With a floor height it stands on a frame."""
     out = box(x, y - 0.07, z, wide, 0.15, depth, mat, own, 0.05)
+    if floor is not None:
+        out.join(box(x, (floor + y - 0.10) / 2, z, wide * 0.76, y - 0.10 - floor, depth * 0.8, "trim", own))
     hinge = z - depth / 2 + 0.01
     out.join(box(0, back / 2, 0, wide * 0.96, back, 0.13, mat, own, 0.05, taper=(0.82, 0.8)).moved(move(x, y - 0.06, hinge, rx=-lean)))
     top = back - 0.03

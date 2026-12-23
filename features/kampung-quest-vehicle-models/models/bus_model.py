@@ -204,6 +204,8 @@ def door_leaf(X0, X1, own, rail):
     out.join(block(SIDE, X0 + 5, 55, X1 - 5, 195, x, 0.010, "tint", own))
     for run in rail:
         out.join(tube([(x - 0.075, *SIDE.at(X, Y)) for X, Y in run], 0.014, "yellow", own, 6, smooth=10))
+        for X, Y in (run[0], run[-1]):  # the brackets that hold it
+            out.join(tube([(x - 0.075, *SIDE.at(X, Y)), (x, *SIDE.at(X, Y))], 0.010, "yellow", own, 6))
     return out
 
 

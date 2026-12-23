@@ -11,7 +11,7 @@
  *            silvers, greys and deep colours get a metallic flake. Shared per colour and tier.
  *          - roof(hex, tier): the same paint, one instance per vehicle (its roof fades while the hero drives).
  *          - tracedGlass(): see-through glass with sky reflections, the tint in the vertices (people inside show).
- *          - decal(led): badges, plates and the bus's sign.
+ *          - decal(led, on): badges, plates and the bus's sign.
  * BUSINESS CONTEXT: owner's realism pass (lights that come on, clearcoat paint, see-through glass),
  *   features/kampung-quest-playability/notes-vehicles.md, "Realism pass".
  * DEPENDENCIES: THREE (r147). Reads scene.environment through the renderer (the sky's PMREM, world/lighting.js).
@@ -183,14 +183,35 @@
     return t;
   }
 
-  /** Badges and plates (shared): laid on the paint. `led`: the bus's sign, which shines by itself. */
-  function decal(led) {
-    const key = led ? "led" : "decal";
+  /** Is this paint so red that the heart of SG(heart)BUS would vanish on it? */
+  function isRed(hex) {
+    const [r, g, b] = [16, 8, 0].map((k) => (hex >> k) & 255);
+    return r > 140 && Math.max(g, b) < 90;
+  }
+
+  /** The red of a mark drawn white, for a red bus. */
+  function whiteHeart(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+      float redness = diffuseColor.r - max(diffuseColor.g, diffuseColor.b);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), smoothstep(0.2, 0.4, redness));`,
+    );
+  }
+
+  /**
+   * Badges and plates (shared): laid on the paint. @param {boolean} led the bus's sign, which shines by itself
+   * @param {number} [on] the paint under a bus's marks: on red the heart is white
+   */
+  function decal(led, on) {
+    const white = on !== undefined && isRed(on);
+    const key = led ? "led" : white ? "decal-white" : "decal";
     if (cache[key]) return cache[key];
     const o = { map: atlas(), transparent: true, depthWrite: false };
     const m = led
       ? new THREE.MeshBasicMaterial(o)
       : new THREE.MeshStandardMaterial(Object.assign(o, { roughness: 0.4 }));
+    if (white) m.onBeforeCompile = whiteHeart;
     Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     return (cache[key] = m);
   }

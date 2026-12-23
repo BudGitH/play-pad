@@ -43,6 +43,9 @@
     return Object.assign(v, { contacts: [], feet: [], foot: null });
   }
 
+  /** The material of a vehicle's marks; a bus's depends on its paint. */
+  const marksOn = (v, color) => Mats().decal(false, v.kind === "bus" ? color : undefined);
+
   /** The materials of a vehicle by layer. */
   function materials(v, color, color2, low) {
     v.colour = color;
@@ -53,7 +56,7 @@
       paint: v.paintMat,
       trim: v.trimMat,
       glass: Mats().tracedGlass(),
-      decal: Mats().decal(false),
+      decal: marksOn(v, color),
       led: Mats().decal(true),
     };
   }
@@ -305,10 +308,15 @@
   function repaint(v, color) {
     if (!v.layers || color === undefined || color === v.colour) return;
     const old = v.paintMat;
+    const marks = v.mats.decal;
     v.colour = color;
     v.paintMat = v.mats.paint = Mats().paint(color, v.tier);
     v.trimMat.userData.uPaintA.value.set(color);
-    v.group.traverse((m) => m.material === old && (m.material = v.paintMat));
+    v.mats.decal = marksOn(v, color);
+    v.group.traverse(function (m) {
+      if (m.material === old) m.material = v.paintMat;
+      else if (m.material === marks) m.material = v.mats.decal;
+    });
     v.fade = null; // the see-through roof is made again in the new colour
   }
 

@@ -45,6 +45,7 @@ async function boot(page, hero, more = "&enter=0") {
   await page.evaluate(installSeatProbe);
   await page.evaluate(installVehicleFitProbe);
   await page.evaluate(installHelpers);
+  await page.evaluate(installHeads);
 }
 
 /** Browser-side: window.__vm, what the tests below share. */
@@ -80,6 +81,30 @@ function installHelpers() {
   /** Every doors' and gates' opening, 0..1. */
   const open = (v) => Math.max(0, ...(v.mesh.rig.doors || []).map((d) => d.t || 0));
   window.__vm = { frames, find, enter, sticks, open };
+}
+
+/** Browser-side: adds to window.__vm every head piece a hero can choose, and putting one on. */
+function installHeads() {
+  const { Sim, Game: G } = window.KQ;
+  const C = Sim.Catalog;
+  /** Every hat and helmet, then every haircut (the girl: every hair and hijab style) without a hat. */
+  const heads = function (hero) {
+    const hats = (hero === "girl" ? C.GIRL_HATS : C.ids(C.HATS)).filter((id) => id !== "none");
+    const list = hats.map((hat) => ({ name: hat, wear: { hat } }));
+    return hero === "girl"
+      ? list.concat(
+          Sim.Hero.STYLES.map((x) => ({ name: x.id, wear: { hat: "none" }, style: x.id })),
+        )
+      : list.concat(C.ids(C.HAIRS).map((hair) => ({ name: hair, wear: { hat: "none", hair } })));
+  };
+  const dress = function (hero, { wear, style }) {
+    const h = { ...G.S.sim.hero, gender: hero, ...(style && { style }) };
+    const w = Sim.Looks.clean({ hero: h, wardrobe: { wear: "hoodie", ...wear } });
+    const plain = { ihram: false, cut: "none" };
+    G.Player.applyOutfit(G.S.player, G.S.sim.outfit, plain, w.wardrobe, w.hero || h);
+    window.__vm.frames(3);
+  };
+  Object.assign(window.__vm, { heads, dress });
 }
 
 /* ------------------------------ AC-3, AC-4: every hero in every vehicle ------------------------------ */
@@ -167,35 +192,40 @@ for (const hero of ["dani", "boy", "girl"])
 
 /** Browser-side: the head's room in a vehicle with every head piece this hero can choose. */
 function everyHead([hero, model]) {
-  const { Sim, Game: G } = window.KQ;
   const T = window.__vm;
-  const C = Sim.Catalog;
-  const styles = Sim.Hero.STYLES.map((x) => x.id);
-  const hats = (hero === "girl" ? C.GIRL_HATS : C.ids(C.HATS)).filter((id) => id !== "none");
-  const hairs = C.ids(C.HAIRS);
-  const wear = function (wardrobe, style) {
-    const h = { ...G.S.sim.hero, gender: hero, ...(style && { style }) };
-    const w = Sim.Looks.clean({ hero: h, wardrobe: { wear: "hoodie", ...wardrobe } });
-    G.Player.applyOutfit(
-      G.S.player,
-      G.S.sim.outfit,
-      { ihram: false, cut: "none" },
-      w.wardrobe,
-      w.hero || h,
-    );
-    T.frames(3);
-    const m = window.__vf.measure(1);
-    return { room: m.headroom, head: m.parts.head || null };
-  };
   T.enter(model);
   T.frames(40);
-  const out = {};
-  hats.forEach((hat) => (out[hat] = wear({ hat })));
-  if (hero === "girl") styles.forEach((s) => (out[s] = wear({ hat: "none" }, s)));
-  else hairs.forEach((hair) => (out[hair] = wear({ hat: "none", hair })));
-  G.Vehicles.press("vehicle:exit");
+  const rows = T.heads(hero).map(function (look) {
+    T.dress(hero, look);
+    const m = window.__vf.measure(1);
+    return { name: look.name, room: m.headroom, head: m.parts.head || null };
+  });
+  window.KQ.Game.Vehicles.press("vehicle:exit");
   T.frames(40);
-  return out;
+  return rows;
+}
+
+/** Browser-side: how far each head stands out of the rider's helmet above its rim (1 = the shell). */
+function underHelmet(hero) {
+  const T = window.__vm;
+  const { player } = window.KQ.Game.S;
+  const { helmet } = window.KQ.Game.Vehicles.byId(T.find(["moto", "moto"]).id).mesh.rig;
+  const p = new THREE.Vector3();
+  return T.heads(hero).map(function (look) {
+    T.dress(hero, look);
+    helmet.wear(player.group);
+    const shell = helmet.mesh();
+    shell.updateMatrix();
+    const into = shell.matrix.clone().invert();
+    const { position } = player.group.userData.rig.head.geometry.attributes;
+    let out = 0;
+    for (let k = 0; k < position.count; k += 1) {
+      p.fromBufferAttribute(position, k).applyMatrix4(into);
+      if (p.y > -0.18) out = Math.max(out, p.length() / 0.5);
+    }
+    helmet.remove(player.group);
+    return { name: look.name, out };
+  });
 }
 
 for (const hero of ["dani", "boy", "girl"])
@@ -204,13 +234,16 @@ for (const hero of ["dani", "boy", "girl"])
   }) => {
     await boot(page, hero);
     const rows = await kq(page, everyHead, [hero, ["car", "sedan"]]);
-    expect(Object.keys(rows).length).toBeGreaterThan(12);
-    for (const [name, r] of Object.entries(rows)) {
-      expect(r.room, `${name}: head to roof (m)`).toBeGreaterThan(0);
+    expect(rows.length).toBeGreaterThan(12);
+    for (const r of rows) {
+      expect(r.room, `${r.name}: head to roof (m)`).toBeGreaterThan(0);
       if (!r.head) continue;
-      expect(r.head.layer, `${name}: ${JSON.stringify(r.head)}`).toBe("trim");
-      expect(r.head.deep, `${name}: against the headrest only`).toBeLessThan(HEADREST);
+      expect(r.head.layer, JSON.stringify(r)).toBe("trim");
+      expect(r.head.deep, `${r.name}: against the headrest only`).toBeLessThan(HEADREST);
     }
+    if (hero === "dani") return; // his head and hair are one mesh with the body: helmets spec
+    for (const r of await kq(page, underHelmet, hero))
+      expect(r.out, `${r.name}: inside the rider's helmet above its rim`).toBeLessThanOrEqual(1);
   });
 
 /* ------------------------------ AC-5: the parts move, and go back ------------------------------ */
@@ -304,6 +337,7 @@ function shuttleFacts() {
       const { x, z, heading } = window.__kq.shuttle().bus;
       window.KQ.Sim.Vehicle.circles(Object.assign(sim, { x, z, heading })).forEach((c) =>
         S.world.colliders
+          .filter((q) => q.kind !== "edge") // the unseen wall round the map: no picture, no harm
           .filter((q) => Collide.blockedAt([q], c.x, c.z, SPECS.bus.ring.r))
           .forEach((q) => hit.add(q.vehicle || q.kind)),
       );

@@ -38,11 +38,15 @@ async function stepUntil(page, done, timeout = 20_000) {
   }
 }
 
-/** Let `ms` of real time pass (events are spaced in real time), as a poll on the page clock. */
+/**
+ * Let `ms` of real time pass (events are spaced in real time), as a poll on the page clock. The long limit: half a
+ * second into the first pause the game builds its higher graphics tiers (boot.js, compileAbove), which holds the page
+ * for about 11 s in software GL.
+ */
 async function elapse(page, ms) {
   const t0 = await kq(page, () => Date.now());
   await expect
-    .poll(() => kq(page, () => Date.now()), { intervals: [50], timeout: 10_000 })
+    .poll(() => kq(page, () => Date.now()), { intervals: [50], timeout: 30_000 })
     .toBeGreaterThan(t0 + ms);
 }
 

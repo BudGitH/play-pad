@@ -1,7 +1,7 @@
 // Kampung Quest: every built vehicle carries the rig the game layer drives it through (js/figures/vehicle-rig.js):
 // doors that open and close (a car door is cut out of the body only while open), seats inside the body, lights as
 // emissive uniforms (brake, head, indicators, reverse), an exhaust set by fuel, a visible interior; bicycles pedal,
-// scooters fold their stand, riders can wear a helmet. Owner's realism pass, features/kampung-quest-playability/
+// motorcycles fold their stand, riders can wear a helmet. Owner's realism pass, features/kampung-quest-playability/
 // notes-vehicles.md ("Realism pass"). The page runs `?still=1&q=low`.
 // Run: npx playwright test tests/kampung-quest-vehicle-rig.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
@@ -160,13 +160,15 @@ function twoWheelers() {
   bike.rig.wheels(0.7);
   bike.rig.steer(0.2);
   const crank = bike.group.getObjectByName("crank");
-  const trim0 = moto.group.getObjectByName("trim").geometry;
-  moto.rig.kickstand(false);
-  const up = {
-    stand: moto.rig.stand,
-    changed: moto.group.getObjectByName("trim").geometry !== trim0,
+  const settle = () => {
+    for (let i = 0; i < 40; i += 1) moto.tick(1 / 30);
+    return moto.stand.rotation.x;
   };
+  const down = settle();
+  moto.rig.kickstand(false);
+  const up = { stand: moto.rig.stand, folded: Math.abs(settle() - down) > 1 };
   moto.rig.kickstand(true);
+  up.back = Math.abs(settle() - down) < 1e-6;
   const hero = window.KQ.Game.S.player.group;
   const acc = hero.userData.rig.accessory;
   const worn = moto.rig.helmet.wear(hero);
@@ -283,12 +285,12 @@ test("brake lamps light while slowing and stopped with a driver, reverse lamps g
   expect(r).toEqual({ cruising: 0, slowing: 1, stopped: 1, reverse: 1, parked: 0 });
 });
 
-test("bicycles pedal, steer and spin; scooters fold their stand; a rider can wear a helmet", async () => {
+test("bicycles pedal, steer and spin; motorcycles fold their stand; a rider can wear a helmet", async () => {
   const r = await kq(page, twoWheelers);
   expect(r.crank).toBeCloseTo(1.2, 5);
   expect(r.wheel).toBeCloseTo(0.7, 5);
   expect(r.fork).toBeCloseTo(0.2, 5);
-  expect(r.up).toEqual({ stand: "up", changed: true });
+  expect(r.up).toEqual({ stand: "up", folded: true, back: true });
   expect(r.down).toBe("down");
   expect(r.wearing).toEqual({ worn: true, hidden: true, on: true });
   expect(r.off).toBe(true);

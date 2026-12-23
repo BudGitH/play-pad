@@ -111,6 +111,27 @@
   }
   const cache = {};
 
+  /** Just below the shell's rim (its own frame: the shell is a ball of radius 0.5), and the most it may grow. */
+  const RIM = -0.21;
+  const GROW_MOST = 1.14;
+
+  /**
+   * How much bigger the shell must be so that nothing of the head stands out above its rim: a hijab or a songkok fills
+   * more of its box than a ball does. A little more than the furthest point, because the shell's faces are flat.
+   */
+  function growth(head, mesh) {
+    mesh.updateMatrix();
+    const into = mesh.matrix.clone().invert();
+    const { position } = head.attributes;
+    const p = new THREE.Vector3();
+    let most = 0;
+    for (let i = 0; i < position.count; i += 1) {
+      p.fromBufferAttribute(position, i).applyMatrix4(into);
+      if (p.y > RIM) most = Math.max(most, p.length() / 0.5);
+    }
+    return Math.min(GROW_MOST, Math.max(1, most * 1.03));
+  }
+
   /** A villager's helmet: over the hair, clear of the eyes; a hat with a brim comes off under it. */
   function wearVillager(rig, mesh) {
     rig.helmet = true;
@@ -122,6 +143,7 @@
     mesh.scale.set(size.x * 1.0, size.y * 1.02, size.z * 1.14);
     mesh.position.set(c.x, c.y + size.y * 0.12, c.z - size.z * 0.02);
     mesh.rotation.x = -0.2;
+    mesh.scale.multiplyScalar(growth(head, mesh));
     rig.head.add(mesh);
     return true;
   }

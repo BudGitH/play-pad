@@ -35,6 +35,8 @@
   /** How far back the bus starts its pull-in and how far it drives on when it leaves (m). */
   const PULL = 34;
   const LEAVE = 60;
+  /** The pilgrims' bus is plain white, without the badges of a Singapore bus. */
+  const LIVERY = 0xf2f3f1;
   /** How far ahead of the hero the inside camera may stand in the aisle, best first (m): a sight line clear of the poles wins. */
   const PITCH = 0.6;
   const AISLE_AHEAD = [1.7, 2.1, 1.3, 2.5, 1.0];
@@ -112,7 +114,7 @@
   /** Build the bus once (hidden); its people are registered with the occupants. */
   function ensure() {
     if (T.car) return T.car;
-    const mesh = KQ.Figures.Vehicles.build("bus");
+    const mesh = KQ.Figures.Vehicles.build("bus", LIVERY, { plain: true });
     mesh.group.visible = false;
     S().scene.add(mesh.group);
     const sim = SV().create("bus", 0, 0, 0);

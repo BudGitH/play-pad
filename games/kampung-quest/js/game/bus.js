@@ -72,6 +72,7 @@
     plan: [],
     pending: 0,
     leaving: 0,
+    trip: -1,
     alighted: 0,
     boarded: 0,
     waitingSeen: 0,
@@ -317,7 +318,9 @@
     B.mesh.group.visible = true;
     B.pending = B.leaving = 0;
     B.reserved = [];
+    B.trip += 1; // each time round it comes in the next livery
     KQ.Figures.Vehicles.rest(B.mesh);
+    KQ.Figures.Vehicles.repaint(B.mesh, KQ.VehicleColours.pick("bus", "bus", B.trip).color);
     G.Occupants.fillBus(B.car, 2 + Math.floor(G.Occupants.rng() * 4));
   }
 

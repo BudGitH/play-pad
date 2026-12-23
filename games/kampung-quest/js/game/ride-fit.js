@@ -128,10 +128,12 @@
   }
 
   /**
-   * One hand of Dani's on its grip: the palm lies on the bar with the fingers over it, and the arm comes to
-   * where that leaves the wrist.
+   * One hand of Dani's on a handlebar grip: the palm lies on the bar with the fingers over it, and the arm comes to
+   * where that leaves the wrist. Returns how far (m) the wrist is out of his reach.
+   * @param {object} rig @param {number} side 1 left, -1 right @param {THREE.Vector3} grip the grip's middle in the
+   *   world (it is changed) @param {THREE.Object3D} machine what the bar belongs to (x = left, z = ahead)
    */
-  function daniHand(rig, m, side) {
+  function daniHand(rig, side, grip, machine) {
     const name = side > 0 ? "L" : "R";
     const hand = rig["hand" + name];
     A.y.set(-side * 0.25, 0.5, -0.83).normalize(); // back along the fingers
@@ -139,13 +141,13 @@
     A.x2.addScaledVector(A.y, -A.x2.dot(A.y)).normalize();
     A.z.crossVectors(A.x2, A.y);
     A.sole.setFromRotationMatrix(A.m.makeBasis(A.x2, A.y, A.z));
-    m.group.getWorldQuaternion(A.tip).multiply(A.sole);
+    machine.getWorldQuaternion(A.tip).multiply(A.sole);
     A.q.set(0, -DANI.palm[0], 0).applyQuaternion(A.tip);
     A.x2.set(-side * DANI.palm[1], 0, 0).applyQuaternion(A.tip); // the bar's half thickness under the palm
-    const wrist = grips(m, side, A.p).sub(A.q).sub(A.x2);
-    KQ.Figures.Reach.wrist(rig, name, wrist, 1);
+    const short = KQ.Figures.Reach.wrist(rig, name, grip.sub(A.q).sub(A.x2), 1);
     hand.parent.updateWorldMatrix(true, false);
     hand.quaternion.copy(hand.parent.getWorldQuaternion(A.knee).invert().multiply(A.tip));
+    return short;
   }
 
   /** Dani on his bicycle: on the saddle, hands on the grips, the balls of his feet on the pedals. */
@@ -156,7 +158,7 @@
     rig.group.updateMatrixWorld(true);
     sitOnSaddle(rig, m);
     [1, -1].forEach(function (side) {
-      daniHand(rig, m, side);
+      daniHand(rig, side, grips(m, side, A.p), m.group);
       daniFoot(rig, m, side, m.rolled * 0.55);
     });
   }
@@ -198,5 +200,5 @@
       ["footL", "footR", "handL", "handR"].forEach((f) => P.rig[f].rotation.set(0, 0, 0));
   }
 
-  G.RideFit = { install, remove, resize };
+  G.RideFit = { install, remove, resize, isDani, daniHand };
 })((window.KQ = window.KQ || {}));

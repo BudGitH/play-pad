@@ -103,9 +103,9 @@
     [25.4, 7.6, PI / 2],
   ];
   const KAMPUNG_MOTOS = [
-    [-19.2, 41.2, PI],
-    [-19.2, 42.2, PI],
-    [-19.2, 43.2, PI],
+    [-19.2, 41.3, PI / 2],
+    [-19.2, 42.3, PI / 2],
+    [-19.2, 43.3, PI / 2],
     [61, -7.3, PI / 2],
     [63, -7.3, PI / 2],
     [-21.5, 50.5, PI / 2],
@@ -117,12 +117,17 @@
    * more from the road's middle so the bus (bus.js, lanes at z = +-0.25) passes them.
    */
   const KAMPUNG_LORRY = [[36.5, -2.66, PI / 2]];
-  /** The bus that stands ready for the hero. */
-  const KAMPUNG_BUS = [];
+  /** The bus that stands ready for the hero, in the bus park. */
+  function busRows() {
+    const L = KQ.WorldParts && KQ.WorldParts.LAYOUT;
+    const b = L && L.centre && L.centre.busPark.bus;
+    return b ? [[b.x, b.z, b.heading]] : [];
+  }
 
   /** The nth look of a kind of vehicle: its style and its paint (KQ.VehicleColours). */
   function lookOf(kind, looks, n) {
     if (kind === "bike") return { color: BIKE_COLOURS[n % BIKE_COLOURS.length] };
+    if (kind === "bus") return KQ.VehicleColours.pick(kind, kind, n + 1); // the town's own bus has the first livery
     if (kind !== "car") return KQ.VehicleColours.pick(kind, kind, n);
     const [style, colour] = looks[n % looks.length];
     // the next time round the list, the next colour of the same body
@@ -140,7 +145,7 @@
     const of = (kind, rows) => kampungOf(kind, rows, (i) => lookOf(kind, KAMPUNG_LOOKS, i));
     return of("car", KAMPUNG_CARS)
       .concat(of("bike", KAMPUNG_BIKES), of("moto", KAMPUNG_MOTOS))
-      .concat(of("lorry", KAMPUNG_LORRY), of("bus", KAMPUNG_BUS));
+      .concat(of("lorry", KAMPUNG_LORRY), of("bus", busRows()));
   }
 
   /** The look of the nth spot of a kind in Makkah and Madinah (the spot's own `style` / `color` win). */

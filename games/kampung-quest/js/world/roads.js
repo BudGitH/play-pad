@@ -150,9 +150,12 @@
       P.collide(colliders, x - 0.2, x + 0.2, z - 0.2, z + 0.2, "lamp");
     };
     const b = L.bounds;
+    const lot = L.centre.busPark;
     for (let t = b.x0 + 6; t <= b.x1 - 4; t += 16) {
       if (Math.abs(t) < 9 || Math.abs(t - L.centre.ns.x) < 9) continue;
-      [-1, 1].forEach((s) => add(t, s * e, s < 0 ? 0 : Math.PI));
+      const south = t > lot.x0 && t < lot.x1 ? lot.back - 0.3 : e; // behind the bus park, out of the buses' way
+      add(t, -e, 0);
+      add(t, south, Math.PI);
     }
     for (let t = b.z0 + 6; t <= b.z1 - 4; t += 16) {
       if (Math.abs(t) < 9) continue;

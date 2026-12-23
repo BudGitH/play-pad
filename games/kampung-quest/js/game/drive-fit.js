@@ -9,7 +9,7 @@
  *   numbers per vehicle (hip, lean, feet, hands, knees) are KQ.Figures.VehicleSpecs, tried on all three heroes with
  *   features/kampung-quest-vehicle-models/models/fit.py before the models were packed.
  * HOW IT FITS: ride-fit.js installs fit() as the rig's after-pose hook while the hero is mounted.
- * DEPENDENCIES: figures/reach.js, the vehicle's mesh (spec, seatX, steering, front3).
+ * DEPENDENCIES: figures/reach.js, ride-fit.js (Dani's grip), the vehicle's mesh (spec, seatX, steering, front3).
  * HOW TO TEST: npx playwright test tests/kampung-quest-vehicle-models.spec.mjs
  * ========================================================================== */
 (function (KQ) {
@@ -26,11 +26,16 @@
   const BODY = { turn: 0.05, head: 0.09, push: 0.01 };
   /** How quickly the hero settles into the fitted pose after sitting down (1/s). */
   const SETTLE = 14;
-  const A = { k: 0, lean: 0, sway: 0 };
+  /** A rider's shoulders go this share of the way round with the handlebar, and bend down to it by this much of that. */
+  const SHOULDERS = 0.95;
+  const BEND_DOWN = 0.9;
+  /** `short` is how far (m) each hand still is from its grip after the last fit. */
+  const A = { k: 0, lean: 0, sway: 0, short: { L: 0, R: 0 } };
   Object.assign(A, {
     p: new THREE.Vector3(),
     q: new THREE.Vector3(),
     turn: new THREE.Quaternion(),
+    shin: new THREE.Quaternion(),
   });
 
   /** The hero tilts with the vehicle: his group only knows the heading, the rest goes on the rig's root. */
@@ -52,7 +57,9 @@
     // a driver is pushed outward by the turn; a rider leans with the machine and keeps the head level
     const out = v.kind === "moto" ? 0 : A.lean * BODY.turn;
     const level = v.kind === "moto" ? A.lean * -0.14 : A.lean * BODY.head;
-    rig.torso.rotation.set(-back - A.sway * BODY.push, 0, out);
+    const bars = v.mesh.front3 ? v.mesh.front3.parent.rotation.y * SHOULDERS : 0;
+    const down = Math.abs(bars) * BEND_DOWN;
+    rig.torso.rotation.set(-back + down - A.sway * BODY.push, bars, out);
     rig.head.rotation.set(back * 0.7, 0, level);
   }
 
@@ -93,6 +100,25 @@
     return m.front3.localToWorld(out.set(side * hx, y + hy, z + hz));
   }
 
+  /** Dani's soles lie level on the motorcycle's pegs (the other heroes' feet hang from the shin as they are). */
+  function levelSole(rig, name, m) {
+    const knee = rig["knee" + name];
+    knee.updateWorldMatrix(true, false);
+    m.group.getWorldQuaternion(A.turn);
+    rig["foot" + name].quaternion.copy(knee.getWorldQuaternion(A.shin).invert().multiply(A.turn));
+  }
+
+  /** One hand on the wheel's rim or on its grip; returns how far (m) it is out of reach. */
+  function holdOn(rig, v, name, side, k) {
+    const m = v.mesh;
+    const R = KQ.Figures.Reach;
+    if (m.steering) return R.hand(rig, name, onRim(m, side, v.sim.steer, A.p), k);
+    const grip = onGrip(m, side, A.p);
+    if (!G.RideFit.isDani(rig)) return R.hand(rig, name, grip, k);
+    levelSole(rig, name, m);
+    return G.RideFit.daniHand(rig, side, grip, m.front3);
+  }
+
   /**
    * Fit a seated hero to the vehicle he drives (the rig's after-pose hook).
    * @param {object} rig the hero's rig @param {object} v the vehicle's record ({kind, sim, mesh, life})
@@ -110,8 +136,7 @@
     R.knees(rig, m.spec.knees || 0);
     SIDES.forEach(function ([name, side]) {
       R.foot(rig, name, ankle(m, side, A.p), k);
-      const at = m.steering ? onRim(m, side, v.sim.steer, A.p) : onGrip(m, side, A.p);
-      R.hand(rig, name, at, k);
+      A.short[name] = holdOn(rig, v, name, side, k);
     });
   }
 
@@ -127,5 +152,5 @@
     KQ.Figures.Reach.knees(rig, 0);
   }
 
-  G.DriveFit = { fit, start, stop };
+  G.DriveFit = { fit, start, stop, debug: () => Object.assign({ settled: A.k }, A.short) };
 })((window.KQ = window.KQ || {}));

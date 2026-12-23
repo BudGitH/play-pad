@@ -289,10 +289,11 @@
   /** Give a built vehicle another body colour (a traffic car on its next trip). */
   function repaint(v, color) {
     if (!v.layers || color === undefined || color === v.colour) return;
+    const old = v.paintMat;
     v.colour = color;
     v.paintMat = v.mats.paint = Mats().paint(color, v.tier);
     v.trimMat.userData.uPaintA.value.set(color);
-    v.layers.forEach((m) => m.userData.layer === "paint" && (m.material = v.paintMat));
+    v.group.traverse((m) => m.material === old && (m.material = v.paintMat));
     v.fade = null; // the see-through roof is made again in the new colour
   }
 

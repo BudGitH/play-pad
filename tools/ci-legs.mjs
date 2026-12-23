@@ -171,8 +171,9 @@ export const LEGS = [
   },
   {
     id: "prayer",
-    name: "KQ prayer, prayer mat, ambience, town centre",
-    steps: [kq({ prayer: 272, "prayer-mat": 154, ambience: 76, "world-sg": 25 })],
+    name: "KQ prayer, prayer mat, ambience, helmets",
+    // helmets: local seconds x 1.5 (2026-12-23), not measured in CI yet
+    steps: [kq({ prayer: 272, "prayer-mat": 154, ambience: 76, helmets: 90 })],
   },
   {
     id: "ac-budget",
@@ -194,8 +195,8 @@ export const LEGS = [
   },
   {
     id: "life",
-    name: "KQ town life, cards, stores",
-    steps: [kq({ life: 237, cards: 164, stores: 123 })],
+    name: "KQ town life, cards, stores, town centre",
+    steps: [kq({ life: 237, cards: 164, stores: 123, "world-sg": 25 })],
   },
   {
     id: "camera",

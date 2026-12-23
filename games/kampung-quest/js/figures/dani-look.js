@@ -163,15 +163,43 @@
   /** How far his hair runs up under a hat's rim (head units). */
   const TUCK = 0.014;
   const TEMPLE_Z = 0.03;
-  const HAT = /^(songkok|kopiah|kufi|cap|sunhat|beanie|bucket)$/;
   const hatted = {};
+  /** His crop with more hair at the back: the low rim of a helmet hides all of the short one. */
+  function longer(colour) {
+    const g = F.headPieceGeometry({ type: "human_crop", human: true, colour }).clone();
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const low = Math.min(1, Math.max(0, (0.12 - pos.getY(i)) / 0.04));
+      const back = Math.min(1, Math.max(0, (0.07 - pos.getZ(i)) / 0.04));
+      pos.setY(i, pos.getY(i) - 0.03 * low * back);
+    }
+    return g;
+  }
+
+  /** A helmet over his own short hair: it is modelled on the shared head, which is his, so nothing is bent. */
+  function helmeted(spec) {
+    const key = JSON.stringify(spec);
+    if (hatted[key]) return hatted[key];
+    const D = F.DaniBodyData;
+    const k = 0.105 / D.head.radii[0];
+    const helmet = F.helmetGeometry(spec, { k, y: skull.cy, z: -D.joints.head[2] * k });
+    const hair = spec.hair || F.DANI.head.colour;
+    const crop = F.daniHeadPiece(longer(hair));
+    // the plain spot of the picture the hair is drawn with
+    const [u, v] = [crop.attributes.uv.getX(0), crop.attributes.uv.getY(0)];
+    const { uv } = helmet.attributes;
+    for (let i = 0; i < uv.count; i += 1) uv.setXY(i, u, v);
+    return (hatted[key] = F.Geo.merge([crop.clone(), helmet]));
+  }
+
   /**
    * The fitted piece for a head spec. The toy hats carry a strip of nape hair for the toy's head, which leaves
    * his neck and temples bare: he keeps his own crop under a hat instead.
    * @param {object} spec the head spec @param {object} geo its plain geometry (used when it has no hair)
    */
   F.daniHeadFor = function (spec, geo) {
-    if (!spec || !HAT.test(spec.type) || spec.shaved) return F.daniHeadPiece(geo);
+    if (spec && F.Hats.isHelmet(spec.type)) return helmeted(spec);
+    if (!spec || !F.Hats.is(spec.type) || spec.shaved) return F.daniHeadPiece(geo);
     const key = JSON.stringify(spec);
     if (hatted[key]) return hatted[key];
     const hat = F.daniHeadPiece(F.headPieceGeometry(Object.assign({}, spec, { hair: undefined })));
@@ -179,7 +207,7 @@
       F.headPieceGeometry({ type: "human_crop", colour: F.DANI.head.colour }),
     );
     hat.computeBoundingBox();
-    const rim = /^(sunhat|bucket)$/.test(spec.type) ? skull.cy + 0.05 : hat.boundingBox.min.y;
+    const rim = F.Hats.wide(spec.type) ? skull.cy + 0.05 : hat.boundingBox.min.y;
     hatted[key] = F.Geo.merge([hat.clone(), nape(crop, rim + TUCK)]);
     return hatted[key];
   };

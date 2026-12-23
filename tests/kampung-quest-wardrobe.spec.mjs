@@ -260,7 +260,7 @@ test("phone portrait: the wardrobe is a bottom sheet with 48 px targets and Save
     })
     .toBeLessThanOrEqual(844);
   const save = await saveBtn.boundingBox();
-  expect(save.height).toBeGreaterThanOrEqual(48);
+  expect(Math.round(save.height * 100) / 100).toBeGreaterThanOrEqual(48); // a browser may say 47.99997
   const small = await kq(
     page,
     () =>
@@ -293,7 +293,7 @@ test("the sheet has eight tabs with picture tiles, and the arrow keys walk the t
     "Shoes",
     "Extras",
   ]);
-  const counts = { outfit: 24, hair: 9, head: 9, shoes: 10, extras: 6 };
+  const counts = { outfit: 24, hair: 9, head: 13, shoes: 10, extras: 6 };
   for (const [id, n] of Object.entries(counts)) {
     await inTab(page, id);
     await expect(page.locator(".kq-wd-panel .kq-wd-tile")).toHaveCount(n);

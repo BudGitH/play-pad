@@ -84,7 +84,7 @@ test("a save with a hat and a scarf over a hijab opens without them", () => {
   assert.deepEqual(plain(wardrobe.extras), ["watch"]);
 });
 
-test("Surprise me, 400 times a hero: clean, modest, never a hat or scarf over a hijab", () => {
+test("Surprise me, 400 times a hero: clean, modest, no hat (a helmet may) or scarf over a hijab", () => {
   let n = 7;
   const random = () => (n = (n * 16807) % 2147483647) / 2147483647;
   const shoes = new Set();
@@ -98,7 +98,8 @@ test("Surprise me, 400 times a hero: clean, modest, never a hat or scarf over a 
       assert.equal(modest(rules.specFor(look.wardrobe)), true, look.wardrobe.wear);
       if (look.wardrobe.shoes) shoes.add(look.wardrobe.shoes);
       if (gender !== "girl" || !Hero.isCovered(look.hero)) continue;
-      assert.ok(!look.wardrobe.hat && !(look.wardrobe.extras || []).includes("scarf"));
+      assert.ok(!look.wardrobe.hat || Catalog.isHelmet(look.wardrobe.hat), look.wardrobe.hat);
+      assert.ok(!(look.wardrobe.extras || []).includes("scarf"));
     }
   assert.ok(shoes.size >= 7, "shoes seen: " + shoes.size);
 });

@@ -197,6 +197,7 @@
   /** A kit piece as typed arrays (unpacked once). */
   function piece(name) {
     if (opened[name]) return opened[name];
+    if (F.Hats.isHelmet(name)) return (opened[name] = F.helmetKitPiece(name));
     if (MADE[name]) return (opened[name] = MADE[name]());
     const K = F.VillagerKit;
     const d = name === "body" ? K.body : K.pieces[name];
@@ -297,7 +298,8 @@
     });
   }
 
-  const BRIMMED = /^(cap|sunhat|bucket)$/;
+  /** Hats that sit close on the skull all round (there is room for hair in a space helmet). */
+  const pressesHair = (type) => F.Hats.brimmed(type) && !F.Hats.isGlobe(type);
   const LOCKS = /^(bob|braids|ponytail|buns?|longhair)$/;
   /** Middle of the skull, how far the hair is pressed, between which heights (m, on the shared body), and the tilt of the hat. */
   const PRESS = { y: 1.12, by: 0.032, from: 1.14, to: 1.2, tilt: 0.2 };
@@ -433,7 +435,7 @@
     names.forEach(function (n) {
       const under = covered(n, names);
       const back = under && PINNED.test(n) ? null : offFold(n);
-      append(acc, b, n, under, LOCKS.test(n) && names.some((w) => BRIMMED.test(w)));
+      append(acc, b, n, under, LOCKS.test(n) && names.some((w) => pressesHair(w)));
       if (OPEN.test(n)) lining(acc, b, n);
       else if (back) lining(acc, b, n, back);
     });

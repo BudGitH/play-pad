@@ -62,7 +62,8 @@ test("every outfit and colour gives a complete, modest, valid spec and a head pi
       if (o.id !== "classic") assert.notEqual(spec.sleeves, "bare", o.id);
       if (spec.skirt) assert.ok(spec.skirt.upper || spec.skirt.top, o.id);
       const head = Wardrobe.headFor(w);
-      assert.ok(["cap", "songkok", "kopiah", "bucket", "hair_short"].includes(head.type), o.id);
+      const own = o.helmet ? [o.helmet] : ["cap", "songkok", "kopiah", "bucket", "hair_short"];
+      assert.ok(own.includes(head.type), o.id);
       assert.match(head.colour, HEX, o.id);
     }
   }

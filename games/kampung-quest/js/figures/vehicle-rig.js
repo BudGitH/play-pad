@@ -204,23 +204,31 @@
     return true;
   }
 
+  /** Dani's own short hair, fitted to his skull. */
+  const daniHair = (colour) =>
+    F.daniHeadPiece(F.headPieceGeometry({ type: "human_crop", colour: colour || "#2a1c14" }));
+
   /** Fit a helmet to a cast figure's head (its head piece's box) and hide the hair / cap piece. */
   function wear(figure, mesh) {
     const rig = figure && figure.userData && figure.userData.rig;
     if (!rig || !rig.head) return false;
     if (F.villagerCapOff && rig.villager) return wearVillager(rig, mesh);
     const acc = rig.accessory;
-    acc.geometry.computeBoundingBox();
-    const box = acc.geometry.boundingBox;
+    // Dani's eyes are high and wide on his face: his helmet sits further up and back, clear of them
+    const high = F.isDaniV2 && F.isDaniV2(rig);
+    // under a brim or a dress-up helmet it is measured on his hair, or it would be a giant's
+    const hatted = high && rig.wornHead && F.Hats.brimmed(rig.wornHead.type);
+    const under = hatted ? daniHair(rig.wornHead.hair) : acc.geometry;
+    under.computeBoundingBox();
+    const box = under.boundingBox;
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
     mesh.scale.setScalar(Math.max(size.x, size.z) * 1.12);
-    // Dani's eyes are high and wide on his face: his helmet sits further up and back, clear of them
-    const high = F.isDaniV2 && F.isDaniV2(rig);
     mesh.position.set(c.x, c.y + size.y * (high ? 0.1 : -0.12), c.z);
     mesh.rotation.x = high ? -0.22 : 0;
     rig.head.add(mesh);
     acc.visible = false;
+    F.refreshRig(rig); // Dani is drawn with his head piece joined in: without this it stays on under the helmet
     return true;
   }
 
@@ -232,7 +240,9 @@
       rig.helmet = false;
       F.villagerCapOff(rig, false);
     }
-    if (rig && rig.accessory) rig.accessory.visible = true;
+    if (!rig || !rig.accessory) return;
+    rig.accessory.visible = true;
+    F.refreshRig(rig);
   }
 
   /** A helmet controller for a rider (one helmet mesh per vehicle, made on first use). */

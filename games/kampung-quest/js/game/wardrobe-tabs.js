@@ -321,7 +321,7 @@
         f.hat === id,
         api.pickHat,
       );
-      if (blocked && id !== "auto" && id !== "none") t.disabled = true;
+      if (blocked && !C.isHelmet(id) && id !== "auto" && id !== "none") t.disabled = true;
       grid.appendChild(t);
     });
     const out = [grid];
@@ -329,7 +329,7 @@
       out.push(
         U.el("p", {
           cls: "kq-note",
-          text: "A hijab is already a head covering. Choose a hair style to wear a hat.",
+          text: "A helmet fits over a hijab. To wear another hat, choose a hair style.",
         }),
       );
     return out;

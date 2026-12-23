@@ -52,7 +52,10 @@
 
   /** "Rose pink plain hijab, Teal Baju kurung" for the girl, "Teal Baju Melayu" for the boy. */
   function wearingName() {
-    const clothes = Rules().nameOf(W.draft);
+    const { Catalog } = KQ.Sim;
+    const helmet = Rules().helmetOf(W.draft);
+    const top = helmet ? ", " + Catalog.byId(Catalog.HATS, helmet).name : "";
+    const clothes = Rules().nameOf(W.draft) + top;
     return W.hero.gender === "girl" ? Hero().styleName(W.hero) + ", " + clothes : clothes;
   }
 
@@ -136,6 +139,9 @@
   /** The girl's hair / hijab style or scarf colour. */
   function pickHead(key, id) {
     W.hero = Hero().sanitize(Object.assign({}, W.hero, { [key]: id }));
+    // choosing hair or a hijab shows it, so the suit's own helmet steps aside (as for the boys' haircuts)
+    const own = Rules().fill(W.draft).hat === "auto" && Rules().helmetOf(W.draft);
+    if (key === "style" && own) W.draft = Rules().patch(W.draft, { hat: "none" });
     settle();
     changed();
   }

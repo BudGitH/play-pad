@@ -158,7 +158,6 @@
     else F.restoreToy(rig);
   };
 
-  const HATS = /^(songkok|kopiah|kufi|cap|sunhat|beanie|bucket)$/;
   const HOODS = /^(tudung|hijab)/;
   const HAIR = "#2a1c14"; // under a hat whose look names no hair colour
   const plainSetHeadPiece = F.setHeadPiece;
@@ -167,7 +166,7 @@
     const out = F.humanizeHead(headSpec, hero);
     if (!hero || HOODS.test(out.type)) return out;
     const more = { nape: true }; // more rows at the nape, or the scalp shows through the hair there
-    if (HATS.test(out.type)) Object.assign(more, { long: true, hair: out.hair || HAIR });
+    if (F.Hats.is(out.type)) Object.assign(more, { long: true, hair: out.hair || HAIR });
     if (out.shaved) delete more.hair;
     return Object.assign({}, out, more);
   }

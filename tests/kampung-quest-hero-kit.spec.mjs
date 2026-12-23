@@ -9,6 +9,8 @@ import { test, expect } from "@playwright/test";
 import { figureScripts } from "../features/kampung-quest-playability/figures/audit-lib.mjs";
 
 const TRIS = 8100;
+/** A suit with its helmet on (PLAY-031); measured at most 9,126. The hair under it is less than without. */
+const SUIT_TRIS = 9700;
 
 /** In the page, after install(): where both palms look in a pose. */
 function installPalms() {
@@ -219,15 +221,23 @@ for (const who of ["boy", "girl"]) {
         ["walk", "ruku", "sujud", "julus"].forEach((p) => (low[p] = span(rig, p).lo));
         F.pose(rig, "idle", 0, 1);
         const v = rig.villagerSpec.villager;
-        return { id: o.id, stand, low, tris: tris(rig), look: JSON.stringify([v.wear, v.top]) };
+        return {
+          id: o.id,
+          helmet: Boolean(o.helmet),
+          stand,
+          low,
+          tris: tris(rig),
+          look: JSON.stringify([v.wear, v.top]),
+        };
       });
     }, who);
     expect(new Set(rows.map((r) => r.look)).size, "no two outfits alike").toBe(rows.length);
     for (const r of rows) {
       expect(Math.abs(r.stand.lo), r.id + " stands on the floor").toBeLessThan(0.012);
       expect(r.stand.hi, r.id + " stature").toBeGreaterThan(1.32);
-      expect(r.stand.hi, r.id + " stature (a songkok on top)").toBeLessThan(1.5);
-      expect(r.tris, r.id + " triangles").toBeLessThanOrEqual(TRIS);
+      const top = r.helmet ? 1.56 : 1.5; // a star on an antenna, or a songkok
+      expect(r.stand.hi, r.id + " stature with what is on top").toBeLessThan(top);
+      expect(r.tris, r.id + " triangles").toBeLessThanOrEqual(r.helmet ? SUIT_TRIS : TRIS);
       for (const p of Object.keys(r.low))
         expect(r.low[p], `${r.id} in ${p}: under the floor`).toBeGreaterThan(-0.025);
     }

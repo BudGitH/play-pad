@@ -526,7 +526,7 @@
 
   /** The short hair at the nape of a hat, grown on the hero skull. */
   function skullNape(hd) {
-    const top = /^(cap|sunhat|bucket)$/.test(hd.type) ? 0.146 : 0.15;
+    const top = F.Hats.brimmed(hd.type) ? 0.146 : 0.15;
     const strip = F.heroFitHead(
       F.napeHair(hd.hair, top, top - (hd.long ? 0.08 : 0.024)),
       false,
@@ -546,6 +546,11 @@
   F.headPieceGeometry = function (hd) {
     const key = JSON.stringify(hd);
     if (pieceCache[key]) return pieceCache[key];
+    if (F.Hats.isHelmet(hd.type)) {
+      pieceCache[key] = F.helmetPiece(hd);
+      if (hd.human) whiteUv(pieceCache[key]);
+      return pieceCache[key];
+    }
     const make = PIECES[hd.type] || PIECES.hair_short;
     const real = Boolean(hd.hero && F.heroFitHead);
     // on the hero's skull the nape hair of a hat is fitted on its own (soft), after the hat: the hat's fitting
@@ -556,12 +561,7 @@
     G.segScale = 1;
     if (hd.human) fitHuman(pieceCache[key], hd);
     if (real)
-      F.heroFitHead(
-        pieceCache[key],
-        /^(songkok|kopiah|kufi|sunhat|beanie|bucket)$/.test(hd.type),
-        undefined,
-        hd.nape,
-      ); // the hero's own head is not the toy egg (hero-body.js)
+      F.heroFitHead(pieceCache[key], hd.type !== "cap" && F.Hats.is(hd.type), undefined, hd.nape); // the hero's own head is not the toy egg (hero-body.js)
     if (real && hd.hair && hd.nape) pieceCache[key] = G.merge([pieceCache[key], skullNape(hd)]);
     if (hd.human && hd.facial && F.humanFacialHair)
       pieceCache[key] = G.merge([

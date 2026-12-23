@@ -226,7 +226,6 @@
     if (!rig.drape.parent) rig.torso.add(rig.drape);
   }
 
-  const BRIM = /^(cap|sunhat|bucket)$/;
   /** A hat with a brim in the prayer postures: a cap turns peak-back, a hat with a brim all round comes off. */
   F.prayerHead = function (spec) {
     if (spec.type === "cap") return Object.assign({}, spec, { reversed: true });
@@ -238,7 +237,7 @@
   function fitHead(rig, headSpec) {
     fitDrape(rig, headSpec);
     rig.headSpec = headSpec;
-    rig.capPeak = Boolean(headSpec && BRIM.test(headSpec.type));
+    rig.capPeak = Boolean(headSpec && F.Hats.brimmed(headSpec.type));
     rig.capTurned = false;
     const prayerHead = rig.capPeak ? F.prayerHead(headSpec) : null;
     const geo = prayerHead ? F.headPieceGeometry(prayerHead) : rig.accessory.geometry;

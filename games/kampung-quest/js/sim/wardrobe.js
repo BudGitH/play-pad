@@ -685,6 +685,13 @@
   /** The toy head type of a haircut id ("auto" is the barber's short hair). */
   const hairType = (id) => (id === "auto" ? "hair_short" : "hair_" + id);
 
+  /** The helmet of a choice: the one picked, or the one that belongs to the suit; else null. */
+  function helmetOf(set, w) {
+    const { hat } = fill(set, w);
+    if (C.isHelmet(hat)) return hat;
+    return (hat === "auto" && outfitOf(set, w).helmet) || null;
+  }
+
   /** The head piece of a choice (the outfit's own, a hat, or the chosen haircut). */
   function headFor(set, w) {
     const f = fill(set, w);
@@ -692,7 +699,9 @@
     const sw0 = swatchOf(set, w);
     const hairHex = C.byId(C.HAIR_TONES, f.hairTone).hex;
     let head;
-    if (f.hat === "auto" || f.hat === "none") {
+    const helmet = helmetOf(set, w);
+    if (helmet) head = Object.assign(C.helmetSpec(helmet, o, sw0), { hair: hairHex });
+    else if (f.hat === "auto" || f.hat === "none") {
       head =
         f.hat === "auto" && f.hair === "auto"
           ? o.head(sw0)
@@ -741,6 +750,7 @@
       specFor: (w) =>
         Object.assign(outfitOf(set, w).dress(swatchOf(set, w)), lookOverrides(set, w)),
       headFor: (w) => headFor(set, w),
+      helmetOf: (w) => helmetOf(set, w),
       headIsOwn: (w) => headIsOwn(set, w),
       isModest: (spec) => isModest(set, spec),
       nameOf: (w) => nameOf(set, w),

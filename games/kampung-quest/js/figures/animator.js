@@ -132,7 +132,7 @@
    */
   function turnCap(rig, poseFn, w) {
     if (!rig.capPeak || !rig.headSpec) return;
-    const want = Boolean(poseFn && poseFn.capBack);
+    const want = F.Hats.offIn(rig.headSpec.type, poseFn);
     if (want === Boolean(rig.capTurned) || w < 0.5) return;
     rig.capTurned = want;
     const turned = (spec) => (want ? F.prayerHead(spec) : spec);

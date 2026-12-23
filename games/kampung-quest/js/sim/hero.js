@@ -421,7 +421,7 @@
 
   /**
    * The girl's head piece for her style: a hijab in the scarf colour, or hair (in the chosen natural
-   * colour) with a scarf-coloured tie; over her own hair she may wear a hat. `w` is her
+   * colour) with a scarf-coloured tie; over her own hair she may wear a hat, over either a helmet. `w` is her
    * wardrobe choice (hat, hair colour); without it she has the default look.
    */
   function headFor(hero, w) {
@@ -429,8 +429,15 @@
     const c = byId(SCARVES, h.scarf);
     const style = byId(STYLES, h.style);
     const f = GIRL.fill(w || GIRL_WARDROBE);
-    if (style.covered) return { type: h.style, colour: c.hex, accent: c.alt };
-    const hair = KQ.Sim.Catalog.byId(KQ.Sim.Catalog.HAIR_TONES, f.hairTone).hex;
+    const hood = style.covered && { type: h.style, colour: c.hex, accent: c.alt };
+    const { byId: find, HAIR_TONES, helmetSpec } = KQ.Sim.Catalog;
+    const hair = find(HAIR_TONES, f.hairTone).hex;
+    const helmet = GIRL.helmetOf(f);
+    if (helmet) {
+      const under = hood ? { hood } : { hair, style: h.style };
+      return Object.assign(helmetSpec(helmet, GIRL.outfitOf(f), GIRL.swatchOf(f)), under);
+    }
+    if (hood) return hood;
     const hat = f.hat !== "auto" && f.hat !== "none" && girlHat(f.hat, c, hair, h.style);
     if (hat) return hat;
     return { type: "girl_" + h.style, colour: hair, accent: c.hex };

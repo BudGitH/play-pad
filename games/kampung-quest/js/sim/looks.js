@@ -42,9 +42,9 @@
     return clean({ hero, wardrobe: w });
   }
 
-  /** A hijab is her headwear and her scarf: a hat or a second scarf comes off. */
+  /** A hijab is her headwear and her scarf: a hat (a helmet fits over it) or a second scarf comes off. */
   function uncover(wardrobe) {
-    delete wardrobe.hat;
+    if (!C().isHelmet(wardrobe.hat)) delete wardrobe.hat;
     if (!wardrobe.extras) return;
     wardrobe.extras = wardrobe.extras.filter((x) => x !== "scarf");
     if (!wardrobe.extras.length) delete wardrobe.extras;

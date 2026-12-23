@@ -252,9 +252,20 @@
   /** Little petals all over a scarf, in its second colour and a deeper shade of its own. */
   const scarfPrint = (hex, a) => ({ style: "petals", hexes: [hex, a, dark(hex, -0.3)] });
 
+  /** A helmet over what is under it: her hijab, her hair, or his short hair. */
+  function helmetOf(h, girl) {
+    const own = { type: h.style === "braids" ? "girl_braids" : "girl_bob", colour: h.hair };
+    const under = girl
+      ? headOf(h.hood || own, true)
+      : { wear: [F.Hats.isGlobe(h.type) ? "mop" : "underhat"], hues: { hair: h.hair } };
+    const hues = Object.assign({}, under.hues, F.helmetHues(h));
+    return { wear: under.wear.concat(h.type), hat: under.hat || plain(WHITE), hues };
+  }
+
   /** The head of a look: pieces, the print of the hat, colours. */
   function headOf(h, girl) {
     const type = h.type || "";
+    if (F.Hats.isHelmet(type)) return helmetOf(h, girl);
     const accent = h.accent || h.peak || dark(h.colour || WHITE);
     if (HIJAB[type])
       return {

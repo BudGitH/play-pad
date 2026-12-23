@@ -101,10 +101,36 @@
     item("sunhat", "Sun hat"),
     item("beanie", "Beanie"),
     item("bucket", "Bucket hat"),
+    item("helm_fire", "Fire chief"),
+    item("helm_dragon", "Fire dragon"),
+    item("helm_space", "Space explorer"),
+    item("helm_cat", "Space cat"),
   ]);
+  /** A helmet goes over anything on the head, a hijab too. */
+  const isHelmet = (id) => /^helm_/.test(id || "");
+  const HELMETS = Object.freeze(HATS.map((h) => h.id).filter(isHelmet));
+  /** The helmets' own colours, used on plain clothes; on a suit they take its colours, but for the cat. */
+  const HELMET_COLOURS = Object.freeze({
+    helm_fire: { colour: "#c8322c", accent: "#f2d230" },
+    helm_dragon: { colour: "#3f9a4e", accent: "#f2a02c" },
+    helm_space: { colour: "#eef0f2", accent: "#2f6fd0" },
+    helm_cat: { colour: "#ec86b0", accent: "#5e3f9a" },
+  });
+  /**
+   * The head spec of a helmet { type, colour, accent }.
+   * @param {string} id the helmet  @param {object} outfit what is worn (`helmet` = it is a suit with one)
+   * @param {object} swatch the colour of the clothes { hex, alt }
+   */
+  function helmetSpec(id, outfit, swatch) {
+    // the cat stays a pink cat: in a white suit's colours it was the explorer with ears
+    const suit = outfit.helmet && id !== "helm_cat" && { colour: swatch.hex, accent: swatch.alt };
+    return Object.assign({ type: id }, HELMET_COLOURS[id], suit);
+  }
 
   /** What a girl can wear over her own hair (a hijab is her headwear already). */
-  const GIRL_HATS = Object.freeze(["auto", "none", "cap", "sunhat", "beanie", "bucket"]);
+  const GIRL_HATS = Object.freeze(
+    ["auto", "none", "cap", "sunhat", "beanie", "bucket"].concat(HELMETS),
+  );
 
   /** Small extras, each one tiny geometry merged into the rig. */
   const EXTRAS = Object.freeze([
@@ -154,6 +180,9 @@
     HAIR_TONES,
     HATS,
     GIRL_HATS,
+    HELMETS,
+    isHelmet,
+    helmetSpec,
     EXTRAS,
     RIVALS,
     SHOES,

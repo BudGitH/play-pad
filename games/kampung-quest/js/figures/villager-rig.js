@@ -686,9 +686,9 @@
 
   F.pose = function (rig, name, phase01, weight) {
     if (rig.villager) {
-      const fn = F.POSES[name];
-      if (weight === undefined || weight >= 0.5)
-        F.villagerCapOff(rig, rig.helmet || (fn && fn.capBack));
+      const wear = rig.villagerSpec.villager.wear || [];
+      const off = () => wear.some((w) => F.Hats.offIn(w, F.POSES[name]));
+      if (weight === undefined || weight >= 0.5) F.villagerCapOff(rig, rig.helmet || off());
       if (name === "sujud") fitKneel(rig, phase01);
       F.PrayerHands.fit(rig, name, phase01, handsOf(rig));
     }
@@ -730,22 +730,21 @@
   };
 
   // ---------- a cap in prayer ----------
-  /** The same look without its peaked cap or straw hat: the hair under it shows. */
+  /** The same look without its peaked cap, straw hat or helmet: the hair or hijab under it shows. */
   function bareSpec(spec) {
     const cut = spec.female ? "bob" : "mop";
     const wear = spec.villager.wear
-      .filter((w) => !BRIM.test(w))
+      .filter((w) => !F.Hats.brimmed(w))
       .map((w) => (w === "underhat" ? cut : w));
     const id = spec.id + "~bare";
     return Object.assign({}, spec, { id, villager: Object.assign({}, spec.villager, { wear }) });
   }
-  const BRIM = /^(cap|sunhat|bucket)$/;
 
   /** Take a hat with a brim off (the prayer postures, a helmet) or put it back on; nothing for any other head. */
   F.villagerCapOff = function (rig, off) {
     const spec = rig.villagerSpec;
     if (!spec || Boolean(off) === Boolean(rig.capOff)) return;
-    if (!spec.villager.wear || !spec.villager.wear.some((w) => BRIM.test(w))) return;
+    if (!spec.villager.wear || !spec.villager.wear.some((w) => F.Hats.brimmed(w))) return;
     rig.capOff = Boolean(off);
     putOn(rig, look(off ? bareSpec(spec) : spec), spec);
   };

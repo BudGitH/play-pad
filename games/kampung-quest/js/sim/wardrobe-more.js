@@ -264,6 +264,8 @@
   /** One entry of the rail: the same fields as an outfit in wardrobe.js, and its shelf (`group`). */
   const outfit = (group, id, name, blurb, patterns, palette, dress, head) =>
     Object.freeze({ id, group, patterns, name, blurb, palette, dress, head: head || NO_HEAD });
+  /** A suit that comes with a helmet: worn with it when "With outfit" is chosen on the Head tab. */
+  const suited = (helmet, o) => Object.freeze(Object.assign({}, o, { helmet }));
   const boys = (group, id, name, blurb, patterns, palette, dress, head) =>
     outfit(group, id, name, blurb, patterns, palette, dress, head || HAIR_ONLY);
 
@@ -368,23 +370,29 @@
       explorer,
       (c) => ({ type: "bucket", colour: c.hex, accent: shade(c.hex, -0.26), hair: "#3a2416" }),
     ),
-    boys(
-      "dressup",
-      "firefighter",
-      "Firefighter",
-      "Shiny bands to be seen in the smoke.",
-      ["solid"],
-      FIRE,
-      firefighter,
+    suited(
+      "helm_fire",
+      boys(
+        "dressup",
+        "firefighter",
+        "Firefighter",
+        "Shiny bands to be seen in the smoke.",
+        ["solid"],
+        FIRE,
+        firefighter,
+      ),
     ),
-    boys(
-      "dressup",
-      "astronaut",
-      "Astronaut",
-      "A space suit with a planet badge.",
-      ["solid", "stars"],
-      SPACE,
-      astronaut,
+    suited(
+      "helm_space",
+      boys(
+        "dressup",
+        "astronaut",
+        "Astronaut",
+        "A space suit with a planet badge.",
+        ["solid", "stars"],
+        SPACE,
+        astronaut,
+      ),
     ),
   ]);
 
@@ -496,23 +504,29 @@
       APRONS,
       (c) => apron(c, true),
     ),
-    outfit(
-      "dressup",
-      "firefighter",
-      "Firefighter",
-      "Shiny bands to be seen in the smoke.",
-      ["solid"],
-      FIRE,
-      firefighter,
+    suited(
+      "helm_fire",
+      outfit(
+        "dressup",
+        "firefighter",
+        "Firefighter",
+        "Shiny bands to be seen in the smoke.",
+        ["solid"],
+        FIRE,
+        firefighter,
+      ),
     ),
-    outfit(
-      "dressup",
-      "astronaut",
-      "Astronaut",
-      "A space suit with a planet badge.",
-      ["solid", "stars"],
-      SPACE,
-      astronaut,
+    suited(
+      "helm_space",
+      outfit(
+        "dressup",
+        "astronaut",
+        "Astronaut",
+        "A space suit with a planet badge.",
+        ["solid", "stars"],
+        SPACE,
+        astronaut,
+      ),
     ),
   ]);
 

@@ -9,7 +9,8 @@ const KQ = loadSim();
 const { Wardrobe, Hero, Looks, Catalog, Save } = KQ.Sim;
 const HEX = /^#[0-9a-f]{6}$/;
 const SETS = { boy: Wardrobe, girl: Hero.GIRL };
-const TOY_HEADS = /^(cap|songkok|kopiah|kufi|sunhat|beanie|bucket|hair_\w+|girl_\w+|hijab\w*)$/;
+const TOY_HEADS =
+  /^(cap|songkok|kopiah|kufi|sunhat|beanie|bucket|helm_\w+|hair_\w+|girl_\w+|hijab\w*)$/;
 
 /** A seeded 0 <= n < 1 generator so a failing look can be replayed. */
 function seeded(seed) {
@@ -291,7 +292,7 @@ test("Surprise me always gives a valid, modest, already-clean look (every hero)"
       // Dani's own vest and shorts are how the character is drawn, not a garment of the tailor's
       if (!spec.ownClothes) assert.equal(rules.isModest(spec), true, JSON.stringify(look));
       if (gender === "girl" && Hero.isCovered(look.hero))
-        assert.equal(look.wardrobe.hat, undefined);
+        assert.ok(!look.wardrobe.hat || Catalog.isHelmet(look.wardrobe.hat), "only a helmet");
     }
   }
   const seen = new Set();

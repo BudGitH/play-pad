@@ -34,6 +34,7 @@
     s.areas.centre.fountain.update(dt);
     P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
     if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
+    P.Env.updateNear(s.near, s.rig.target.x, s.rig.target.z, s.tier);
     const pole = s.areas.barber.pole.material.map;
     pole.offset.y = (pole.offset.y + dt * 0.35) % 1;
   }
@@ -178,6 +179,8 @@
     const s = Object.assign(st, { fanAngle: 0, minute: 420 });
     [s.pools, s.halos] = ["lampPools", "lampHalos"].map((n) => s.group.getObjectByName(n));
     s.roam = makeRoam(s.group, s.ctx);
+    s.near = P.Env.nearSet(s.group);
+    P.Env.release();
     const api = {
       group: s.group,
       pois: W.helpers.finishPois(st.nav.pois, st.nav.graph),

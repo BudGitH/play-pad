@@ -41,7 +41,10 @@
     return tmpM.compose(tmpV.set(x, y, z), tmpQ, new THREE.Vector3(sx, sy, sz));
   }
 
-  /** Per-material vertex buckets (`prims` remembers each primitive's slice and XZ footprint). */
+  /**
+   * Per-material vertex buckets (`prims` remembers each primitive's slice and XZ footprint). A prim with a `part` is a
+   * modelled asset's piece (env-kit.js): only its matrix is kept until `build`, so big models never sit in JS arrays.
+   */
   function Bucket() {
     this.pos = [];
     this.nor = [];
@@ -266,10 +269,13 @@
     };
     let at = 0;
     prims.forEach((pr) => {
-      ["pos", "nor", "col"].forEach((k) =>
-        copyInto(out[k], at * 3, bucket[k], pr.first * 3, pr.count * 3),
-      );
-      copyInto(out.uv, at * 2, bucket.uv, pr.first * 2, pr.count * 2);
+      if (pr.part) P.Env.write(pr, out, at);
+      else {
+        ["pos", "nor", "col"].forEach((k) =>
+          copyInto(out[k], at * 3, bucket[k], pr.first * 3, pr.count * 3),
+        );
+        copyInto(out.uv, at * 2, bucket.uv, pr.first * 2, pr.count * 2);
+      }
       at += pr.count;
     });
     return out;
@@ -321,6 +327,22 @@
     return mesh;
   }
 
+  /** The metres of one cell of the near-only parts. */
+  const NEAR_CELL = 24;
+  /** A bucket's arrays, whole or per ground cell: [[cell name or null, arrays], ...]. */
+  function cellsOf(b, key, near, chunk) {
+    const fine = near ? NEAR_CELL : chunk && chunk.fine && chunk.fine[key];
+    const tris = b.prims.reduce((n, pr) => n + pr.count, 0) / 3;
+    if (near || (chunk && (fine || tris > chunk.minTris))) {
+      const c = chunk || { cell: NEAR_CELL };
+      return Array.from(chunkPrims(b, c, fine || c.cell), ([cell, prims]) => [
+        cell,
+        slice(b, prims),
+      ]);
+    }
+    return [[null, b.modelled ? slice(b, b.prims) : b]];
+  }
+
   /**
    * Turn every bucket into a Mesh using `materials[key]`; returns the meshes. With a `chunk`
    * ({ cell, minTris, fine }) a bucket heavier than `minTris` triangles is split into cell-sized
@@ -332,19 +354,14 @@
   Batch.prototype.build = function (materials, group) {
     const meshes = [];
     this.buckets.forEach((b, key) => {
-      const mat = materials[key];
-      if (!mat || !b.pos.length) return;
-      const fine = this.chunk && this.chunk.fine && this.chunk.fine[key];
-      const heavy = this.chunk && (fine || b.pos.length / 9 > this.chunk.minTris);
-      const parts = heavy
-        ? Array.from(chunkPrims(b, this.chunk, fine || this.chunk.cell), ([cell, prims]) => [
-            cell,
-            slice(b, prims),
-          ])
-        : [[null, b]];
-      parts.forEach(([cell, part]) => {
+      const [base, near] = key.split("~"); // "metal~near" = the small parts of the modelled assets (env-kit.js)
+      const mat = materials[base];
+      if (!mat || !b.prims.length) return;
+      cellsOf(b, key, near, this.chunk).forEach(([cell, part]) => {
         const name = "batch:" + key + (cell === null ? "" : "@" + cell);
-        meshes.push(meshFrom(part, mat, name, NO_SHADOW_KEYS.has(key)));
+        const mesh = meshFrom(part, mat, name, near || NO_SHADOW_KEYS.has(base));
+        mesh.userData.near = Boolean(near);
+        meshes.push(mesh);
       });
     });
     if (group) meshes.forEach((m) => group.add(m));

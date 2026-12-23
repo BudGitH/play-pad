@@ -35,6 +35,7 @@
       pat.far = P.Patterns3.farFacade();
     }
     const mats = P.Materials.create(pat, atlas, atlas2);
+    P.EnvArt.create(mats); // the modelled environment's pictures (env-art*.js)
     return { atlas, atlas2, pat, mats };
   }
 

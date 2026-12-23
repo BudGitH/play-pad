@@ -31,13 +31,8 @@ def roof_gable(m):
         m.box("paint:7a3a22", -LEN, s * yb - 0.08, step - 0.05, LEN, s * yb + 0.08, step + 0.42)
         # eaves board and gutter
         m.box("paint:7a3a22", -LEN, s * (HALF + 0.42) - 0.05, low - 0.34, LEN, s * (HALF + 0.42) + 0.05, low + 0.02, b=0.015)
-        with m.fine():
-            for i in range(56):
-                x = -LEN + 0.3 + i * (2 * LEN - 0.6) / 55
-                a, b = (s * (yb + 0.45), step + 0.42), (s * 0.12, top + 0.06)
-                m.sweep(TILE, [(x, a[0], a[1]), (x, b[0], b[1])], 0.055, 5, caps=False, up=(1, 0, 0))
-                a, b = (s * (HALF + 0.45), low + 0.02), (s * (yb + 0.1), step + 0.10)
-                m.sweep(TILE, [(x, a[0], a[1]), (x, b[0], b[1])], 0.055, 5, caps=False, up=(1, 0, 0))
+        for i in range(42):
+            m.use("gable_batten", -LEN + 0.3 + i * (2 * LEN - 0.6) / 41, sy=s)
     # the ridge sweeps up at both ends
     ridge = [(x, 0, top + 0.12 + 0.9 * max(0, (abs(x) - LEN * 0.62) / (LEN * 0.38)) ** 2) for x in [-LEN - 0.8 + i * (2 * LEN + 1.6) / 24 for i in range(25)]]
     for e in (-1, 1):  # the web that fills the wedge under the rising ridge
@@ -71,6 +66,14 @@ def roof_gable(m):
             m.box(TEAK, -LEN, s * y - 0.06, z - 0.09, LEN, s * y + 0.06, z + 0.05)
 
 
+@model("gable_batten", ground=False)
+def gable_batten(m):
+    """One tile roll down both tiers of the gable roof (one side; the roof mirrors it)."""
+    with m.fine():
+        for a, b in (((4.85, 1.97), (0.12, 4.76)), ((HALF + 0.45, 0.02), (4.5, 1.65))):
+            m.sweep(TILE, [(0, *a), (0, *b)], 0.06, 4, caps=False, up=(1, 0, 0))
+
+
 def ties(m):
     """Steel tie beams across the roof every 6 m, over the column lines: lamps and displays hang from them."""
     for i in range(6):
@@ -87,23 +90,10 @@ def barrel_z(y, rise=2.7):
 @model("station_roof_barrel", ground=False, ao=2.5, ao_gain=0.6)
 def roof_barrel(m):
     """A steel barrel vault with overlapping ribbed shells and a glazed strip along the crown (as at Paya Lebar)."""
-    n = 14
-    ys = [-HALF + 2 * HALF * i / n for i in range(n + 1)]
+    ys = [-HALF + 2 * HALF * i / 14 for i in range(15)]
     crown = 1.25
     for k in range(6):
-        x0, x1 = -LEN + k * 5.5 + 0.05, -LEN + (k + 1) * 5.5 - 0.05
-        for side in (-1, 1):
-            seg = [y for y in ys if y * side >= crown] if side > 0 else [y for y in ys if y <= -crown]
-            seg = sorted(seg + [side * crown])
-            pts = [(y, barrel_z(y)) for y in seg]
-            outer = [(y * 1.006, z + 0.11) for y, z in pts]
-            m.prism("metal:@roof=dfe4e6", pts + outer[::-1], x0, x1, plane="yz")
-        m.sweep(RIB, [((x0 + x1) / 2 - 2.75, y, barrel_z(y) - 0.12) for y in ys], 0.09, 8, up=(1, 0, 0))
-        with m.fine():
-            for j in range(1, 6):
-                x = x0 + (x1 - x0) * j / 6
-                for side in (-1, 1):
-                    m.sweep("metal:@roof=dfe4e6", [(x, y, barrel_z(y) + 0.12) for y in sorted([v for v in ys if v * side > crown] + [side * crown])], 0.035, 3, caps=False, up=(1, 0, 0))
+        m.use("barrel_bay", -LEN + (k + 0.5) * 5.5)
     m.sweep(RIB, [(LEN, y, barrel_z(y) - 0.12) for y in ys], 0.09, 8, up=(1, 0, 0))
     m.prism("glass:cfe3ea", [(-crown, barrel_z(crown) + 0.05), (0, barrel_z(0) + 0.05), (crown, barrel_z(crown) + 0.05), (crown, barrel_z(crown) + 0.09), (0, barrel_z(0) + 0.09), (-crown, barrel_z(crown) + 0.09)], -LEN, LEN, plane="yz")
     for y in (-crown, 0, crown):
@@ -119,6 +109,23 @@ def roof_barrel(m):
             z = 0.2 + i * 0.33
             w = math.sqrt(max(0, (HALF ** 2 + 2.7 ** 2) ** 2 / (4 * 2.7 ** 2) - (z + (HALF ** 2 + 2.7 ** 2) / 5.4 - 2.7) ** 2))
             m.cbox("metal:c3c8cc", e * (LEN - 0.12), 0, z, 0.22, w * 2 - 0.2, 0.03, ry=e * 35)
+
+
+@model("barrel_bay", ground=False, ao=2.5, ao_gain=0.6)
+def barrel_bay(m):
+    """5.5 m of the barrel: both ribbed shells and the arch at their joint."""
+    ys = [-HALF + 2 * HALF * i / 14 for i in range(15)]
+    crown, x0, x1 = 1.25, -2.7, 2.7
+    for side in (-1, 1):
+        seg = sorted([y for y in ys if y * side > crown] + [side * crown])
+        pts = [(y, barrel_z(y)) for y in seg]
+        outer = [(y * 1.006, z + 0.11) for y, z in pts]
+        m.prism("metal:@roof=dfe4e6", pts + outer[::-1], x0, x1, plane="yz")
+        with m.fine():
+            for j in range(1, 6):
+                x = x0 + (x1 - x0) * j / 6
+                m.sweep("metal:@roof=dfe4e6", [(x, y, barrel_z(y) + 0.12) for y in seg], 0.035, 3, caps=False, up=(1, 0, 0))
+    m.sweep(RIB, [(-2.75, y, barrel_z(y) - 0.12) for y in ys], 0.09, 8, up=(1, 0, 0))
 
 
 @model("station_roof_wave", ground=False, ao=2.5, ao_gain=0.6)

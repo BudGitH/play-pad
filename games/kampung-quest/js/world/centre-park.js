@@ -6,7 +6,6 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.CentreKit;
-  const PASTEL = [0xf6d9c6, 0xd5ecd9, 0xf8e7a8, 0xd2e4f8, 0xf3cde0];
 
   /** The path: each leg is a pair of lanes laid as rotated boxes; lamps, benches and trees alongside. */
   function connector(B, ctx, pts) {
@@ -104,58 +103,61 @@
     K().col(ctx, Z.x1 - 3.2, Z.x1 - 2.8, Z.z1 - 3.2, Z.z1 - 2.8, "lamp");
   }
 
-  /** One shophouse unit: arcade columns, tiled front, sign, two storeys of windows, a roof, party walls. */
-  function house(B, ctx, S, x0, x1, i) {
-    const col = PASTEL[i % PASTEL.length];
-    const z0 = S.z0;
-    B.aabb("tiles", x0, 0, z0, x1, 0.14, S.z1, 0xf0e6d4);
-    K().wall(B, ctx, { axis: "z", at: x0, a: z0 + 2.4, b: S.z1, t: 0.3, h: S.h, color: col });
-    K().wall(B, ctx, { axis: "x", at: S.z1, a: x0, b: x1, t: 0.4, h: S.h, color: col });
-    B.aabb("plaster", x0, 3.6, z0, x1, S.h, z0 + 2.4, col);
-    K().wall(B, ctx, { axis: "x", at: z0 + 2.4, a: x0, b: x1, t: 0.3, h: 3.6, color: col });
-    B.plane("glass", (x0 + x1) / 2, 1.9, z0 + 2.22, x1 - x0 - 1.4, 2.6, Math.PI);
-    B.aabb("paint", x0 - 0.2, S.h, z0 - 0.5, x1 + 0.2, S.h + 0.7, S.z1 + 0.2, 0x8a5a3a);
-    B.aabb("roof", x0 + 0.5, S.h + 0.7, z0, x1 - 0.5, S.h + 1.6, S.z1, 0xffffff);
-    for (let f = 0; f < 2; f++)
-      for (let x = x0 + 1.4; x < x1 - 1; x += 3)
-        B.plane(
-          f ? "windowLit" : "window",
-          x,
-          5.2 + f * 2.2,
-          z0 - 0.02,
-          1.4,
-          1.5,
-          Math.PI,
-          ctx.win.uv((i * 2 + f + Math.floor(x)) % 8),
-        );
-    B.box("concrete", x0 + 0.3, 1.8, z0 + 0.25, 0.5, 3.6, 0.5, 0xe9e2d4);
-    B.box("concrete", x1 - 0.3, 1.8, z0 + 0.25, 0.5, 3.6, 0.5, 0xe9e2d4);
-    K().col(ctx, x0 + 0.05, x0 + 0.55, z0, z0 + 0.5, "arcade-col");
-    K().col(ctx, x1 - 0.55, x1 - 0.05, z0, z0 + 0.5, "arcade-col");
-  }
-  /** The row of shophouses, a lane through it, and the shop signs. */
-  function shophouses(B, ctx, S) {
-    const NAMES = ["KEDAI KOPI", "FARMASI", "GUNTING & GAYA", "KEDAI EMAS"];
-    const units = [
-      [S.x0, 114],
-      [114, S.alley.x0],
-      [S.alley.x1, 137],
-      [137, S.x1],
-    ];
-    units.forEach(([a, b], i) => {
-      house(B, ctx, S, a, b, i);
-      K().sign(B, ctx, {
-        x: (a + b) / 2,
-        y: 3.2,
-        z: S.z0 + 2.45,
-        w: b - a - 0.8,
-        h: 0.7,
-        rot: Math.PI,
-        text: NAMES[i],
-        sub: "Town Centre",
-        bg: ["#8a5a3a", "#1a8c7a", "#2a63b0", "#b8860b"][i],
-      });
+  /** The six houses of the row: x of the centre, model, scale across, wall / trim / shutter / tile colours, the sign. */
+  const HOUSES = [
+    [108.5, "shophouse_a", 5, 0xf6d9c6, 0x2f7f86, "KEDAI KOPI", "Kopi · Teh · Roti", "#7a4a2a"],
+    [113.5, "shophouse_a", 5, 0xd5ecd9, 0xb5533c, "FARMASI", "Ubat · Vitamin", "#1a8c7a"],
+    [119, "shophouse_c", 6, 0xf8e7a8, 0x2f6f8f, "RUMAH TEH", "Teh tarik & kuih", "#8a3f2a"],
+    [132.5, "shophouse_a", 5, 0xd2e4f8, 0x8a4b5c, "GUNTING & GAYA", "Kedai gunting", "#2a63b0"],
+    [137.3, "shophouse_b", 4.6, 0xf3cde0, 0x2f7f86, "KEDAI EMAS", "Emas & perak", "#a8780b"],
+    [141.8, "shophouse_b", 4.4, 0xcfe9ea, 0xc8743a, "BUKU & PENA", "Books & stationery", "#7b3f9e"],
+  ];
+  const WIDE = { shophouse_a: 5, shophouse_b: 4.6, shophouse_c: 6 };
+
+  /**
+   * One modelled shophouse whose arcade front stands on (x, z) facing `rot` (0 = +Z), 10 m deep: the house, its name
+   * board on the arcade's fascia, and the colliders of its columns, its shopfront and its walls.
+   */
+  function house(B, ctx, o) {
+    const k = o.w / WIDE[o.model];
+    P.Env.put(B, o.model, o.x, 0, o.z, o.rot, {
+      s: [k, 1, 1],
+      c: Object.assign({ wall: o.wall, shutter: o.shutter }, o.c),
     });
+    const fx = Math.sin(o.rot);
+    const fz = Math.cos(o.rot);
+    const box = (a0, a1, d0, d1, kind) => {
+      const p = [a0, a1].flatMap((a) =>
+        [d0, d1].map((d) => [o.x + fz * a - fx * d, o.z - fx * a - fz * d]),
+      );
+      const xs = p.map((q) => q[0]);
+      const zs = p.map((q) => q[1]);
+      K().col(ctx, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), kind);
+    };
+    const h = o.w / 2;
+    [-1, 1].forEach((s) =>
+      box(s * (h - 0.21) - 0.24, s * (h - 0.21) + 0.24, -0.05, 0.45, "arcade-col"),
+    );
+    box(-h, h, 2.1, 10, "shop-wall");
+    const y = { shophouse_a: 3.24, shophouse_b: 3.16, shophouse_c: 3.38 }[o.model];
+    P.Env.board(B, {
+      x: o.x + fx * 0.02,
+      y,
+      z: o.z + fz * 0.02,
+      w: o.w - 1.3,
+      h: 0.44,
+      rot: o.rot,
+      text: o.text,
+      sub: o.sub,
+      bg: o.bg,
+    });
+  }
+
+  /** The row of shophouses on the road's south side, and the lane through it. */
+  function shophouses(B, ctx, S) {
+    HOUSES.forEach(([x, model, w, wall, shutter, text, sub, bg]) =>
+      house(B, ctx, { x, z: S.z0, rot: Math.PI, model, w, wall, shutter, text, sub, bg }),
+    );
     B.aabb("paving", S.alley.x0, 0, S.z0, S.alley.x1, 0.12, S.z1, 0xece6da);
     K().sign(B, ctx, {
       x: (S.alley.x0 + S.alley.x1) / 2,
@@ -171,53 +173,9 @@
     });
   }
 
-  /** A bus stop shelter on the road's north side (mirror of Props.busStop, whose back is at z1). */
-  function busStopN(B, ctx, bs) {
-    const mx = (bs.x0 + bs.x1) / 2;
-    B.aabb("paving", bs.x0 - 2, 0, bs.z0 - 0.6, bs.x1 + 2, 0.12, bs.z1 + 0.4, 0xe9e4dc);
-    [bs.x0 + 0.3, bs.x1 - 0.3].forEach((x) =>
-      B.box("paint", x, 1.45, bs.z0 + 0.3, 0.16, 2.9, 0.16, 0x3d4a55),
-    );
-    B.box(
-      "paint",
-      mx,
-      2.98,
-      (bs.z0 + bs.z1) / 2,
-      bs.x1 - bs.x0 + 0.6,
-      0.12,
-      bs.z1 - bs.z0 + 0.6,
-      0x3d4a55,
-      [0.06, 0, 0],
-    );
-    B.plane("glass", mx, 1.5, bs.z0 + 0.2, bs.x1 - bs.x0 - 0.8, 2.2, 0);
-    B.aabb("wood", bs.x0 + 1, 0.42, bs.z0 + 0.5, bs.x1 - 1, 0.5, bs.z0 + 1.0, 0xa0714a);
-    B.aabb("metal", bs.x0 + 1, 0.12, bs.z0 + 0.7, bs.x0 + 1.1, 0.42, bs.z0 + 0.8, 0x9aa0a6); // the bench legs (as Props.busStop)
-    B.aabb("metal", bs.x1 - 1.1, 0.12, bs.z0 + 0.7, bs.x1 - 1, 0.42, bs.z0 + 0.8, 0x9aa0a6);
-    B.box("lamp", mx, 2.88, (bs.z0 + bs.z1) / 2, 3, 0.04, 0.12, 0xffffff);
-    ctx.pools.push({ x: mx, z: (bs.z0 + bs.z1) / 2, s: 0.7, y: 2.7 });
-    K().col(ctx, bs.x0, bs.x1, bs.z0 + 0.5, bs.z0 + 1.05, "bus-bench-n");
-    const px = bs.x1 + 1;
-    B.cyl("paint", px, 1.4, bs.z1 - 0.1, 0.05, 2.8, 8, 0x3d4a55);
-    K().sign(B, ctx, {
-      x: px,
-      y: 2.45,
-      z: bs.z1 - 0.18,
-      w: 1.6,
-      h: 0.9,
-      rot: Math.PI,
-      text: "BUS STOP",
-      sub: "21 · Town Centre",
-      bg: "#3d4a55",
-    });
-    K().col(ctx, px - 0.12, px + 0.12, bs.z1 - 0.25, bs.z1 + 0.05, "bus-pole");
-  }
-
-  /** Both town bus stops. */
+  /** The town's bus stops, on both sides of the road. */
   function busStops(B, ctx, list) {
-    list.forEach((bs) => {
-      if (bs.side === "S") P.Props.busStop(B, bs, ctx);
-      else busStopN(B, ctx, bs);
-    });
+    list.forEach((bs) => P.Props.busStop(B, bs, ctx));
   }
 
   /** Build the connector, plaza, shophouses and bus stops. */
@@ -229,5 +187,5 @@
     busStops(B, ctx, C.busStops);
   }
 
-  P.CentrePark = { build };
+  P.CentrePark = { build, house };
 })((window.KQ = window.KQ || {}));

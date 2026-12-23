@@ -130,16 +130,10 @@
     );
   }
 
-  /** A street lamp: pole + arm + head; returns the head position. */
+  /** A street lamp (modelled: pole, arm, head); returns the head position. */
   function lamp(B, x, z, ry) {
-    B.cyl("paint", x, 2.6, z, 0.07, 5.2, 10, 0x6f7479);
-    B.cyl("paint", x, 0.25, z, 0.13, 0.5, 10, 0x6f7479);
-    const dx = Math.sin(ry);
-    const dz = Math.cos(ry);
-    B.box("paint", x + dx * 0.55, 5.15, z + dz * 0.55, 0.08, 0.08, 1.1, 0x6f7479, ry);
-    B.box("paint", x + dx * 1.05, 5.12, z + dz * 1.05, 0.34, 0.12, 0.62, 0x5b6065, ry);
-    B.box("lamp", x + dx * 1.05, 5.05, z + dz * 1.05, 0.26, 0.03, 0.5, 0xffffff, ry);
-    return new THREE.Vector3(x + dx * 1.05, 5.0, z + dz * 1.05);
+    P.Env.put(B, "lamp_street", x, 0, z, ry);
+    return new THREE.Vector3(x + Math.sin(ry) * 1.05, 5.0, z + Math.cos(ry) * 1.05);
   }
 
   /** Lamps every ~16 m along the outer edge of the two kampung roads' sidewalks inside the town (Jalan Pasar's are in centre-roads.js). */

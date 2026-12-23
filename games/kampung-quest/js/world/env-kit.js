@@ -87,43 +87,51 @@
     };
   }
 
-  /**
-   * Place an asset. o: { c: {colour name: hex}, art: {card name: art slot or uv rect}, s: scale or [x, y, z], only / not: part filter by key }.
-   * @returns the asset's box { x0, y0, z0, x1, y1, z1 } in its own axes, scaled (for colliders).
-   */
-  function put(B, name, x, y, z, rot, o) {
+  /** Queue one asset's parts under a matrix, then the assets it reuses (their places are in the table's `u`). */
+  function place(B, name, m, opt) {
     const it = find(name);
-    const opt = o || {};
-    const s = Array.isArray(opt.s) ? opt.s : [opt.s || 1, opt.s || 1, opt.s || 1];
-    const m = P.compose(x, y, z, rot || 0, s[0], s[1], s[2]).clone();
     const cols = palette(it.e, opt.c);
     const foot = footprint(it.e.b, m);
     it.e.p.forEach((p) => {
       const [key, slot, near, , ni] = p;
       const bucket = B.bucket(near ? key + "~near" : key);
+      const rect = slot ? rectOf(slot, opt.art) : null;
       bucket.modelled = true;
-      bucket.prims.push(
-        Object.assign(
-          {
-            part: viewsOf(it, p),
-            m,
-            cols,
-            count: ni,
-            scale: B.uvScales[key],
-            rect: slot ? rectOf(slot, opt.art) : null,
-          },
-          foot,
-        ),
-      );
+      const pr = { part: viewsOf(it, p), m, cols, count: ni, scale: B.uvScales[key], rect };
+      bucket.prims.push(Object.assign(pr, foot));
     });
+    (it.e.u || []).forEach(([child, x, y, z, turn, sx, sy, sz]) =>
+      place(B, child, P.compose(x, y, z, turn, sx, sy, sz).clone().premultiply(m), opt),
+    );
+  }
+
+  /**
+   * Place an asset. o: { c: {colour name: hex}, art: {card name: art slot or uv rect}, s: scale or [x, y, z] }.
+   * @returns the asset's box { x0, y0, z0, x1, y1, z1 } in its own axes, scaled (for colliders).
+   */
+  function put(B, name, x, y, z, rot, o) {
+    const opt = o || {};
+    const s = Array.isArray(opt.s) ? opt.s : [opt.s || 1, opt.s || 1, opt.s || 1];
+    place(B, name, P.compose(x, y, z, rot || 0, s[0], s[1], s[2]).clone(), opt);
+    const b = find(name).e.b;
     return {
-      x0: it.e.b[0] * s[0],
-      y0: it.e.b[1] * s[1],
-      z0: it.e.b[2] * s[2],
-      x1: it.e.b[3] * s[0],
-      y1: it.e.b[4] * s[1],
-      z1: it.e.b[5] * s[2],
+      x0: b[0] * s[0],
+      y0: b[1] * s[1],
+      z0: b[2] * s[2],
+      x1: b[3] * s[0],
+      y1: b[4] * s[1],
+      z1: b[5] * s[2],
     };
+  }
+
+  /**
+   * A flat signboard drawn on the art atlas. o: { x, y, z, w, h, rot, text, sub, bg, fg, matt }. Self-lit unless matt.
+   */
+  function board(B, o) {
+    const tall = 80;
+    const wide = Math.min(560, Math.round((tall * o.w) / o.h));
+    const slot = ["label", o.text, o.sub || "", o.bg || "", o.fg || "", wide, tall].join("|");
+    B.plane(o.matt ? "art" : "artLit", o.x, o.y, o.z, o.w, o.h, o.rot || 0, P.EnvArt.rect(slot));
   }
 
   /** The UV rectangle of an art card: a fixed slot, or the caller's choice for a named card. */
@@ -222,6 +230,7 @@
   }
 
   P.Env = {
+    board,
     put,
     write,
     anchor,

@@ -78,66 +78,59 @@
     col(ctx.colliders, x - 1.8, x + 1.8, z - 0.9, z + 0.9, "swings");
   }
 
-  /** Covered linkway: posts both sides and a slightly pitched roof (posts are colliders). */
+  /** Covered linkway: modelled bays of about 4 m, each with a pair of posts (colliders) and a vaulted roof. */
   function linkway(B, lw, ctx) {
     const alongZ = lw.z1 - lw.z0 > lw.x1 - lw.x0;
-    const len = alongZ ? lw.z1 - lw.z0 : lw.x1 - lw.x0;
+    const [len, wide] = alongZ ? [lw.z1 - lw.z0, lw.x1 - lw.x0] : [lw.x1 - lw.x0, lw.z1 - lw.z0];
     B.aabb("paving", lw.x0, 0, lw.z0, lw.x1, 0.12, lw.z1, 0xf0ece6);
-    for (let t = 1; t < len; t += 4) {
-      [0, 1].forEach((side) => {
-        const x = alongZ ? (side ? lw.x1 - 0.15 : lw.x0 + 0.15) : lw.x0 + t;
-        const z = alongZ ? lw.z0 + t : side ? lw.z1 - 0.15 : lw.z0 + 0.15;
-        B.box("paint", x, 1.45, z, 0.14, 2.9, 0.14, 0x4f5a62);
-        col(ctx.colliders, x - 0.12, x + 0.12, z - 0.12, z + 0.12, "linkway-post");
-      });
-    }
-    B.aabb("paint", lw.x0 - 0.3, 2.9, lw.z0, lw.x1 + 0.3, 2.98, lw.z1, 0x4f5a62);
-    for (let t = 3; t < len - 1; t += 8) {
+    const n = Math.max(1, Math.round(len / 4));
+    const kx = (wide + 0.3) / 6.2;
+    const post = 2.72 * kx;
+    for (let i = 0; i < n; i++) {
+      const t = ((i + 0.5) * len) / n;
       const x = alongZ ? (lw.x0 + lw.x1) / 2 : lw.x0 + t;
       const z = alongZ ? lw.z0 + t : (lw.z0 + lw.z1) / 2;
-      B.box("lamp", x, 2.87, z, alongZ ? 0.12 : 1.0, 0.04, alongZ ? 1.0 : 0.12, 0xffffff);
-      ctx.pools.push({ x, z, s: 0.55, y: 2.7 });
+      P.Env.put(B, "linkway_bay", x, 0, z, alongZ ? Math.PI / 2 : 0, { s: [len / n / 4, 1, kx] });
+      [-post, post].forEach((o) => {
+        const px = alongZ ? x + o : x;
+        const pz = alongZ ? z : z + o;
+        col(ctx.colliders, px - 0.16, px + 0.16, pz - 0.16, pz + 0.16, "linkway-post");
+      });
+      if (i % 2 === 0) ctx.pools.push({ x, z, s: 0.55, y: 2.7 });
     }
-    B.aabb("concrete", lw.x0 - 0.35, 2.98, lw.z0, lw.x1 + 0.35, 3.1, lw.z1, 0xe8e4dc);
   }
 
-  /** Bus stop shelter with bench, glass back panel and a service sign pole. */
+  /**
+   * Bus stop: the modelled shelter with its bench, the information panel and the pole with its flag. The back stands
+   * at z1 on the road's south side (`side` "S", the default) and at z0 on its north side.
+   */
   function busStop(B, bs, ctx) {
-    B.aabb("paving", bs.x0 - 2, 0, bs.z0 - 0.4, bs.x1 + 2, 0.12, bs.z1 + 0.6, 0xe9e4dc);
-    [bs.x0 + 0.3, bs.x1 - 0.3].forEach((x) =>
-      B.box("paint", x, 1.45, bs.z1 - 0.3, 0.16, 2.9, 0.16, 0x3d4a55),
+    const s = bs.side === "N" ? -1 : 1;
+    const mx = (bs.x0 + bs.x1) / 2;
+    const back = s > 0 ? bs.z1 : bs.z0;
+    const rot = s > 0 ? Math.PI : 0;
+    B.aabb("paving", bs.x0 - 2, 0, bs.z0 - 0.5, bs.x1 + 2, 0.12, bs.z1 + 0.5, 0xe9e4dc);
+    P.Env.put(B, "bus_shelter", mx, 0, back - s * 1.15, rot);
+    const near = back - s * 1.0;
+    const far = back - s * 0.5;
+    const [b0, b1] = [Math.min(near, far), Math.max(near, far)];
+    B.aabb("wood", bs.x0 + 1, 0.42, b0, bs.x1 - 1, 0.5, b1, 0xa0714a);
+    [bs.x0 + 1.4, mx, bs.x1 - 1.4].forEach((x) =>
+      B.aabb("metal", x - 0.05, 0.12, b0 + 0.06, x + 0.05, 0.42, b1 - 0.06, 0x9aa0a6),
     );
-    B.box(
-      "paint",
-      (bs.x0 + bs.x1) / 2,
-      2.98,
-      (bs.z0 + bs.z1) / 2,
-      bs.x1 - bs.x0 + 0.6,
-      0.12,
-      bs.z1 - bs.z0 + 0.6,
-      0x3d4a55,
-      [-0.06, 0, 0],
+    ctx.pools.push({ x: mx, z: (bs.z0 + bs.z1) / 2, s: 0.7, y: 2.7 });
+    col(
+      ctx.colliders,
+      bs.x0,
+      bs.x1,
+      Math.min(back, near) - 0.02,
+      Math.max(back, near) + 0.02,
+      s > 0 ? "bus-bench" : "bus-bench-n",
     );
-    B.plane("glass", (bs.x0 + bs.x1) / 2, 1.5, bs.z1 - 0.2, bs.x1 - bs.x0 - 0.8, 2.2, Math.PI);
-    B.aabb("wood", bs.x0 + 1, 0.42, bs.z1 - 1.0, bs.x1 - 1, 0.5, bs.z1 - 0.5, 0xa0714a);
-    B.box("lamp", (bs.x0 + bs.x1) / 2, 2.88, (bs.z0 + bs.z1) / 2, 3, 0.04, 0.12, 0xffffff);
-    ctx.pools.push({ x: (bs.x0 + bs.x1) / 2, z: (bs.z0 + bs.z1) / 2, s: 0.7, y: 2.7 });
-    B.aabb("metal", bs.x0 + 1, 0.12, bs.z1 - 0.8, bs.x0 + 1.1, 0.42, bs.z1 - 0.7, 0x9aa0a6);
-    B.aabb("metal", bs.x1 - 1.1, 0.12, bs.z1 - 0.8, bs.x1 - 1, 0.42, bs.z1 - 0.7, 0x9aa0a6);
-    col(ctx.colliders, bs.x0, bs.x1, bs.z1 - 1.05, bs.z1, "bus-bench");
-    const px = bs.x0 - 1;
-    B.cyl("paint", px, 1.4, bs.z0 + 0.1, 0.05, 2.8, 8, 0x3d4a55);
-    const uv = ctx.atlas.sign({
-      w: 1.6,
-      h: 0.9,
-      text: "BUS STOP",
-      sub: "11829 · 12 · 33 · 961",
-      bg: "#3d4a55",
-      bg2: "#2d3740",
-    });
-    B.plane("sign", px, 2.45, bs.z0 + 0.14, 1.0, 0.56, 0, uv);
-    B.plane("sign", px, 2.45, bs.z0 + 0.06, 1.0, 0.56, Math.PI, uv);
-    col(ctx.colliders, px - 0.12, px + 0.12, bs.z0 - 0.02, bs.z0 + 0.22, "bus-pole");
+    const px = s > 0 ? bs.x0 - 1 : bs.x1 + 1;
+    const pz = s > 0 ? bs.z0 + 0.1 : bs.z1 - 0.1;
+    P.Env.put(B, "bus_pole", px, 0.12, pz, (-s * Math.PI) / 2);
+    col(ctx.colliders, px - 0.12, px + 0.12, pz - 0.12, pz + 0.12, "bus-pole");
   }
 
   /** Recycling point: three blue bins with lids and labels. */

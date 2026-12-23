@@ -70,10 +70,11 @@ def material(mat, cache={}):
 
 
 def to_object(m, x=0):
-    mats = sorted({p["mat"] for p in m.soup})
-    pos = np.concatenate([p["pos"].reshape(-1, 3) for p in m.soup])
-    nor = np.concatenate([p["nor"].reshape(-1, 3) for p in m.soup])
-    idx = np.concatenate([np.full(len(p["pos"]), mats.index(p["mat"])) for p in m.soup])
+    soup = m.flat()
+    mats = sorted({p["mat"] for p in soup})
+    pos = np.concatenate([p["pos"].reshape(-1, 3) for p in soup])
+    nor = np.concatenate([p["nor"].reshape(-1, 3) for p in soup])
+    idx = np.concatenate([np.full(len(p["pos"]), mats.index(p["mat"])) for p in soup])
     me = bpy.data.meshes.new(m.name)
     me.from_pydata([tuple(v) for v in pos], [], [(i, i + 1, i + 2) for i in range(0, len(pos), 3)])
     for k in mats:
@@ -116,14 +117,15 @@ def shoot(names, out, a):
     reg, x, pts = load(), 0.0, []
     for n in names:
         m = reg[n]()
-        P = np.concatenate([p["pos"].reshape(-1, 3) for p in m.soup])
+        soup = m.flat()
+        P = np.concatenate([p["pos"].reshape(-1, 3) for p in soup])
         w0, w1 = P[:, 0].min(), P[:, 0].max()
         x += -w0 if pts else 0
         to_object(m, x)
         pts.append(P + [x, 0, 0])
         x += w1 + 0.25 * (w1 - w0) + 0.3
-        fine = sum(len(p["pos"]) for p in m.soup if p["fine"])
-        print(f"{n}: {sum(len(p['pos']) for p in m.soup)} tris ({fine} fine), size {np.round(P.max(0) - P.min(0), 2)}, z0 {P[:, 2].min():.3f}")
+        fine = sum(len(p["pos"]) for p in soup if p["fine"])
+        print(f"{n}: {sum(len(p['pos']) for p in soup)} tris ({fine} fine), size {np.round(P.max(0) - P.min(0), 2)}, z0 {P[:, 2].min():.3f}")
     P = np.concatenate(pts)
     c = (P.max(0) + P.min(0)) / 2
     if a.look:

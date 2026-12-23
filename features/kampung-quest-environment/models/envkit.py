@@ -28,6 +28,7 @@ def _rays(n):
 
 
 RAYS = _rays(36)
+GRID = [(1 - r, r * (k * 0.618034 % 1)) for k, r in ((k, math.sqrt((k * 0.754878) % 1)) for k in range(1, 41))]  # points spread over a triangle
 
 
 def arc(cx, cy, r, a0, a1, n):
@@ -75,6 +76,7 @@ class Model:
         self._fine = False
         self._smooth = None
         self.anchors = {}
+        self.uses = []
 
     # ------------------------------------------------------------------ placement
     @contextmanager
@@ -103,6 +105,17 @@ class Model:
     def mark(self, name, x, y, z):
         """A named point the game may read (a seat, a lamp, a door)."""
         self.anchors[name] = tuple(self.m @ Vector((x, y, z)))
+
+    def use(self, name, x=0, y=0, z=0, rz=0, sx=1, sy=1, sz=1):
+        """Repeat another asset inside this one: only its place is stored, so a window drawn forty times is packed once.
+        Only turns round the upright axis are allowed (also for the enclosing `at`)."""
+        with self.at(x, y, z, rz, sx=sx, sy=sy, sz=sz):
+            m = self.m.copy()
+        t, r, sc = m.decompose()
+        if m.determinant() < 0:  # decompose() puts a mirror on all three axes: bring it back to x
+            sc = Vector((-abs(sc.x), abs(sc.y), abs(sc.z)))
+            r = (m.to_3x3() @ Matrix.Diagonal((1 / sc.x, 1 / sc.y, 1 / sc.z))).to_quaternion()
+        self.uses.append((name, tuple(t), r.to_euler("XYZ").z, tuple(sc)))
 
     # ------------------------------------------------------------------ adding meshes
     def add(self, bm, mat, recalc=True, uv=None):
@@ -338,7 +351,47 @@ class Model:
         for p in self.parts:
             out.append(self._bake(p, tree))
         self.soup = [o for o in out if len(o["pos"])]
+        for o in self.soup:
+            self._even(o)
         return self
+
+    @staticmethod
+    def _even(o):
+        """One occlusion value per corner point and normal: smoother shading, and corners the packer can share."""
+        key = np.round(np.concatenate([o["pos"].reshape(-1, 3) * 2000, o["nor"].reshape(-1, 3) * 60], 1)).astype(np.int64)
+        _, idx = np.unique(key, axis=0, return_inverse=True)
+        idx = idx.reshape(-1)
+        ao = o["ao"].reshape(-1)
+        o["ao"] = (np.bincount(idx, ao) / np.bincount(idx))[idx].reshape(-1, 3)
+
+    def flat(self):
+        """The soup with every used asset drawn in place (for previews)."""
+        out = list(self.soup)
+        for name, t, r, sc in self.uses:
+            m = Matrix.Translation(t) @ Matrix.Rotation(r, 4, "Z") @ Matrix.Diagonal((*sc, 1))
+            a, n = np.array(m), np.array(m.inverted().transposed())[:3, :3]
+            for o in REGISTRY[name]().flat():
+                q = dict(o)
+                q["pos"] = o["pos"] @ a[:3, :3].T + a[:3, 3]
+                q["nor"] = o["nor"] @ n.T
+                q["nor"] = q["nor"] / np.maximum(np.linalg.norm(q["nor"], axis=-1, keepdims=True), 1e-9)
+                if sc[0] < 0:
+                    q["pos"], q["nor"], q["ao"] = q["pos"][:, ::-1], q["nor"][:, ::-1], q["ao"][:, ::-1]
+                    q["uv"] = q["uv"][:, ::-1] if q["uv"] is not None else None
+                out.append(q)
+        return out
+
+    @staticmethod
+    def _look(tree, q, dirs, reach):
+        """Openness at a point (0 .. 1) and whether it sits inside or flush under another part."""
+        o, s, hits = Vector(q), 0.0, 0
+        for d in dirs:
+            h = tree.ray_cast(o, Vector(d), 60.0)
+            if h[0] is not None:
+                hits += h[3] < 0.6 or np.dot(h[1], d) > 0
+                if h[3] < reach:
+                    s += 1 - h[3] / reach
+        return 1 - s / len(dirs), hits == len(dirs)
 
     def _bake(self, p, tree):
         fn, area, nor = self._corner_normals(p)
@@ -355,21 +408,25 @@ class Model:
             x = z.orthogonal().normalized()
             y = z.cross(x)
             dirs = RAYS @ np.array([x[:], y[:], z[:]])
-            hidden = 0
+            inside = []
             for c in range(4):
                 q = mid[i] if c == 3 else tri[i, c] + (mid[i] - tri[i, c]) * min(0.3, 0.12 / max(1e-6, np.linalg.norm(mid[i] - tri[i, c])))
-                o = Vector(q + fn[i] * 0.0015)
-                s, hits = 0.0, 0
-                for d in dirs:
-                    h = tree.ray_cast(o, Vector(d), 60.0)
-                    if h[0] is not None:
-                        hits += h[3] < 0.6 or np.dot(h[1], d) > 0
-                        if h[3] < reach:
-                            s += 1 - h[3] / reach
-                vis[i, c] = 1 - s / len(dirs)
-                hidden += hits == len(dirs)
-            if self.cull and hidden == 4:
+                vis[i, c], buried = self._look(tree, q + fn[i] * 0.0015, dirs, reach)
+                inside.append(buried)
+            if all(inside) and area[i] > 0.02:  # a big face may still show between the parts that cover its corners
+                for u, w in GRID:
+                    v, buried = self._look(tree, tri[i, 0] * (1 - u - w) + tri[i, 1] * u + tri[i, 2] * w + fn[i] * 0.0015, dirs, reach)
+                    if not buried:
+                        inside.append(False)
+                        vis[i, 3] = v
+                        break
+            if self.cull and all(inside):
                 keep[i] = False
+            elif any(inside[:3]):  # a corner buried in another part must not blacken the open face
+                seen = [vis[i, c] for c in range(4) if not inside[c]] or [vis[i, 3]]
+                for c in range(3):
+                    if inside[c]:
+                        vis[i, c] = sum(seen) / len(seen) * 0.85
             if self.ground and fn[i][2] < -0.99 and tri[i][:, 2].max() < 0.004:
                 keep[i] = False
         shade = 1 - (1 - vis[:, :3]) * self.gain
@@ -382,10 +439,14 @@ REGISTRY = {}
 def model(name, **kw):
     """Decorator: register a builder `fn(m)` as the asset `name`."""
     def wrap(fn):
+        done = []
+
         def build():
-            m = Model(name, **kw)
-            fn(m)
-            return m.finish()
+            if not done:
+                m = Model(name, **kw)
+                fn(m)
+                done.append(m.finish())
+            return done[0]
         REGISTRY[name] = build
         return fn
     return wrap

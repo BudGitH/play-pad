@@ -116,6 +116,11 @@
       ctx,
     );
     const cx = (Lb.x0 + Lb.x1) / 2;
+    [Lb.x0, cx + 1.6].forEach((a) => {
+      const w = (cx - 1.6 - Lb.x0) / 3;
+      for (let i = 0; i < 3; i++)
+        P.Env.put(B, "library_fin", a + w * (i + 0.5), 0, Lb.z1, 0, { s: [w / 3, Lb.h / 6.45, 1] });
+    });
     table(B, ctx, cx, Lb.z0 + 6);
     table(B, ctx, cx, Lb.z0 + 10.5);
     corner(B, ctx, Lb.x1 - 4.5, Lb.z1 - 5);

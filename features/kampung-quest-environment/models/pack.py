@@ -72,6 +72,9 @@ def encode(name):
             blob += data
     lo, hi = allp.min(0), allp.max(0)
     entry = dict(k=round(float(scale), 9), b=[round(float(v), 3) for v in (*lo, *hi)], c=pal, p=parts)
+    if m.uses:  # [name, x, y, z, turn, scale x, y, z] in game axes
+        entry["u"] = [[n, *(round(float(v), 3) for v in (t[0], t[2], -t[1])), round(float(r), 4), *(round(float(v), 4) for v in (sc[0], sc[2], sc[1]))]
+                      for n, t, r, sc in m.uses]
     if m.anchors:
         entry["a"] = {k: [round(float(v), 3) for v in game_axes(np.array(p))] for k, p in m.anchors.items()}
     return name, entry, blob, tris

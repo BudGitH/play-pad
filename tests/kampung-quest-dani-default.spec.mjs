@@ -135,7 +135,7 @@ test("AC-4 every outfit with every extra is worn on Dani's own body", async ({ p
       return { id: o.id, v2: window.KQ.Figures.isDaniV2(P.rig), bad, bare, full: clothes() };
     });
   });
-  expect(rows.length).toBe(15);
+  expect(rows.length).toBe(25);
   for (const r of rows) {
     expect(r.v2, r.id).toBe(true);
     expect(r.bad, r.id + ": broken meshes").toBe(0);
@@ -339,7 +339,7 @@ test("PLAY-028 his prayer hands lie on the mat, the knees and the thighs, and cu
   await bootKq(page, BASE + "&hero=dani");
   await page.evaluate(installHands);
   const rows = await page.evaluate(prayerHands);
-  expect(rows.length).toBe(16 * 9);
+  expect(rows.length).toBe(26 * 9);
   for (const r of rows) {
     const what = r.id + " " + r.pose;
     const down = Math.max(...palmsOf(r).map((n) => n[1]));

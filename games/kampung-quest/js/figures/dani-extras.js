@@ -14,7 +14,7 @@
   const C = F.Cloth;
   /** Bone numbers (DaniBodyData.bones). */
   const BONE = { torso: 7, head: 8, foreL: 10 };
-  const FRAME = "#22242b";
+  const INK = "#22242b";
 
   /** A solid that follows one bone, as a piece. */
   function solid(geo, at, turn, bone, hex) {
@@ -83,11 +83,31 @@
     ];
   }
 
-  /** Round glasses in front of his eyes, with arms back to the ears. */
-  function glasses() {
+  /** A scarf: a soft roll round the neck and one end down the chest. */
+  function scarf(body, hex, dark) {
+    const roll = new THREE.TorusGeometry(0.098, 0.03, 8, 26);
+    roll.scale(1, 0.92, 0.95);
+    const ring = solid(roll, [0, 0.828, 0.034], [Math.PI / 2 + 0.16, 0, 0], BONE.torso, hex);
+    const at = (q) => q.p[0] - 0.045;
+    const end = (low, high) => [
+      (q) => 0.027 - Math.abs(at(q)),
+      (q) => q.p[2] - 0.05,
+      (q) => q.p[1] - low,
+      (q) => high - q.p[1],
+    ];
+    return [
+      ring,
+      strip(body, end(0.655, 0.83), 0.024, hex),
+      strip(body, end(0.635, 0.655), 0.024, dark),
+    ];
+  }
+
+  /** Round glasses in front of his eyes, with arms back to the ears; `big` = a wide bright frame. */
+  function glasses(big) {
+    const FRAME = big ? "#c8322c" : INK;
     const out = [];
     [-1, 1].forEach(function (s) {
-      const ring = new THREE.TorusGeometry(0.057, 0.0052, 6, 22);
+      const ring = new THREE.TorusGeometry(big ? 0.064 : 0.057, big ? 0.0085 : 0.0052, 6, 22);
       out.push(solid(ring, [s * 0.103, 1.103, 0.232], [0, s * 0.36, 0], BONE.head, FRAME));
       const arm = new THREE.CylinderGeometry(0.0045, 0.0045, 0.12, 6);
       out.push(solid(arm, [s * 0.187, 1.112, 0.16], [Math.PI / 2, 0, 0], BONE.head, FRAME));
@@ -112,7 +132,8 @@
       on("backpack") ? backpack(body, hex, dark) : [],
       on("sling") ? sling(body, hex, dark) : [],
       on("watch") ? watch(body, look.sleeves === "long") : [],
-      on("glasses") ? glasses() : [],
+      on("scarf") ? scarf(body, hex, dark) : [],
+      on("glasses") || on("glasses_big") ? glasses(on("glasses_big")) : [],
     );
   };
 })((window.KQ = window.KQ || {}));

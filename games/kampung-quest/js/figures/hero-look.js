@@ -44,6 +44,7 @@
     hexes: [accentOf(s), s.torso],
     text,
     back: true,
+    ...(s.female && { y: 0.56 }), // below the cape of a hijab
   });
 
   /** Recipes by print style: the kit pieces of an outfit and what is special about its colours. */
@@ -77,7 +78,7 @@
       hues: { tie: accentOf(s), trim: "#e3e1d8" },
     }),
     hoodie: (s) => ({
-      wear: ["longtee", "hood", "trousers"],
+      wear: ["longtee", "hood"].concat(LONG(s)),
       hues: { over: dark(s.torso, -0.08) },
     }),
     shirt: (s) => ({
@@ -107,6 +108,55 @@
       hues: { over: s.torso, trim: "#e3e1d8" },
     }),
     none: (s) => ({ wear: ["kurunglong"].concat(LONG(s)) }),
+    blazer: (s) => ({
+      wear: ["jacket", "inner"].concat(LONG(s)),
+      hues: { trim: accentOf(s), inner: s.print.inner, white: "#d8d5ca" },
+    }),
+    labcoat: (s) => ({
+      wear: ["coat", "inner", "trousers"],
+      hues: { trim: accentOf(s), inner: s.print.inner, white: WHITE },
+    }),
+    raglan: (s) => ({
+      wear: ["raglan", "trousers"],
+      hues: { trim: accentOf(s) },
+      badge: { kind: "star", size: 34, hexes: [accentOf(s)], y: 0.4 },
+    }),
+    pelikat: (s) => ({
+      wear: ["baju", "sarong"],
+      hues: { trim: accentOf(s) },
+      low: { style: "check", hexes: [s.legs, s.print.check, s.print.check], scale: 1.1 },
+    }),
+    apron: (s) => ({
+      wear: ["longtee", "collar", "apron"].concat(LONG(s)),
+      hues: { over: s.print.apron, trim: s.print.trim },
+    }),
+    explorer: (s) => ({
+      wear: ["tee", "vest"].concat(legs(s)),
+      hues: { trim: accentOf(s) },
+    }),
+    fire: (s) => ({
+      wear: ["longtee", "zip", "collar", "trousers"],
+      hues: { trim: dark(s.torso, -0.35) },
+      print: { style: "bands", hexes: [s.torso, s.print.accent, s.print.accent2], scale: 0.42 },
+      low: { style: "bands", hexes: [s.legs, s.print.accent, s.print.accent2], scale: 0.62 },
+    }),
+    space: (s) => ({
+      wear: ["longtee", "collar", "trousers"],
+      hues: { trim: accentOf(s) },
+      badge: { kind: "panel", size: 34, hexes: [s.print.accent2, accentOf(s)], y: 0.42 },
+      arms: { style: "cuffs", hexes: [s.torso, accentOf(s)] },
+      low: { style: "cuffs", hexes: [s.legs, accentOf(s)] },
+    }),
+    dungarees: (s) => ({
+      wear: [sleeved(s), "pinafore", "trousers"],
+      hues: { over: s.legs, trim: dark(s.torso, -0.12) },
+    }),
+    casual: (s) => ({ wear: ["longtee", "skirt"], hues: { trim: accentOf(s) } }),
+    kaftan: (s) => ({
+      wear: ["thobe"],
+      hues: { trim: accentOf(s) },
+      badge: { kind: "neckline", size: 40, hexes: [accentOf(s), "#fbfaf6"], y: 0.2 },
+    }),
   };
 
   /** The wardrobe's cloth patterns as prints of the kit. */
@@ -116,6 +166,8 @@
     if (!s.pattern || s.pattern === "solid") return plain(hex);
     const ink = s.patternInk || accentOf(s);
     const second = F.contrastOf ? F.contrastOf(hex) : "#ffffff";
+    if (s.pattern === "argyle")
+      return { style: "argyle", hexes: [hex, ink, dark(hex)], scale: 0.8 };
     return {
       style: PATTERN[s.pattern] || s.pattern,
       hexes: [hex, ink, s.pattern === "stripes" ? ink : second],
@@ -132,23 +184,29 @@
     return { style: "floral", hexes: [hex, a, s.print.accent2 || dark(hex, 0.3)], scale: 0.85 };
   }
 
-  const EXTRA = { glasses: "glasses", backpack: "backpack", watch: "watch", sling: "bag" };
+  const EXTRA = {
+    ...{ glasses: "glasses", backpack: "backpack", watch: "watch", sling: "bag" },
+    ...{ glasses_big: "glassesbold", scarf: "serban" },
+  };
   /** The clothes of a look: { wear, top, low, sleeve, hues, skirt }. */
   function clothes(s) {
     const style = (s.print && s.print.style) || "none";
     const r = (TOPS[style] || TOPS.none)(s);
-    const top = ownPrint(s, r.top || s.torso);
+    const top = r.print || ownPrint(s, r.top || s.torso);
     if (r.badge) top.badge = r.badge;
     const low = (s.skirt && s.skirt.lower) || s.legs;
-    const wear = r.wear.concat("shoes", (s.extras || []).map((k) => EXTRA[k]).filter(Boolean));
+    const feet = s.sandals ? "slippers" : "shoes";
+    const wear = r.wear
+      .filter((w) => !(s.sandals && w === "socks"))
+      .concat(feet, (s.extras || []).map((k) => EXTRA[k]).filter(Boolean));
     if (s.hands) wear.push("gloves");
     const extra = s.extraInk || "#e0693a";
     const hues = { trim: dark(s.torso), low2: dark(low), strap: s.shoes, acc: extra };
     Object.assign(hues, { acc2: dark(extra, -0.35), dark: "#2a2b30", glove: s.hands || WHITE });
     hues.sole = /^#[ef]/i.test(s.shoes) ? "#c9c5ba" : dark(s.shoes, -0.3);
     hues.sock = WHITE;
-    const arms = s.arms && s.arms !== s.torso && !r.top ? plain(s.arms) : null;
-    return { wear, top, low: plain(low), sleeve: arms, hues: Object.assign(hues, r.hues) };
+    const arms = r.arms || (s.arms && s.arms !== s.torso && !r.top ? plain(s.arms) : null);
+    return { wear, top, low: r.low || plain(low), sleeve: arms, hues: Object.assign(hues, r.hues) };
   }
 
   /** The lower cloth is a warmer white, so that the two are told apart. */
@@ -176,6 +234,7 @@
     tudung: ["tudung"],
     hijab_sport: ["tudungsport"],
     hijab_flower: ["tudung", "flower"],
+    hijab_print: ["tudung"],
     hijab_bawal: ["tudungbawal"],
     hijab_instant: ["tudungband"],
     hijab_shawl: ["tudungshawl"],
@@ -186,7 +245,12 @@
     kopiah: "kopiah",
     kufi: "kopiah",
     sunhat: "sunhat",
+    beanie: "kopiah",
+    bucket: "bucket",
   };
+
+  /** Little petals all over a scarf, in its second colour and a deeper shade of its own. */
+  const scarfPrint = (hex, a) => ({ style: "petals", hexes: [hex, a, dark(hex, -0.3)] });
 
   /** The head of a look: pieces, the print of the hat, colours. */
   function headOf(h, girl) {
@@ -195,7 +259,7 @@
     if (HIJAB[type])
       return {
         wear: HIJAB[type],
-        hat: plain(h.colour),
+        hat: type === "hijab_print" ? scarfPrint(h.colour, accent) : plain(h.colour),
         hues: { hat2: accent, ...(type === "hijab_flower" && { acc: accent, acc2: "#ffd34d" }) },
       };
     if (HATS[type]) {
@@ -229,7 +293,8 @@
     v.hues = Object.assign({}, c.hues, h.hues);
     if (bag) Object.assign(v.hues, { acc: c.hues.acc, acc2: c.hues.acc2 });
     const hooded = h.wear.some((w) => /^tudung/.test(w)); // no coat hood on top of a hijab
-    v.wear = c.wear.filter((w) => !(hooded && w === "hood")).concat(h.wear);
+    v.wear = c.wear.filter((w) => !(hooded && /^(hood|serban)$/.test(w))).concat(h.wear);
+    if (v.wear.includes("serban")) v.wear = v.wear.filter((w) => w !== "hood"); // one thing round the neck
     const long = v.wear.some((w) => /^(sarong|skirt|thobe|abaya)$/.test(w));
     const spec = { skin: s.skin, face: {}, name: s.name, body: "human", female: girl, scale: 1 };
     Object.assign(spec, { villager: v, skirt: long ? { upper: s.torso } : null });

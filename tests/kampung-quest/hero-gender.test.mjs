@@ -52,11 +52,11 @@ test("a saved hero is cleaned: unknown genders, styles, scarves and junk fall ba
   });
 });
 
-test("the girl has hair and hijab styles and 6-8 scarf colours, each with a head piece", () => {
+test("the girl has hair and hijab styles and 12-16 scarf colours, each with a head piece", () => {
   const ids = Hero.STYLES.map((s) => s.id);
   for (const id of ["hijab", "hijab_sport", "hijab_flower", "ponytail", "braids", "bun", "bob"])
     assert.ok(ids.includes(id), id);
-  assert.ok(Hero.SCARVES.length >= 6 && Hero.SCARVES.length <= 12);
+  assert.ok(Hero.SCARVES.length >= 12 && Hero.SCARVES.length <= 16);
   for (const s of Hero.STYLES)
     for (const c of Hero.SCARVES) {
       const head = Hero.headFor({ gender: "girl", style: s.id, scarf: c.id });

@@ -2,7 +2,7 @@
  * FILE: wardrobe-catalog.js
  * PURPOSE: The wardrobe's catalogues as pure data: the colour-swatch helpers, the cloth patterns,
  *          the boys' haircuts, the natural hair colours, the head pieces and the small extras
- *          (glasses, a backpack, a watch, a sling bag). The outfits themselves live in wardrobe.js
+ *          (glasses, bags, a watch, a scarf), the shoes and the shelves of the outfit list. The outfits themselves live in wardrobe.js
  *          (boys) and hero.js (girl); the figure layer turns these ids into geometry and prints.
  * BUSINESS CONTEXT: owner request "add variety when changing clothes, hairstyles etc.": every
  *   option is kid-friendly and modest (hair in natural tones only, no brand or club on a shirt,
@@ -62,6 +62,12 @@
     item("floral", "Flowers"),
     item("check", "Check"),
     item("polka", "Polka dots"),
+    item("stars", "Stars"),
+    item("hearts", "Hearts"),
+    item("zigzag", "Zigzag"),
+    item("argyle", "Diamonds"),
+    item("pinstripe", "Thin stripes"),
+    item("leaves", "Leaves"),
   ]);
 
   /** The boys' haircuts (and Dani's): short and kid-friendly. "auto" = the head that goes with the clothes. */
@@ -93,10 +99,12 @@
     item("kufi", "Kufi"),
     item("cap", "Cap"),
     item("sunhat", "Sun hat"),
+    item("beanie", "Beanie"),
+    item("bucket", "Bucket hat"),
   ]);
 
   /** What a girl can wear over her own hair (a hijab is her headwear already). */
-  const GIRL_HATS = Object.freeze(["auto", "none", "cap", "sunhat"]);
+  const GIRL_HATS = Object.freeze(["auto", "none", "cap", "sunhat", "beanie", "bucket"]);
 
   /** Small extras, each one tiny geometry merged into the rig. */
   const EXTRAS = Object.freeze([
@@ -104,6 +112,32 @@
     item("backpack", "Backpack"),
     item("watch", "Watch"),
     item("sling", "Sling bag"),
+    item("glasses_big", "Big glasses"),
+    item("scarf", "Scarf"),
+  ]);
+  /** Extras that sit in the same place: putting one on takes the other off. */
+  const RIVALS = Object.freeze([Object.freeze(["glasses", "glasses_big"])]);
+
+  /** Shoe colours. "auto" = the pair that goes with the outfit; sandals leave the toes free. */
+  const SHOES = Object.freeze([
+    item("auto", "With outfit"),
+    sw("white", "White", "#f4f4ef", "#c9c5ba"),
+    sw("black", "Black", "#25262b", "#25262b"),
+    sw("brown", "Brown", "#6b4a35", "#6b4a35"),
+    sw("red", "Red", "#d0322f", "#d0322f"),
+    sw("blue", "Blue", "#2a5cc0", "#2a5cc0"),
+    sw("green", "Green", "#2f8a4f", "#2f8a4f"),
+    sw("yellow", "Yellow", "#eebc2a", "#eebc2a"),
+    sw("pink", "Pink", "#e8709e", "#e8709e"),
+    Object.freeze({ id: "sandals", name: "Sandals", hex: "#8a5a34", open: true }),
+  ]);
+
+  /** The shelves of the outfit list, in the order they are shown. */
+  const GROUPS = Object.freeze([
+    item("daily", "Everyday"),
+    item("festive", "Festive and mosque"),
+    item("sporty", "Sporty"),
+    item("dressup", "Dress-up"),
   ]);
 
   const ids = (list) => list.map((x) => x.id);
@@ -121,6 +155,9 @@
     HATS,
     GIRL_HATS,
     EXTRAS,
+    RIVALS,
+    SHOES,
+    GROUPS,
     ids,
     byId,
   };

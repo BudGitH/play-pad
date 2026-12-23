@@ -2740,6 +2740,11 @@ kbd {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+/* a shelf's name spans the grid */
+.kq-wd-shelf {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
 .kq-wd-tile {
   min-height: 88px;
   padding: 6px 4px;

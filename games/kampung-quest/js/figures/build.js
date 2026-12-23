@@ -226,13 +226,21 @@
     if (!rig.drape.parent) rig.torso.add(rig.drape);
   }
 
-  /** Record what the poses need to know about the head piece (a peaked cap, its outline for sujud). */
+  const BRIM = /^(cap|sunhat|bucket)$/;
+  /** A hat with a brim in the prayer postures: a cap turns peak-back, a hat with a brim all round comes off. */
+  F.prayerHead = function (spec) {
+    if (spec.type === "cap") return Object.assign({}, spec, { reversed: true });
+    const hair = { type: "human_crop", colour: spec.hair || "#2a1c14", hair: undefined };
+    return Object.assign({}, spec, hair, { accent: undefined });
+  };
+
+  /** Record what the poses need to know about the head piece (a brim, its outline for sujud). */
   function fitHead(rig, headSpec) {
     fitDrape(rig, headSpec);
     rig.headSpec = headSpec;
-    rig.capPeak = Boolean(headSpec && headSpec.type === "cap");
+    rig.capPeak = Boolean(headSpec && BRIM.test(headSpec.type));
     rig.capTurned = false;
-    const prayerHead = rig.capPeak ? Object.assign({}, headSpec, { reversed: true }) : null;
+    const prayerHead = rig.capPeak ? F.prayerHead(headSpec) : null;
     const geo = prayerHead ? F.headPieceGeometry(prayerHead) : rig.accessory.geometry;
     rig.dims.headContour = F.headContour(geo, false);
   }

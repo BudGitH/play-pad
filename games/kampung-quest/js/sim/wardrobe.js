@@ -227,10 +227,11 @@
     };
   }
 
-  const OUTFITS = Object.freeze([
+  const FIRST = [
     {
       id: "classic",
-      patterns: ["solid", "stripes", "check", "polka"],
+      group: "daily",
+      patterns: ["solid", "stripes", "check", "polka", "argyle", "stars"],
       name: "Classic jacket",
       blurb: "Adam's own zip jacket and cap.",
       palette: [
@@ -254,7 +255,8 @@
     },
     {
       id: "baju_melayu",
-      patterns: ["solid", "songket", "batik"],
+      group: "festive",
+      patterns: ["solid", "songket", "batik", "argyle"],
       name: "Baju Melayu",
       blurb: "A festive set with a songkok.",
       palette: [
@@ -272,7 +274,8 @@
     },
     {
       id: "tee",
-      patterns: ["solid", "stripes", "check", "polka"],
+      group: "daily",
+      patterns: ["solid", "stripes", "check", "polka", "stars", "hearts", "zigzag", "leaves"],
       name: "T-shirt & shorts",
       blurb: "Cool and comfy for a sunny day.",
       palette: [
@@ -290,7 +293,8 @@
     },
     {
       id: "kurta",
-      patterns: ["solid", "songket", "batik", "stripes"],
+      group: "festive",
+      patterns: ["solid", "songket", "batik", "stripes", "argyle", "pinstripe"],
       name: "Kurta",
       blurb: "A long tunic over cream trousers.",
       palette: [
@@ -308,7 +312,8 @@
     },
     {
       id: "thobe",
-      patterns: ["solid", "stripes"],
+      group: "festive",
+      patterns: ["solid", "stripes", "pinstripe"],
       name: "Thobe",
       blurb: "A long robe with a kufi cap.",
       palette: [
@@ -326,6 +331,7 @@
     },
     {
       id: "jubah",
+      group: "festive",
       patterns: ["solid", "songket"],
       name: "Jubah",
       blurb: "A long robe with a songkok.",
@@ -344,7 +350,8 @@
     },
     {
       id: "raincoat",
-      patterns: ["solid", "polka", "stripes"],
+      group: "daily",
+      patterns: ["solid", "polka", "stripes", "stars"],
       name: "Raincoat",
       blurb: "Splash in puddles, stay dry.",
       palette: [
@@ -362,7 +369,8 @@
     },
     {
       id: "sporty",
-      patterns: ["solid", "stripes"],
+      group: "sporty",
+      patterns: ["solid", "stripes", "zigzag"],
       name: "Sports kit",
       blurb: "A numbered jersey and a cap.",
       palette: [
@@ -380,7 +388,8 @@
     },
     {
       id: "polo",
-      patterns: ["solid", "stripes", "check"],
+      group: "daily",
+      patterns: ["solid", "stripes", "check", "argyle", "pinstripe"],
       name: "Polo & long shorts",
       blurb: "A neat polo and shorts below the knee.",
       palette: [
@@ -398,7 +407,8 @@
     },
     {
       id: "football",
-      patterns: ["stripes", "solid", "check"],
+      group: "sporty",
+      patterns: ["stripes", "solid", "check", "zigzag"],
       name: "Football jersey",
       blurb: "A number 10 jersey for the field.",
       palette: [
@@ -416,6 +426,7 @@
     },
     {
       id: "school",
+      group: "daily",
       patterns: ["solid"],
       name: "School uniform",
       blurb: "A white shirt, a tie and long trousers.",
@@ -432,7 +443,8 @@
     },
     {
       id: "hoodie",
-      patterns: ["solid", "stripes", "polka"],
+      group: "daily",
+      patterns: ["solid", "stripes", "polka", "stars", "zigzag", "argyle"],
       name: "Hoodie",
       blurb: "Cosy and warm for a cool evening.",
       palette: [
@@ -450,7 +462,8 @@
     },
     {
       id: "batik",
-      patterns: ["batik", "solid", "floral", "check"],
+      group: "festive",
+      patterns: ["batik", "solid", "floral", "check", "leaves", "argyle"],
       name: "Batik shirt",
       blurb: "A long-sleeved shirt in batik.",
       palette: [
@@ -468,6 +481,7 @@
     },
     {
       id: "raya",
+      group: "festive",
       patterns: ["songket", "solid", "batik"],
       name: "Hari Raya set",
       blurb: "A festive baju Melayu with songket trim.",
@@ -484,7 +498,9 @@
       dress: bajuMelayu,
       head: () => SONGKOK,
     },
-  ]);
+  ];
+  /** The whole rail: the first fourteen and the ten of wardrobe-more.js. */
+  const OUTFITS = Object.freeze(FIRST.concat(KQ.Sim.WardrobeMore.BOYS));
 
   /** The hero as shipped: the classic jacket in royal blue. */
   const DEFAULT = Object.freeze({ wear: "classic", tone: "royal" });
@@ -493,7 +509,7 @@
    * The rules below take a `set` ({ OUTFITS, DEFAULT, girl }) so the boy's wardrobe (this file) and
    * the girl's (js/sim/hero.js, through `make`) share one tested implementation.
    * A saved choice is { wear, tone } plus only the look fields that differ from their defaults
-   * (pattern, hair, hairTone, hat, extras), so an old save stays valid and a plain one stays small.
+   * (pattern, hair, hairTone, hat, shoes, extras), so an old save stays valid and a plain one stays small.
    */
   const HAIR_DEFAULT = "dark";
 
@@ -516,10 +532,12 @@
     return o.palette.find((c) => w && c.id === w.tone) || o.palette[0];
   }
 
-  /** Keep only known extras, once each, in catalogue order. */
+  /** Keep only known extras, once each, in catalogue order, and one of each pair of rivals. */
   function cleanExtras(raw) {
     const list = Array.isArray(raw) ? raw : [];
-    return C.ids(C.EXTRAS).filter((id) => list.indexOf(id) !== -1);
+    const known = C.ids(C.EXTRAS).filter((id) => list.indexOf(id) !== -1);
+    const second = (id) => C.RIVALS.some((r) => r.indexOf(id) > 0 && known.indexOf(r[0]) !== -1);
+    return known.filter((id) => !second(id));
   }
 
   /** The hats a set allows. */
@@ -542,6 +560,7 @@
       hair: set.girl ? "auto" : pickOf(C.ids(C.HAIRS), raw.hair, "auto"),
       hairTone: pickOf(C.ids(C.HAIR_TONES), raw.hairTone, HAIR_DEFAULT),
       hat: pickOf(hatsOf(set), raw.hat, "auto"),
+      shoes: pickOf(C.ids(C.SHOES), raw.shoes, "auto"),
       extras: cleanExtras(raw.extras),
     };
   }
@@ -553,6 +572,7 @@
     if (f.hair !== "auto") out.hair = f.hair;
     if (f.hairTone !== HAIR_DEFAULT) out.hairTone = f.hairTone;
     if (f.hat !== "auto") out.hat = f.hat;
+    if (f.shoes !== "auto") out.shoes = f.shoes;
     if (f.extras.length) out.extras = f.extras.slice();
     return out;
   }
@@ -574,7 +594,8 @@
   function isDefault(set, w) {
     const f = fill(set, w);
     const d = fill(set, set.DEFAULT);
-    return f.wear === d.wear && f.tone === d.tone && f.pattern === d.pattern && !f.extras.length;
+    const same = ["wear", "tone", "pattern", "shoes"].every((k) => f[k] === d[k]);
+    return same && !f.extras.length;
   }
 
   /** Switch outfit but keep the colour and the look fields when the new outfit comes in them. */
@@ -590,6 +611,7 @@
         hair: f.hair,
         hairTone: f.hairTone,
         hat: f.hat,
+        shoes: f.shoes,
         extras: f.extras,
       },
     );
@@ -611,11 +633,13 @@
     });
   }
 
-  /** Turn one extra on or off. */
+  /** Turn one extra on (its rival comes off) or off. */
   function toggleExtra(set, w, id) {
     const f = fill(set, w);
     const has = f.extras.indexOf(id) !== -1;
-    return patch(set, f, { extras: has ? f.extras.filter((x) => x !== id) : f.extras.concat(id) });
+    const rivals = C.RIVALS.find((r) => r.indexOf(id) !== -1) || [id];
+    const rest = f.extras.filter((x) => rivals.indexOf(x) === -1);
+    return patch(set, f, { extras: has ? rest : rest.concat(id) });
   }
 
   /** "Teal Baju Melayu": what the bag and the screen reader say. */
@@ -623,7 +647,7 @@
     return swatchOf(set, w).name + " " + outfitOf(set, w).name;
   }
 
-  /** The cloth pattern and extras that go over the outfit's own spec. */
+  /** The cloth pattern, shoes and extras that go over the outfit's own spec. */
   function lookOverrides(set, w) {
     const f = fill(set, w);
     const sw0 = swatchOf(set, w);
@@ -631,6 +655,11 @@
     if (f.pattern !== "solid") {
       out.pattern = f.pattern;
       out.patternInk = C.patternInk(outfitOf(set, w).dress(sw0).torso, sw0.alt);
+    }
+    if (f.shoes !== "auto") {
+      const pair = C.byId(C.SHOES, f.shoes);
+      out.shoes = pair.hex;
+      if (pair.open) out.sandals = true;
     }
     if (f.extras.length) {
       out.extras = f.extras.slice();
@@ -647,6 +676,8 @@
       kufi: { type: "kufi", colour: "#f1ece0", accent: sw0.hex, hair: hairHex },
       cap: { type: "cap", colour: sw0.hex, peak: sw0.alt, hair: hairHex },
       sunhat: { type: "sunhat", colour: "#e7cf94", accent: sw0.hex, hair: hairHex },
+      beanie: { type: "beanie", colour: sw0.hex, accent: C.patternInk(sw0.hex), hair: hairHex },
+      bucket: { type: "bucket", colour: sw0.hex, accent: shade(sw0.hex, -0.24), hair: hairHex },
     };
     return hat[id];
   }

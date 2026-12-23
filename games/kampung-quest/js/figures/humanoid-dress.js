@@ -158,7 +158,7 @@
     else F.restoreToy(rig);
   };
 
-  const HATS = /^(songkok|kopiah|kufi|cap|sunhat)$/;
+  const HATS = /^(songkok|kopiah|kufi|cap|sunhat|beanie|bucket)$/;
   const HOODS = /^(tudung|hijab)/;
   const HAIR = "#2a1c14"; // under a hat whose look names no hair colour
   const plainSetHeadPiece = F.setHeadPiece;

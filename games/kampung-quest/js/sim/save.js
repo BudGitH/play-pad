@@ -131,9 +131,9 @@
    * Whitelist the saved wardrobe choice (outfit and colour ids) through the wardrobe rules of the
    * hero's gender (a girl's outfit id is not a boy's, and the other way round).
    */
-  function cleanWardrobe(raw, gender) {
-    const hero = KQ.Sim.Hero;
-    const wardrobe = hero && gender ? hero.wardrobeFor(gender) : KQ.Sim.Wardrobe;
+  function cleanWardrobe(raw, hero) {
+    if (KQ.Sim.Looks && hero.gender) return KQ.Sim.Looks.clean({ hero, wardrobe: raw }).wardrobe;
+    const wardrobe = KQ.Sim.Wardrobe;
     return wardrobe && wardrobe.sanitize
       ? wardrobe.sanitize(raw)
       : Object.assign({}, DEFAULT_WARDROBE);
@@ -217,7 +217,7 @@
       rituals: cleanRituals(raw.rituals, hero.gender),
       hints: cleanHints(raw.hints),
       outfit: cleanOutfit(raw.outfit),
-      wardrobe: cleanWardrobe(raw.wardrobe, hero.gender),
+      wardrobe: cleanWardrobe(raw.wardrobe, hero),
       hero,
       looks: cleanLooks(raw.looks),
       mat: cleanMat(raw.mat),
@@ -308,7 +308,7 @@
     Object.assign(result.state, look);
     const st = result.state;
     st.hero = cleanHero(st.hero);
-    st.wardrobe = cleanWardrobe(st.wardrobe, st.hero.gender); // the look's ids must fit the hero's gender
+    st.wardrobe = cleanWardrobe(st.wardrobe, st.hero); // the look's ids must fit the hero's gender
     return result;
   }
 

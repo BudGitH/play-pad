@@ -126,18 +126,18 @@
   }
 
   /**
-   * A peaked cap is worn peak-back for the prayer postures (F.capBack poses), so the forehead can
-   * reach the floor in sujud instead of the peak going through it; it turns round again for everything
-   * else. Swapped once the blend is half way (the hair under the cap stays where it is).
+   * A peaked cap is worn peak-back, and a hat with a brim all round comes off, for the prayer postures
+   * (F.capBack poses), so the forehead can reach the floor in sujud. Everything else puts it back as it was.
+   * Swapped once the blend is half way (the hair under the cap stays where it is).
    */
   function turnCap(rig, poseFn, w) {
     if (!rig.capPeak || !rig.headSpec) return;
     const want = Boolean(poseFn && poseFn.capBack);
     if (want === Boolean(rig.capTurned) || w < 0.5) return;
     rig.capTurned = want;
-    const spec = want ? Object.assign({}, rig.headSpec, { reversed: true }) : rig.headSpec;
-    rig.accessory.geometry = F.headPieceGeometry(spec);
-    if (F.isDaniV2(rig)) F.daniRefitHead(rig, spec);
+    const turned = (spec) => (want ? F.prayerHead(spec) : spec);
+    rig.accessory.geometry = F.headPieceGeometry(turned(rig.headSpec));
+    if (F.isDaniV2(rig)) F.daniRefitHead(rig, turned(rig.wornHead || rig.headSpec));
   }
 
   /** Drop from the figure origin up to where the seat touches its thighs in the sit / eat poses. */

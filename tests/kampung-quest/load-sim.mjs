@@ -21,6 +21,7 @@ export const SIM_FILES = [
   "hints",
   "economy",
   "wardrobe-catalog",
+  "wardrobe-more",
   "wardrobe",
   "hero",
   "looks",

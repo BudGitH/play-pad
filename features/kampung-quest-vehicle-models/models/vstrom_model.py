@@ -228,7 +228,7 @@ def screen():
     for flip in (1, -1):
         out.add(a[0] if flip == turn else a[0][:, ::-1], a[1] * turn * flip if flip == turn else a[1][:, ::-1] * turn * flip, a[3], a[4])
     edge = [r[0] for r in rows] + rows[-1][1:] + [r[-1] for r in rows[::-1]] + rows[0][::-1][1:]
-    out.join(tube(edge, 0.0022, "lens", "body", 5))
+    out.join(tube(edge, 0.0036, "lens", "body", 5))
     stay = [p3(322, 38, 0.068), p3(334, 50, 0.066), p3(347, 66, 0.058), p3(352, 74, 0.050)]
     out.join(both(tube(stay, [0.010, 0.012, 0.012, 0.008], "matte", "body", 8, smooth=10, squash=0.7)))
     return out
@@ -436,17 +436,20 @@ def mirror(own):
 
 
 def wheel(own, radius, width, rim, spokes_out, hub_half, twin):
-    """A wheel on the axle: tyre, coloured rim, five V spokes, discs."""
+    """A wheel on the axle: tyre, a black rim with a coloured lip, five black V spokes, discs."""
     out = car.tyre(radius, width, rim + 0.006, own, 56)
     w = width * 0.36
     ring = lathe([(rim + 0.008, -w), (rim + 0.008, -w * 0.8), (rim - 0.010, -w * 0.7), (rim - 0.016, -w * 0.3), (rim - 0.016, w * 0.3), (rim - 0.010, w * 0.7), (rim + 0.008, w * 0.8), (rim + 0.008, w),
-                  (rim - 0.006, w), (rim - 0.012, w * 0.9), (rim - 0.026, w * 0.45), (rim - 0.026, -w * 0.45), (rim - 0.012, -w * 0.9), (rim - 0.006, -w), (rim + 0.008, -w)], "paint", own, 64, crease=30)
+                  (rim - 0.006, w), (rim - 0.016, w * 0.9), (rim - 0.026, w * 0.45), (rim - 0.026, -w * 0.45), (rim - 0.016, -w * 0.9), (rim - 0.006, -w), (rim + 0.008, -w)], "paint", own, 64, crease=30)
     p, n, u, m, o = ring.arrays()
     lip = np.abs(p[..., 0]).mean(1) > w * 0.86
     good = np.where(lip, np.sign(p[..., 0].mean(1)) * n[..., 0].mean(1), 0).sum()
     if good < 0:
         ring = Mesh().add(p[:, ::-1], -n[:, ::-1], m, o, u[:, ::-1])
-    out.join(ring)
+    # on the sheet only the outer lip has the colour; the barrel and the spokes are nearly black
+    p, n, u, m, o = ring.arrays()
+    inner = (np.hypot(p[..., 1], p[..., 2]) < rim - 0.0161).any(1)
+    out.join(Mesh().add(p, n, np.where(inner, "black", "paint"), o, u))
     for k in range(5):
         a = math.radians(18 + 72 * k)
         for lean in (-1, 1):
@@ -460,7 +463,7 @@ def wheel(own, radius, width, rim, spokes_out, hub_half, twin):
                 along = (end - start) / np.linalg.norm(end - start)
                 across = np.cross(along, (1.0, 0, 0))
                 rows.append([q + (sx * half, 0, 0) + across * sy * thick for sx, sy in ((-1, -0.5), (-0.6, -1), (0.6, -1), (1, -0.5), (1, 0.5), (0.6, 1), (-0.6, 1), (-1, 0.5))])
-            out.join(loft(rows, "paint", own, 30))
+            out.join(loft(rows, "black", own, 30))
     out.join(outward(lathe([(0.0001, -hub_half), (0.030, -hub_half), (0.050, -0.030), (0.056, -0.022), (0.056, 0.022), (0.050, 0.030), (0.030, hub_half), (0.0001, hub_half)], "gun", own, 28, crease=30)))
     for r0, r1, x in twin:
         out.join(disc(r0, r1, x, own))

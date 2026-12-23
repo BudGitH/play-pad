@@ -39,6 +39,8 @@ LOOSE = {"inside": 0.15, "rearinside": 0.15, "driver": 0.15, "steer": 0.5, "deck
 HEAVY = {"rubber": 4.0, "gap": 0.5, "matte": 0.4, "gun": 0.5}
 # Thin lines are held harder at their borders, or they would tear into shreds: shut lines, bright strips, lamps.
 THIN = {"gap": 12, "silver": 10, "chrome": 10, "drl": 12, "tail": 10, "brake": 10, "head": 10}
+# The same for the cab's lining: the lorry's is seen from the front, and daylight came in where it tore.
+LINING = {"dyna": 12}
 
 
 def corner_ids(p, grain=1e-4):
@@ -338,6 +340,8 @@ def weight(name, tier):
     slot, owner = name.split(":")
     if owner.startswith("wheel") and tier == "low":  # few sides left: spend what there is on the face
         return {"rubber": 6, "silver": 9, "white": 9, "black": 5, "paint": 5, "chrome": 6}.get(slot, 0.5)
+    if owner.startswith("wheel") and slot == "black":  # vents and spokes: small, and in plain view
+        return 6.0
     if owner in HIDDEN or slot == "trim":
         return LOOSE.get(owner, 0.12)
     return HEAVY.get(slot, 1.0)
@@ -348,19 +352,21 @@ def text(a, kind):
     return base64.b64encode(np.ascontiguousarray(a, kind).tobytes()).decode()
 
 
-def border(name):
+def border(name, model=""):
     """How hard the borders of a group are held."""
     slot, owner = name.split(":")
+    if slot == "trim" and owner in ("body", "roof"):
+        return LINING.get(model, 1)
     return THIN.get(slot, 1) if owner not in HIDDEN and not owner.startswith("wheel") else 1
 
 
-def reduce(pieces, budgets, tag=""):
+def reduce(pieces, budgets, tag="", model=""):
     """Reduce the welded pieces together; one list of reduced pieces per budget."""
     job = dict(budgets=budgets, pieces=[])
     for q in pieces:
         w = q["w"]
         times = max(1, len(q["at"])) * (2 if q["twin"] else 1)
-        job["pieces"].append(dict(p=text(w["p"], "<f4"), t=text(w["t"], "<u4"), g=text(w["g"], "<u2"), w=[weight(k, tag) for k in w["names"]], b=[border(k) for k in w["names"]], times=times, twin=q["twin"]))
+        job["pieces"].append(dict(p=text(w["p"], "<f4"), t=text(w["t"], "<u4"), g=text(w["g"], "<u2"), w=[weight(k, tag) for k in w["names"]], b=[border(k, model) for k in w["names"]], times=times, twin=q["twin"]))
     a, b = (os.path.join(WORK, f"job{os.getpid()}{tag}{k}.json") for k in "ab")
     with open(a, "w", encoding="utf-8") as f:
         json.dump(job, f)
@@ -432,7 +438,7 @@ def make(name):
         for q in pieces:
             q["w"] = weld(q)
         solid = [q for q in pieces if q["kind"] != "badge"]
-        [(drawn, light)] = reduce(solid, [BUDGET[name][tier]], tier)
+        [(drawn, light)] = reduce(solid, [BUDGET[name][tier]], tier, name)
         for q, r in zip(solid, light):
             q["light"] = {**r, "n": shade(q, r)}
         out[tier] = pieces

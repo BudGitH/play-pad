@@ -148,15 +148,16 @@ async function coloursSheet(page, of, low) {
     await page.evaluate(place, [kind, sets[i][1], look, at, false]);
   }
   const rows = Math.ceil(sets.length / cols);
-  const far = size * (size > 8 ? 2.6 : size < 2 ? 3.6 : 4.1);
+  const far = size * (size > 8 ? 2.6 : size < 2 ? 5 : 4.1);
   const mid = -size * 0.6 * (rows - 1);
   await page.evaluate(view, [[0, 0, W, H], [0, far * 0.62, mid + far], [0, 0, mid], 38]);
 }
 
-/** Close-ups of one vehicle: NEAR = [eye x, y, z, look x, y, z] each. */
+/** Close-ups of one vehicle: NEAR = [eye x, y, z, look x, y, z] each; PAINT = its colour, e.g. 0xeef0f1. */
 async function nearSheet(page, of, low, act) {
   const [kind, opts] = KIND[of];
-  await page.evaluate(place, [kind, null, { ...opts, low }, [0, 0, 0], act]);
+  const paint = process.env.PAINT ? Number(process.env.PAINT) : null;
+  await page.evaluate(place, [kind, paint, { ...opts, low }, [0, 0, 0], act]);
   const eyes = JSON.parse(process.env.NEAR || "[[2.2,1.6,3.2,0.3,0.8,1.4]]");
   const n = Math.ceil(Math.sqrt(eyes.length));
   for (let i = 0; i < eyes.length; i += 1) {

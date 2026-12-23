@@ -300,15 +300,17 @@ def arc(cx, cy, r0, r1, a0, a1, n=12):
 
 
 def wheel(own, dual=False):
-    """Steel wheel: bright rim lip, white dished disc with holes, black hub."""
+    """Steel wheel: bright rim lip, a grey trough behind it, white dished disc with six oval vents, black hub."""
     R, rim, wide = 36.0 * S, 22.6 * S, 0.185
     out = car.tyre(R, wide, rim, own)
-    out.join(lathe([(rim + 0.004, wide / 2 - 0.004), (rim - 0.004, wide / 2 + 0.003), (rim - 0.018, wide / 2 - 0.006), (rim - 0.022, -0.02), (rim - 0.022, -wide / 2)], "white", own, 48))
+    out.join(lathe([(rim + 0.004, wide / 2 - 0.004), (rim - 0.004, wide / 2 + 0.003), (rim - 0.016, wide / 2 - 0.004)], "white", own, 48))
+    out.join(lathe([(rim - 0.016, wide / 2 - 0.004), (rim - 0.022, -0.02), (rim - 0.022, -wide / 2)], "silver", own, 48))
     deep = -0.050 if dual else 0.016
-    disc = [(rim - 0.020, wide / 2 - 0.060), (0.150, deep + 0.028), (0.128, deep + 0.032), (0.105, deep + 0.012), (0.075, deep + 0.010)]
+    out.join(lathe([(rim - 0.020, wide / 2 - 0.060), (0.176, deep + 0.024)], "silver", own, 48))
+    disc = [(0.176, deep + 0.024), (0.150, deep + 0.028), (0.128, deep + 0.032), (0.105, deep + 0.012), (0.075, deep + 0.010)]
     out.join(lathe(disc, "white", own, 48))
     for k in range(6):
-        hole = lathe([(0.0001, 0.0), (0.0125, 0.0)], "gap", own, 10).moved(move(x=deep + 0.0325, y=0.158, z=0, rz=0.12, sx=1, sy=1.0, sz=1.6))
+        hole = lathe([(0.0001, 0.0), (0.0155, 0.0)], "black", own, 12).moved(move(x=deep + 0.0325, y=0.158, z=0, rz=0.12, sx=1, sy=1.0, sz=1.8))
         out.join(car.spin(hole, 2 * math.pi * k / 6 + 0.5))
         nut = lathe([(0.0001, 0.018), (0.008, 0.017), (0.010, 0.0)], "gun", own, 6).moved(move(x=deep + 0.012, y=0.094))
         out.join(car.spin(nut, 2 * math.pi * k / 6))
@@ -338,7 +340,7 @@ def inside_parts(drive=-1):
         out.join(car.seat(x, HIP[1] - 0.10, HIP[2], wide=w, back=0.52, lean=0.30, depth=0.40))
     out.join(car.cockpit(HIP, drive, 0.30, 16, 0.165, SIDE.at(58, 100), back=0.52))
     out.join(block(SIDE, 104, 146, 156, 151, 0, 1.40, "trim", "inside", 0.02))
-    return out
+    return out.join(car.cabin_mirror((1.838, 1.790), (1.900, 1.838), 0.235, 0.072, drive))
 
 
 def drawn(axis, c, own, mat):

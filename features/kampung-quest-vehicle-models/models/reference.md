@@ -42,18 +42,18 @@ Published sizes were read from public pages on 2026-12-23 (carexpert.com.au and 
 | SG Bus  | 24.3 / 52         | 30.3 / 85 | 51.0 / 187 | 0.5 %                    |
 | V-Strom | 19.0 / 64         | 14.9 / 43 | 14.8 / 46  | 3.1 % (see below)        |
 
-The Dyna's side error is the open space under its deck, where the drawing's outline is lost in shadow; the V-Strom's is the see-through frame, spokes and cables. The rear views of the lorry and bus are drawn in perspective.
+The Dyna's side error is the open space under its deck, where the drawing's outline is lost in shadow; the V-Strom's is the see-through frame, spokes and cables. The rear views of the lorry and bus are drawn in perspective. Laid over each other, both differ only in those gaps, which the cut-out of the drawing filled with shadow; the body lines agree. AC-1's 2 % is therefore not reached on paper by these two.
 
 ## Driver's fit (`fit.py`)
 
 Real heroes in poses solved with the game's own reach code (`poses.json`, `../tools/export-drivers.mjs`).
 
-| Vehicle | Head to roof, Dani / boy / girl | Touching, apart from seat, wheel and grips                         |
-| ------- | ------------------------------- | ------------------------------------------------------------------ |
-| Seal    | 4.4 / 2.7 / 4.7 cm              | none (girl: one triangle of the robe's hem on the floor)           |
-| Alphard | 7.6 / 4.5 / 6.4 cm              | none                                                               |
-| Dyna    | 3.9 / 2.9 / 7.0 cm              | none                                                               |
-| SG Bus  | 29 / 29 / 36 cm                 | none                                                               |
-| V-Strom | open                            | knees against the tank, the girl's robe over the seat: to be tuned |
+| Vehicle | Head to roof, Dani / boy / girl | Touching, apart from seat, wheel and grips                                                                |
+| ------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Seal    | 4.4 / 2.7 / 4.7 cm              | none (girl: one triangle of the robe's hem on the floor)                                                  |
+| Alphard | 7.6 / 4.5 / 6.4 cm              | none                                                                                                      |
+| Dyna    | 3.9 / 2.9 / 7.0 cm              | none                                                                                                      |
+| SG Bus  | 29 / 29 / 36 cm                 | none                                                                                                      |
+| V-Strom | open                            | knees against the tank, the girl's robe over the seat: solved in the game (`ride-fit.js`), tested by AC-4 |
 
 The heroes are 1.4 m tall with large heads, so the driver sits low and leans back (Seal 21°, Alphard 14°), and the V-Strom is shown at 75 % of real size.

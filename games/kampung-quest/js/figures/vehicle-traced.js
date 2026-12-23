@@ -81,7 +81,7 @@
     reverse: ["trim", "reverse", 0.6, 0.62, 0.66],
     glass: ["glass", "matte", 0.03, 0.038, 0.045, 0.62],
     tint: ["glass", "matte", 0.05, 0.06, 0.07, 0.45],
-    clear: ["glass", "matte", 0.6, 0.66, 0.72, 0.3],
+    clear: ["glass", "matte", 0.6, 0.66, 0.72, 0.46],
     decal: ["decal", "matte", 1, 1, 1],
     led: ["led", "matte", 1, 1, 1],
   };

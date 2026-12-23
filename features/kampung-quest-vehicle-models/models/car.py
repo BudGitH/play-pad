@@ -216,6 +216,15 @@ def mirror(inner, reach, middle, heights, depths, foot, own="door0"):
     return out.join(tube([(x, *at) for x, at in foot], [0.020, 0.026, 0.024], "black", own, 8, squash=0.6))
 
 
+def cabin_mirror(at, hang, wide, high, drive=-1):
+    """The rear-view mirror inside the windscreen: a dark shell with its glass turned to the driver, on a short stem.
+
+    at: (y, z) of its middle; hang: (y, z) where the stem meets the screen; drive: +1 wheel on the left."""
+    out = box(0, 0, 0.004, wide, high, 0.022, "black", "inside", 0.008).join(box(0, 0, -0.009, wide * 0.92, high * 0.78, 0.006, "gun", "inside"))
+    out = out.moved(move(y=at[0], z=at[1], ry=-0.22 * drive))
+    return out.join(tube([(0, at[0], at[1] + 0.012), (0, *hang)], [0.008, 0.010], "black", "inside", 6))
+
+
 def flat_sign(x, half, y0, y1, z, turn, uvbox, own="badge", mat="decal"):
     """A flat picture facing forward (turn = 1) or back (turn = -1)."""
     u0, v0, u1, v1 = uvbox

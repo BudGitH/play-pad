@@ -318,7 +318,7 @@ def wheel(own, dual=False):
     deep = -0.075 if dual else 0.040
     out.join(lathe([(rim - 0.028, wide / 2 - 0.09), (0.215, deep + 0.030), (0.190, deep + 0.036), (0.150, deep + 0.020), (0.105, deep + 0.018)], "white", own, 48))
     for k in range(10):
-        hole = lathe([(0.0001, 0.0), (0.0165, 0.0)], "gap", own, 10).moved(move(x=deep + 0.0365, y=0.2015, sx=1, sy=1.0, sz=1.4))
+        hole = lathe([(0.0001, 0.0), (0.0175, 0.0)], "black", own, 10).moved(move(x=deep + 0.0365, y=0.2015, sx=1, sy=1.0, sz=1.4))
         out.join(car.spin(hole, 2 * math.pi * k / 10))
         nut = lathe([(0.0001, 0.028), (0.011, 0.026), (0.013, 0.0)], "gun", own, 6).moved(move(x=deep + 0.018, y=0.134))
         out.join(car.spin(nut, 2 * math.pi * (k + 0.5) / 10))

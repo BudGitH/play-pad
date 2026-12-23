@@ -333,7 +333,7 @@ def inside_parts(drive=-1):
     for x in (0.40, -0.40):
         out.join(car.seat(x, y(140), z(352), wide=0.58, back=0.68, lean=0.34, floor=low))
         out.join(car.seat(x, y(138), z(462), wide=0.62, back=0.60, floor=low))
-    return out
+    return out.join(car.cabin_mirror((1.545, 0.795), (1.585, 0.835), 0.25, 0.066, drive))
 
 
 def trim_parts():

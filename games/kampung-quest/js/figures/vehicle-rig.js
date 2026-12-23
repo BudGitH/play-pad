@@ -93,7 +93,7 @@
 
   /* ------------------------------ helmets ------------------------------ */
 
-  /** A full-face-ish open helmet: a shell, a dark visor and a chin strap (one mesh, cached per colour). */
+  /** A full-face-ish open helmet: a shell and a dark visor (one mesh, cached per colour). */
   function helmetGeo(hex) {
     const key = "h" + hex;
     if (cache[key]) return cache[key];
@@ -102,24 +102,22 @@
     cache[key] = F.Geo.merge([
       P.tag(P.paint(shell, hex), 2),
       P.tag(P.lens(0.84, 0.32, 0.3, [0, 0.02, 0.36], "#1a2430", [0.15, 0, 0], 14), 2),
-      P.tag(
-        P.paint(new THREE.TorusGeometry(0.47, 0.025, 4, 18, Math.PI).rotateZ(Math.PI), "#202226"),
-        0,
-      ),
     ]);
     return cache[key];
   }
   const cache = {};
 
-  /** Just below the shell's rim (its own frame: the shell is a ball of radius 0.5), and the most it may grow. */
-  const RIM = -0.21;
+  // The helmet's own frame: the shell is a ball of radius 0.5, open below its rim.
+  /** Height of the rim; what counts as covered (just below it); the most a shell may grow. */
+  const RIM = -0.184;
+  const COVERED = -0.21;
   const GROW_MOST = 1.14;
 
   /**
-   * How much bigger the shell must be so that nothing of the head stands out above its rim: a hijab or a songkok fills
-   * more of its box than a ball does. A little more than the furthest point, because the shell's faces are flat.
+   * Make the shell so much bigger that nothing of the head stands out above its rim: a hijab or a songkok fills more of
+   * its box than a ball does. The rim stays at its height, clear of the eyes, so the shell grows upwards.
    */
-  function growth(head, mesh) {
+  function grow(head, mesh) {
     mesh.updateMatrix();
     const into = mesh.matrix.clone().invert();
     const { position } = head.attributes;
@@ -127,9 +125,12 @@
     let most = 0;
     for (let i = 0; i < position.count; i += 1) {
       p.fromBufferAttribute(position, i).applyMatrix4(into);
-      if (p.y > RIM) most = Math.max(most, p.length() / 0.5);
+      if (p.y > COVERED) most = Math.max(most, p.length() / 0.5);
     }
-    return Math.min(GROW_MOST, Math.max(1, most * 1.03));
+    const k = Math.min(GROW_MOST, Math.max(1, most * 1.03)); // a little more: the shell's faces are flat
+    const lift = new THREE.Vector3(0, -RIM * (k - 1) * mesh.scale.y, 0).applyEuler(mesh.rotation);
+    mesh.position.add(lift);
+    mesh.scale.multiplyScalar(k);
   }
 
   /** A villager's helmet: over the hair, clear of the eyes; a hat with a brim comes off under it. */
@@ -143,7 +144,7 @@
     mesh.scale.set(size.x * 1.0, size.y * 1.02, size.z * 1.14);
     mesh.position.set(c.x, c.y + size.y * 0.12, c.z - size.z * 0.02);
     mesh.rotation.x = -0.2;
-    mesh.scale.multiplyScalar(growth(head, mesh));
+    grow(head, mesh);
     rig.head.add(mesh);
     return true;
   }

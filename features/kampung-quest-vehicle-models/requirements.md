@@ -56,7 +56,7 @@ Parked cars, vans, lorries, motorcycles and a bus stand in their bays in many co
 
 - A hero with a helmet, hat or long hair in the low Seal. A long robe on the motorcycle.
 - The bus is about 11 m long: turning room, no-drive zones and the camera distance.
-- The motorcycle is drawn at 75 % so that a hero of 1.4 m reaches grips and pegs.
+- The motorcycle is packed at 75 % of its real size (`models/rig.py`), so that a hero of 1.4 m reaches grips and pegs.
 
 ## Out of scope
 

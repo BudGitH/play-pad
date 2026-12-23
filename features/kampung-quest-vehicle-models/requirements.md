@@ -1,6 +1,6 @@
 # Feature: Real vehicles for Kampung Quest
 
-**Status:** IN PROGRESS (stage 1, the source models, approved by the owner on 2026-12-23 with the badges kept; stage 2, the game versions, in QA)
+**Status:** READY FOR THE OWNER (stage 1, the source models, approved on 2026-12-23 with the badges kept; stage 2, the game versions, through QA; open: AC-1 for two vehicles, the frame time of AC-9 on a CI runner, and the owner's own drive for the persona gate)
 **Owner:** @BudGitH
 **Ticket:** PLAY-032
 **Created:** 2026-12-23
@@ -41,16 +41,16 @@ Parked cars, vans, lorries, motorcycles and a bus stand in their bays in many co
 
 ## Acceptance criteria
 
-- [ ] AC-1: Each source model matches its sheet: the outline in the side view is within 2 % of the vehicle's length (95th percentile), and every feature row of `models/reference.md` is "yes" or has a written reason.
-- [ ] AC-2: The game mesh keeps the source model's outline within 2 % in side, front and rear views.
-- [ ] AC-3: Every kind can be entered, driven, parked and left by Dani, the boy and the girl, and the bus too.
-- [ ] AC-4: With each hero in each driver's seat no triangle of the hero cuts the vehicle, apart from the hands on the wheel or grips and the body in the soft seat; the head keeps clear of the roof (at least 1.8 cm with each hero's own look) and no hat, helmet, haircut or hijab goes through it.
-- [ ] AC-5: Doors, sliding doors, bus doors, wheels, steering wheel, front wheels, bus joint and side stand move about their real hinges, and nothing is left open after getting out. A bus left in a bend stays bent, and solid in that shape, until somebody drives it or it goes home.
-- [ ] AC-6: At least 8 colours for the Seal, Alphard, Dyna and V-Strom and 6 for the bus, the sheet's colour included; at least 5 different ones are seen in the town at once.
-- [ ] AC-7: Every tyre stands on the ground (AC-P11 gap check), and no parked vehicle overlaps a wall, kerb or another vehicle.
-- [ ] AC-8: Vehicles are right-hand drive in the kampung and left-hand drive in Makkah and Madinah; the bus has one door, front left (the kerb side), which the driver uses too.
-- [ ] AC-9: Frame time and draw calls stay within AC-14 and the vehicle budgets: 10 draws for a parked car, 9 for a parked bus.
-- [ ] AC-10: One switch (`decals`) takes every maker's mark, bus logo and number plate text off all vehicles.
+- [ ] AC-1: Each source model matches its sheet: the outline in the side view is within 2 % of the vehicle's length (95th percentile), and every feature row of `models/reference.md` is "yes" or has a written reason. (Seal, Alphard and bus 0.5 %; not reached on paper by the Dyna, 3.6 %, and the V-Strom, 3.1 %: `models/reference.md` says why.)
+- [x] AC-2: The game mesh keeps the source model's outline within 2 % in side, front and rear views.
+- [x] AC-3: Every kind can be entered, driven, parked and left by Dani, the boy and the girl, and the bus too.
+- [x] AC-4: With each hero in each driver's seat no triangle of the hero cuts the vehicle, apart from the hands on the wheel or grips and the body in the soft seat; the head keeps clear of the roof (at least 1.8 cm with each hero's own look) and no hat, helmet, haircut or hijab goes through it.
+- [x] AC-5: Doors, sliding doors, bus doors, wheels, steering wheel, front wheels, bus joint and side stand move about their real hinges, and nothing is left open after getting out. A bus left in a bend stays bent, and solid in that shape, until somebody drives it or it goes home.
+- [x] AC-6: At least 8 colours for the Seal, Alphard, Dyna and V-Strom and 6 for the bus, the sheet's colour included; at least 5 different ones are seen in the town at once.
+- [x] AC-7: Every tyre stands on the ground (AC-P11 gap check), and no parked vehicle overlaps a wall, kerb or another vehicle.
+- [x] AC-8: Vehicles are right-hand drive in the kampung and left-hand drive in Makkah and Madinah; the bus has one door, front left (the kerb side), which the driver uses too.
+- [ ] AC-9: Frame time and draw calls stay within AC-14 and the vehicle budgets: 10 draws for a parked car, 9 for a parked bus. (Draw calls proven; frame time level with `main` side by side, but the AC-14 frame test needs a CI runner for its verdict: `test-plan.md`.)
+- [x] AC-10: One switch (`decals`) takes every maker's mark, bus logo and number plate text off all vehicles.
 
 ## Edge cases & error states
 

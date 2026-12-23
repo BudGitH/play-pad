@@ -296,10 +296,14 @@ function bendIt() {
   const left = turn(["up", "left"], 40);
   T.sticks([]);
   T.frames(60);
+  const folds = () => v.mesh.bellows.mesh.geometry.attributes.position.version;
+  const before = folds();
+  T.frames(20);
+  const waiting = { bend: rear.rotation.y, folds: folds() - before };
   window.KQ.Game.Vehicles.press("vehicle:exit");
   T.frames(30);
   window.KQ.Game.Vehicles.returnAll();
-  return { right, left, straight, home: rear.rotation.y, most: v.mesh.spec.joint.most };
+  return { right, left, straight, waiting, home: rear.rotation.y, most: v.mesh.spec.joint.most };
 }
 
 test("AC-5 the bus bends at its joint: the tail trails the turn, straightens out and is straight in its park", async ({
@@ -315,6 +319,8 @@ test("AC-5 the bus bends at its joint: the tail trails the turn, straightens out
   expect(Math.abs(r.straight), "straighter after going straight: " + why).toBeLessThan(
     Math.abs(r.right) * 0.5,
   );
+  expect(Math.abs(r.waiting.bend), "it stopped in the bend: " + why).toBeGreaterThan(0.004);
+  expect(r.waiting.folds, "a bus that stands still folds nothing: " + why).toBe(0);
   expect(r.home, why).toBe(0);
 });
 

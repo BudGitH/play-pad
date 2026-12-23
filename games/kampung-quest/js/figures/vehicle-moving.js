@@ -24,6 +24,8 @@
   const ROOF_FADE = 0.22;
   /** A bend smaller than this (radians) is drawn straight, in one piece. */
   const STRAIGHT = 0.004;
+  /** A change of the bend too small to fold the bellows again: under a millimetre at the bus's side (rad). */
+  const STILL = 0.0005;
 
   /** Show the merged layers without the parts in v.mask. */
   function remerge(v) {
@@ -168,12 +170,14 @@
 
   /** Bend the bellows: each ring turns as far as it is along the joint. */
   function fold(v, b, angle) {
+    if (b.at !== undefined && Math.abs(angle - b.at) < STILL) return; // a bus that waits in a bend
+    b.at = angle;
     const { from, to } = v.spec.joint;
     const { position, normal } = b.mesh.geometry.attributes;
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
     for (let i = 0; i < position.count; i += 1) {
       const [x, z] = [b.p[i * 3], b.p[i * 3 + 2]];
       const t = ease(clamp01((from - z) / (from - to)));
-      const [c, s] = [Math.cos(angle), Math.sin(angle)];
       const dz = z - v.jointZ;
       position.array[i * 3] = x * (1 - t) + (x * c + dz * s) * t;
       position.array[i * 3 + 2] = z * (1 - t) + (v.jointZ + dz * c - x * s) * t;

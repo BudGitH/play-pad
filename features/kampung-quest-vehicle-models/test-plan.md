@@ -41,6 +41,10 @@
 
 ### Non-functional checks
 
-- [ ] **Accuracy:** outline numbers in `models/reference.md`.
-- [ ] **Performance:** triangles, draws and frame time against the budget before and after.
-- [ ] **Security:** no network request for a model; the data file holds numbers only.
+- [x] **Accuracy:** outline numbers in `models/reference.md`.
+- [x] **Performance:** triangles, draws and frame time against the budget before and after (2026-12-23, this container):
+  - Worst phone view, low tier: 370 draw calls (limit 400).
+  - Main and this branch in turns, 4x throttle, median frame in ms, main / ours: hawker 42.7 / 42.2 (low), 44.6 / 43.0 (medium); mosque 38.3 / 39.4 (low), 37.9 / 39.8 (medium, 30 turns). Single turns spread over 30 to 50 ms, so none of these differences stands out.
+  - Unthrottled profile at the mosque: 10.07 / 10.39 ms before finding 21 was fixed, 10.53 / 10.56 ms after (one run each).
+  - The AC-14 frame test gave no verdict here for some rows: this machine was slower than the range it was calibrated for. No row was above 1.11 times the expected time (it fails above 1.2). The CI leg has the last word.
+- [x] **Security:** no network request for a model; the data file holds numbers only.

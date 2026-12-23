@@ -24,3 +24,5 @@ Found by the reviews:
 | 9   | MEDIUM | A bun or a ponytail is a bob under a helmet, and still in the prayer when it is off.  | Accepted: older rule, the same as for a cap; `docs/IDEAS.md`              |
 | 10  | LOW    | Only the cat keeps its own colours on a suit.                                         | Intended; now in AC-1                                                     |
 | 11  | LOW    | Dani's rider helmet is also measured on his hair over a cap; this was untested.       | Tested                                                                    |
+
+Found by CI: `kampung-quest-wardrobe.spec.mjs` still counted 9 tiles on the Head tab (13 now); it had failed in the local run too and was overlooked. Fixed. The same spec once read a 48 px button as 47.99997 px; it now rounds to 0.01 px.

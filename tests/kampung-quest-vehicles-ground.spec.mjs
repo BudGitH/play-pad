@@ -347,12 +347,13 @@ function runBus([secs, untilSource]) {
 /**
  * Browser-side: while the bus stands at the stop, walk the hero from the pavement straight at its middle for
  * 1.5 s. Returns how close his centre got to the bus's side (its centre line + half width), and whether the
- * bus's collider is one oriented box at the bus.
+ * bus is solid from nose to tail (one box, or two in a bend).
  */
 function walkIntoBus() {
   const G = window.KQ.Game;
   const b = G.Vehicles.debug().bus;
-  const col = G.S.world.colliders.find((c) => c.vehicle === "bus");
+  const cols = G.S.world.colliders.filter((c) => c.vehicle === "bus");
+  const solid = (x) => G.Collide.blockedAt(cols, x, b.z, 0.1);
   window.__kq.place(b.x, b.z + 2.6, Math.PI, true);
   G.Camera.state.yaw = Math.PI;
   G.Camera.state.idle = -999;
@@ -364,7 +365,7 @@ function walkIntoBus() {
     nearest = Math.min(nearest, window.__kq.state().pos.z - b.z);
   }
   window.__kq.input("up", false);
-  return { nearest, hw: col.obb.hx, onBus: Math.abs(col.obb.x - b.x) < 0.1 };
+  return { nearest, hw: cols[0].obb.hx, onBus: [-5, -2, 0, 2, 5].every((d) => solid(b.x + d)) };
 }
 
 /**
@@ -374,6 +375,7 @@ function walkIntoBus() {
 function busBrakesForHero() {
   const G = window.KQ.Game;
   const b = G.Vehicles.debug().bus;
+  const { halfLen } = window.KQ.Sim.Vehicle.SPECS.bus;
   const ahead = b.x + b.dir * 14;
   window.__kq.place(ahead, b.z, 0, true);
   let gap = Infinity;
@@ -381,7 +383,7 @@ function busBrakesForHero() {
     window.__kq.place(ahead, b.z, 0, true);
     G.Loop.frame(1 / 30, true);
     const now = G.Vehicles.debug().bus;
-    gap = Math.min(gap, (ahead - now.x) * now.dir - 5.05);
+    gap = Math.min(gap, (ahead - now.x) * now.dir - halfLen);
   }
   const end = G.Vehicles.debug().bus;
   window.__kq.place(30, 8, 0, true);

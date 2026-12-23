@@ -65,6 +65,45 @@ test("the circles stand along the heading, and a bent bus's rear ones swing with
   });
 });
 
+test("a body is one box, and two that meet at the joint while a bus bends", () => {
+  const v = Veh.create("bus", 10, -4, 0.7);
+  const foot = { mid: 0.1, hl: 5.4, hw: 1.29 };
+  const [one, none] = Veh.bodyBoxes(v, foot, 0.02);
+  assert.equal(none, undefined);
+  assert.ok(
+    Math.abs(one.x - (10 + Math.sin(0.7) * 0.1)) < 1e-9,
+    "its middle is the outline's middle",
+  );
+  assert.ok(Math.abs(one.hz - 5.42) < 1e-9 && Math.abs(one.hx - 1.31) < 1e-9);
+  v.bend = 0.3;
+  const [front, tail] = Veh.bodyBoxes(v, foot);
+  assert.ok(Math.abs(front.hz + tail.hz - 5.4) < 1e-9, "together as long as the body");
+  const ends = [front, tail].map((b, i) => [
+    b.x + (i ? 1 : -1) * b.s * b.hz,
+    b.z + (i ? 1 : -1) * b.c * b.hz,
+  ]);
+  assert.ok(
+    Math.hypot(ends[0][0] - ends[1][0], ends[0][1] - ends[1][1]) < 1e-9,
+    "they meet at the joint",
+  );
+  assert.ok(Math.abs(Math.atan2(tail.s, tail.c) - 1) < 1e-9, "the tail points where it bends to");
+  assert.equal(Veh.bodyBoxes(Veh.create("car", 0, 0, 0)).length, 1);
+});
+
+test("a bent bus holds still for somebody beside the tail that stands out, and only while it is bent", () => {
+  const v = Veh.create("bus", 0, 0, 0);
+  v.bend = 0.5;
+  const tail = Veh.circles(v)[0];
+  const out = Math.sign(tail.x) * (v.spec.halfWid + 0.5);
+  const beside = [{ x: tail.x + out, z: tail.z }];
+  assert.ok(Math.abs(beside[0].x) > v.spec.halfWid + 0.65, "clear of the straight outline");
+  assert.equal(Veh.speedCap(v, beside), 0);
+  v.bend = -0.5;
+  assert.equal(Veh.speedCap(v, beside), Infinity, "the tail is on the other side");
+  v.bend = 0;
+  assert.equal(Veh.speedCap(v, beside), Infinity);
+});
+
 test("cars, the lorry and the bus turn on a real circle, never on the spot", () => {
   ["car", "lorry", "bus"].forEach((kind) => {
     for (const speed of [0.5, 2, 4]) {

@@ -128,30 +128,33 @@
     B.mesh = KQ.Figures.Vehicles.build("bus");
     B.mesh.group.visible = false;
     s.scene.add(B.mesh.group);
-    B.col = G.Collide.orientedBox(SV().box(B.sim, 0), "bus");
-    B.col.vehicle = "bus";
-    s.world.colliders.push(B.col);
+    B.cols = [0, 1].map(() => G.Collide.orientedBox(SV().box(B.sim, 0), "bus"));
+    B.cols.forEach((c) => (c.vehicle = "bus"));
+    s.world.colliders.push(...B.cols);
     B.car = { id: "bus", kind: "bus", style: "bus", sim: B.sim, mesh: B.mesh, y: 0, occ: [] };
     G.Occupants.register(B.car);
     park();
   }
 
-  /** Move the collider out of the world while the bus is out of town. */
-  function park() {
-    Object.assign(B.col, { minX: 1e5, maxX: 1e5 + 1, minZ: 1e5, maxZ: 1e5 + 1 });
-    B.col.obb.x = B.col.obb.z = 1e5;
+  /** Move a collider out of the world. */
+  function away(col) {
+    Object.assign(col, { minX: 1e5, maxX: 1e5 + 1, minZ: 1e5, maxZ: 1e5 + 1 });
+    col.obb.x = col.obb.z = 1e5;
   }
 
-  /** Keep the collider on the bus's body (one oriented box, updated in place). */
+  /** Move the colliders out of the world while the bus is out of town. */
+  const park = () => B.cols.forEach(away);
+
+  /** Keep the colliders on the bus's body, updated in place: one oriented box, a second for its tail in a bend. */
   function syncCollider() {
-    const fresh = G.Collide.orientedBox(SV().box(B.sim, 0.02), "bus");
-    Object.assign(B.col, {
-      minX: fresh.minX,
-      maxX: fresh.maxX,
-      minZ: fresh.minZ,
-      maxZ: fresh.maxZ,
+    const body = Object.assign({}, B.sim, { bend: B.mesh.bent || 0 });
+    const boxes = SV().bodyBoxes(body, B.mesh.foot, 0.02);
+    B.cols.forEach(function (col, i) {
+      if (!boxes[i]) return away(col);
+      const { minX, maxX, minZ, maxZ, obb } = G.Collide.orientedBox(boxes[i], "bus");
+      Object.assign(col, { minX, maxX, minZ, maxZ });
+      Object.assign(col.obb, obb);
     });
-    Object.assign(B.col.obb, fresh.obb);
   }
 
   /** The lane's z at x: it eases to the kerb before a stop and back out after it, on its own side of the road. */

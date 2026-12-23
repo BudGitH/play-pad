@@ -2,8 +2,8 @@
 // camera never sits in a wall, and nobody walks into a hedge on the way into the HDB.
 //   - the in-page overlap probe (tests/kq-overlap-probe.mjs) rebuilds each interior into a throw-away batch and finds
 //     props that poke more than 2 cm into a wall or another prop, and props that touch nothing (hover): both are 0 in
-//     the HDB flat, the Makkah flat, the mosque hall and the men's and the women's wudu places (the vehicles' cabins:
-//     tests/kampung-quest-vehicle-models.spec.mjs);
+//     the HDB flat, the Makkah flat, the mosque hall and the men's and the women's wudu places (the vehicles: the
+//     driver's fit and loose parts are in tests/kampung-quest-vehicle-models.spec.mjs);
 //   - the HDB walk-in paths (linkways) carry no shrub spot, no planter and no solid collider, and the hero walks them;
 //   - the camera, with a wall right behind the hero, keeps a clear sight line in the wudu places and the prayer hall.
 // Run: PW_PORT=5614 npx playwright test tests/kampung-quest-quality-interiors.spec.mjs --project=kampung-quest

@@ -10,12 +10,14 @@ Format:  per tier the pieces { p: int16 points, n: int8 normals, t: uint16 trian
 
 import base64
 import importlib
+import io
 import json
 import os
 import sys
 
 import cv2
 import numpy as np
+from PIL import Image
 
 import game
 import rig
@@ -157,8 +159,11 @@ def main(names):
     """Pack the vehicles named, or the atlas."""
     for name in names:
         if name == "atlas":
-            small = cv2.imencode(".png", cv2.imread(os.path.join(HERE, "atlas.png"), cv2.IMREAD_UNCHANGED), [cv2.IMWRITE_PNG_COMPRESSION, 9])[1].tobytes()
-            uri = "data:image/png;base64," + base64.b64encode(small).decode()
+            # 256 colours: a fifth of the size, no difference to be seen on lettering
+            full = Image.open(os.path.join(HERE, "atlas.png")).convert("RGBA")
+            small = io.BytesIO()
+            full.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(small, "PNG", optimize=True)
+            uri = "data:image/png;base64," + base64.b64encode(small.getvalue()).decode()
             write("vehicle-atlas-data.js", "Kampung Quest: the vehicles' marks, plates and the bus's sign (one picture).", "Read by js/figures/vehicle-traced.js; the switch F.VehicleTraced.decals leaves them all off.", f'(window.KQ = window.KQ || {{}}).Figures = window.KQ.Figures || {{}};\nwindow.KQ.Figures.VehicleAtlas = "{uri}";')
             continue
         tiers = np.load(os.path.join(game.WORK, name + ".npy"), allow_pickle=True)[0]

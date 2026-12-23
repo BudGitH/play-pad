@@ -24,7 +24,7 @@
    * tops out above 1.5x a run, the motorcycle above 2x and the car above 2.5x. Turn in rad/s at full lock,
    * radius the tightest circle its middle drives (m, a little tighter than the real thing, so that a child gets out
    * of a parking bay), halfLen / halfWid the body (also its solid box when parked), ring the circles (centre offsets
-   * along the body, radius) used against the walls while it moves, joint where a bus bends (m ahead of its middle),
+   * along the body, radius) used against the walls while it moves, joint where a bus bends (m from its middle, minus = behind),
    * camFar how much further back the camera sits at top speed. The sizes are the traced models' (PLAY-032).
    */
   const SPECS = {
@@ -129,6 +129,8 @@
   /** Clear space kept between a bumper and a person, and the body radius of a person. */
   const GAP = 0.55;
   const PERSON_R = 0.4;
+  /** Room to leave beside a person who is passed (m). */
+  const SIDE_GAP = 0.25;
   /** How far ahead a person matters (m) at the least; a fast vehicle looks further (lookAhead). */
   const LOOK = 14;
 
@@ -245,13 +247,21 @@
     return Math.max(LOOK, (top * top) / (2 * COMFORT) + (spec.halfLen || 0) + 3);
   }
 
+  /** Is a person beside the rear section of a bent bus, which then stands out from the straight outline? */
+  function besideTail(v, p) {
+    const { ring, joint, halfWid } = v.spec;
+    const near = halfWid + PERSON_R + SIDE_GAP;
+    return circles(v).some((c, i) => ring.at[i] < joint && Math.hypot(p.x - c.x, p.z - c.z) < near);
+  }
+
   /** The speed a person ahead (in the travel direction `dir`, +1 / -1) allows, or Infinity. */
   function allowedBy(v, p, dir) {
     const s = v.spec;
+    if (v.bend && besideTail(v, p)) return 0;
     const at = local(v, p.x, p.z);
     const ahead = at.fwd * dir;
     if (
-      Math.abs(at.lat) > s.halfWid + PERSON_R + 0.25 ||
+      Math.abs(at.lat) > s.halfWid + PERSON_R + SIDE_GAP ||
       ahead < -s.halfLen ||
       ahead > lookAhead(s)
     )
@@ -301,6 +311,30 @@
       c: Math.cos(v.heading),
       s: Math.sin(v.heading),
     };
+  }
+
+  /**
+   * The solid body as oriented boxes: one, or two for a bus that bends (`v.bend`, radians) at its joint, front first.
+   * @param {object} v the vehicle @param {?{mid:number,hl:number,hw:number}} foot the model's own outline: its middle
+   *   ahead of the origin, half length, half width (the spec's size without it) @param {number} [pad] grown by (m)
+   */
+  function bodyBoxes(v, foot, pad) {
+    const p = pad || 0;
+    const f = foot || { mid: 0, hl: v.spec.halfLen, hw: v.spec.halfWid };
+    const [sin, cos] = [Math.sin(v.heading), Math.cos(v.heading)];
+    /** The box from `from` metres along the body, `len` metres (minus = backwards) in direction `h`. */
+    const along = function (from, len, h) {
+      const [s, c] = [Math.sin(h), Math.cos(h)];
+      const x = v.x + sin * from + (s * len) / 2;
+      const z = v.z + cos * from + (c * len) / 2;
+      return { x, z, hx: f.hw + p, hz: Math.abs(len) / 2 + p, c, s };
+    };
+    if (!v.bend) return [along(f.mid - f.hl, 2 * f.hl, v.heading)];
+    const { joint } = v.spec;
+    return [
+      along(joint, f.mid + f.hl - joint, v.heading),
+      along(joint, f.mid - f.hl - joint, v.heading + v.bend),
+    ];
   }
 
   /** Mean and spread of one coordinate of the contacts: [mean, sum of squared offsets]. */
@@ -437,6 +471,7 @@
     brakeFor,
     lookAhead,
     box,
+    bodyBoxes,
     groundPose,
     groundUnder,
     RUN,

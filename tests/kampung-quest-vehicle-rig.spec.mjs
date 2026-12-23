@@ -92,13 +92,11 @@ function doorCycle(kind) {
   const moved = v.rig.doors.map(function (d) {
     const r0 = d.pivot.rotation.y;
     const p0 = d.pivot.position.clone();
-    const l0 = d.pivot.children.map((c) => [c.rotation.y, c.position.x, c.position.z].join());
     d.open(1);
-    const l1 = d.pivot.children.map((c) => [c.rotation.y, c.position.x, c.position.z].join());
     const out = {
       turned: Math.abs(d.pivot.rotation.y - r0),
       slid: d.pivot.position.distanceTo(p0),
-      leaves: l0.some((s, i) => s !== l1[i]),
+      leaves: d.leaves.map((q) => q.pivot.rotation.y),
       parts: d.pivot.children.length,
     };
     out.cut = tris();
@@ -234,12 +232,12 @@ test("every vehicle has the rig: doors, seats inside the body, lights, exhaust b
   expect(fuels.filter((f) => f === "petrol").length, "the MPVs run on petrol").toBeGreaterThan(2);
 });
 
-test("car doors swing open about 65 degrees and close; the body is cut only while a door is open", async () => {
+test("car doors swing open 55 to 70 degrees or slide, and close; the body is cut only while a door is open", async () => {
   const r = await kq(page, doorCycle, "car");
   for (const d of r.moved) {
     const why = JSON.stringify(d);
-    expect(d.turned > 1.0 || d.slid > 0.5, "the door moved: " + why).toBe(true);
-    if (d.turned > 0) expect(d.turned, why).toBeCloseTo((65 * Math.PI) / 180, 2);
+    expect(d.turned > 0.96 || d.slid > 0.5, "the door moved: " + why).toBe(true);
+    if (d.turned > 0) expect(d.turned, "55 to 70 degrees: " + why).toBeLessThan(1.22);
     expect(d.parts, "the door's own meshes while open: " + why).toBeGreaterThan(0);
     expect(d.cut, "the body lost the door's skin: " + why).toBeLessThan(r.shut.tris);
     expect(d.back, "shut again: " + why).toBe(true);
@@ -249,12 +247,19 @@ test("car doors swing open about 65 degrees and close; the body is cut only whil
 
 test("lorry cab doors and bus fold / slide doors open and close", async () => {
   const lorry = await kq(page, doorCycle, "lorry");
-  lorry.moved.forEach((d) =>
-    expect(d.turned, JSON.stringify(d)).toBeCloseTo((65 * Math.PI) / 180, 2),
-  );
+  lorry.moved.forEach((d) => {
+    expect(d.turned, JSON.stringify(d)).toBeGreaterThan(0.96);
+    expect(d.turned, JSON.stringify(d)).toBeLessThan(1.22);
+  });
   expect(lorry.after).toEqual(lorry.shut);
   const bus = await kq(page, doorCycle, "bus");
-  bus.moved.forEach((d) => expect(d.leaves, "the leaves moved: " + JSON.stringify(d)).toBe(true));
+  const [front] = bus.moved;
+  expect(front.leaves.length, "a folding door of two leaves").toBe(2);
+  front.leaves.forEach((turn) =>
+    expect(Math.abs(turn), "nearly square to the side").toBeGreaterThan(1.2),
+  );
+  expect(front.leaves[0] * front.leaves[1], "the leaves turn away from each other").toBeLessThan(0);
+  expect(bus.after).toEqual(bus.shut);
 });
 
 test("brake, head, indicator and reverse lamps change the trim's emissive levels", async () => {

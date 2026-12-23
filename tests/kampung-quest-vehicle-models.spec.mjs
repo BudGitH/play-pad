@@ -90,9 +90,10 @@ function driveIt(model) {
   const T = window.__vm;
   const v = T.enter(model);
   T.frames(40);
-  const out = { mounted: G.Vehicles.debug().mounted === v.id, fit: {}, short: {} };
+  const out = { mounted: G.Vehicles.debug().mounted === v.id, fit: {}, short: {}, lean: {} };
   const look = function (name) {
     out.fit[name] = window.__vf.measure(2);
+    out.lean[name] = v.mesh.group.rotation.z - v.roll;
     const { L, R } = G.DriveFit.debug();
     out.short[name] = Math.max(L, R);
   };
@@ -149,6 +150,11 @@ for (const hero of ["dani", "boy", "girl"])
         if (model[0] === "moto") expect(fit.headroom, "open sky").toBeNull();
         else expect(fit.headroom, `${who}, ${when}: head to roof (m)`).toBeGreaterThan(0.018);
       }
+      if (model[0] === "moto") {
+        // rotation.z > 0 tilts the top to the right: a rider leans into the turn
+        expect(r.lean.right, "leans right in a right turn").toBeGreaterThan(0.03);
+        expect(r.lean.left, "leans left in a left turn").toBeLessThan(-0.03);
+      }
       expect(r, `${who}: gets out on free ground, all shut`).toMatchObject({
         left: true,
         free: true,
@@ -163,13 +169,10 @@ for (const hero of ["dani", "boy", "girl"])
 function everyHead([hero, model]) {
   const { Sim, Game: G } = window.KQ;
   const T = window.__vm;
-  const boys = Sim.Wardrobe.HAIRS || [];
-  const styles = Sim.Hero.STYLES.map((s) => s.id);
-  const hats = ["songkok", "kopiah", "cap", "sunhat", "beanie", "helm_fire", "helm_dragon"].concat(
-    "helm_space",
-    "helm_cat",
-  );
-  const hairs = boys.length ? boys.map((h) => h.id) : ["crop", "side", "curly", "spiky", "slick"];
+  const C = Sim.Catalog;
+  const styles = Sim.Hero.STYLES.map((x) => x.id);
+  const hats = (hero === "girl" ? C.GIRL_HATS : C.ids(C.HATS)).filter((id) => id !== "none");
+  const hairs = C.ids(C.HAIRS);
   const wear = function (wardrobe, style) {
     const h = { ...G.S.sim.hero, gender: hero, ...(style && { style }) };
     const w = Sim.Looks.clean({ hero: h, wardrobe: { wear: "hoodie", ...wardrobe } });
@@ -284,6 +287,44 @@ test("AC-5 the bus bends at its joint: the tail trails the turn, straightens out
 
 /* ------------------------------ AC-6 to AC-10: the town ------------------------------ */
 
+/** Browser-side: Makkah's shuttle: its driver's side, its door, and each stop's door and waiting place. */
+function shuttleFacts() {
+  const v = window.KQ.Figures.Vehicles.build("bus", 0xffffff, { lhd: true, low: true });
+  const d = v.rig.doors[0];
+  const hinges = d.leaves.map((q) => [q.hinge[0], q.hinge[2]]);
+  const [lat, fwd] = [0, 1].map((k) => (hinges[0][k] + hinges[1][k]) / 2);
+  const { Collide, Shuttle, S } = window.KQ.Game;
+  const { SPECS } = window.KQ.Sim.Vehicle;
+  /** What the bus would drive through on its way in to a stop and out again. */
+  const inTheWay = function (s) {
+    const hit = new Set();
+    const sim = { spec: SPECS.bus };
+    for (let u = -(s.pull || Shuttle.PULL); u <= Shuttle.LEAVE; u += 0.5) {
+      Shuttle.putNear(s, u);
+      const { x, z, heading } = window.__kq.shuttle().bus;
+      window.KQ.Sim.Vehicle.circles(Object.assign(sim, { x, z, heading })).forEach((c) =>
+        S.world.colliders
+          .filter((q) => Collide.blockedAt([q], c.x, c.z, SPECS.bus.ring.r))
+          .forEach((q) => hit.add(q.vehicle || q.kind)),
+      );
+    }
+    return [...hit];
+  };
+  Shuttle.ride("haram", "mina"); // a trip builds the bus
+  const stops = window.KQ.WorldParts.HolyShuttle.STOPS.map(function (s) {
+    const [sin, cos] = [Math.sin(s.bus.heading), Math.cos(s.bus.heading)];
+    const at = [s.bus.x + cos * lat + sin * fwd, s.bus.z - sin * lat + cos * fwd];
+    const out = (s.stand.x - s.bus.x) * -cos + (s.stand.z - s.bus.z) * sin; // to the right of the bus
+    return {
+      id: s.id,
+      door: Math.hypot(at[0] - s.door.x, at[1] - s.door.z),
+      near: out,
+      way: inTheWay(s),
+    };
+  });
+  return { driver: v.rig.seats[0].pos.x, door: d.side, stops };
+}
+
 /** The facts that hold in every region. */
 function checkTown(t) {
   expect(t.overlap, "parked vehicles that share ground").toEqual([]);
@@ -318,18 +359,19 @@ test("AC-6 AC-7 AC-8 Makkah and Madinah: many colours, nobody parked in another,
   t.rows
     .filter((r) => r.kind === "car")
     .forEach((r) => expect(r.seat, r.id + ": the driver sits on the left").toBeGreaterThan(0.3));
+  const bus = await kq(page, shuttleFacts);
+  expect(bus.driver, "the shuttle's driver sits on the left").toBeGreaterThan(0.3);
+  expect(bus.door, "its door is on the right").toBe("R");
+  for (const s of bus.stops) {
+    expect(s.door, s.id + ": the door's place is at the bus's door (m)").toBeLessThan(0.1);
+    expect(s.near, s.id + ": the waiting place is on the door's side").toBeGreaterThan(1.25);
+    expect(s.way, s.id + ": in the bus's way in or out").toEqual([]);
+  }
 });
 
 /** Browser-side: the layers of every model with the marks on and off. */
-function marks() {
+function marks(models) {
   const F = window.KQ.Figures;
-  const models = [
-    ["car", "sedan"],
-    ["car", "mpv"],
-    ["lorry", "lorry"],
-    ["bus", "bus"],
-    ["moto", "moto"],
-  ];
   const count = () =>
     models.map(function ([kind, style]) {
       let n = 0;
@@ -349,7 +391,7 @@ test("AC-10 one switch takes every maker's mark off; no piece of any model float
 }) => {
   await page.goto(BASE);
   await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 150_000 }).toBe(true);
-  const m = await kq(page, marks);
+  const m = await kq(page, marks, MODELS);
   m.on.forEach((n) => expect(n, "marks are layers of their own").toBeGreaterThan(0));
   expect(m.off).toEqual([0, 0, 0, 0, 0]);
   const loose = await kq(page, loosePieces);

@@ -213,30 +213,35 @@
   const lorry = (color, o) =>
     fourWheels("lorry", "dyna", "lorry", color === undefined ? FIRST.lorry : color, o);
 
-  /** Build the bus: its rear section hangs on a joint that bends in a turn, its front door has two leaves. */
+  /**
+   * Build the bus: its rear section hangs on a joint that bends in a turn, its front door has two leaves. For a
+   * left-hand-drive country (`o.lhd`) it is mirrored, door and all, and has no lettering.
+   */
   function bus(color, o) {
     const spec = F.VehicleSpecs.bus;
-    const set = Traced().set("bus", { low: o.low });
+    const side = o.lhd ? 1 : -1;
+    const set = Traced().set("bus", o);
     const v = record("bus", "bus");
     materials(v, color === undefined ? FIRST.bus : color, undefined, o.low);
-    addLayers(v, set, 0, o);
-    addSteering(v, set, spec, -1);
+    addLayers(v, set, 0, { low: o.low, plain: o.plain || o.lhd });
+    addSteering(v, set, spec, side);
     v.jointZ = (spec.joint.from + spec.joint.to) / 2;
     v.rear = new THREE.Group();
     v.rear.name = "rear-section";
     v.rear.position.z = v.jointZ;
     v.group.add(v.rear);
     addAxles(v, set, v.rear);
-    const seats = F.VehicleSpecs.seats("bus", -1);
+    const seats = F.VehicleSpecs.seats("bus", side);
     const leaf = (part) => ({
       bit: Traced().BIT[part],
-      hinge: [spec.leaves[part].hinge[0], 0, spec.leaves[part].hinge[1]],
+      sx: -side,
+      hinge: [-side * spec.leaves[part].hinge[0], 0, spec.leaves[part].hinge[1]],
       angle: rad(spec.leaves[part].angle),
     });
     // everybody uses the front door, the driver too
     const door = {
-      side: "L",
-      sx: 1,
+      side: o.lhd ? "R" : "L",
+      sx: -side,
       seat: 0,
       kind: "fold",
       leaves: [leaf("door1"), leaf("door3")],
@@ -307,5 +312,5 @@
     v.fade = null; // the see-through roof is made again in the new colour
   }
 
-  F.VehicleBuild = { car, lorry, bus, moto, record, repaint, MODEL, STYLES: Object.keys(MODEL) };
+  F.VehicleBuild = { car, lorry, bus, moto, record, repaint, STYLES: Object.keys(MODEL) };
 })((window.KQ = window.KQ || {}));

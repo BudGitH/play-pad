@@ -203,6 +203,5 @@
     roof: makePaint,
     tracedGlass,
     decal,
-    flake,
   };
 })((window.KQ = window.KQ || {}));

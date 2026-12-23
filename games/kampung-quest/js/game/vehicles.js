@@ -81,51 +81,15 @@
   /** The circles a vehicle's body is tested with, as {x, z}. */
   const rings = (v) => SV().circles(v.sim);
 
-  /** The oriented box of the body (the model's own footprint when it has one, else the spec's). */
-  function footprint(v) {
-    const f = v.mesh.foot;
-    const sim = v.sim;
-    if (!f) return SV().box(sim, 0);
-    const o = SV().box(sim, 0);
-    o.hx = f.hw;
-    o.hz = f.hl;
-    o.x = sim.x + Math.sin(sim.heading) * f.mid;
-    o.z = sim.z + Math.cos(sim.heading) * f.mid;
-    return o;
-  }
-
-  /** The two halves of a bus parked in a bend, each as its own box. */
-  function bentBoxes(v) {
-    const { sim } = v;
-    const f = v.mesh.foot;
-    const { joint } = sim.spec;
-    return [
-      [sim.heading, f.mid + f.hl - joint],
-      [sim.heading + sim.bend, f.mid - f.hl - joint],
-    ].map(function ([h, len]) {
-      const hinge = {
-        x: sim.x + Math.sin(sim.heading) * joint,
-        z: sim.z + Math.cos(sim.heading) * joint,
-      };
-      return Object.assign(SV().box(sim, 0), {
-        x: hinge.x + (Math.sin(h) * len) / 2,
-        z: hinge.z + (Math.cos(h) * len) / 2,
-        hx: f.hw,
-        hz: Math.abs(len) / 2,
-        c: Math.cos(h),
-        s: Math.sin(h),
-      });
-    });
-  }
-
   /** The colliders of a parked vehicle: one oriented box the size of its body (AC-P12), a bent bus two. */
   function boxesOf(v) {
-    const list = v.sim.bend ? bentBoxes(v) : [footprint(v)];
-    return list.map(function (o) {
-      const b = G.Collide.orientedBox(o, v.kind);
-      b.vehicle = v.id;
-      return b;
-    });
+    return SV()
+      .bodyBoxes(v.sim, v.mesh.foot)
+      .map(function (o) {
+        const b = G.Collide.orientedBox(o, v.kind);
+        b.vehicle = v.id;
+        return b;
+      });
   }
 
   /** NPCs cache the colliders near them; make them look again after a vehicle moved. */
@@ -161,7 +125,7 @@
     g.rotation.y = v.sim.heading;
     g.rotation.x = -v.pitch;
     const leans = v.kind === "bike" || v.kind === "moto";
-    const turn = leans ? -v.sim.steer * Math.min(1, Math.abs(v.sim.speed) / 4) * TURN_LEAN : 0;
+    const turn = leans ? v.sim.steer * Math.min(1, Math.abs(v.sim.speed) / 4) * TURN_LEAN : 0;
     g.rotation.z = v.roll + turn + (v.lean || 0);
   }
 

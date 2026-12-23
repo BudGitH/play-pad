@@ -9,4 +9,5 @@ Built with Blender 5.3 as a Python module on the build machine; the paid Blender
 5. **Drivers.** Real heroes exported in solved poses; seats, floors, wheels and dashes moved until nothing touched.
 6. **Preview round.** Turntables, motion clips and colour line-ups. `poke.py` found the bus floor running through the tyres and a black lip under the tail: the floor is now narrow between the wheels and ends before the tail rises.
 
-Next: the owner's approval, then the light game meshes.
+7. **Approved by the owner (2026-12-23), badges kept.** Light meshes for the game, two tiers each: `game.py <model>` (evaluate, thin with `tools/simplify.mjs`, turn outward with `tools/facing.mjs`, compare the outline), then `pack.py <model>` writes `games/kampung-quest/js/figures/vehicle-data-<model>.js`. `WORK` is the scratch folder for both.
+8. **In the game.** Hub caps of the bus and the lorry were looked through from outside: they were wound inside out and the wheel-house was drawn on both sides. Every piece is now turned outward by what can be seen of it, and the wheel-house faces the wheel only. Then a check for loose pieces: the Alphard's seats got frames, the Seal's screen an arm and the bus's door rails brackets.

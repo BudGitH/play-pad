@@ -57,7 +57,7 @@
     A.lean = U.damp(A.lean, turn, 6, dt);
     A.sway = U.damp(A.sway, U.clamp((v.life && v.life.acc) || 0, -3, 3), 4, dt);
     // a driver is pushed outward by the turn; a rider leans with the machine and keeps the head level
-    const out = v.kind === "moto" ? 0 : A.lean * BODY.turn;
+    const out = v.kind === "moto" ? 0 : -A.lean * BODY.turn;
     const level = v.kind === "moto" ? A.lean * -0.14 : A.lean * BODY.head;
     const bars = v.mesh.front3 ? v.mesh.front3.parent.rotation.y * SHOULDERS : 0;
     const down = Math.abs(bars) * BEND_DOWN;

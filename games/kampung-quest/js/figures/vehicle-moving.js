@@ -204,6 +204,7 @@
     if (!v.rear || !v.spec.joint) return;
     const most = rad(v.spec.joint.most);
     const a = Math.max(-most, Math.min(most, angle || 0));
+    v.trail = a;
     const bent = Math.abs(a) > STRAIGHT;
     const bits = BIT().rear | BIT().bellows;
     if (bent && !v.bent) {
@@ -236,7 +237,8 @@
     if (Math.abs(turned) > 0.5) return bend(v, 0); // it was put somewhere else
     const reach = v.jointZ - v.geoSet.wheels.R.at[0][2] + 1.6;
     const pull = 1 - Math.exp((-Math.abs(speed) / reach) * dt);
-    const now = (v.bent || 0) - turned;
+    // from the true angle, not the drawn one: a gentle turn adds less in a step than what still counts as straight
+    const now = (v.trail || 0) - turned;
     bend(v, now * (1 - pull));
   }
 
@@ -268,5 +270,5 @@
     return rig;
   }
 
-  F.VehicleMoving = { attach, motorcycle, occupy, bend, follow, cut, mend, ROOF_FADE };
+  F.VehicleMoving = { attach, motorcycle, occupy, bend, follow };
 })((window.KQ = window.KQ || {}));

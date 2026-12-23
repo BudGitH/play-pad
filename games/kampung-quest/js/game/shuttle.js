@@ -35,7 +35,10 @@
   /** How far back the bus starts its pull-in and how far it drives on when it leaves (m). */
   const PULL = 34;
   const LEAVE = 60;
-  /** The pilgrims' bus is plain white, without the badges of a Singapore bus. */
+  /** From a stop's kerb to the road's middle (m), and the way it takes the bus to swing there, clear of parked cars. */
+  const SWING = 3.6;
+  const SWING_WAY = 20;
+  /** The pilgrims' bus is plain white, left-hand drive with its door on the right, without the marks of a Singapore bus. */
   const LIVERY = 0xf2f3f1;
   /** How far ahead of the hero the inside camera may stand in the aisle, best first (m): a sight line clear of the poles wins. */
   const PITCH = 0.6;
@@ -114,7 +117,7 @@
   /** Build the bus once (hidden); its people are registered with the occupants. */
   function ensure() {
     if (T.car) return T.car;
-    const mesh = KQ.Figures.Vehicles.build("bus", LIVERY, { plain: true });
+    const mesh = KQ.Figures.Vehicles.build("bus", LIVERY, { lhd: true });
     mesh.group.visible = false;
     S().scene.add(mesh.group);
     const sim = SV().create("bus", 0, 0, 0);
@@ -213,23 +216,24 @@
 
   /* ------------------------------ the scene ------------------------------ */
 
-  /** A step that slides the bus from a to b (both {x, z}) in `dur` s with an easing function of k. */
-  function slide(a, b, heading, dur, ease) {
-    return {
-      dur,
-      tick(k) {
-        const e = ease(k);
-        put(U.lerp(a.x, b.x, e), U.lerp(a.z, b.z, e), heading);
-      },
-    };
+  /** Put the bus `u` metres past a stop (minus: before it): it swings in from the road's middle, and out to it again. */
+  function putNear(st, u) {
+    const { x, z, heading } = st.bus;
+    const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+    const out = (d) => SWING * smooth(U.clamp(Math.abs(d) / SWING_WAY, 0, 1));
+    const left = out(u);
+    const turn = Math.atan((out(u + 0.05) - out(u - 0.05)) / 0.1);
+    put(x + sin * u + cos * left, z + cos * u - sin * left, heading + turn);
+  }
+
+  /** A step that drives the bus from `a` to `b` metres past a stop in `dur` s with an easing function of k. */
+  function slide(st, a, b, dur, ease) {
+    return { dur, tick: (k) => putNear(st, U.lerp(a, b, ease(k))) };
   }
 
   const easeOut = (k) => 1 - (1 - k) * (1 - k);
   const easeIn = (k) => k * k;
   const smooth = (k) => k * k * (3 - 2 * k);
-
-  /** The direction the bus faces, as a unit vector {x, z}. */
-  const dirOf = (h) => ({ x: Math.sin(h), z: Math.cos(h) });
 
   /** The camera looks from the stop towards the door while the hero boards. */
   function boardShot(st) {
@@ -297,7 +301,7 @@
     const floor = G.Occupants.BUS_FLOOR;
     const s = G.Occupants.seatsOf(T.car)[T.seat];
     return [
-      { lat: lat - 0.45, z, y: floor },
+      { lat: lat - 0.45 * Math.sign(lat), z, y: floor },
       { lat: 0, z: z - 0.6, y: floor },
       { lat: 0, z: s.z, y: floor },
       { lat: s.x * 0.6, z: s.z, y: floor },
@@ -351,15 +355,19 @@
     ]);
   }
 
-  /** Pull the bus in to a stop from behind, brake, open the doors. */
+  /** Pull the bus in to a stop from behind, brake, open the doors. At the end of the road it is there after a fade. */
   function pullIn(st) {
-    const d = dirOf(st.bus.heading);
-    const from = { x: st.bus.x - d.x * PULL, z: st.bus.z - d.z * PULL };
-    const step = slide(from, st.bus, st.bus.heading, 2.6, easeOut);
-    const open = step.tick;
-    step.start = () => put(from.x, from.z, st.bus.heading);
-    step.tick = (k) => open(k);
-    return [step, Q().doors(() => T.dr, 1, 0.8, true)];
+    const from = -(st.pull || PULL);
+    const step = slide(st, from, 0, 2.6, easeOut);
+    const show = function () {
+      putNear(st, from);
+      T.car.mesh.group.visible = true;
+    };
+    const rest = [step, Q().doors(() => T.dr, 1, 0.8, true)];
+    if (st.pull)
+      return [Q().fade(true, 0.3), { dur: 0.05, start: show }, Q().fade(false, 0.3), ...rest];
+    step.start = show;
+    return rest;
   }
 
   /** Drive the whole way: fade out, jump the bus onto the road lane, ride, fade back at the stop. */
@@ -456,17 +464,12 @@
   }
 
   /** The bus drives on and is gone. */
-  function leave(st) {
-    const d = dirOf(st.bus.heading);
-    const to = { x: st.bus.x + d.x * LEAVE, z: st.bus.z + d.z * LEAVE };
-    return slide(st.bus, to, st.bus.heading, 2.4, easeIn);
-  }
+  const leave = (st) => slide(st, 0, LEAVE, 2.4, easeIn);
 
-  /** Begin a trip: the bus is stocked and shown, the hero held. */
+  /** Begin a trip: the bus is stocked, the hero held. */
   function begin() {
     T.active = true;
     stock();
-    T.car.mesh.group.visible = true;
     T.dr.set(0);
     G.Player.lock(S().player, null, "idle");
   }
@@ -561,5 +564,5 @@
     };
   }
 
-  G.Shuttle = { press, ride, update, debug, routeOf, FWD, BACK };
+  G.Shuttle = { press, ride, update, debug, routeOf, putNear, FWD, BACK, PULL, LEAVE };
 })((window.KQ = window.KQ || {}));

@@ -145,5 +145,5 @@
   }
 
   F.VehicleSpecs = Object.assign(SPECS, { seats });
-  Object.defineProperty(SPECS, "seats", { enumerable: false });
+  Object.defineProperty(SPECS, "seats", { enumerable: false }); // listing SPECS gives the vehicles only
 })((window.KQ = window.KQ || {}));

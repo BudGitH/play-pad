@@ -8,6 +8,7 @@
  * HOW IT FITS: LAYOUT.centre.busPark is the plan; centre.js calls build(); roads.js keeps its lamps out of the lot;
  *   game/vehicle-spots.js parks the bus at `busPark.bus`.
  * DEPENDENCIES: the shared Batch, the sign atlas.
+ * HOW TO TEST: npx playwright test tests/kampung-quest-vehicles-ground.spec.mjs tests/kampung-quest-vehicle-models.spec.mjs
  * ========================================================================== */
 (function (KQ) {
   "use strict";

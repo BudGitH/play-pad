@@ -12,24 +12,24 @@
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
-  /** The bus's one door, front left (bus frame): how far out from the middle and along z. */
-  const DOOR_LAT = 1.25;
+  /** The bus's one door, front right in a left-hand-drive country (bus frame, + = left): out from the middle, along z. */
+  const DOOR_LAT = -1.25;
   const DOOR_Z = 4.47;
 
-  /** A stop on the east leg (north footway): the bus faces west so its left doors open to the shelter. */
+  /** A stop on the east leg: the bus drives east (+x), so its right door opens to the shelter on the south footway. */
   function eastStop(id, name, sx) {
-    const bus = { x: sx + DOOR_Z, z: -102.4, heading: -Math.PI / 2 };
+    const bus = { x: sx - DOOR_Z, z: -102.4, heading: Math.PI / 2 };
     return stopOf(id, name, { x: sx, z: -96 }, { x: sx, z: -98.6, heading: 0 }, bus, {
       x: sx,
-      z: -102.4 + DOOR_LAT,
+      z: -102.4 - DOOR_LAT,
     });
   }
 
-  /** A stop on the south leg (east footway): the bus drives south (+z), so its left doors open to the east. */
+  /** A stop on the south leg (east footway): the bus drives north (-z), so its right door opens to the east. */
   function legStop(id, name, sz, shelter) {
-    const bus = { x: 318.6, z: sz - DOOR_Z, heading: 0 };
+    const bus = { x: 318.6, z: sz + DOOR_Z, heading: Math.PI };
     return stopOf(id, name, shelter, { x: 323.4, z: sz, heading: -Math.PI / 2 }, bus, {
-      x: 318.6 + DOOR_LAT,
+      x: 318.6 - DOOR_LAT,
       z: sz,
     });
   }
@@ -43,7 +43,8 @@
     eastStop("haram", "The Haram", 140),
     eastStop("mina", "Mina", 252),
     legStop("muzdalifah", "Muzdalifah", 240, { x: 326.8, z: 240 }),
-    legStop("arafah", "Arafat", 435, { x: 327.5, z: 435 }),
+    // the road ends just behind this stop: the bus has only `pull` metres to come in
+    Object.assign(legStop("arafah", "Arafat", 435, { x: 327.5, z: 435 }), { pull: 8 }),
   ];
 
   const byId = (id) => STOPS.find((s) => s.id === id) || null;

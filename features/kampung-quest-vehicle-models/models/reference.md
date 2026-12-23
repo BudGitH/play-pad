@@ -1,5 +1,7 @@
 # Vehicles: calibration, conflicts and match
 
+The three sheets in `../reference/` were supplied by the project's owner on 2026-12-23; who drew them is not recorded.
+
 The side view is the authority for lengths and heights, the front view for widths and faces. Every view has one uniform scale; where a view disagrees with the side view, its rows are read through a table of features (`FRONT_Y`, `REAR_Y` in each script) instead of being stretched. Alignment pictures: `../screens/planes-*.jpg` (red lines: the side view's heights).
 
 ## Size

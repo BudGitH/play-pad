@@ -150,15 +150,19 @@
     }
   }
 
-  /** Every colour group of a piece, once for each side it is drawn on, as chunks with their part. */
-  function chunksOf(data, raw, lhd) {
+  /**
+   * Every colour group of a piece, once for each side it is drawn on, as chunks with their part.
+   * @param {boolean} lhd the driver sits on the left @param {boolean} whole the whole body is mirrored for that (a bus:
+   *   its door changes sides too; lettering would read backwards, so such a bus is built without marks)
+   */
+  function chunksOf(data, raw, lhd, whole) {
     const a = open(raw);
     const out = [];
     let at = 0;
     raw.g.forEach(function ([s, o, count]) {
       const tri = [at, (at += count * 3)];
       const own = data.parts[o];
-      const swap = lhd && (own === "driver" || own === "steer");
+      const swap = lhd && (whole || own === "driver" || own === "steer");
       (raw.twin ? [1, -1] : [swap ? -1 : 1]).forEach(function (side) {
         const c = chunk(a, data.grain, data.slots[s], tri, side);
         const name = RENAME[own] || own;
@@ -291,7 +295,7 @@
     const tier = low ? "low" : "hi";
     const chunks = data.tiers[tier]
       .filter((q) => q.kind !== "wheel")
-      .flatMap((raw) => chunksOf(data, raw, lhd));
+      .flatMap((raw) => chunksOf(data, raw, lhd, name === "bus"));
     const layers = {};
     LAYERS.forEach((k) => (layers[k] = gather(chunks, k)));
     const wheels = wheelsOf(data, tier);
@@ -327,5 +331,5 @@
    * Show the makers' badges and the plates? The one switch for all of them (AC-10): set it false before the vehicles
    * are built and every vehicle goes without.
    */
-  F.VehicleTraced = { set, BIT, LAYERS, LOOKS, decals: true };
+  F.VehicleTraced = { set, BIT, LAYERS, decals: true };
 })((window.KQ = window.KQ || {}));

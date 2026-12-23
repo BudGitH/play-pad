@@ -121,9 +121,9 @@ test("the kampung's cars, bicycles, motorcycles, lorry and bus are all vehicles,
   // each parked vehicle is solid: ONE collider the size of its body (AC-P12)
   const solid = await kq(
     page,
-    () => window.KQ.Game.S.world.colliders.filter((c) => c.vehicle).length,
+    () => window.KQ.Game.S.world.colliders.filter((c) => c.vehicle && c.vehicle !== "bus").length,
   );
-  expect(solid).toBe(30); // the 29 above + the bus on its round (bus.js)
+  expect(solid).toBe(29);
 });
 
 test("beside a car the prompt says Drive, beside a bicycle Ride, and far away there is none", async () => {
@@ -132,7 +132,7 @@ test("beside a car the prompt says Drive, beside a bicycle Ride, and far away th
     label: "Drive",
   });
   expect(await standAt(page, -33, 7.2, Math.PI)).toMatchObject({
-    id: "vehicle:bike11",
+    id: "vehicle:bike12",
     label: "Ride",
   });
   const far = await standAt(page, -22, 12, Math.PI);
@@ -177,7 +177,7 @@ test("a bicycle: pedal pose, faster than running, bell on the Jump button", asyn
   await expect(page.locator("#kqJump")).toHaveAttribute("aria-label", "Ring");
   await input(page, "up", true);
   await step(page, 2500);
-  const bike = (await veh(page)).list.find((v) => v.id === "bike11");
+  const bike = (await veh(page)).list.find((v) => v.id === "bike12");
   expect(bike.speed).toBeGreaterThan(4.6); // the hero runs at 4.4
   await orbit(page, Math.PI + 0.1);
   await shot(page, "hero-riding");
@@ -276,14 +276,16 @@ test("a person in the way: the car brakes and stops short, and nobody is touched
     const G = window.KQ.Game;
     const A = G.S.npcs.byId.uncle_lim;
     let least = Infinity;
-    for (let i = 0; i < 150; i += 1) {
+    const nose = window.KQ.Sim.Vehicle.SPECS.car.halfLen;
+    // long enough for the way out of the bay, even if somebody else crosses first
+    for (let i = 0; i < 270; i += 1) {
       A.hidden = false;
       A.group.visible = true;
       A.path = [];
       A.x = 0;
       A.z = 2.1;
       const c = G.Vehicles.debug().list.find((v) => v.id === "car1");
-      least = Math.min(least, A.x - (c.x + 1.4));
+      least = Math.min(least, A.x - (c.x + nose));
       G.Loop.frame(1 / 30, true);
     }
     return least;

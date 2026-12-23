@@ -7,6 +7,7 @@
  * HOW IT FITS: LAYOUT.road.bay gives the size, LAYOUT.road.bays (and centre.ns.bays) the places along z;
  *   roads.js and centre-roads.js lay their N-S pavements with pavement(); game/traffic-routes.js parks cars there.
  * DEPENDENCIES: the shared Batch.
+ * HOW TO TEST: npx playwright test tests/kampung-quest-vehicles-ground.spec.mjs tests/kampung-quest-vehicle-life.spec.mjs
  * ========================================================================== */
 (function (KQ) {
   "use strict";

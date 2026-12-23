@@ -26,6 +26,15 @@ from scipy.interpolate import Akima1DInterpolator, CubicSpline
 from scipy.spatial import cKDTree
 
 
+# --------------------------------------------------------------------------- fineness
+FINE = 1.0  # the traced model; game.py lowers it so that round parts come out with fewer, still even, sides
+
+
+def around(sides, least=5):
+    """How many sides a round part gets at the present fineness."""
+    return sides if FINE == 1 else max(least, round(sides * FINE))
+
+
 # --------------------------------------------------------------------------- curves
 def spline(points, samples=200, closed=False):
     """Smooth curve through points (any dimension), sampled evenly by chord length."""
@@ -199,7 +208,7 @@ def grid_faces(rows, cols, wrap=False):
 
 def tube(path, radius, mat, own="body", sides=10, caps=True, smooth=0, squash=1.0):
     """A round bar along a path; radius may be one number or one per point."""
-    pts = np.asarray(path, float)
+    pts, sides = np.asarray(path, float), around(sides)
     if smooth:
         rad = np.interp(np.linspace(0, 1, smooth), np.linspace(0, 1, len(pts)), np.broadcast_to(radius, len(pts)))
         pts, radius = spline(pts, smooth), rad
@@ -234,7 +243,7 @@ def outward(mesh):
 
 def lathe(profile, mat, own="body", sides=32, axis="x", crease=35):
     """Turn a (radius, along) profile about an axis through the origin."""
-    prof = np.asarray(profile, float)
+    prof, sides = np.asarray(profile, float), around(sides, 8)
     verts = []
     for r, a in prof:
         for s in range(sides):
@@ -246,6 +255,7 @@ def lathe(profile, mat, own="body", sides=32, axis="x", crease=35):
 
 def box(cx, cy, cz, w, h, d, mat, own="body", bevel=0.0, taper=(1, 1)):
     """A box, with bevelled edges and a top that can be narrower (taper = x, z)."""
+    bevel = bevel if FINE > 0.5 else 0
     out = extrude(rounded(-w / 2, -h / 2, w / 2, h / 2, max(bevel, 1e-4), 2 if bevel else 1), d, mat, own, bevel)
     p, n, u, m, o = out.arrays()
     k = np.clip(p[:, :, 1] / h + 0.5, 0, 1)
@@ -290,7 +300,7 @@ def extrude(poly, depth, mat, own="body", bevel=0.0, crease=30):
     """A plate: the polygon in x-y, depth along z (centred), edges bevelled."""
     p = ccw(poly)
     n, h = len(p), depth / 2
-    if bevel:
+    if bevel and FINE > 0.5:
         q = shrink(p, bevel)
         rows = [np.c_[q, np.full(n, -h)], np.c_[p, np.full(n, -h + bevel)], np.c_[p, np.full(n, h - bevel)], np.c_[q, np.full(n, h)]]
     else:

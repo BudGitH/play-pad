@@ -8,7 +8,8 @@ import math
 
 import numpy as np
 
-from vkit import Mesh, box, extrude, faceted, grid_faces, lathe, move, outward, resample, spline, through, tube
+import vkit
+from vkit import Mesh, around, box, extrude, faceted, grid_faces, lathe, move, outward, resample, spline, through, tube
 
 
 class Side:
@@ -81,6 +82,8 @@ def tyre(radius, width, rim, own, sides=48):
     prof = [(rim, -w * 0.80), (rim + 0.012, -w * 0.93), ((radius + rim) / 2, -w), (radius - 0.022, -w * 0.93), (radius - 0.006, -w * 0.80),
             (radius, -w * 0.55), (radius, w * 0.55), (radius - 0.006, w * 0.80), (radius - 0.022, w * 0.93), ((radius + rim) / 2, w), (rim + 0.012, w * 0.93), (rim, w * 0.80)]
     out = lathe(prof, "rubber", own, sides, crease=50)
+    if vkit.FINE < 1:  # no tread lines in the game: they would shimmer
+        return flipped_if_inside(out)
     for x in (-w * 0.28, 0.0, w * 0.28):
         out.join(lathe([(radius + 0.0008, x - 0.004), (radius + 0.0008, x + 0.004)], "gap", own, sides))
     return flipped_if_inside(out)
@@ -115,6 +118,7 @@ def rim_barrel(rim, width, own, mat="gun", lip="silver", sides=48, face=0.0):
 
 def flat_ring(r0, r1, x, mat, own, sides=48):
     """A flat ring facing +x."""
+    sides = around(sides, 8)
     t = np.linspace(0, 2 * math.pi, sides, endpoint=False)
     a = np.stack([np.full(sides, x), r1 * np.cos(t), r1 * np.sin(t)], 1)
     b = np.stack([np.full(sides, x), max(r0, 1e-4) * np.cos(t), max(r0, 1e-4) * np.sin(t)], 1)

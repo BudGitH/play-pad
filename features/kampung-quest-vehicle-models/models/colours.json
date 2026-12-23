@@ -1,0 +1,56 @@
+{
+  "seal": {
+    "Sheet blue": { "paint": "#6782af" },
+    "White": { "paint": "#eef0f1" },
+    "Black": { "paint": "#121316" },
+    "Graphite": { "paint": "#4a4f57" },
+    "Silver": { "paint": "#b4bac0" },
+    "Red": { "paint": "#b0141c" },
+    "Jade": { "paint": "#1f7a63" },
+    "Deep blue": { "paint": "#16316e" },
+    "Lilac": { "paint": "#9a8fc4" },
+    "Sand": { "paint": "#c9b390" },
+    "Orange": { "paint": "#e2631a" },
+    "Mint": { "paint": "#9fd6c1" }
+  },
+  "alphard": {
+    "Pearl white": { "paint": "#e8e7e4" },
+    "Black": { "paint": "#111114" },
+    "Silver": { "paint": "#aeb4ba" },
+    "Bronze": { "paint": "#6d5648" },
+    "Wine": { "paint": "#5b1220" },
+    "Midnight blue": { "paint": "#182747" },
+    "Champagne": { "paint": "#cbbd9f" },
+    "Forest": { "paint": "#24443a" },
+    "Sky": { "paint": "#8fb4d6" },
+    "Grey": { "paint": "#6c7178" }
+  },
+  "dyna": {
+    "White": { "paint": "#e8e8e7", "paint2": "#e8e8e7" },
+    "Blue cab": { "paint": "#1d57a8", "paint2": "#dfe2e4" },
+    "Red cab": { "paint": "#b3201f", "paint2": "#e4e1dc" },
+    "Yellow cab": { "paint": "#eab221", "paint2": "#8d9399" },
+    "Green": { "paint": "#2b7a45", "paint2": "#2b7a45" },
+    "Silver": { "paint": "#a9afb5", "paint2": "#a9afb5" },
+    "Orange cab": { "paint": "#dd6b1f", "paint2": "#e6e6e4" },
+    "Teal cab": { "paint": "#1f8a8c", "paint2": "#d9dcdd" }
+  },
+  "bus": {
+    "SG Bus green": { "paint": "#a8fc00" },
+    "Red": { "paint": "#d0202a" },
+    "Purple": { "paint": "#6a3fa0" },
+    "Blue": { "paint": "#1f6fc4" },
+    "White": { "paint": "#eceeee" },
+    "Orange": { "paint": "#f08a1c" }
+  },
+  "vstrom": {
+    "Blue and white": { "paint": "#0074dc", "paint2": "#dadde2" },
+    "Yellow and black": { "paint": "#f0c400", "paint2": "#24262a" },
+    "Red and white": { "paint": "#c41a1f", "paint2": "#e2e3e5" },
+    "Black and silver": { "paint": "#17181b", "paint2": "#a6abb1" },
+    "Green and white": { "paint": "#1d8a4c", "paint2": "#e2e3e5" },
+    "Orange and grey": { "paint": "#e8661a", "paint2": "#5a5f66" },
+    "White and red": { "paint": "#ecedee", "paint2": "#b9171d" },
+    "Purple and silver": { "paint": "#6b3fa6", "paint2": "#c9ccd2" }
+  }
+}

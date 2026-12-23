@@ -34,10 +34,10 @@ Published sizes were read from public pages on 2026-12-23 (carexpert.com.au and 
 
 | Vehicle | Side, mean / 95 % | Front     | Rear       | 95 % side, of the length |
 | ------- | ----------------- | --------- | ---------- | ------------------------ |
-| Seal    | 9.5 / 28          | 13.2 / 43 | 17.6 / 53  | 0.6 %                    |
+| Seal    | 8.1 / 21          | 12.0 / 43 | 16.2 / 46  | 0.5 %                    |
 | Alphard | 7.3 / 25          | 21.5 / 70 | 18.6 / 54  | 0.5 %                    |
 | Dyna    | 36.4 / 162        | 21.6 / 52 | 60.1 / 159 | 3.6 % (see below)        |
-| SG Bus  | 24.5 / 52         | 30.3 / 85 | 51.0 / 187 | 0.5 %                    |
+| SG Bus  | 24.3 / 52         | 30.3 / 85 | 51.0 / 187 | 0.5 %                    |
 | V-Strom | 19.0 / 64         | 14.9 / 43 | 14.8 / 46  | 3.1 % (see below)        |
 
 The Dyna's side error is the open space under its deck, where the drawing's outline is lost in shadow; the V-Strom's is the see-through frame, spokes and cables. The rear views of the lorry and bus are drawn in perspective.

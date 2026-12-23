@@ -345,18 +345,29 @@ def chair(x, X, own):
     return out.join(tube([(x - 0.15, y + 0.64, z - 0.27), (x - 0.13, y + 0.72, z - 0.28), (x + 0.13, y + 0.72, z - 0.28), (x + 0.15, y + 0.64, z - 0.27)], 0.012, "yellow", own, 6))
 
 
+def deck(X0, X1, Y0, Y1, wide, mat, own):
+    """A level slab from X0 to X1 (px), narrow between the wheels so that it stays out of the tyres."""
+    out, at = Mesh(), X0
+    for X in (176, 645.8):
+        if X0 < X < X1:
+            out.join(block(SIDE, at, Y0, X - 42, Y1, 0, wide, mat, own))
+            out.join(block(SIDE, X - 42, Y0, X + 42, Y1, 0, 1.0, mat, own))
+            at = X + 42
+    return out.join(block(SIDE, at, Y0, X1, Y1, 0, wide, mat, own))
+
+
 def inside_parts(drive=1):
     """Floor, driver's place with its wheel and screen, seats, poles; wheel boxes."""
     out = Mesh()
-    out.join(block(SIDE, 36, 212.6, 521, 216, 0, 2.40, "trim", "inside"))
-    out.join(block(SIDE, 590, 212.6, 838, 216, 0, 2.40, "trim", "rearinside"))
+    out.join(deck(36, 521, 212.6, 216, 2.40, "trim", "inside"))
+    out.join(deck(590, 770, 212.6, 216, 2.40, "trim", "rearinside"))
     for X, own in ((176, "inside"), (645.8, "rearinside")):  # wheel boxes: a wall and a lid clear of the tyres
         for sign in (1, -1):
             out.join(block(SIDE, X - 42, 158, X + 42, 213, sign * 0.50, 0.03, "trim", own))
             out.join(block(SIDE, X - 42, 157.6, X + 42, 160, sign * 0.86, 0.74, "trim", own))
             for q in (X - 42, X + 42):
                 out.join(block(SIDE, q - 0.8, 158, q + 0.8, 213, sign * 0.86, 0.74, "trim", own))
-    out.join(block(SIDE, 760, 172, 836, 213, 0, 2.20, "trim", "rearinside", 0.02))
+    out.join(block(SIDE, 760, 172, 832, 207, 0, 2.20, "trim", "rearinside", 0.02))
     # Lining: ceiling and the walls under the windows (the window band has its own inner face).
     for X0, X1, own in ((50, 521, "inside"), (590, 826, "rearinside")):
         out.join(block(SIDE, X0, 28.4, X1, 30.4, 0, 2.20, "white", own))
@@ -387,8 +398,7 @@ def inside_parts(drive=1):
 
 def under():
     """Dark belly pans of both sections."""
-    out = block(SIDE, 20, 216, 521, 226, 0, 1.50, "matte", "body")
-    return out.join(block(SIDE, 592, 216, 780, 226, 0, 1.40, "matte", "rear"))
+    return deck(20, 521, 216, 226, 1.50, "matte", "body").join(deck(592, 780, 216, 226, 1.40, "matte", "rear"))
 
 
 def skins(step, edge):

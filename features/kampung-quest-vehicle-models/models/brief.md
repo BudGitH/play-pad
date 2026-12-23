@@ -13,4 +13,4 @@
 | `vkit.py`, `car.py`, `parts.py`                         | the kit: skins, cuts, lofts, tubes, wheels, seats, mirrors        |
 | `planes.py`                                             | image planes in Blender and the conflicts between views           |
 | `check.py`, `compare.py`, `poke.py`, `fit.py`           | outline error, side by side, lining showing through, driver's fit |
-| `rig.py`, `show.py`, `reel.py`, `lineup.py`             | moving parts, pictures, clips, colour line-ups                    |
+| `rig.py`, `show.py`, `reel.py`, `lineup.py`, `group.py` | moving parts, pictures, clips, colour line-ups                    |

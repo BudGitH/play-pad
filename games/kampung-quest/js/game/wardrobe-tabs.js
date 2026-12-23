@@ -25,11 +25,12 @@
     dress:
       "M9 2.5 4 5l-1 11 3 .4.9-6.4.6 2.6L5 22.5h14l-2.5-9.9.6-2.6.9 6.4 3-.4-1-11-5-2.5a3.4 3.4 0 0 1-6 0z",
   };
-  /** Silhouettes with a second part in a second tone: [garment, what lies on it]. */
+  /** The two halves the two-tone silhouettes share. */
   const TRUNK =
     "M8.5 2.500 3 5l-.6 9.500 3 .4.8-5.900V14h11.600V9l.8 5.900 3-.4L21 5l-5.500-2.500a3.600 3.600 0 0 1-7 0z";
   const LEGS = "M6.400 14.400h11.200l.6 8.100h-4.700L12 17.500l-1.500 5h-4.700z";
   const SKIRT = "M6.600 14.400h10.800l1.800 8.100H4.800z";
+  /** Silhouettes with a second part in a second tone: [garment, what lies on it]. */
   const TWO = {
     suit: [TRUNK, LEGS],
     skirtset: [TRUNK, SKIRT],
@@ -98,8 +99,9 @@
   };
 
   /** A garment picture in a colour (the colours are the tailor's own constants, never player text). */
-  function garment(outfitId, hex) {
-    const kind = SHAPE_OF[outfitId] || "tee";
+  function garment(outfitId, hex, girl) {
+    const shape = SHAPE_OF[outfitId] || "tee";
+    const kind = girl && shape === "blazer" ? "blazerskirt" : shape;
     const [main, detail] = TWO[kind] || [SHAPES[kind]];
     const edge = '" stroke="rgba(255,255,255,0.75)" stroke-width="0.7" d="';
     const over = detail ? '<path fill="rgba(0,0,0,0.34)" d="' + detail + '"/>' : "";
@@ -183,11 +185,12 @@
   /** The outfit grid, shelf by shelf: a garment picture in the colour the outfit would have now. */
   function outfitTab(api) {
     const R = api.rules();
+    const girl = R === KQ.Sim.Hero.wardrobeFor("girl");
     const grid = U.el("div", { cls: "kq-wd-outfits", role: "group", "aria-label": "Outfits" });
     const addTile = (o) => {
       const hex = R.swatchOf(R.choose(api.draft(), o.id)).hex;
       const on = R.outfitOf(api.draft()).id === o.id;
-      const t = tile(o.id, "outfit", garment(o.id, hex), o.name, on, api.pickOutfit);
+      const t = tile(o.id, "outfit", garment(o.id, hex, girl), o.name, on, api.pickOutfit);
       t.title = o.blurb;
       t.setAttribute("aria-label", o.name + ". " + o.blurb);
       grid.appendChild(t);

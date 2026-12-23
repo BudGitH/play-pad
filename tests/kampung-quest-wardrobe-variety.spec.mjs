@@ -150,9 +150,12 @@ test("AC-7 phone portrait: every tab scrolls to its last tile and every target i
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page, "boy");
   await openSheet(page);
-  for (const id of ["outfit", "pattern", "head", "shoes", "extras"]) {
+  const tabs = page.locator(".kq-wd-tab");
+  const ids = await tabs.evaluateAll((all) => all.map((t) => t.dataset.tab));
+  expect(ids).toHaveLength(8);
+  for (const id of ids) {
     await tab(page, id);
-    const last = page.locator(".kq-wd-panel .kq-wd-tile").last();
+    const last = page.locator(".kq-wd-panel button").last();
     await last.scrollIntoViewIfNeeded();
     await last.click({ trial: true });
     const small = await page

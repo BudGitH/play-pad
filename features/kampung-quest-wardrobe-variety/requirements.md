@@ -55,7 +55,7 @@ No new 3D model was made, so no reference page was needed: the boy's and the gir
 - [x] AC-3: each new outfit is drawn whole, in budget and above the floor when standing, walking, running and praying: the kit heroes at most 8,100 triangles an outfit, Dani's clothes at most 11,500.
 - [x] AC-4: shoes are chosen apart from the outfit, show at once, stay when the outfit changes, and are kept in the save.
 - [x] AC-5: things that cannot be worn together never are: one pair of glasses; no hat and no second scarf over a hijab (the tile is off and says why).
-- [x] AC-6: a hat with a brim comes off for the bow and the prostration, and is back at the same size afterwards.
+- [x] AC-6: a hat with a brim comes off for the whole prayer (as a cap turns round), and is back at the same size afterwards.
 - [x] AC-7: on a phone every tab scrolls to its last tile and every target is at least 48 px.
 - [x] AC-8: an old save opens unchanged; an unknown shoe, print or extra in a save is dropped.
 

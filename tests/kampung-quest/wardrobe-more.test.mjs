@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadSim, plain } from "./load-sim.mjs";
 
-const { Wardrobe, WardrobeMore, Hero, Looks, Catalog } = loadSim().Sim;
+const { Wardrobe, WardrobeMore, Hero, Looks, Catalog, Save } = loadSim().Sim;
 const DANI = Hero.wardrobeFor("dani");
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -72,6 +72,16 @@ test("a hijab wears no hat and no second scarf; open hair may", () => {
   const open = Looks.clean({ hero: { gender: "girl", style: "bun" }, wardrobe });
   assert.equal(open.wardrobe.hat, "bucket");
   assert.ok(open.wardrobe.extras.includes("scarf"));
+});
+
+test("a save with a hat and a scarf over a hijab opens without them", () => {
+  const raw = Object.assign(plain(Save.defaultState()), {
+    hero: { gender: "girl", style: "hijab", scarf: "rose" },
+    wardrobe: { wear: "casual", hat: "cap", extras: ["scarf", "watch"] },
+  });
+  const { wardrobe } = Save.sanitize(raw);
+  assert.equal(wardrobe.hat, undefined);
+  assert.deepEqual(plain(wardrobe.extras), ["watch"]);
 });
 
 test("Surprise me, 400 times a hero: clean, modest, never a hat or scarf over a hijab", () => {

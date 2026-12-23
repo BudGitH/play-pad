@@ -126,10 +126,9 @@
   }
 
   /**
-   * A peaked cap is worn peak-back (and a hat with a brim all round comes off) for the prayer postures (F.capBack
-   * poses), so the forehead can
-   * reach the floor in sujud instead of the peak going through it; it turns round again for everything
-   * else. Swapped once the blend is half way (the hair under the cap stays where it is).
+   * A peaked cap is worn peak-back, and a hat with a brim all round comes off, for the prayer postures
+   * (F.capBack poses), so the forehead can reach the floor in sujud. Everything else puts it back as it was.
+   * Swapped once the blend is half way (the hair under the cap stays where it is).
    */
   function turnCap(rig, poseFn, w) {
     if (!rig.capPeak || !rig.headSpec) return;

@@ -102,9 +102,16 @@ function combos() {
   return out;
 }
 
-/** One combination with every extra: modest, complete, valid. */
-function checkCombo([kind, set, o, c, pattern]) {
-  const extras = ["glasses", "backpack", "watch", "sling"];
+/** One combination with every extra it can take, with the small or the big glasses: modest, complete, valid. */
+function checkCombo(combo) {
+  for (const specs of ["glasses", "glasses_big"])
+    checkWith(
+      combo,
+      plain(Catalog.ids(Catalog.EXTRAS)).filter((x) => !x.startsWith("glasses") || x === specs),
+    );
+}
+
+function checkWith([kind, set, o, c, pattern], extras) {
   const w = set.sanitize({ wear: o.id, tone: c.id, pattern, extras });
   const spec = set.specFor(w);
   const name = kind + "/" + o.id + "/" + c.id + "/" + pattern;

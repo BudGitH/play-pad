@@ -58,6 +58,22 @@
       "Puan Zainab",
       Object.assign(dressed("#2f7466", "#25594f"), { head: tudung("#e8f1ee") }),
     ),
+    pakcik_salleh: like("pakcik_rahman", "pakcik_salleh", "Pakcik Salleh", {
+      torso: "#1f6f8f",
+      arms: "#1f6f8f",
+      legs: "#3a3f4a",
+    }),
+    cik_melati: like(
+      "librarian_farah",
+      "cik_melati",
+      "Cik Melati",
+      Object.assign(dressed("#d9a22b", "#b5831d"), { head: tudung("#5a3a1a") }),
+    ),
+    abang_faris: like("hawker_ali", "abang_faris", "Abang Faris", {
+      torso: "#e2683a",
+      arms: "#e2683a",
+      legs: "#2f4a6a",
+    }),
     pakcik_hamzah: like("imam_hakim", "pakcik_hamzah", "Pakcik Hamzah", {
       torso: "#f3f1ea",
       arms: "#f3f1ea",

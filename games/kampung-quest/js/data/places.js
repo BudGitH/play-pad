@@ -84,6 +84,8 @@
       rim: true,
       radar: true,
     },
+    boat: { label: "Boat ride", icon: "boat", color: "#2a86a0", prio: 2, radar: true },
+    heritage: { label: "Old street", icon: "hotel", color: "#c9812f", prio: 3, radar: true },
     plaza: { label: "Town plaza", icon: "tree", color: "#8fa86a", prio: 5, radar: true },
   });
 
@@ -124,6 +126,17 @@
       { id: "town_plaza", kind: "plaza", poi: "town_plaza", label: "Town plaza" },
       { id: "connector", kind: "park", poi: "connector", label: "Park connector" },
       { id: "bus_town", kind: "bus", poi: "bus_town", label: "Town bus stop" },
+      { id: "mrt_bay", kind: "station", poi: "mrt_bay", label: "Gelam Bay MRT" },
+      { id: "masjid_gelam", kind: "gate", poi: "masjid_gelam", label: "Masjid Gelam" },
+      { id: "gelam_street", kind: "heritage", poi: "gelam_street", label: "Gelam street" },
+      { id: "lorong_warna", kind: "heritage", poi: "lorong_warna", label: "Lorong Warna" },
+      { id: "rumah_gelam", kind: "heritage", poi: "rumah_gelam", label: "Rumah Gelam" },
+      { id: "bay_garden", kind: "park", poi: "bay_garden", label: "Bay garden" },
+      { id: "bay_promenade", kind: "plaza", poi: "bay_promenade", label: "Bay promenade" },
+      { id: "bay_jetty", kind: "boat", poi: "bay_jetty", label: "Boat ride" },
+      { id: "stall_gelam_satay", kind: "stall", poi: "stall_gelam_satay", label: "Satay" },
+      { id: "stall_gelam_teh", kind: "stall", poi: "stall_gelam_teh", label: "Air katira" },
+      { id: "bus_bay", kind: "bus", poi: "bus_bay", label: "Gelam Bay bus stop" },
     ],
     makkah: [
       { id: "kaaba", kind: "kaaba", at: "holy:makkah.kaaba" },

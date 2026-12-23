@@ -174,12 +174,13 @@
     library(g, pois, k.L, ctx);
     bazaar(g, pois, k, ctx);
     outdoors(g, pois, k.L);
+    P.GelamNav.add((pts) => spur(g, pois, pts), pois, k, ctx);
     const b = k.L.bounds;
     const x = k.L.centre.ns.x;
     [x - k.SW, x + k.SW].forEach((c) =>
       k.chain(g, { axis: "z", c, from: b.z0 + 1.5, to: b.z1 - 1.5 }),
     );
-    k.bazaarLines.forEach((ln) => k.chain(g, ln));
+    k.bazaarLines.concat(P.GelamNav.lines(k.L)).forEach((ln) => k.chain(g, ln));
   }
 
   P.CentreNav = { add };

@@ -47,6 +47,39 @@
       PI,
       "Aina's mother",
     ),
+    pakcik_salleh: helper(
+      "Pakcik Salleh",
+      true,
+      true,
+      "kampung",
+      "bay_jetty",
+      -2.6,
+      0.2,
+      PI,
+      "boatman",
+    ),
+    cik_melati: helper(
+      "Cik Melati",
+      true,
+      true,
+      "kampung",
+      "rumah_gelam",
+      3.2,
+      -1,
+      0,
+      "museum guide",
+    ),
+    abang_faris: helper(
+      "Abang Faris",
+      true,
+      true,
+      "kampung",
+      "lorong_warna",
+      5,
+      1.2,
+      PI,
+      "mural painter",
+    ),
     pakcik_hamzah: helper(
       "Pakcik Hamzah",
       true,
@@ -94,6 +127,18 @@
     puan_zainab: [
       "Assalamualaikum! Aina wanders off so fast.",
       "Thank you for looking out for us.",
+    ],
+    pakcik_salleh: [
+      "Assalamualaikum! My boat has sailed this bay for thirty years.",
+      "Sit down, hold on, and look at the water.",
+    ],
+    cik_melati: [
+      "Assalamualaikum! This yellow house is very, very old.",
+      "Old things have stories. Look at the shutters!",
+    ],
+    abang_faris: [
+      "Assalamualaikum! I paint what I remember of the kampung.",
+      "Blue first, then yellow. That is my secret.",
     ],
     pakcik_hamzah: [
       "Assalamualaikum! Cold water for the guests of Allah.",

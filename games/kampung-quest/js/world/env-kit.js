@@ -128,7 +128,7 @@
    * A flat signboard drawn on the art atlas. o: { x, y, z, w, h, rot, text, sub, bg, fg, matt }. Self-lit unless matt.
    */
   function board(B, o) {
-    const tall = 80;
+    const tall = Math.max(48, Math.min(96, Math.round((o.h * 130) / 8) * 8)); // about 130 px a metre
     const wide = Math.min(560, Math.round((tall * o.w) / o.h));
     const slot = ["label", o.text, o.sub || "", o.bg || "", o.fg || "", wide, tall].join("|");
     B.plane(o.matt ? "art" : "artLit", o.x, o.y, o.z, o.w, o.h, o.rot || 0, P.EnvArt.rect(slot));

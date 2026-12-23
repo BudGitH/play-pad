@@ -17,7 +17,7 @@ import envkit  # noqa: E402
 LOOK = dict(metal=(0.32, 0.85), chrome=(0.12, 1), gold=(0.28, 1), dome=(0.25, 1), marble=(0.22, 0), terrazzo=(0.35, 0),
             plastic=(0.32, 0), paint=(0.55, 0), glass=(0.05, 0), wood=(0.65, 0), tiles=(0.38, 0), wallTile=(0.18, 0))
 NAMED = dict(glass="9fb8c8", hedge="4f7f38", grass="6fa04a", soil="6b4a33", window="5f7d92", windowLit="6f8ea3",
-             art="cfd6dc", lamp="fff4dc", leaf="4f8a3a", roof="b5602f", railing="8a9096")
+             art="cfd6dc", lamp="fff4dc", leaf="4f8a3a", roof="b5602f", railing="8a9096", pane="5f7d92", neon="b0598f")
 
 
 def load():

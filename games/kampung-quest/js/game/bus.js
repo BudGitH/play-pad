@@ -26,7 +26,7 @@
   const KERB_LANE = 1.9;
   /** Where it leaves and enters town (the west end x = -END_W, the east end x = END_E), its cruising speed (m/s), how long it waits with the doors open (s). */
   const END_W = 70;
-  const END_E = 212;
+  const END_E = 362;
   const CRUISE = 7;
   const DWELL = 8;
   /** The bus waits at most this long (s) beyond DWELL for people still walking up to it. */
@@ -93,6 +93,7 @@
    * The stops of one run in driving order ([{ id, x }], x = the bus's middle when its front door is at the shelter):
    * westbound the town centre stop (south side) then the kampung stop; eastbound the town centre stop on the north
    * side (the bus's left doors face the pavement either way); eastbound it first serves the kampung's north-side stop. PLAY-018.
+   * Gelam Bay (PLAY-033) is the first stop westbound and the last one eastbound.
    */
   function routeOf(dir) {
     const c = KQ.WorldParts.LAYOUT.centre;
@@ -101,8 +102,10 @@
       return [
         { id: "bus_stop_n", x: mid(c.busStops[2]) - DOOR },
         { id: "bus_town_n", x: mid(c.busStops[1]) - DOOR },
+        { id: "bus_bay_n", x: mid(c.busStops[4]) - DOOR },
       ];
     return [
+      { id: "bus_bay", x: mid(c.busStops[3]) + DOOR },
       { id: "bus_town", x: mid(c.busStops[0]) + DOOR },
       { id: "bus_stop", x: stopX() },
     ];

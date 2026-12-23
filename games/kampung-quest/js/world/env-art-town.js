@@ -189,9 +189,9 @@
   A.add({
     bus_flag: [96, 192, busFlag],
     bus_map: [448, 280, busMap],
-    mural_boat: [448, 256, muralBoat],
-    mural_kites: [448, 256, muralKites],
-    mural_batik: [448, 256, muralBatik],
-    mural_house: [448, 256, muralHouse],
+    mural_boat: [400, 212, muralBoat],
+    mural_kites: [400, 212, muralKites],
+    mural_batik: [400, 212, muralBatik],
+    mural_house: [400, 212, muralHouse],
   });
 })((window.KQ = window.KQ || {}));

@@ -32,6 +32,7 @@
     s.time = (s.time || 0) + dt;
     s.areas.centre.train.update(dt);
     s.areas.centre.fountain.update(dt);
+    s.areas.centre.bay.update(dt);
     P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
     if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
     P.Env.updateNear(s.near, s.rig.target.x, s.rig.target.z, s.tier);
@@ -206,6 +207,7 @@
     };
     Object.assign(api, sunApi(s), homeApi(s), {
       train: s.areas.centre.train,
+      bay: s.areas.centre.bay,
       seatSpots: s.ctx.seatSpots || [],
     });
     applyTime(s, s.minute);

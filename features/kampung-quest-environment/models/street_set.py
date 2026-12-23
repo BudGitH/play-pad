@@ -27,7 +27,7 @@ def shutter(m, x, z, w, h, arched=False, louvres=9, open_=0):
             m.box(TRIM, x0, -0.08, z0, x1, 0.02, z1)
         m.box(TRIM, x - w / 2 - 0.16, -0.14, top + 0.12, x + w / 2 + 0.16, 0.02, top + 0.19, b=0.012)
     m.box(TRIM, x - w / 2 - 0.16, -0.15, z - 0.09, x + w / 2 + 0.16, 0.02, z, b=0.012)
-    m.box("dark:20262b", x - w / 2, -0.004, z, x + w / 2, 0.0, top)
+    m.box("pane:20262b" if open_ else "dark:20262b", x - w / 2, -0.004, z, x + w / 2, 0.0, top)
     for s in (-1, 1):
         lw = w / 2 - 0.012
         with m.at(x + s * w / 2, -0.03, z, rz=-s * open_):
@@ -55,6 +55,18 @@ def shutter_flat(m):
     shutter(m, 0, 0, 1.0, 1.9)
 
 
+@model("shutter_arch_open", ground=False, ao=0.8)
+def shutter_arch_open(m):
+    """The arched pair standing open on the dark room."""
+    shutter(m, 0, 0, 1.0, 1.5, arched=True, open_=60)
+
+
+@model("shutter_flat_open", ground=False, ao=0.8)
+def shutter_flat_open(m):
+    """The flat pair standing open on the dark room."""
+    shutter(m, 0, 0, 1.0, 1.9, open_=66)
+
+
 def tiled(m, x0, x1, ya, za, yb, zb, n, mat="roof:@roof=b5603c"):
     """A clay-tile roof plane from the eave (ya, za) up to the ridge (yb, zb) with rows of half-round tiles."""
     d = 1 if yb > ya else -1
@@ -68,7 +80,7 @@ def tiled(m, x0, x1, ya, za, yb, zb, n, mat="roof:@roof=b5603c"):
 def shopfront(m, w, y, kind):
     """The ground floor behind the five-foot way: folding timber doors either side of a shop window, a transom."""
     h = 3.35
-    m.box("dark:2b2723", -w / 2 + 0.2, y - 0.02, 0.1, w / 2 - 0.2, y, h)
+    m.box("pane:2b2723", -w / 2 + 0.2, y - 0.02, 0.1, w / 2 - 0.2, y, h)
     m.box(TRIM, -w / 2 + 0.15, y - 0.12, 2.62, w / 2 - 0.15, y, 2.78, b=0.01)
     door = "wood:@door=8a5530"
     x = -w / 2 + 0.25
@@ -126,7 +138,7 @@ def house_a(m):
     for z0, z1, o in ((3.5, 3.62, 0.12), (3.62, 3.7, 0.18), (6.72, 6.82, 0.10), (6.86, 7.02, 0.2), (7.02, 7.12, 0.3)):
         m.box(TRIM, -w / 2, -o, z0, w / 2, 0.02, z1, b=0.01)
     for i in (-1, 0, 1):
-        shutter(m, i * 1.55, 4.55, 0.98, 1.4, arched=True, open_=0 if i else 62)
+        m.use("shutter_arch" if i else "shutter_arch_open", i * 1.55, 0, 4.55, sx=0.98, sz=0.94)
         g = [(i * 1.55 + 0.42 * math.cos(math.radians(a)), -0.05, 4.33 + 0.16 * math.sin(math.radians(a))) for a in range(180, 361, 30)]
         m.sweep(TRIM, g, 0.035, 5)
     for x in (-2.38, -0.775, 0.775, 2.38):
@@ -151,7 +163,7 @@ def house_b(m):
     m.box(TRIM, -w / 2, -0.16, 6.55, w / 2, 0.02, 6.7, b=0.01)
     m.box(TRIM, -w / 2, -0.26, 6.7, w / 2, 0.02, 6.8, b=0.01)
     for s in (-1, 1):
-        shutter(m, s * 1.08, 3.75, 1.15, 2.1, louvres=13, open_=0 if s < 0 else 70)
+        m.use("shutter_flat" if s < 0 else "shutter_flat_open", s * 1.08, 0, 3.75, sx=1.15, sz=1.1)
         m.box("metal:3a3f44", s * 1.08 - 0.72, -0.26, 4.72, s * 1.08 + 0.72, -0.22, 4.77)
         m.box("metal:3a3f44", s * 1.08 - 0.72, -0.26, 3.72, s * 1.08 + 0.72, 0, 3.76)
         for k in range(9):
@@ -183,7 +195,8 @@ def house_c(m):
         m.box(TRIM, -w / 2, -0.1, z - 0.12, w / 2, 0.02, z, b=0.01)
         for s in (-1, 1):
             for k in (-1, 1):
-                shutter(m, s * 1.42 + k * 0.52, z + 0.95, 0.78, 1.35, arched=z > 5, open_=0 if (k + s) else 55)
+                kind = ("shutter_arch" if z > 5 else "shutter_flat") + ("" if k + s else "_open")
+                m.use(kind, s * 1.42 + k * 0.52, 0, z + 0.95, sx=0.78, sz=0.9 if z > 5 else 0.71)
     for x in (-2.85, 0, 2.85):
         m.box("tilework:@dado=ffffff", x - 0.15, -0.07, 3.85, x + 0.15, 0.02, 9.95)
         m.box(TRIM, x - 0.2, -0.13, 9.95, x + 0.2, 0.02, 10.25, b=0.015)

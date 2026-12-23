@@ -147,6 +147,12 @@
     return { x: b.x0 - d, z: b.z1 - (t - 2 * w - h), face: Math.PI / 2 };
   }
 
+  /** Is this skyline spot in the bay's water or in front of the far shore's landmarks? */
+  function inBay(at) {
+    const G = P.LAYOUT.gelam;
+    return at.x > G.quay - 30 && at.x < G.far.x0 + 70;
+  }
+
   /** Two rings of distant HDB slabs and point blocks round the whole town (rect, PLAY-018), hazed towards the fog colour. */
   function skyline(group, mats) {
     const r = P.rng(2024);
@@ -158,6 +164,7 @@
         const point = r() < 0.25;
         const hgt = (point ? 38 : 26) + r() * 24;
         const c = 0.72 + r() * 0.28;
+        if (inBay(at)) continue;
         list.push({
           x: at.x,
           y: hgt / 2,
@@ -172,8 +179,8 @@
         });
       }
     };
-    ring(34, 60, 100, 0.95);
-    ring(54, 150, 230, 0.88);
+    ring(44, 60, 100, 0.95);
+    ring(70, 150, 230, 0.88);
     const mat = mats.skyline.userData.far ? hazeMaterial(mats.skyline) : mats.skyline;
     const im = P.instanced(
       P.cached("skyBox", () => new THREE.BoxGeometry(1, 1, 1)),

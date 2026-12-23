@@ -45,6 +45,11 @@
     dish("mall_teh_o", "Teh O ais", "Teh O ais", "stall_mall_cafe", 2, 8, 5),
     dish("mall_kuih_talam", "Kuih talam", "Kuih talam", "stall_mall_kuih", 2, 12),
     dish("mall_cendol", "Cendol", "Cendol", "stall_mall_kuih", 3, 15, 5),
+    // Gelam Bay's two street stalls (PLAY-033).
+    dish("gl_satay_ayam", "Chicken satay", "Satay ayam", "stall_gelam_satay", 4, 25),
+    dish("gl_satay_daging", "Beef satay", "Satay daging", "stall_gelam_satay", 4, 28),
+    dish("gl_katira", "Air katira", "Air katira", "stall_gelam_teh", 2, 10, 7),
+    dish("gl_bandung", "Rose milk", "Air bandung", "stall_gelam_teh", 2, 8, 6),
   ];
 
   /** Build one mini-mart shelf item; halal by construction, hunger / energy only for food. */

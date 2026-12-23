@@ -24,7 +24,7 @@
   function carriageways(B, L) {
     const r = L.road.half;
     const e = reach(L);
-    B.aabb("grass", -FAR * 1.6, -0.2, -FAR * 1.6, FAR * 2.4, 0, FAR * 1.6);
+    B.aabb("grass", -FAR * 1.6, -0.2, -FAR * 1.6, L.gelam.quay, 0, FAR * 1.6); // the land ends at the bay
     B.aabb("asphalt", e.x0, -0.2, -r, e.x1, 0.01, r, 0x707070);
     B.aabb("asphalt", -r, -0.2, e.z0, r, 0.012, -r, 0x707070);
     B.aabb("asphalt", -r, -0.2, r, r, 0.012, e.z1, 0x707070);

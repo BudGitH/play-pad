@@ -1,6 +1,6 @@
 /* Kampung Quest — the edge of the world (KQ.WorldParts.Edge, PLAY-018). The invisible box is gone: round the whole
-   playable rectangle runs a low wall with a clipped hedge and a belt of trees, and on the east side a tall green
-   expressway noise barrier. Where a road leaves town there is a road barrier (red and white bar, cones, a "Road
+   playable land runs a low wall with a clipped hedge and a belt of trees; the east side is the bay, with the quay's own
+   railing (gelam-bay.js). Where a road leaves town there is a road barrier (red and white bar, cones, a "Road
    works" board) instead of a wall. The solid edge colliders themselves are made in world-build.js boundary(). */
 (function (KQ) {
   "use strict";
@@ -8,6 +8,9 @@
   const K = () => P.CentreKit;
   const OUT = 0.9; // the wall's thickness, just inside the edge collider
   const ROAD = 5.5; // half-width left open at a road
+
+  /** Where the wall and hedge stop on the north and south sides: at the quay (the bay has its own railing). */
+  const wallEnd = (L) => L.gelam.quay;
 
   /** The roads that leave town: {axis along the wall ("x" or "z"), at, side}. */
   function exits(L) {
@@ -23,7 +26,7 @@
     ];
   }
 
-  /** A run of wall + hedge (or barrier panels on the east) from a to b along an edge, with road gaps cut out. */
+  /** A run of wall + hedge from a to b along an edge, with road gaps cut out. */
   function run(B, o) {
     const gaps = o.gaps.filter((g) => g > o.a && g < o.b).sort((p, q) => p - q);
     let from = o.a;
@@ -40,8 +43,7 @@
     const box = (key, y0, y1, c) =>
       o.axis === "x" ? B.aabb(key, f, y0, lo, t, y1, hi, c) : B.aabb(key, lo, y0, f, hi, y1, t, c);
     box("concrete", 0, 0.8, 0xd8d4cc);
-    if (o.barrier) box("paint", 0.8, 4.6, 0x3f8a5a);
-    else box("hedge", 0.8, 2.6, 0xffffff);
+    box("hedge", 0.8, 2.6, 0xffffff);
   }
 
   /** The red and white stripes of the bar. */
@@ -105,15 +107,11 @@
     B.box("plastic", x, 0.05, z, 0.45, 0.1, 0.45, 0xf2762e);
   }
 
-  /** Trees in a belt just inside the edge (only on the new east part, where the world was bare). */
+  /** Trees in a belt just inside the edge (only east of the kampung, where the world was bare). */
   function belt(L) {
     const b = L.bounds;
     const r = P.rng(777);
-    for (let z = b.z0 + 6; z < b.z1 - 4; z += 11 + r() * 4) {
-      if (Math.abs(z) < 9 || Math.abs(z - 0) < ROAD + 3) continue;
-      K().tree(b.x1 - 4 - r() * 3, z, 1.0 + r() * 0.3, r() < 0.5 ? "rain" : "street");
-    }
-    for (let x = L.kampung.x1 + 6; x < b.x1 - 6; x += 12 + r() * 5) {
+    for (let x = L.kampung.x1 + 6; x < wallEnd(L) - 6; x += 12 + r() * 5) {
       if (Math.abs(x - L.centre.ns.x) < ROAD + 3) continue;
       [b.z0 + 4.5, b.z1 - 4.5].forEach((z) =>
         K().tree(x, z + (r() - 0.5) * 3, 1.0 + r() * 0.3, "rain"),
@@ -128,10 +126,9 @@
     const at = (v, s) => v + s * (OUT / 2);
     const ex = exits(L);
     const g = (side, key) => ex.filter((e) => e.side === side).map((e) => e[key]);
-    run(B, { axis: "x", at: at(b.z0, 1), a: b.x0, b: b.x1, gaps: g("N", "x") });
-    run(B, { axis: "x", at: at(b.z1, -1), a: b.x0, b: b.x1, gaps: g("S", "x") });
+    run(B, { axis: "x", at: at(b.z0, 1), a: b.x0, b: wallEnd(L), gaps: g("N", "x") });
+    run(B, { axis: "x", at: at(b.z1, -1), a: b.x0, b: wallEnd(L), gaps: g("S", "x") });
     run(B, { axis: "z", at: at(b.x0, 1), a: b.z0, b: b.z1, gaps: g("W", "z") });
-    run(B, { axis: "z", at: at(b.x1, -1), a: b.z0, b: b.z1, gaps: g("E", "z"), barrier: true });
     ex.forEach((e) => roadBarrier(B, ctx, e));
     belt(L);
   }

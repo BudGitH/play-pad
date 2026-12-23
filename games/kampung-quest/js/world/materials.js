@@ -288,6 +288,8 @@
     dome: 0.55,
     skyline: 0.55,
     hallGlass: 0.9,
+    pane: 0.62,
+    neon: 1.1,
   };
 
   /** Surface-patch strengths per key: [macro variation, rain streaks, wet patches, dirt]. */

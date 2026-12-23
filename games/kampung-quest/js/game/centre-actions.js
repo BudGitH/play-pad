@@ -3,7 +3,8 @@
  * PURPOSE: The town centre's actions in one registry (G.CentreActions): for an interactable id prefix, its
  *          [button word, spoken line], its Action-control key and what it runs. interact.js and action-words.js
  *          each consult it with one line, so the district adds no rows to their tables.
- * BUSINESS CONTEXT: PLAY-018 (MRT gates, the mall kiosk, the town library desk, the town bus bench).
+ * BUSINESS CONTEXT: PLAY-018 (MRT gates, the mall kiosk, the town library desk, the town bus bench) and
+ *   PLAY-033 (one train choice per other station, the bumboat).
  *   `counter_bazaar_*` / `counter_mall_*` are ordinary stall counters (Services.stall).
  * DEPENDENCIES: mrt.js, services.js.
  * ========================================================================== */
@@ -11,12 +12,27 @@
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
 
+  /** A train choice at a fare gate: its button word, Action key and where it goes. */
+  function train(word, key, place) {
+    return {
+      label: [word, "Take the train to " + place],
+      key,
+      run: (id) => G.Mrt.ride(id),
+    };
+  }
+
   /** prefix -> { label: [word, aria], key: Action table key, run: () => void }. */
   const ROWS = {
-    mrt_gate_: {
-      label: ["MRT", "Tap in and take the train"],
-      key: "mrt",
-      run: (id) => G.Mrt.ride(id),
+    mrt_gate_kampung: train("Town", "mrt-town", "the Town Centre"),
+    mrt_gate_town: train("Kampung", "mrt-kampung", "the kampung"),
+    mrt_gate_bay: train("Town", "mrt-town", "the Town Centre"),
+    mrt_to_kampung_bay: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
+    mrt_to_town_bay: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
+    mrt_to_bay_kampung: train("Kampung", "mrt-kampung", "the kampung"),
+    bay_boat: {
+      label: ["Boat ride", "Take a boat ride round the bay"],
+      key: "boat",
+      run: () => G.BoatRide.ride(),
     },
     bus_board_: {
       label: ["Bus", "Take bus 21"],

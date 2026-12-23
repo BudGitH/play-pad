@@ -2,7 +2,7 @@
  * FILE: map-icons.js
  * PURPOSE: The extra map icons (24 x 24 viewBox path constants, our own drawings) for the
  *          establishment registry (js/data/places.js): cart, cross, gate, Kaaba, swing, tree, bus, flats,
- *          hotel, hill, tent, palm, camel and horse. They join KQ.Game.Pictures.ICONS, so the radar
+ *          hotel, hill, tent, palm, camel, horse and boat. They join KQ.Game.Pictures.ICONS, so the radar
  *          (canvas Path2D) and the legend (inline SVG) draw them the same way. Holes are wound the
  *          other way round, as in the existing icons.
  * BUSINESS CONTEXT: playability round AC-P1: every kind of place has its own icon.
@@ -23,6 +23,7 @@
     locate:
       "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2.4a2.600 2.600 0 1 1 0 5.200 2.600 2.600 0 0 1 0-5.200zM11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4z",
     list: "M3 5h3v3H3zm5 .5h13v2H8zM3 10.500h3v3H3zm5 .5h13v2H8zM3 16h3v3H3zm5 .5h13v2H8z",
+    boat: "M2 15h20l-2.600 5H4.600zM11 3h2v11h-2zM14 5l6 8h-6zM10 6v7H5z",
     swing:
       "M2 3h20v2.2H2zM3.5 4h2L3.7 21H1.5zM18.5 4h2l2 17h-2.2zM9 5h1.5v10h3V5H15v10h1.5v2.3h-9V15H9z",
     tree: "M12 2a6 6 0 0 0-5.7 7.9A4.5 4.5 0 0 0 7.5 18.9H11V22h2v-3.1h3.5a4.5 4.5 0 0 0 1.2-9A6 6 0 0 0 12 2z",

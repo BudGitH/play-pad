@@ -10,6 +10,8 @@
   const DRAW = {}; // name -> { w, h, draw(g, w, h) }
   let atlas = null;
   let rects = new Map();
+  const COL = 8; // the packer looks at the sheet in columns this wide (px)
+  let skyline = []; // the first free line of every column
 
   /** Register pictures: { name: [w, h, (g, w, h) => void] }. */
   function add(table) {
@@ -20,6 +22,7 @@
   function create(mats) {
     atlas = new P.Canvas.Atlas(2048, 2048);
     rects = new Map();
+    skyline = new Array(atlas.size / COL).fill(0);
     const t = atlas.texture;
     const std = (o) =>
       new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, map: t }, o));
@@ -30,6 +33,7 @@
       emissiveMap: t,
       emissiveIntensity: 0.5,
     });
+    lights(mats);
     [mats.art, mats.artLit].forEach((m) => {
       m.userData.cast = false;
       m.userData.kqSkip = true;
@@ -38,13 +42,50 @@
     return atlas;
   }
 
+  /** The two materials that come on after sunset: `pane` (a lit window, warm) and `neon` (glows in its own colour). */
+  function lights(mats) {
+    const std = (o) =>
+      new THREE.MeshStandardMaterial(
+        Object.assign({ vertexColors: true, emissiveIntensity: 0, roughness: 0.16 }, o),
+      );
+    mats.pane = std({ emissive: 0xffbe74 });
+    mats.neon = std({ emissive: 0xffffff, roughness: 0.45 });
+    mats.neon.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        "totalEmissiveRadiance *= vColor;",
+      );
+    };
+    mats.pane.userData.kqSkip = mats.neon.userData.kqSkip = true;
+  }
+
+  /** A free w x h slot: where the picture sits highest on what is already packed (a skyline packer). */
+  function slot(w, h) {
+    const S = atlas.size;
+    const n = Math.ceil((w + 2) / COL);
+    let best = { y: Infinity, c: 0 };
+    for (let c = 0; c + n <= skyline.length; c += 1) {
+      const y = Math.max(...skyline.slice(c, c + n));
+      if (y < best.y) best = { y, c };
+    }
+    skyline.fill(best.y + h + 2, best.c, best.c + n);
+    atlas.overflow = atlas.overflow || best.y + h > S;
+    const x = best.c * COL;
+    return { x, y: best.y, uv: [x / S, 1 - (best.y + h) / S, (x + w) / S, 1 - best.y / S] };
+  }
+
+  /** How full the sheet is: { used 0..1, overflow } (a test keeps it under 1). */
+  function fullness() {
+    return { used: Math.max(...skyline) / atlas.size, overflow: Boolean(atlas.overflow) };
+  }
+
   /** The UV rectangle of a picture, drawing it the first time. */
   function rect(name) {
     if (rects.has(name)) return rects.get(name);
     const d = name.startsWith("label|") ? label(name) : DRAW[name];
     if (!d) throw new Error("EnvArt: no picture named " + name);
     const [w, h, draw] = d;
-    const s = atlas.alloc(w, h);
+    const s = slot(w, h);
     const g = atlas.ctx;
     g.save();
     g.beginPath();
@@ -146,6 +187,7 @@
     create,
     add,
     rect,
+    fullness,
     kit: { fill, round, words, poly, line, disc },
     atlas: () => atlas,
   };

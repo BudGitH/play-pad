@@ -47,10 +47,11 @@
     BOARD_SPOTS.forEach((b) =>
       add("bus_board_" + b.id, b.id, b.x, b.z, "Take the bus", { range: 2.8 }),
     );
+    P.GelamNav.interactables(ctx, add);
     return list;
   }
 
-  /** Build the district into the shared batch; returns { train, fountain, interactables }. */
+  /** Build the district into the shared batch; returns { train, fountain, bay, list }. */
   function build(B, ctx, kit) {
     const L = ctx.L;
     P.CentreKit.TREES.length = 0;
@@ -63,6 +64,8 @@
     P.CentreBazaar.build(B, ctx);
     P.CentrePark.build(B, ctx);
     P.BusPark.build(B, ctx);
+    P.Gelam.build(B, ctx);
+    const bay = P.GelamBay.build(B, ctx, kit);
     P.Edge.build(B, ctx);
     const train = P.CentreTrain.create(kit, L.centre.mrt);
     P.Centre.fill = {
@@ -75,7 +78,7 @@
     }; // the sign atlas must stay under its size
     const A = P.CentreMall.ATRIUM;
     const fountain = P.CentreFountain.create((A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2);
-    return { train, fountain, list: interactables(ctx) };
+    return { train, fountain, bay, list: interactables(ctx) };
   }
 
   P.Centre = { build, interactables, ctx: null };

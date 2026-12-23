@@ -282,6 +282,28 @@
       head: ["tudungbawal"],
       face: face(LADY, { lines: 0.4, mouth: "soft" }),
     },
+    pakcik_salleh: {
+      kind: "grandpa",
+      own: { h: 1.66, girth: 0.96 },
+      wear: ["shirt"],
+      hair: GREY,
+      head: ["underhat", "cap", "beard"],
+      face: face(MAN, OLD),
+    },
+    cik_melati: {
+      kind: "woman",
+      own: { h: 1.58 },
+      wear: ["kurung", "batik"],
+      head: ["tudungbawal"],
+      face: face(LADY, { mouth: "grin" }),
+    },
+    abang_faris: {
+      kind: "slimman",
+      own: { h: 1.74 },
+      wear: ["tee"],
+      head: ["curly"],
+      face: face(MAN, { mouth: "grin" }),
+    },
     pakcik_hamzah: {
       kind: "grandpa",
       own: { h: 1.64 },

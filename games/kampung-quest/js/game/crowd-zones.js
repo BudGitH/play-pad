@@ -102,7 +102,7 @@
   function queueSlots(world) {
     const out = [];
     Object.keys(world.pois)
-      .filter((k) => k.indexOf("stall_") === 0 && !/^stall_(bazaar|mall)_/.test(k))
+      .filter((k) => k.indexOf("stall_") === 0 && !/^stall_(bazaar|mall|gelam)_/.test(k))
       .forEach(function (id) {
         const p = world.pois[id].pos;
         C()
@@ -351,6 +351,7 @@
       G.CrowdZonesMore.build(world, pathP),
       G.CrowdStores.build(world),
       G.CrowdZonesCentre ? G.CrowdZonesCentre.build(world) : [],
+      G.CrowdZonesGelam ? G.CrowdZonesGelam.build(world) : [],
     );
     all.forEach(function (s) {
       if (s.y === undefined) s.y = world.heightAt(s.x, s.z);

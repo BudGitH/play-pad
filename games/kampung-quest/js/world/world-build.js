@@ -109,6 +109,7 @@
       library: 5,
       mrt_kampung: 3,
       mrt_town: 3,
+      mrt_bay: 3,
       mall: 6,
       town_library: 5,
       bazaar: 8,
@@ -167,14 +168,16 @@
     finishDetail(group, ctx, W.parts.makeHeightAt(B.floors));
     if (P.AOField && P.Surface) P.Surface.apply(group, P.AOField.build(L, ctx.colliders));
     freezeStatics(group);
-    group.add(areas.centre.train.group, areas.centre.fountain.group);
+    group.add(areas.centre.train.group, areas.centre.fountain.group, areas.centre.bay.group);
     scene.add(group);
     P.Sky.fromPrayerTimes();
     const rig = P.Lighting.create(scene, opts.renderer, tier);
-    rig.glow = Object.keys(P.Materials.GLOW).map((k) => ({
-      mat: kit.mats[k],
-      base: P.Materials.GLOW[k],
-    }));
+    rig.glow = Object.keys(P.Materials.GLOW)
+      .filter((k) => kit.mats[k])
+      .map((k) => ({
+        mat: kit.mats[k],
+        base: P.Materials.GLOW[k],
+      }));
     const pl = pointLights(group, areas.mosque, L);
     const nav = P.Nav.build(L);
     return W.runtime({ scene, group, kit, ctx, areas, inst, rig, nav, B, tier, pl });

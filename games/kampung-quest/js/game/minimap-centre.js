@@ -50,9 +50,14 @@
   function paint(ctx, lay, PAL, rect) {
     const c = lay.centre;
     road(ctx, lay, PAL);
+    if (G.MinimapGelam) G.MinimapGelam.paint(ctx, lay, PAL, rect);
     rect(ctx, c.plaza, TOWN.plaza);
     connector(ctx, c.connector);
-    rect(ctx, { x0: c.mrt.x0, x1: c.mrt.x1, z0: c.mrt.z0, z1: c.mrt.z1 }, TOWN.track);
+    rect(
+      ctx,
+      { x0: c.mrt.x0, x1: Math.min(c.mrt.x1, lay.bounds.x1), z0: c.mrt.z0, z1: c.mrt.z1 },
+      TOWN.track,
+    );
     c.mrt.stations.forEach((s) => rect(ctx, s.platform, TOWN.station));
     rect(ctx, c.mall, TOWN.mall);
     rect(ctx, c.library, PAL.lib);

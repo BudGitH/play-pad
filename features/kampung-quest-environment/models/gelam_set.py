@@ -45,7 +45,7 @@ def gelam_bay(m):
     w, h, kind = 2.8, 3.2, "pointed"
     hw, sp = w * 0.31, h * 0.60
     m.prism(TRIM, arch_outline(-hw - 0.16, hw + 0.16, 0, sp, kind, 5), -0.10, 0.02, holes=[arch_outline(-hw, hw, 0.05, sp, kind, 5)])
-    m.prism("plastic:24423b", arch_outline(-hw, hw, 0.05, sp, kind, 5), -0.02, 0.01)
+    m.prism("pane:24423b", arch_outline(-hw, hw, 0.05, sp, kind, 5), -0.02, 0.01)
     m.box(GREEN, -0.03, -0.05, 0.05, 0.03, 0, sp + hw * 0.9)
     for zz in (h * 0.2, h * 0.4, sp):
         m.box(GREEN, -hw, -0.045, zz - 0.025, hw, 0, zz + 0.025)
@@ -175,6 +175,15 @@ def heritage(m):
             for x in (-3.2, 0, 3.2):
                 m.use("shutter_flat", x, -w, 1.0, sx=1.15)
                 m.use("shutter_arch", x, -w, 4.55, sx=1.15, sz=1.13)
+    # the entrance under the porch: a double door with a fanlight between two tall windows
+    m.prism(TRIM, arch_outline(-1.15, 1.15, 0.5, 3.0, "round", 12), -d - 0.12, -d + 0.02, holes=[arch_outline(-0.95, 0.95, 0.5, 2.85, "round", 12)])
+    m.prism("pane:2b3d42", arch_outline(-0.95, 0.95, 0.5, 2.85, "round", 12), -d - 0.03, -d + 0.01)
+    for s in (-1, 1):
+        m.box("wood:7a4a26", min(0, s * 0.94) + 0.012, -d - 0.1, 0.5, max(0, s * 0.94) - 0.012, -d - 0.02, 2.75, b=0.01)
+        for z in (0.75, 1.75):
+            m.box("wood:93603a", s * 0.48 - 0.32, -d - 0.12, z, s * 0.48 + 0.32, -d - 0.09, z + 0.8, b=0.012)
+        m.ball("gold:d9b23a", s * 0.12, -d - 0.13, 1.6, 0.035)
+        m.use("shutter_flat", s * 2.1, -d, 1.0, sx=1.0)
     # the porch: four pairs of columns carry a balcony room
     y0 = -d - 4.0
     m.box("concrete:cfc9bd", -3.4, y0 - 0.2, 0, 3.4, -d, 0.2, b=0.02)
@@ -264,8 +273,13 @@ def bay_hotel(m):
                 z = 2.2 + i * 3.35
                 t = (1 - z / 58) if z < 58 else 0
                 y = s * 3.0 + s * (6.5 if s < 0 else 1.2) * t ** 2.2 + s * 2.62
-                m.box("plastic:6f93a6", cx - 8.8, min(y, y - s * 0.4), z, cx + 8.8, max(y, y - s * 0.4) + 0.02, z + 1.7)
+                y0, y1 = min(y, y - s * 0.4), max(y, y - s * 0.4) + 0.02
+                m.box("plastic:6f93a6", cx - 8.8, y0, z, cx + 8.8, y1, z + 1.7)
+                for j in range(5 if s < 0 else 0):  # some of the rooms on the bay side are in
+                    if (i * 7 + j * 5 + k * 3 + i * j) % 5 < 2:
+                        m.box("pane:6f93a6", cx - 8.6 + j * 3.5, y0 - 0.05, z + 0.1, cx - 5.6 + j * 3.5, y0, z + 1.6)
         m.box("plastic:7fa3b4", cx - 7.5, -1.5, 2, cx + 7.5, 1.5, 57)
+    m.box("neon:9fd8ff", -44, -7.6, 57.4, 50, -7.3, 57.9)
     n = 24
     deck = []
     for i in range(n + 1):
@@ -305,7 +319,7 @@ def bay_museum(m):
             m.loft("plastic:f4f6f7", rings)
         tip = rings[-1]
         m.quad("plastic:7fa3b4", *[(p[0] * 1.002, p[1] * 1.002, p[2] - 0.2) for p in (tip[1], tip[3], tip[4], tip[0])])
-    m.lathe("plastic:7fa3b4", [(0, 0), (4.6, 0), (4.0, 3.2), (3.0, 5.2), (0, 5.6)], 20)
+    m.lathe("pane:7fa3b4", [(0, 0), (4.6, 0), (4.0, 3.2), (3.0, 5.2), (0, 5.6)], 20)
     m.lathe("concrete:d8d3c8", [(0, 0), (11, 0), (11, 0.5), (0, 0.5)], 30)
 
 
@@ -321,13 +335,13 @@ def bay_wheel(m):
         m.sweep("metal:c3c8cc", [(c * r, -0.9, z + s * r), (c * r, 0.9, z + s * r)], 0.12, 5)
         m.sweep("metal:c3c8cc", [(0, 0.5 * (-1) ** k, z), (c * r, 0.0, z + s * r)], 0.05, 4)
         with m.at(c * (r + 1.3), 0, z + s * (r + 1.3)):
-            m.lathe("plastic:9fc4d4", [(0, -0.9), (0.8, -0.7), (0.95, 0.0), (0.8, 0.7), (0, 0.9)], 10)
+            m.lathe(("neon:7fd0ff", "neon:c79bff", "neon:ff9ed0", "neon:ffd27a")[k % 4] if k % 2 else "plastic:9fc4d4", [(0, -0.9), (0.8, -0.7), (0.95, 0.0), (0.8, 0.7), (0, 0.9)], 10)
     m.cyl("metal:e6e9ea", 0, -2.2, z, 0.9, 4.4, seg=14, axis="y")
     for s in (-1, 1):
         for y in (-1, 1):
             m.sweep("metal:e6e9ea", [(s * 11, y * 5.5, 0), (0, y * 1.9, z)], 0.55, 8, up=(0, 1, 0))
     m.box("plaster:f3f0e8", -17, -7, 0, 17, 7, 4.2, b=0.2)
-    m.box("plastic:7fa3b4", -17.05, -7.05, 1.0, 17.05, 7.05, 3.0)
+    m.box("pane:7fa3b4", -17.05, -7.05, 1.0, 17.05, 7.05, 3.0)
 
 
 @model("garden_tree", ao=2.5, ao_gain=0.5)
@@ -352,9 +366,9 @@ def garden_rod(m):
     for k in range(2):
         a, a2 = math.radians(k * 15), math.radians(k * 15 + 15)
         c, s = math.cos(a), math.sin(a)
-        m.sweep("paint:@rod=b0598f", [(c * (r + (0.5 * k if r > 5.9 else 0)), s * (r + (0.5 * k if r > 5.9 else 0)), z) for r, z in path], 0.055, 5)
+        m.sweep("neon:@rod=b0598f", [(c * (r + (0.5 * k if r > 5.9 else 0)), s * (r + (0.5 * k if r > 5.9 else 0)), z) for r, z in path], 0.055, 5)
         for r, z in ((3.4, 12.6), (5.2, 13.4)):
-            m.sweep("paint:@rod=b0598f", [(c * r, s * r, z), (math.cos(a2) * r, math.sin(a2) * r, z)], 0.035, 4)
+            m.sweep("neon:@rod=b0598f", [(c * r, s * r, z), (math.cos(a2) * r, math.sin(a2) * r, z)], 0.035, 4)
     m.ball("lamp:ffffff", 4.3, 0, 12.95, 0.1, 6, 5)
 
 
@@ -382,7 +396,10 @@ def bumboat(m):
     pts = [(-1.5 + 3.0 * i / 8, 2.5 + 0.3 * math.sin(math.pi * i / 8)) for i in range(9)]
     m.prism("paint:@roof=c8453a", pts + [(y, z + 0.06) for y, z in reversed(pts)], -3.6, 3.4, plane="yz")
     for s in (-1, 1):
-        m.box("wood:a8703f", -2.8, s * 0.95 - 0.2, 1.2, 2.6, s * 0.95 + 0.2, 1.26)
+        for x0, x1 in ((-2.8, -1.5), (-0.1, 2.6)):  # the gap amidships is the way aboard
+            m.box("wood:a8703f", x0, s * 0.95 - 0.2, 1.2, x1, s * 0.95 + 0.2, 1.26)
+            for x in (x0 + 0.1, x1 - 0.1):
+                m.box("wood:8a5a34", x - 0.03, s * 0.95 - 0.16, 0.84, x + 0.03, s * 0.95 + 0.16, 1.2)
         for x in (-2.0, 0, 2.0):
             lantern(m, x, s * 1.4, 2.52, 0.55)
 
@@ -412,5 +429,55 @@ def pavilion(m):
     with m.shade(60):
         m.loft("plastic:f3f5f4", [list(reversed([(x, y, z + 0.07) for x, y, z in r])) for r in rows], closed=False, caps=False, recalc=False)
         m.loft("wood:c79a68", rows, closed=False, caps=False, recalc=False)
-    m.lathe("concrete:cfc9bd", [(1.05, 0), (1.05, 0.38), (1.45, 0.38), (1.45, 0)], 24)
-    m.lathe("wood:a8703f", [(0.98, 0.38), (0.98, 0.46), (1.52, 0.46), (1.52, 0.38), (0.98, 0.38)], 24)
+    m.lathe("concrete:cfc9bd", [(1.05, 0), (1.45, 0), (1.45, 0.38), (1.05, 0.38), (1.05, 0)], 24)
+    m.lathe("wood:a8703f", [(0.98, 0.38), (1.52, 0.38), (1.52, 0.46), (0.98, 0.46), (0.98, 0.38)], 24)
+
+
+@model("bay_jetty", ground=False, ao=1.0)
+def jetty(m):
+    """The boat jetty: a 12 m timber walk out from the quay (y = 0, the water side is -Y) on round piles, rails on
+    both sides with an opening at the boat's berth (right-hand side, y -11 .. -7), a small vaulted roof over the end."""
+    for i in range(24):
+        m.box("wood:a97848", -1.8, -(i + 1) * 0.5 + 0.02, -0.06, 1.8, -i * 0.5 - 0.02, 0.1)
+    for x in (-1.5, 1.5):
+        m.box("wood:7a5433", x - 0.09, -12, -0.3, x + 0.09, 0.2, -0.06)
+        for y in (-1.5, -6.5, -11.6):
+            m.cyl("concrete:9a958a", x, y, -2.2, 0.16, 1.95, seg=10)
+    m.box("rubber:2b2f33", 1.8, -11, -0.35, 1.9, -7, 0.06)
+
+    def rail(x, y0, y1):
+        n = max(1, round((y1 - y0) / 1.5))
+        for k in range(n + 1):
+            y = y0 + (y1 - y0) * k / n
+            m.cyl("metal:e6e9ea", x, y, 0.1, 0.03, 1.0, seg=8)
+        for z in (0.45, 0.78):
+            m.cyl("metal:c3c8cc", x, y0, z, 0.012, y1 - y0, seg=6, axis="y")
+        m.box("wood:c98f55", x - 0.045, y0 - 0.04, 1.08, x + 0.045, y1 + 0.04, 1.13)
+    rail(-1.7, -11.9, -0.1)
+    rail(1.7, -6.9, -0.1)
+    rail(1.7, -11.9, -11.1)
+    for x in (-1.55, 1.55):
+        for y in (-11.5, -7.3):
+            m.cyl("metal:e6e9ea", x, y, 0.1, 0.05, 2.5, seg=8)
+    pts = [(-1.95 + 3.9 * i / 8, 2.55 + 0.5 * math.sin(math.pi * i / 8)) for i in range(9)]
+    m.prism("plastic:f3f5f4", pts + [(x, z + 0.06) for x, z in reversed(pts)], -12.1, -6.8)
+    m.box("lamp:ffffff", -0.05, -10.5, 2.98, 0.05, -8.4, 3.01)
+
+
+@model("boat_hut", ao=1.2)
+def boat_hut(m):
+    """The boat-ride ticket hut: a round-cornered timber booth with a striped awning (its counter faces -Y)."""
+    m.box("wood:b9824e", -1.3, -0.9, 0, 1.3, 0.9, 1.05, b=0.03)
+    for i in range(9):
+        m.box("wood:9a6a3e", -1.26 + i * 0.3, -0.915, 0.08, -1.22 + i * 0.3, -0.9, 1.0)
+    m.box("terrazzo:e9e4d8", -1.4, -1.05, 1.05, 1.4, 0.95, 1.12, b=0.01)
+    for x in (-1.2, 1.2):
+        for y in (-0.8, 0.8):
+            m.box("wood:8a5a34", x - 0.05, y - 0.05, 1.12, x + 0.05, y + 0.05, 2.5)
+    m.box("wood:c79a68", -1.25, 0.76, 1.12, 1.25, 0.82, 2.5)
+    for i in range(8):
+        x = -1.6 + i * 0.4
+        m.prism("paint:2f8f9e" if i % 2 else "paint:fbf6ea", [(-1.5, 2.42), (0, 2.95), (1.1, 2.75), (1.1, 2.81), (0, 3.02), (-1.5, 2.49)], x, x + 0.4, plane="yz")
+        m.box("paint:2f8f9e" if i % 2 else "paint:fbf6ea", x, -1.52, 2.22, x + 0.4, -1.49, 2.47)
+    m.lathe("plastic:e8432f", [(0.24, 1.55), (0.36, 1.55), (0.36, 1.63), (0.24, 1.63), (0.24, 1.55)], 14, cx=0.75, cy=0.66)
+    m.box("plastic:2a86a0", -0.9, 0.7, 1.45, -0.1, 0.76, 2.05, b=0.01)

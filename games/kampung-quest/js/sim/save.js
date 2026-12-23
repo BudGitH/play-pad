@@ -39,8 +39,8 @@
   const LOOK_KEY = "kampung-quest:look";
   /** The walkable world is about +/-72 m (edge colliders); a saved position must sit inside it. */
   const WORLD_HALF = REGION ? 1000 : 70;
-  /** The kampung world grew east into the town centre (x to about 222 m). */
-  const WORLD_X = REGION ? 1000 : 224;
+  /** The kampung world grew east into the town centre and Gelam Bay (x to about 372 m). */
+  const WORLD_X = REGION ? 1000 : 371;
   const MAX_REV = 1e9;
   /**
    * The revision this tab last loaded or wrote (tab-local: every page has its own copy of this

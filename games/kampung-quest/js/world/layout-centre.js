@@ -46,6 +46,9 @@
     },
   };
 
+  P.station = station; // layout-gelam.js adds the third station
+  P.STATION_LOOK = LOOK;
+
   L.centre = {
     zone: { x0: 72, x1: 222, z0: -72, z1: 72 },
     ns: { x: 150, bays: [-52, -36, 36, 58] }, // Jalan Pasar, the second N-S road, and its parking bays (z)

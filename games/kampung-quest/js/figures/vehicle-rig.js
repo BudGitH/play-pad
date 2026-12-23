@@ -5,11 +5,11 @@
  *          vehicle: faces +z, its left is +x, y up, origin on the ground mid-wheelbase.
  *
  *   v.rig.doors    [{ side: "L" | "R", seat: index into rig.seats, pivot: Object3D, kind, open(t), t }]
- *                  open(t), t 0 shut .. 1 open: a car / lorry door swings about its front edge (hinge) to 65 deg;
- *                  an MPV rear door ("slide") steps out and slides back; a bus door ("fold" front: two leaves swing
- *                  out; "slide" middle: plugs out and slides back). A car door is cut out of the merged body only
- *                  while it is open (t > 0) and merged back at t = 0, so parked cars stay a few draw calls.
- *                  Car doors: [front right, front left, rear right, rear left].
+ *                  open(t), t 0 shut .. 1 open: a car / lorry door swings about its front edge ("hinge"); an MPV
+ *                  rear door ("slide") steps out and slides back; the bus has one door ("fold", two leaves swing
+ *                  out). A door is cut out of the merged body only while it is open (vehicle-moving.js), so parked
+ *                  cars stay a few draw calls. Car doors: [front right, front left, rear right, rear left].
+ *   v.rig.gates(name, t)  the lorry's tail gate ("gate2") and drop sides ("gate0" left, "gate1" right); null on others.
  *   v.rig.seats    [{ pos: Vector3 (local; the seated figure's origin, as vehicle-meshes.js SEAT), heading (local
  *                  radians, 0 = facing +z), kind: "driver" | "front" | "rear" | "bus" }]; bus seats show through
  *                  the windows.
@@ -21,26 +21,22 @@
  *                  from the speed it is given; set v.rig.auto = false to drive them yourself.
  *   v.rig.exhaust  { pos: Vector3 (local tail-pipe tip), fuel: "petrol" | "diesel" | "electric" } or, for a
  *                  bicycle, null. Electric cars have no pipe (pos is null).
- *   v.rig.interior { wheel: the steering wheel Object3D (shown while occupied), seats: rig.seats.length, glass:
- *                  opacity of the tinted glass }: dash, seats and wheel are part of the trim mesh.
+ *   v.rig.interior { wheel: the steering wheel Object3D or null, seats: rig.seats.length }.
  *   v.rig.wheels(spin)  wheel roll angle (rad);   v.rig.steer(angle)  front wheels / fork yaw (rad, > 0 = left).
  *   Bicycles: v.rig.pedals(phase) crank angle (rad; the crank becomes its own mesh on first use).
- *   Scooters: v.rig.kickstand(down) centre stand down (parked) or up (riding); v.rig.stand is its state.
+ *   Motorcycles: v.rig.kickstand(down) side stand down (parked) or up (riding); v.rig.stand is its state.
  *   Two-wheelers: v.rig.helmet { wear(figureGroup), remove(figureGroup) } puts a helmet on a cast figure's head
  *                  (F.VehicleRig.helmet), hiding its hair / cap piece until removed.
  *
  * BUSINESS CONTEXT: owner's realism pass (doors, lights that come on, exhaust, people inside), shared with the
  *   behaviour / sound workstream (js/game/*); features/kampung-quest-playability/notes-vehicles.md.
- * DEPENDENCIES: KQ.Figures.VehicleMats, KQ.Figures.Geo; THREE. Attached by vehicle-meshes.js.
+ * DEPENDENCIES: KQ.Figures.VehicleMats, KQ.Figures.Geo; THREE. Attached by vehicle-moving.js and vehicle-two-wheel-geo.js.
  * HOW TO TEST: npx playwright test tests/kampung-quest-vehicle-rig.spec.mjs
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const F = (KQ.Figures = KQ.Figures || {});
-  const OPEN = (65 * Math.PI) / 180;
   const BLINK = 0.72;
-  const ease = (t) => t * t * (3 - 2 * t);
-  const clamp01 = (t) => Math.max(0, Math.min(1, Number(t) || 0));
 
   /* ------------------------------ lights ------------------------------ */
 
@@ -95,83 +91,9 @@
       .concat(v.trimMat.userData.uLampB.value.toArray());
   }
 
-  /* ------------------------------ car doors ------------------------------ */
-
-  /** Swap a car's merged layers for the variant without the doors / parts in v.mask. */
-  function remerge(v) {
-    const set = v.geoSet;
-    v.layers.forEach(function (m) {
-      const g = set.variant(m.name === "body" ? "paint" : m.name, v.mask);
-      if (g) m.geometry = g;
-    });
-  }
-
-  /** Cut door k out of the body: its paint / trim / glass become meshes on its pivot. */
-  function split(v, d, k) {
-    const g = v.geoSet.door(k);
-    const mats = { paint: v.paintMat, trim: v.trimMat, glass: F.VehicleMats.glass() };
-    Object.keys(mats).forEach(function (layer) {
-      if (!g[layer]) return;
-      const m = new THREE.Mesh(g[layer], mats[layer]);
-      m.name = "door-" + layer;
-      m.castShadow = layer === "paint";
-      d.pivot.add(m);
-    });
-    v.mask |= 1 << k;
-    remerge(v);
-    d.split = true;
-  }
-
-  /** Put door k back into the merged body (when shut). */
-  function merge(v, d, k) {
-    while (d.pivot.children.length) d.pivot.remove(d.pivot.children[0]);
-    v.mask &= ~(1 << k);
-    remerge(v);
-    d.split = false;
-  }
-
-  /** Move a door to t (0..1) by its kind: a hinge swings, a slide steps out and runs back. */
-  function pose(d, t) {
-    const e = ease(t);
-    if (d.kind === "slide") {
-      d.pivot.position.set(
-        d.hinge[0] + d.sx * 0.09 * Math.min(1, t * 4),
-        d.hinge[1],
-        d.hinge[2] - 0.78 * e,
-      );
-      return;
-    }
-    d.pivot.rotation.y = -d.sx * OPEN * e;
-  }
-
-  /** A car door's controller. */
-  function carDoor(v, info, k) {
-    const pivot = new THREE.Group();
-    pivot.name = "door-pivot";
-    pivot.position.set(info.hinge[0], info.hinge[1], info.hinge[2]);
-    v.group.add(pivot);
-    const d = Object.assign({ pivot, t: 0, split: false }, info);
-    d.open = function (t) {
-      const x = clamp01(t);
-      if (x > 0 && !d.split) split(v, d, k);
-      d.t = x;
-      pose(d, x);
-      if (x === 0 && d.split) merge(v, d, k);
-    };
-    return d;
-  }
-
-  /** Show the animated steering wheel (and hide the parked copy) while somebody drives. */
-  function occupy(v, on) {
-    if (!v.geoSet || !v.steering) return;
-    v.steering.visible = Boolean(on);
-    v.mask = on ? v.mask | 16 : v.mask & ~16;
-    remerge(v);
-  }
-
   /* ------------------------------ helmets ------------------------------ */
 
-  /** A full-face-ish open helmet: a shell, a dark visor and a chin strap (one mesh, cached per colour). */
+  /** A full-face-ish open helmet: a shell and a dark visor (one mesh, cached per colour). */
   function helmetGeo(hex) {
     const key = "h" + hex;
     if (cache[key]) return cache[key];
@@ -180,14 +102,36 @@
     cache[key] = F.Geo.merge([
       P.tag(P.paint(shell, hex), 2),
       P.tag(P.lens(0.84, 0.32, 0.3, [0, 0.02, 0.36], "#1a2430", [0.15, 0, 0], 14), 2),
-      P.tag(
-        P.paint(new THREE.TorusGeometry(0.47, 0.025, 4, 18, Math.PI).rotateZ(Math.PI), "#202226"),
-        0,
-      ),
     ]);
     return cache[key];
   }
   const cache = {};
+
+  // The helmet's own frame: the shell is a ball of radius 0.5, open below its rim.
+  /** Height of the rim; what counts as covered (just below it); the most a shell may grow. */
+  const RIM = -0.184;
+  const COVERED = -0.21;
+  const GROW_MOST = 1.14;
+
+  /**
+   * Make the shell so much bigger that nothing of the head stands out above its rim: a hijab or a songkok fills more of
+   * its box than a ball does. The rim stays at its height, clear of the eyes, so the shell grows upwards.
+   */
+  function grow(head, mesh) {
+    mesh.updateMatrix();
+    const into = mesh.matrix.clone().invert();
+    const { position } = head.attributes;
+    const p = new THREE.Vector3();
+    let most = 0;
+    for (let i = 0; i < position.count; i += 1) {
+      p.fromBufferAttribute(position, i).applyMatrix4(into);
+      if (p.y > COVERED) most = Math.max(most, p.length() / 0.5);
+    }
+    const k = Math.min(GROW_MOST, Math.max(1, most * 1.03)); // a little more: the shell's faces are flat
+    const lift = new THREE.Vector3(0, -RIM * (k - 1) * mesh.scale.y, 0).applyEuler(mesh.rotation);
+    mesh.position.add(lift);
+    mesh.scale.multiplyScalar(k);
+  }
 
   /** A villager's helmet: over the hair, clear of the eyes; a hat with a brim comes off under it. */
   function wearVillager(rig, mesh) {
@@ -200,6 +144,7 @@
     mesh.scale.set(size.x * 1.0, size.y * 1.02, size.z * 1.14);
     mesh.position.set(c.x, c.y + size.y * 0.12, c.z - size.z * 0.02);
     mesh.rotation.x = -0.2;
+    grow(head, mesh);
     rig.head.add(mesh);
     return true;
   }
@@ -281,35 +226,11 @@
       interior: {
         wheel: v.steering || null,
         seats: (opts.seats || []).length,
-        glass: F.VehicleMats.glass().opacity,
       },
       wheels: (spin) => v.wheels.forEach((w) => (w.rotation.x = spin)),
       steer: (a) => v.pivots.forEach((p) => (p.rotation.y = a)),
     };
     return v.rig;
-  }
-
-  /** A car's rig: four doors (split on demand), seats, lights, exhaust, interior. */
-  function car(v, set) {
-    v.geoSet = set;
-    v.mask = 0;
-    const rig = base(v, { seats: set.seats, exhaust: set.exhaust, fuel: set.fuel });
-    rig.doors = set.doors.map((info, k) => carDoor(v, info, k));
-    return rig;
-  }
-
-  /** A rig whose doors are always their own meshes (bus, lorry): `doors` [{side, seat, pivot, kind, pose(t)}]. */
-  function fixed(v, opts) {
-    const rig = base(v, opts);
-    rig.doors = (opts.doors || []).map(function (d) {
-      const door = Object.assign({ t: 0 }, d);
-      door.open = function (t) {
-        door.t = clamp01(t);
-        d.pose(ease(door.t));
-      };
-      return door;
-    });
-    return rig;
   }
 
   /** The automatic lights from the speed (brake when slowing or stopped with a driver, reverse going back). */
@@ -329,16 +250,12 @@
   }
 
   F.VehicleRig = {
-    car,
-    fixed,
     base,
     lights,
-    occupy,
     helmet,
     wear,
     remove,
     autoLights,
     levels,
-    OPEN,
   };
 })((window.KQ = window.KQ || {}));

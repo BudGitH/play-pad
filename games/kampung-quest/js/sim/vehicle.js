@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: vehicle.js
- * PURPOSE: The pure driving rules for the toy car and the bicycle: how speed follows the stick,
- *          how fast each turns, how the vehicle brakes gently for people, and where it may not
+ * PURPOSE: The pure driving rules for every vehicle (car, lorry, bus, motorcycle, bicycle): how speed
+ *          follows the stick, how fast each turns, how the vehicle brakes gently for people, and where it may not
  *          go (no-drive zones such as mosques and the mataf). No THREE, no DOM, no walls: the
  *          game layer applies these numbers and does the collision with Collide.settle.
  * BUSINESS CONTEXT: features/kampung-quest-haramain/requirements.md AC-H6 (drive a car, ride a
@@ -19,12 +19,13 @@
   KQ.Sim = KQ.Sim || {};
 
   /**
-   * What each kind of vehicle can do ("car" covers every car style, "moto" is a scooter). Speeds in m/s.
+   * What each kind of vehicle can do ("car" covers every car style, "moto" is a motorcycle). Speeds in m/s.
    * The hero walks 2.3 and runs 4.4 (RUN): a vehicle must be clearly worth taking (AC-P13), so the bicycle
-   * tops out above 1.5x a run, the scooter above 2x and the car above 2.5x. Turn in rad/s at full lock,
-   * halfLen / halfWid the body (also its solid box when parked), ring the two circles (centre offset along
-   * the body, radius) used against the walls while it moves, camFar how much further back the camera
-   * sits at top speed.
+   * tops out above 1.5x a run, the motorcycle above 2x and the car above 2.5x. Turn in rad/s at full lock,
+   * radius the tightest circle its middle drives (m, a little tighter than the real thing, so that a child gets out
+   * of a parking bay), halfLen / halfWid the body (also its solid box when parked), ring the circles (centre offsets
+   * along the body, radius) used against the walls while it moves, joint where a bus bends (m from its middle, minus = behind),
+   * camFar how much further back the camera sits at top speed. The sizes are the traced models' (PLAY-032).
    */
   const SPECS = {
     car: {
@@ -36,11 +37,12 @@
       coast: 3,
       turn: 1.75,
       turnSpeed: 1.3,
+      radius: 2.6,
       minGrip: 0,
-      halfLen: 1.9,
-      halfWid: 0.82,
-      ring: { off: 1.08, r: 0.8 },
-      camDist: 5.6,
+      halfLen: 2.4,
+      halfWid: 0.94,
+      ring: { at: [-1.46, 0, 1.46], r: 0.94 },
+      camDist: 6.2,
       camPitch: 0.34,
       camFar: 1.6,
     },
@@ -56,7 +58,7 @@
       minGrip: 0.3,
       halfLen: 0.62,
       halfWid: 0.26,
-      ring: { off: 0.2, r: 0.34 },
+      ring: { at: [-0.2, 0.2], r: 0.34 },
       camDist: 4.2,
       camPitch: 0.3,
       camFar: 0.8,
@@ -71,9 +73,9 @@
       turn: 2.3,
       turnSpeed: 0.9,
       minGrip: 0.3,
-      halfLen: 0.96,
-      halfWid: 0.3,
-      ring: { off: 0.5, r: 0.4 },
+      halfLen: 0.77,
+      halfWid: 0.28,
+      ring: { at: [-0.4, 0, 0.4], r: 0.37 },
       camDist: 4.6,
       camPitch: 0.3,
       camFar: 1.2,
@@ -88,31 +90,34 @@
       coast: 2.6,
       turn: 1.45,
       turnSpeed: 1.6,
+      radius: 2.8,
       minGrip: 0,
-      halfLen: 2.62,
-      halfWid: 0.97,
-      ring: { off: 1.65, r: 0.98 },
-      camDist: 7.2,
+      halfLen: 2.25,
+      halfWid: 0.88,
+      ring: { at: [-1.35, 0, 1.35], r: 0.9 },
+      camDist: 6.8,
       camPitch: 0.38,
       camFar: 1.6,
     },
-    /** The town bus: never driven by the hero (it runs its own loop, bus.js); these numbers drive its braking. */
+    /** The articulated bus: one stands ready for the hero, the town's own (bus.js) runs its route by itself. */
     bus: {
-      label: "",
-      maxFwd: 7,
-      maxRev: 0,
-      accel: 1.6,
-      brake: 6,
-      coast: 2,
-      turn: 0,
-      turnSpeed: 1,
+      label: "Drive",
+      maxFwd: 9,
+      maxRev: 2,
+      accel: 2.4,
+      brake: 7,
+      coast: 2.2,
+      turn: 0.8,
+      turnSpeed: 2,
+      radius: 7,
       minGrip: 0,
-      halfLen: 5.05,
-      halfWid: 1.2,
-      ring: { off: 3.85, r: 1.2 },
-      camDist: 9,
-      camPitch: 0.4,
-      camFar: 0,
+      halfLen: 5.475,
+      halfWid: 1.29,
+      ring: { at: [-4.18, -2.1, 0, 2.1, 4.18], r: 1.29 },
+      joint: -1.63,
+      camDist: 11.5,
+      camPitch: 0.42,
+      camFar: 1.5,
     },
   };
   /** The hero's running speed (m/s, Player RUN), the yardstick for the vehicles' top speeds. */
@@ -124,6 +129,8 @@
   /** Clear space kept between a bumper and a person, and the body radius of a person. */
   const GAP = 0.55;
   const PERSON_R = 0.4;
+  /** Room to leave beside a person who is passed (m). */
+  const SIDE_GAP = 0.25;
   /** How far ahead a person matters (m) at the least; a fast vehicle looks further (lookAhead). */
   const LOOK = 14;
 
@@ -178,12 +185,14 @@
     return v.speed;
   }
 
-  /** How well the wheels bite at this speed: none when standing (cars), less at the top end. */
+  /** How well the wheels bite at this speed: none when standing (cars), less at the top end, never past its circle. */
   function grip(v) {
     const s = v.spec;
-    const lift = clamp(Math.abs(v.speed) / s.turnSpeed, 0, 1);
-    const calm = 1 - 0.4 * clamp(Math.abs(v.speed) / s.maxFwd, 0, 1);
-    return Math.max(s.minGrip, lift) * calm;
+    const m = Math.abs(v.speed);
+    const lift = clamp(m / s.turnSpeed, 0, 1);
+    const calm = 1 - 0.4 * clamp(m / s.maxFwd, 0, 1);
+    const bite = Math.max(s.minGrip, lift) * calm;
+    return s.radius ? Math.min(bite, m / (s.radius * s.turn)) : bite;
   }
 
   /**
@@ -201,6 +210,23 @@
   function advance(v, dt) {
     v.x += Math.sin(v.heading) * v.speed * dt;
     v.z += Math.cos(v.heading) * v.speed * dt;
+  }
+
+  /**
+   * The circles its body is tested with, as world {x, z}. A bent bus (`v.bend`, radians) is tested where its rear
+   * section really is.
+   */
+  function circles(v) {
+    const { ring, joint } = v.spec;
+    const bend = v.bend || 0;
+    const fx = Math.sin(v.heading);
+    const fz = Math.cos(v.heading);
+    return ring.at.map(function (off) {
+      const behind = bend && off < joint;
+      const fwd = behind ? joint + (off - joint) * Math.cos(bend) : off;
+      const lat = behind ? (off - joint) * Math.sin(bend) : 0;
+      return { x: v.x + fx * fwd + fz * lat, z: v.z + fz * fwd - fx * lat };
+    });
   }
 
   /** A point's place relative to a vehicle: `fwd` along its heading, `lat` to its left. */
@@ -221,13 +247,21 @@
     return Math.max(LOOK, (top * top) / (2 * COMFORT) + (spec.halfLen || 0) + 3);
   }
 
+  /** Is a person beside the rear section of a bent bus, which then stands out from the straight outline? */
+  function besideTail(v, p) {
+    const { ring, joint, halfWid } = v.spec;
+    const near = halfWid + PERSON_R + SIDE_GAP;
+    return circles(v).some((c, i) => ring.at[i] < joint && Math.hypot(p.x - c.x, p.z - c.z) < near);
+  }
+
   /** The speed a person ahead (in the travel direction `dir`, +1 / -1) allows, or Infinity. */
   function allowedBy(v, p, dir) {
     const s = v.spec;
+    if (v.bend && besideTail(v, p)) return 0;
     const at = local(v, p.x, p.z);
     const ahead = at.fwd * dir;
     if (
-      Math.abs(at.lat) > s.halfWid + PERSON_R + 0.25 ||
+      Math.abs(at.lat) > s.halfWid + PERSON_R + SIDE_GAP ||
       ahead < -s.halfLen ||
       ahead > lookAhead(s)
     )
@@ -277,6 +311,30 @@
       c: Math.cos(v.heading),
       s: Math.sin(v.heading),
     };
+  }
+
+  /**
+   * The solid body as oriented boxes: one, or two for a bus that bends (`v.bend`, radians) at its joint, front first.
+   * @param {object} v the vehicle @param {?{mid:number,hl:number,hw:number}} foot the model's own outline: its middle
+   *   ahead of the origin, half length, half width (the spec's size without it) @param {number} [pad] grown by (m)
+   */
+  function bodyBoxes(v, foot, pad) {
+    const p = pad || 0;
+    const f = foot || { mid: 0, hl: v.spec.halfLen, hw: v.spec.halfWid };
+    const [sin, cos] = [Math.sin(v.heading), Math.cos(v.heading)];
+    /** The box from `from` metres along the body, `len` metres (minus = backwards) in direction `h`. */
+    const along = function (from, len, h) {
+      const [s, c] = [Math.sin(h), Math.cos(h)];
+      const x = v.x + sin * from + (s * len) / 2;
+      const z = v.z + cos * from + (c * len) / 2;
+      return { x, z, hx: f.hw + p, hz: Math.abs(len) / 2 + p, c, s };
+    };
+    if (!v.bend) return [along(f.mid - f.hl, 2 * f.hl, v.heading)];
+    const { joint } = v.spec;
+    return [
+      along(joint, f.mid + f.hl - joint, v.heading),
+      along(joint, f.mid - f.hl - joint, v.heading + v.bend),
+    ];
   }
 
   /** Mean and spread of one coordinate of the contacts: [mean, sum of squared offsets]. */
@@ -407,11 +465,13 @@
     stopGently,
     stepHeading,
     advance,
+    circles,
     local,
     speedCap,
     brakeFor,
     lookAhead,
     box,
+    bodyBoxes,
     groundPose,
     groundUnder,
     RUN,

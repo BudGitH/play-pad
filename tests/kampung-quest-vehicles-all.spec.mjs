@@ -1,7 +1,7 @@
-// Kampung Quest: EVERY car, bicycle and scooter is a vehicle the hero can drive or ride, in both regions
+// Kampung Quest: EVERY car, bicycle, motorcycle, lorry and the parked bus is a vehicle the hero can drive or ride, in both regions
 // (the kampung, and Makkah + Madinah). Nothing is decoration: each one lists in __kq.vehicles(), stands in a
 // free spot outside every no-drive zone, shows "Drive" / "Ride" beside it and can be mounted and left again.
-// The models: five car styles + bicycle + scooter. Rules: tests/kampung-quest/vehicle.test.mjs; behaviour of
+// The models: BYD Seal (also as a taxi), Toyota Alphard, bicycle, motorcycle, lorry, bus. Rules: tests/kampung-quest/vehicle.test.mjs; behaviour of
 // one vehicle in depth: tests/kampung-quest-vehicles.spec.mjs. The page runs `?still=1` (time moves only
 // through __kq.step / Loop.frame). Set KQ_SHOTS=1 to write screenshots into features/kampung-quest-haramain/shots/.
 // Run: npx playwright test tests/kampung-quest-vehicles-all.spec.mjs
@@ -10,10 +10,10 @@ import { test, expect } from "@playwright/test";
 const BASE = "/games/kampung-quest/index.html?still=1&autoq=0&q=low&enter=0";
 const SHOTS = process.env.KQ_SHOTS ? "features/kampung-quest-haramain/shots/" : null;
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
-const POSE = { car: "drive", bike: "pedal", moto: "drive", lorry: "drive" };
-const WORD = { car: "Honk", bike: "Ring", moto: "Beep", lorry: "Honk" };
+const POSE = { car: "drive", bike: "pedal", moto: "drive", lorry: "drive", bus: "drive" };
+const WORD = { car: "Honk", bike: "Ring", moto: "Beep", lorry: "Honk", bus: "Honk" };
 /** What the prompt button says, by kind. */
-const LABEL = { car: "Drive", bike: "Ride", moto: "Ride", lorry: "Drive" };
+const LABEL = { car: "Drive", bike: "Ride", moto: "Ride", lorry: "Drive", bus: "Drive" };
 
 async function boot(page, region) {
   await page.goto(BASE + (region === "haramain" ? "&region=haramain" : ""));
@@ -31,8 +31,8 @@ function installHelpers() {
   };
   /** A free place to stand beside (or, failing that, in front of / behind) a vehicle, within reach of its prompt. */
   const standBeside = (v) => {
-    const half = { car: 1.9, lorry: 2.65 }[v.kind] || 0.96;
-    const wide = { car: 1.25, lorry: 1.4 }[v.kind] || 0.85;
+    const { halfLen: half, halfWid } = window.KQ.Sim.Vehicle.SPECS[v.kind];
+    const wide = halfWid + 0.5;
     const f = [Math.sin(v.heading), Math.cos(v.heading)];
     const side = [Math.cos(v.heading), -Math.sin(v.heading)];
     const offsets = [
@@ -144,16 +144,15 @@ function inventoryTests(region, getPage) {
     const n = (k) => d.list.filter((v) => v.kind === k).length;
     const styles = new Set(d.list.filter((v) => v.kind === "car").map((v) => v.style));
     if (region === "kampung") {
-      expect([n("car"), n("bike"), n("moto"), n("lorry")]).toEqual([10, 10, 6, 1]);
-      // the town bus is ambient (bus.js): it runs its own loop and is not in the drivable list
-      expect(d.list.some((v) => v.kind === "bus")).toBe(false);
+      // the drivable bus stands in the bus park; the town bus runs its own loop (bus.js) and is not in this list
+      expect([n("car"), n("bike"), n("moto"), n("lorry"), n("bus")]).toEqual([11, 10, 6, 1, 1]);
       expect(d.bus.ready).toBe(true);
-      expect(styles.size).toBeGreaterThanOrEqual(5);
+      expect([...styles].sort()).toEqual(["mpv", "sedan", "taxi"]);
     } else {
       expect(n("car")).toBeGreaterThanOrEqual(50);
       expect(n("bike")).toBeGreaterThanOrEqual(25);
       expect(n("moto")).toBeGreaterThanOrEqual(8);
-      expect([...styles].sort()).toEqual(["hatch", "mpv", "sedan", "suv", "taxi"]);
+      expect([...styles].sort()).toEqual(["mpv", "sedan", "taxi"]);
     }
     const decor = await kq(getPage(), staticDecor);
     expect(decor, "no static, undrivable cars or bikes are left in the world").toEqual([]);
@@ -185,7 +184,7 @@ function mountTests(getPage) {
 
 /** The drive-away and draw-call tests of one region. */
 function driveTests(region, getPage) {
-  test("a car, a bicycle and a scooter each drive away and the hero rides with them", async () => {
+  test("a car, a bicycle and a motorcycle each drive away and the hero rides with them", async () => {
     // a person standing beside a vehicle holds it still (by design), so try the first few of each kind
     for (const kind of ["car", "bike", "moto"]) {
       let best = { speed: 0 };

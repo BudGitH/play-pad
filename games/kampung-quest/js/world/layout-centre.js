@@ -27,7 +27,7 @@
 
   L.centre = {
     zone: { x0: 72, x1: 222, z0: -72, z1: 72 },
-    ns: { x: 150 }, // Jalan Pasar, the second N-S road
+    ns: { x: 150, bays: [-52, -36, 36, 58] }, // Jalan Pasar, the second N-S road, and its parking bays (z)
     crossings: [
       { axis: "x", at: 104 }, // zebra crossings over the E-W road (fixed x)
       { axis: "x", at: 128 },
@@ -64,6 +64,16 @@
       // the kampung's north-side stop (eastbound to the town centre): the first one the eastbound bus serves
       { id: "bus_stop_n", side: "N", dir: 1, x0: -28, x1: -20, z0: -8.6, z1: -6.2 },
     ],
+    // The bus park south of the E-W road (bus-park.js): the lot from the pavement to z1, the boarding pavement to
+    // `back`, the lowered kerb it drives out over (x) and the bus that stands there (heading west, its door south).
+    busPark: {
+      x0: 75,
+      x1: 100,
+      z1: 9.7,
+      back: 11.6,
+      out: [76, 86],
+      bus: { x: 91, z: 7.9, heading: -Math.PI / 2 },
+    },
     // The tropical edge of the world: noise barrier + tree belt, with a road barrier where a road leaves.
     edgeBelt: 6,
   };

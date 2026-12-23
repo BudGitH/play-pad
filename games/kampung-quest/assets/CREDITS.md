@@ -35,6 +35,12 @@ Photographic PBR materials from **ambientCG** (ambientcg.com), **CC0 1.0** (`tex
 
 _CC0 needs no credit, but ambientCG appreciates one._
 
+## Vehicles
+
+The meshes in `js/figures/vehicle-data-*.js` and the lettering in `js/figures/vehicle-atlas-data.js` were made for this project (`features/kampung-quest-vehicle-models/`), traced from three reference sheets supplied by the project's owner. The lettering is drawn with **Inter** and **Liberation Sans** (both SIL Open Font License 1.1); no font file is shipped.
+
+BYD, Seal, Toyota, Alphard, Dyna, MAN, Suzuki, V-Strom, SBS Transit and SG Bus, with their logos, are marks of their owners. They are shown only to depict the real vehicles; this project is not connected with or endorsed by any of them, and its MIT licence does not cover those marks. `KQ.Figures.VehicleTraced.decals = false` (in `js/figures/vehicle-traced.js`) builds every vehicle without them.
+
 ## Audio
 
 | File(s)                            | Work                                                                                                                                                     | Author                                                               | Licence                                                                                                                                | Changes                                                                                                                         |

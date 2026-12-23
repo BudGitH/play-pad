@@ -128,16 +128,21 @@
   /**
    * A peaked cap is worn peak-back, and a hat with a brim all round comes off, for the prayer postures
    * (F.capBack poses), so the forehead can reach the floor in sujud. Everything else puts it back as it was.
-   * Swapped once the blend is half way (the hair under the cap stays where it is).
+   * At the wheel of a car every hat comes off and tall hair is pressed down (rig.hatOff). Swapped once the blend is half
+   * way (the hair under the cap stays where it is). The kit's figures have their hats in one skin (villager-rig.js).
    */
   function turnCap(rig, poseFn, w) {
-    if (!rig.capPeak || !rig.headSpec) return;
-    const want = F.Hats.offIn(rig.headSpec.type, poseFn);
-    if (want === Boolean(rig.capTurned) || w < 0.5) return;
+    if (!rig.headSpec || rig.villager || !(rig.capPeak || rig.hatOff || rig.capTurned)) return;
+    const roof = Boolean(rig.hatOff) && poseFn === F.POSES.drive;
+    const want = roof ? "roof" : F.Hats.offIn(rig.headSpec.type, poseFn) && "prayer";
+    if (want === (rig.capTurned || false) || w < 0.5) return;
     rig.capTurned = want;
-    const turned = (spec) => (want ? F.prayerHead(spec) : spec);
+    const turned = function (spec) {
+      if (!want || (roof && !F.Hats.is(spec.type))) return spec;
+      return roof ? F.bareHead(spec) : F.prayerHead(spec);
+    };
     rig.accessory.geometry = F.headPieceGeometry(turned(rig.headSpec));
-    if (F.isDaniV2(rig)) F.daniRefitHead(rig, turned(rig.wornHead || rig.headSpec));
+    if (F.isDaniV2(rig)) F.daniRefitHead(rig, turned(rig.wornHead || rig.headSpec), roof);
   }
 
   /** Drop from the figure origin up to where the seat touches its thighs in the sit / eat poses. */

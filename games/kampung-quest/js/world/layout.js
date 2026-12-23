@@ -13,7 +13,15 @@
     // There is no wall at x = 72; only the outer edge stops anyone (world-build.js boundary()).
     bounds: { x0: -72, x1: 222, z0: -72, z1: 72 },
     kampung: { x0: -72, x1: 72, z0: -72, z1: 72 }, // the original square (the hand-placed estate)
-    road: { half: 3.5, walk: 6.0, kerb: 0.12 }, // carriageway |c| < 3.5, sidewalk 3.5..6
+    road: {
+      half: 3.5, // carriageway |c| < 3.5, sidewalk 3.5..6
+      walk: 6.0,
+      kerb: 0.12,
+      // Parking bays on both sides of the N-S road (middles, z), clear of the zebra crossings and the junction:
+      // cut `depth` into the pavement, 2 x `half` long, marked from `line` off the road's middle (parking-bays.js).
+      bays: [-52, -21, 22, 52],
+      bay: { depth: 0.8, half: 3.3, line: 2.12 },
+    },
     crossings: [
       { axis: "x", at: -10 }, // zebra crossings over the E–W road (fixed x)
       { axis: "x", at: 10 },

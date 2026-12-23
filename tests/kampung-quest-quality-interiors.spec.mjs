@@ -2,7 +2,8 @@
 // camera never sits in a wall, and nobody walks into a hedge on the way into the HDB.
 //   - the in-page overlap probe (tests/kq-overlap-probe.mjs) rebuilds each interior into a throw-away batch and finds
 //     props that poke more than 2 cm into a wall or another prop, and props that touch nothing (hover): both are 0 in
-//     the HDB flat, the Makkah flat, the mosque hall, the men's and the women's wudu places and the bus cabin;
+//     the HDB flat, the Makkah flat, the mosque hall and the men's and the women's wudu places (the vehicles: the
+//     driver's fit and loose parts are in tests/kampung-quest-vehicle-models.spec.mjs);
 //   - the HDB walk-in paths (linkways) carry no shrub spot, no planter and no solid collider, and the hero walks them;
 //   - the camera, with a wall right behind the hero, keeps a clear sight line in the wudu places and the prayer hall.
 // Run: PW_PORT=5614 npx playwright test tests/kampung-quest-quality-interiors.spec.mjs --project=kampung-quest
@@ -63,27 +64,11 @@ test("the mosque: hall, men's wudu and women's wudu have no clipping prop and no
   }
 });
 
-test("the bus cabin: seats, poles, driver's cab and floor do not clip and nothing hovers", async () => {
-  const r = await kq(page, () => window.__op.bus());
-  expect(r.prims, "the probe saw the cabin").toBeGreaterThan(100);
-  expect(describeReport(r)).toEqual({ penetrations: [], floating: [] });
-});
-
 test("the Makkah and Madinah wudu rows: taps, counter, drain and stools do not clip and nothing hovers", async () => {
   const r = await kq(page, () => window.__op.haramain());
   for (const city of ["makkah", "madinah"]) {
     expect(r[city].prims, `the probe saw the ${city} rows`).toBeGreaterThan(20);
     expect(describeReport(r[city]), city).toEqual({ penetrations: [], floating: [] });
-  }
-});
-
-test("every car style's cabin: seats and console stand on the floor, nothing clips", async () => {
-  const r = await kq(page, () => window.__op.car());
-  const names = Object.keys(r);
-  expect(names.length, "every style, both detail levels").toBeGreaterThanOrEqual(10);
-  for (const name of names) {
-    expect(r[name].prims, `the probe saw the ${name} cabin`).toBeGreaterThan(10);
-    expect(describeReport(r[name]), name).toEqual({ penetrations: [], floating: [] });
   }
 });
 

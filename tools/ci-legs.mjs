@@ -93,11 +93,11 @@ export const LEGS = [
   },
   {
     id: "ac-boot",
-    name: "KQ AC: boot, saves, pause, a11y; homes, villagers, hero kit, bus",
+    name: "KQ AC: boot, saves, pause, a11y; homes, villagers, hero kit",
     steps: [
       part(AC, "boot", 203, { grep: AC_BOOT }),
       // villagers and hero-kit: local seconds x 1.5 (2026-12-22), not measured in CI yet
-      kq({ homes: 200, "bus-model": 52, "hero-kit": 36, villagers: 70, figures: 22 }),
+      kq({ homes: 200, "hero-kit": 36, villagers: 70, figures: 22 }),
     ],
   },
   {
@@ -112,6 +112,12 @@ export const LEGS = [
         "wardrobe-variety": 60,
       }),
     ],
+  },
+  {
+    id: "vehicle-models",
+    name: "KQ traced vehicles: fit, driving, colours, bus, rig",
+    // vehicle-models and bus-model: local seconds x 1.5 (2026-12-23), not measured in CI yet
+    steps: [kq({ "vehicle-models": 400, "bus-model": 110, "vehicle-rig": 15 })],
   },
   {
     id: "wardrobe",
@@ -177,10 +183,10 @@ export const LEGS = [
   },
   {
     id: "ac-budget",
-    name: "KQ AC: draw budget, errand, slow device; scale, vehicle rig",
+    name: "KQ AC: draw budget, errand, slow device; scale",
     steps: [
       part(AC, "budget", 452, { grepInvert: `${AC_SHARED}|${AC_BOOT}` }),
-      kq({ "quality-scale": 59, "vehicle-rig": 15 }),
+      kq({ "quality-scale": 59 }),
     ],
   },
   {

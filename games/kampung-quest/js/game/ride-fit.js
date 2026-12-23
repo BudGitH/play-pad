@@ -2,12 +2,12 @@
  * FILE: ride-fit.js
  * PURPOSE: Puts the rider's hands and feet where the machine says they go: both hands on the bicycle's grips
  *          (they turn with the bar), both feet on the pedals (they follow the crank), a lean into the turn and a
- *          soft bob; in a car both hands on the steering wheel at ten and two (they turn with the wheel), a
- *          little body sway with the turn and the throttle. The reach is solved from the rider's own arms and
- *          legs (KQ.Figures.Reach), so every hero fits the same bike and wheel.
+ *          soft bob. The reach is solved from the rider's own arms and legs (KQ.Figures.Reach), so every hero fits
+ *          the same bike. Cars, the lorry, the bus and the motorcycle are fitted by drive-fit.js.
  * BUSINESS CONTEXT: "Improve the interactions of ... bicycle, car ..." (features/kampung-quest-homes/
  *   notes-interactions.md). Runs as the rig's after-pose hook (rig.post), installed while mounted.
- * DEPENDENCIES: vehicles.js (calls install / remove), figures/reach.js, the vehicle mesh (pivots, crank, steering).
+ * DEPENDENCIES: vehicles.js (calls install / remove), drive-fit.js, figures/reach.js, the bicycle's mesh (pivots,
+ *   crank).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -16,9 +16,7 @@
   /** Grip centre in the fork's own frame (x = +-, y, z) and the pedal geometry about the bottom bracket. */
   const GRIP = { x: 0.26, y: 0.69, z: -0.15 };
   const PEDAL = { x: 0.185, r: 0.155, bbY: 0.21 };
-  /** The wheel rim's hand points: ten and two o'clock on a 0.13 m ring (the wheel's own frame). */
-  const WHEEL = { r: 0.13, a: 0.5 };
-  const A = { p: new THREE.Vector3(), q: new THREE.Vector3(), lean: 0, sway: 0, bob: 0, last: 0 };
+  const A = { p: new THREE.Vector3(), q: new THREE.Vector3(), lean: 0 };
   Object.assign(A, {
     x: new THREE.Vector3(1, 0, 0),
     x2: new THREE.Vector3(),
@@ -46,11 +44,10 @@
     toe: [0.12, 0.2],
   };
 
-  /** The fitter for one mounted vehicle, or null for a kind with no fitting (scooter, lorry). */
+  /** The fitter for one mounted vehicle, or null for a kind with no fitting. */
   function fitterFor(v) {
     if (v.kind === "bike") return bike;
-    if (v.kind === "car") return car;
-    return null;
+    return v.mesh.spec ? G.DriveFit.fit : null;
   }
 
   /** The two grips in world space (they turn with the fork). */
@@ -131,10 +128,12 @@
   }
 
   /**
-   * One hand of Dani's on its grip: the palm lies on the bar with the fingers over it, and the arm comes to
-   * where that leaves the wrist.
+   * One hand of Dani's on a handlebar grip: the palm lies on the bar with the fingers over it, and the arm comes to
+   * where that leaves the wrist. Returns how far (m) the wrist is out of his reach.
+   * @param {object} rig @param {number} side 1 left, -1 right @param {THREE.Vector3} grip the grip's middle in the
+   *   world (it is changed) @param {THREE.Object3D} machine what the bar belongs to (x = left, z = ahead)
    */
-  function daniHand(rig, m, side) {
+  function daniHand(rig, side, grip, machine) {
     const name = side > 0 ? "L" : "R";
     const hand = rig["hand" + name];
     A.y.set(-side * 0.25, 0.5, -0.83).normalize(); // back along the fingers
@@ -142,13 +141,13 @@
     A.x2.addScaledVector(A.y, -A.x2.dot(A.y)).normalize();
     A.z.crossVectors(A.x2, A.y);
     A.sole.setFromRotationMatrix(A.m.makeBasis(A.x2, A.y, A.z));
-    m.group.getWorldQuaternion(A.tip).multiply(A.sole);
+    machine.getWorldQuaternion(A.tip).multiply(A.sole);
     A.q.set(0, -DANI.palm[0], 0).applyQuaternion(A.tip);
     A.x2.set(-side * DANI.palm[1], 0, 0).applyQuaternion(A.tip); // the bar's half thickness under the palm
-    const wrist = grips(m, side, A.p).sub(A.q).sub(A.x2);
-    KQ.Figures.Reach.wrist(rig, name, wrist, 1);
+    const short = KQ.Figures.Reach.wrist(rig, name, grip.sub(A.q).sub(A.x2), 1);
     hand.parent.updateWorldMatrix(true, false);
     hand.quaternion.copy(hand.parent.getWorldQuaternion(A.knee).invert().multiply(A.tip));
+    return short;
   }
 
   /** Dani on his bicycle: on the saddle, hands on the grips, the balls of his feet on the pedals. */
@@ -159,7 +158,7 @@
     rig.group.updateMatrixWorld(true);
     sitOnSaddle(rig, m);
     [1, -1].forEach(function (side) {
-      daniHand(rig, m, side);
+      daniHand(rig, side, grips(m, side, A.p), m.group);
       daniFoot(rig, m, side, m.rolled * 0.55);
     });
   }
@@ -183,85 +182,23 @@
     });
   }
 
-  /** A hero with a big head sits low and back, so that the head clears the windscreen: all three do. */
-  const sitsBack = (rig) => Boolean(rig.villager) || isDani(rig);
-  /** How low (m) that is, and how far back from the seat's middle: further where the glass slopes back further. */
-  const SEAT_LOW = 0.11;
-  const SEAT_BACK = { hatch: 0.27, sedan: 0.11, taxi: 0.11 };
-  const SEAT_BACK_ELSE = 0.07;
-  /** The wheel comes to the hero (the column is adjustable) instead of the driver going to the glass. */
-  function wheelToDriver(rig, w, style) {
-    const home = (w.userData.home = w.userData.home || w.position.clone());
-    w.position.copy(home);
-    rig.wheel = w;
-    rig.root.position.y -= SEAT_LOW;
-    rig.root.position.z -= SEAT_BACK[style] || SEAT_BACK_ELSE;
-    rig.group.updateMatrixWorld(true);
-    const { y, z } = w.parent.getWorldScale(A.p);
-    w.position.y -= SEAT_LOW / y; // it comes down with the seat, or it would stand before his chin
-    // it slides straight back while the reach is measured on the slant: a second pass takes up what is left
-    for (let i = 0; i < 2; i += 1) {
-      w.updateWorldMatrix(true, false);
-      w.position.z -= armShort(rig, w, 0.34) / z;
-    }
-    w.updateWorldMatrix(true, false);
-  }
-
-  /** How far (m) the wheel is out of an easy reach, at most `most`. */
-  function armShort(rig, w, most) {
-    rig.armL.getWorldPosition(A.q);
-    w.getWorldPosition(A.p);
-    const reach = KQ.Figures.Reach.armLength(rig) * rig.dims.scale * 0.6;
-    return U.clamp(A.p.distanceTo(A.q) - reach, 0, most);
-  }
-
-  /** Slide the seated rig toward the wheel when the arms would not reach it (a toy's arms are short). */
-  function sitForward(rig, w) {
-    const need = armShort(rig, w, 0.26);
-    if (need <= 0) return;
-    rig.root.position.z += need;
-    rig.group.updateMatrixWorld(true);
-  }
-
-  /** Car: both hands on the wheel rim, which turns with the steering. */
-  function car(rig, v, dt) {
-    const w = v.mesh.steering;
-    if (!w) return;
-    v.mesh.group.updateMatrixWorld(true);
-    const accel = v.life ? v.life.acc || 0 : 0;
-    A.sway = U.damp(A.sway, U.clamp(accel, -3, 3), 4, dt);
-    rig.torso.rotation.x += -A.sway * 0.012;
-    body(rig, v, dt, 0.7);
-    rig.torso.rotation.x += sitsBack(rig) ? 0 : 0.12; // lean in to the wheel
-    rig.group.updateMatrixWorld(true);
-    w.updateWorldMatrix(true, false);
-    if (sitsBack(rig)) wheelToDriver(rig, w, v.mesh.style);
-    else sitForward(rig, w);
-    [1, -1].forEach(function (side) {
-      const a = Math.PI / 2 - side * WHEEL.a; // the left hand (+x) takes the ten o'clock point
-      A.p.set(Math.cos(a) * WHEEL.r, Math.sin(a) * WHEEL.r, 0);
-      w.localToWorld(A.p);
-      KQ.Figures.Reach.hand(rig, side > 0 ? "L" : "R", A.p, 1);
-    });
-  }
-
   /** Start fitting the hero to a mounted vehicle (no-op for kinds without a fitter). */
   function install(P, v) {
     const fit = fitterFor(v);
     if (!fit || !P.rig || !KQ.Figures.Reach) return;
     P.rig.post = (dt) => fit(P.rig, v, dt);
-    A.lean = A.sway = 0;
+    A.lean = 0;
+    G.DriveFit.start(P.rig);
   }
 
   /** Stop fitting (the hero got off). */
   function remove(P) {
     if (!P.rig || !P.rig.post) return;
     P.rig.post = null;
-    if (P.rig.wheel) P.rig.wheel.position.copy(P.rig.wheel.userData.home);
-    P.rig.wheel = null;
+    G.DriveFit.stop(P.rig);
     if (P.rig.footL)
       ["footL", "footR", "handL", "handR"].forEach((f) => P.rig[f].rotation.set(0, 0, 0));
   }
 
-  G.RideFit = { install, remove, resize };
+  G.RideFit = { install, remove, resize, isDani, daniHand };
 })((window.KQ = window.KQ || {}));

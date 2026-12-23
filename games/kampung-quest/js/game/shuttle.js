@@ -8,7 +8,7 @@
  * BUSINESS CONTEXT: PLAY-018 M3 owner request "we should also be able to go into the bus, which will go to the
  *   other town": the Hajj road is long (Arafat is about 600 m from the Haram), the shuttle makes it a ride.
  * HOW IT FITS: interact.js sends `shuttle_<stop>` to press(); home.js calls update(dt) after the scene step;
- *   the bus is the generic KQ.Figures.Vehicles bus (wheels, doors, seats, poles, windows) shown only during a
+ *   the bus is the KQ.Figures.Vehicles bus (one front door, seats, poles, windows) shown only during a
  *   trip; its people are crowd instances drawn by vehicle-occupants.js (no extra draw calls per person).
  * DEPENDENCIES: home-seq.js, vehicle-rig.js, vehicle-occupants.js, vehicle-lights.js, camera.js, ui-menus.js,
  *   KQ.WorldParts.HolyShuttle (stops), KQ.Sim.Vehicle.
@@ -35,6 +35,11 @@
   /** How far back the bus starts its pull-in and how far it drives on when it leaves (m). */
   const PULL = 34;
   const LEAVE = 60;
+  /** From a stop's kerb to the road's middle (m), and the way it takes the bus to swing there, clear of parked cars. */
+  const SWING = 3.6;
+  const SWING_WAY = 20;
+  /** The pilgrims' bus is plain white, left-hand drive with its door on the right, without the marks of a Singapore bus. */
+  const LIVERY = 0xf2f3f1;
   /** How far ahead of the hero the inside camera may stand in the aisle, best first (m): a sight line clear of the poles wins. */
   const PITCH = 0.6;
   const AISLE_AHEAD = [1.7, 2.1, 1.3, 2.5, 1.0];
@@ -112,7 +117,7 @@
   /** Build the bus once (hidden); its people are registered with the occupants. */
   function ensure() {
     if (T.car) return T.car;
-    const mesh = KQ.Figures.Vehicles.build("bus");
+    const mesh = KQ.Figures.Vehicles.build("bus", LIVERY, { lhd: true });
     mesh.group.visible = false;
     S().scene.add(mesh.group);
     const sim = SV().create("bus", 0, 0, 0);
@@ -191,7 +196,7 @@
     g.rotation.set(-pose.pitch, sim.heading, pose.roll);
     car.y = pose.y;
     F.suspend(car.mesh, pose.off);
-    F.animate(car.mesh, dt, sim.speed, 0);
+    F.animate(car.mesh, dt, sim.speed, G.Rig.steerFor(car, dt), sim.heading);
     G.VehicleLights.update(car, dt, {
       engine: true,
       braking: sim.speed < 0.5,
@@ -211,23 +216,24 @@
 
   /* ------------------------------ the scene ------------------------------ */
 
-  /** A step that slides the bus from a to b (both {x, z}) in `dur` s with an easing function of k. */
-  function slide(a, b, heading, dur, ease) {
-    return {
-      dur,
-      tick(k) {
-        const e = ease(k);
-        put(U.lerp(a.x, b.x, e), U.lerp(a.z, b.z, e), heading);
-      },
-    };
+  /** Put the bus `u` metres past a stop (minus: before it): it swings in from the road's middle, and out to it again. */
+  function putNear(st, u) {
+    const { x, z, heading } = st.bus;
+    const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+    const out = (d) => SWING * smooth(U.clamp(Math.abs(d) / SWING_WAY, 0, 1));
+    const left = out(u);
+    const turn = Math.atan((out(u + 0.05) - out(u - 0.05)) / 0.1);
+    put(x + sin * u + cos * left, z + cos * u - sin * left, heading + turn);
+  }
+
+  /** A step that drives the bus from `a` to `b` metres past a stop in `dur` s with an easing function of k. */
+  function slide(st, a, b, dur, ease) {
+    return { dur, tick: (k) => putNear(st, U.lerp(a, b, ease(k))) };
   }
 
   const easeOut = (k) => 1 - (1 - k) * (1 - k);
   const easeIn = (k) => k * k;
   const smooth = (k) => k * k * (3 - 2 * k);
-
-  /** The direction the bus faces, as a unit vector {x, z}. */
-  const dirOf = (h) => ({ x: Math.sin(h), z: Math.cos(h) });
 
   /** The camera looks from the stop towards the door while the hero boards. */
   function boardShot(st) {
@@ -237,13 +243,13 @@
 
   /** How far (m) the sight line from `cam` to `hero` (bus frame {x, z}) passes from the nearest aisle pole where it crosses the pole planes. */
   function poleClearance(hero, cam) {
-    const P = KQ.Figures.VehicleBig.POLES;
+    const { x, z } = KQ.Figures.VehicleSpecs.bus.poles;
     let best = 1;
-    [-P.x, P.x].forEach(function (px) {
+    [-x, x].forEach(function (px) {
       const t = (px - hero.x) / (cam.x - hero.x || 1e-6);
       if (t <= 0 || t >= 1) return;
-      const k = (P.z0 - (hero.z + t * (cam.z - hero.z))) / P.step;
-      best = Math.min(best, Math.abs(k - Math.round(k)) * P.step);
+      const crossing = hero.z + t * (cam.z - hero.z);
+      z.forEach((pole) => (best = Math.min(best, Math.abs(pole - crossing))));
     });
     return best;
   }
@@ -289,20 +295,53 @@
     });
   }
 
-  /** The hero walks to the door's threshold, in through the doors and sits down. */
-  function boardSteps(st) {
-    const inside = {
-      get x() {
-        return seatSpot().x;
-      },
-      get z() {
-        return seatSpot().z;
-      },
-    };
+  /** The way from the door along the aisle to the hero's seat (bus frame: lateral, z, height). */
+  function aisleWay() {
+    const { DOOR_LAT: lat, DOOR_Z: z } = H();
+    const floor = G.Occupants.BUS_FLOOR;
+    const s = G.Occupants.seatsOf(T.car)[T.seat];
     return [
-      { dur: 0.05, start: () => boardShot(st) },
-      Q().walk(st.door),
-      Q().walk(inside),
+      { lat: lat - 0.45 * Math.sign(lat), z, y: floor },
+      { lat: 0, z: z - 0.6, y: floor },
+      { lat: 0, z: s.z, y: floor },
+      { lat: s.x * 0.6, z: s.z, y: floor },
+    ];
+  }
+
+  /** A step that walks the hero to a place inside the standing bus, given in the bus frame ({lat, z, y}). */
+  function walkAboard(to) {
+    const P = () => S().player;
+    const end = () => {
+      const w = G.Rig.toWorld(T.car, to.lat, 0, to.z);
+      return { x: w.x, y: T.car.y + to.y, z: w.z };
+    };
+    let from = null;
+    let len = 0;
+    const place = function (k) {
+      const e = end();
+      P().pos.set(U.lerp(from.x, e.x, k), U.lerp(from.y, e.y, k), U.lerp(from.z, e.z, k));
+      G.Player.sync(P());
+    };
+    return {
+      get dur() {
+        return Math.max(0.05, len / 1.9);
+      },
+      start() {
+        from = P().pos.clone();
+        const e = end();
+        len = Math.hypot(e.x - from.x, e.z - from.z);
+        if (len > 0.05) P().heading = Math.atan2(e.x - from.x, e.z - from.z);
+        G.Player.lock(P(), null, len > 0.05 ? "walk" : "idle");
+      },
+      tick: place,
+      end: () => place(1),
+    };
+  }
+
+  /** The hero walks to the door, up the step, along the aisle to his seat and sits down. */
+  function boardSteps(st) {
+    const steps = [{ dur: 0.05, start: () => boardShot(st) }, Q().walk(st.door)];
+    return steps.concat(aisleWay().map(walkAboard), [
       {
         dur: 0.5,
         start() {
@@ -313,18 +352,22 @@
         },
       },
       Q().doors(() => T.dr, 0, 0.7, false),
-    ];
+    ]);
   }
 
-  /** Pull the bus in to a stop from behind, brake, open the doors. */
+  /** Pull the bus in to a stop from behind, brake, open the doors. At the end of the road it is there after a fade. */
   function pullIn(st) {
-    const d = dirOf(st.bus.heading);
-    const from = { x: st.bus.x - d.x * PULL, z: st.bus.z - d.z * PULL };
-    const step = slide(from, st.bus, st.bus.heading, 2.6, easeOut);
-    const open = step.tick;
-    step.start = () => put(from.x, from.z, st.bus.heading);
-    step.tick = (k) => open(k);
-    return [step, Q().doors(() => T.dr, 1, 0.8, true)];
+    const from = -(st.pull || PULL);
+    const step = slide(st, from, 0, 2.6, easeOut);
+    const show = function () {
+      putNear(st, from);
+      T.car.mesh.group.visible = true;
+    };
+    const rest = [step, Q().doors(() => T.dr, 1, 0.8, true)];
+    if (st.pull)
+      return [Q().fade(true, 0.3), { dur: 0.05, start: show }, Q().fade(false, 0.3), ...rest];
+    step.start = show;
+    return rest;
   }
 
   /** Drive the whole way: fade out, jump the bus onto the road lane, ride, fade back at the stop. */
@@ -366,6 +409,7 @@
 
   /** The arrival: the bus is at the stop, doors open; the hero stands up and walks out to the stop. */
   function alightSteps(st) {
+    const out = aisleWay().slice(0, 3).reverse().map(walkAboard);
     return [
       {
         dur: 0.05,
@@ -377,7 +421,8 @@
         },
       },
       Q().fade(false, 0.3),
-      Q().walk(st.door),
+      ...out,
+      stepDown(st.door),
       Q().walk(st.stand),
       Q().turn(st.stand.heading, 0.3),
       Q().doors(() => T.dr, 0, 0.7, false),
@@ -390,22 +435,41 @@
     const P = S().player;
     const sp = seatSpot();
     T.seated = false;
-    const y = S().world.heightAt(sp.x, sp.z);
+    const y = T.car.y + G.Occupants.BUS_FLOOR;
     G.Player.lock(P, { x: sp.x, y, z: sp.z, heading: sp.heading }, "idle");
   }
 
-  /** The bus drives on and is gone. */
-  function leave(st) {
-    const d = dirOf(st.bus.heading);
-    const to = { x: st.bus.x + d.x * LEAVE, z: st.bus.z + d.z * LEAVE };
-    return slide(st.bus, to, st.bus.heading, 2.4, easeIn);
+  /** Off the bus's floor on to the ground at the door. */
+  function stepDown(door) {
+    const step = Q().walk(door);
+    const { start } = step;
+    let y = 0;
+    return {
+      get dur() {
+        return step.dur;
+      },
+      start() {
+        y = S().player.pos.y;
+        start();
+      },
+      tick(k) {
+        S().player.pos.y = U.lerp(y, S().world.heightAt(door.x, door.z), smooth(k));
+        step.tick(k);
+      },
+      end() {
+        S().player.pos.y = S().world.heightAt(door.x, door.z);
+        step.end();
+      },
+    };
   }
 
-  /** Begin a trip: the bus is stocked and shown, the hero held. */
+  /** The bus drives on and is gone. */
+  const leave = (st) => slide(st, 0, LEAVE, 2.4, easeIn);
+
+  /** Begin a trip: the bus is stocked, the hero held. */
   function begin() {
     T.active = true;
     stock();
-    T.car.mesh.group.visible = true;
     T.dr.set(0);
     G.Player.lock(S().player, null, "idle");
   }
@@ -500,5 +564,5 @@
     };
   }
 
-  G.Shuttle = { press, ride, update, debug, routeOf, FWD, BACK };
+  G.Shuttle = { press, ride, update, debug, routeOf, putNear, FWD, BACK, PULL, LEAVE };
 })((window.KQ = window.KQ || {}));

@@ -223,32 +223,39 @@ function camCheck(G, me, out) {
 }
 
 /**
- * Browser-side: every parked car's roof is drawn, solid and as long as the cabin top; mounting one car fades only
- * that car's roof, getting out makes it solid again. Returns the counts.
+ * Browser-side: a ray straight down over the front seats of every parked car meets a solid roof; mounting one car
+ * fades only that car's roof, getting out makes it solid again. Returns the counts.
  */
 function roofCheck() {
   const G = window.KQ.Game;
-  const roofs = () => {
-    const out = [];
-    G.S.scene.traverse((m) => m.name === "roof" && out.push(m));
-    return out;
+  const T = window.THREE;
+  const cars = () =>
+    G.Vehicles.debug()
+      .list.filter((v) => v.kind === "car")
+      .map((v) => G.Vehicles.byId(v.id).mesh);
+  const over = (v) => {
+    v.group.updateMatrixWorld(true);
+    const [x, y, z] = v.spec.hip;
+    const from = v.group.localToWorld(new T.Vector3(x, 4, z));
+    const ray = new T.Raycaster(from, new T.Vector3(0, -1, 0));
+    const hit = ray.intersectObject(v.group, true).find((h) => h.object.visible);
+    return hit && hit.point.y - v.group.position.y > y + 0.7 ? hit.object : null;
   };
-  const solid = (m) => m.visible && m.material.opacity === 1 && !m.material.transparent;
-  const length = (m) => {
-    m.geometry.computeBoundingBox();
-    return m.geometry.boundingBox.max.z - m.geometry.boundingBox.min.z;
-  };
+  const solid = (m) => m && m.material.opacity === 1 && !/^roof/.test(m.name);
   G.Vehicles.returnAll();
-  const all = roofs();
-  const parked = { roofs: all.length, solid: all.filter(solid).length };
-  parked.shortest = Math.min(...all.map(length));
+  const all = cars().map(over);
+  const parked = { cars: all.length, solid: all.filter(solid).length };
   const car = G.Vehicles.debug().list.find((v) => v.kind === "car");
   G.Vehicles.press("vehicle:" + car.id);
   window.__vg.frames(3);
-  const driving = { faded: roofs().filter((m) => !solid(m)).length };
+  const seen = cars().map(over);
+  const driving = {
+    solid: seen.filter(solid).length,
+    faded: seen.filter((m) => m && /^roof/.test(m.name) && m.material.opacity < 0.7).length,
+  };
   G.Vehicles.press("vehicle:exit");
   window.__vg.frames(60);
-  const after = { solid: roofs().filter(solid).length };
+  const after = { solid: cars().map(over).filter(solid).length };
   return { parked, driving, after };
 }
 
@@ -258,11 +265,13 @@ function groundTests(getPage) {
     expect(placedAtLoad.kampung, "placed behind the loading bar").toBeGreaterThan(20);
     const r = await kq(getPage(), roofCheck);
     const why = JSON.stringify(r);
-    expect(r.parked.roofs, why).toBeGreaterThanOrEqual(10);
-    expect(r.parked.solid, "every parked roof is solid: " + why).toBe(r.parked.roofs);
-    expect(r.parked.shortest, "each roof covers the cabin top: " + why).toBeGreaterThan(0.9);
-    expect(r.driving.faded, "only the driven car's roof fades: " + why).toBe(1);
-    expect(r.after.solid, "solid again once parked: " + why).toBe(r.parked.roofs);
+    expect(r.parked.cars, why).toBeGreaterThanOrEqual(10);
+    expect(r.parked.solid, "every parked car has a solid roof: " + why).toBe(r.parked.cars);
+    expect(r.driving, "only the driven car's roof fades: " + why).toEqual({
+      solid: r.parked.cars - 1,
+      faded: 1,
+    });
+    expect(r.after.solid, "solid again once parked: " + why).toBe(r.parked.cars);
   });
 
   test("AC-P11: every parked vehicle rests its wheels on the ground (within 3 cm)", async () => {
@@ -272,8 +281,8 @@ function groundTests(getPage) {
     expect(bad, JSON.stringify(bad)).toEqual([]);
   });
 
-  test("AC-P11: a car, a bicycle and a scooter stay on the ground while driven", async () => {
-    for (const kind of ["car", "bike", "moto"]) {
+  test("AC-P11: a car, a bicycle, a motorcycle, the lorry and the bus stay on the ground while driven", async () => {
+    for (const kind of ["car", "bike", "moto", "lorry", "bus"]) {
       const r = await kq(getPage(), drivenGaps, [kind, 4]);
       expect(Math.abs(r.worst), kind + " " + JSON.stringify(r)).toBeLessThanOrEqual(0.03);
     }
@@ -338,12 +347,13 @@ function runBus([secs, untilSource]) {
 /**
  * Browser-side: while the bus stands at the stop, walk the hero from the pavement straight at its middle for
  * 1.5 s. Returns how close his centre got to the bus's side (its centre line + half width), and whether the
- * bus's collider is one oriented box at the bus.
+ * bus is solid from nose to tail (one box, or two in a bend).
  */
 function walkIntoBus() {
   const G = window.KQ.Game;
   const b = G.Vehicles.debug().bus;
-  const col = G.S.world.colliders.find((c) => c.vehicle === "bus");
+  const cols = G.S.world.colliders.filter((c) => c.vehicle === "bus");
+  const solid = (x) => G.Collide.blockedAt(cols, x, b.z, 0.1);
   window.__kq.place(b.x, b.z + 2.6, Math.PI, true);
   G.Camera.state.yaw = Math.PI;
   G.Camera.state.idle = -999;
@@ -355,7 +365,7 @@ function walkIntoBus() {
     nearest = Math.min(nearest, window.__kq.state().pos.z - b.z);
   }
   window.__kq.input("up", false);
-  return { nearest, hw: col.obb.hx, onBus: Math.abs(col.obb.x - b.x) < 0.1 };
+  return { nearest, hw: cols[0].obb.hx, onBus: [-5, -2, 0, 2, 5].every((d) => solid(b.x + d)) };
 }
 
 /**
@@ -365,6 +375,7 @@ function walkIntoBus() {
 function busBrakesForHero() {
   const G = window.KQ.Game;
   const b = G.Vehicles.debug().bus;
+  const { halfLen } = window.KQ.Sim.Vehicle.SPECS.bus;
   const ahead = b.x + b.dir * 14;
   window.__kq.place(ahead, b.z, 0, true);
   let gap = Infinity;
@@ -372,7 +383,7 @@ function busBrakesForHero() {
     window.__kq.place(ahead, b.z, 0, true);
     G.Loop.frame(1 / 30, true);
     const now = G.Vehicles.debug().bus;
-    gap = Math.min(gap, (ahead - now.x) * now.dir - 5.05);
+    gap = Math.min(gap, (ahead - now.x) * now.dir - halfLen);
   }
   const end = G.Vehicles.debug().bus;
   window.__kq.place(30, 8, 0, true);

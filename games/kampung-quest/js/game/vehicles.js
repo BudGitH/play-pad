@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: vehicles.js
- * PURPOSE: The toy cars and bicycles the hero can drive and ride: parked at their spots, a
+ * PURPOSE: The cars, lorry, bus, motorcycles and bicycles the hero can drive and ride: parked at their spots, a
  *          "Drive" / "Ride" prompt beside one, getting in, steering with the stick, braking for
  *          people, stopping at no-drive zones, getting out at a free spot.
  * BUSINESS CONTEXT: AC-H6 (enter / exit a car, ride a bicycle, in both regions; never harm
@@ -14,9 +14,9 @@
  *   the ambient traffic and the bus with their people (traffic.js, bus.js, vehicle-occupants.js).
  *   The pure rules (speeds, turning, braking, zones) are KQ.Sim.Vehicle; the meshes are
  *   KQ.Figures.Vehicles; spots and zones are vehicle-spots.js; the hum and horn vehicle-sound.js.
- * RULES: all movement ends in Collide.settle (two circles per vehicle); a parked vehicle is ONE
- *   oriented-box collider the size of its body (AC-P12: nobody walks through the middle of a car; it is
- *   removed while the vehicle is driven); a driven vehicle stops when it touches a parked one; the hero
+ * RULES: all movement ends in Collide.settle (a row of circles per vehicle); a parked vehicle is ONE
+ *   oriented-box collider the size of its body, a bus parked in a bend one per section (AC-P12: nobody walks
+ *   through the middle of a car; it is removed while the vehicle is driven); a driven vehicle stops when it touches a parked one; the hero
  *   is never settled against his own vehicle; a vehicle left far away goes back to its spot. Every
  *   vehicle sits on the plane through the ground under its wheels (AC-P11, Sim.Vehicle.groundPose).
  * DEPENDENCIES: collide.js, player.js, camera.js, ui-core.js (toast), hud.js (Jump label),
@@ -40,10 +40,14 @@
   const MAX_LEG = 0.2;
   /** Seconds between two "let's walk" notes. */
   const NOTE_GAP = 4;
-  const POSE = { car: "drive", bike: "pedal", moto: "drive", lorry: "drive" };
-  const NOUN = { car: "car", bike: "bicycle", moto: "scooter", lorry: "lorry" };
+  const POSE = { car: "drive", bike: "pedal", moto: "drive", lorry: "drive", bus: "drive" };
+  const NOUN = { car: "car", bike: "bicycle", moto: "motorcycle", lorry: "lorry", bus: "bus" };
   /** The Jump button's word while mounted, per kind. */
-  const HORN_WORD = { car: "Honk", bike: "Ring", moto: "Beep", lorry: "Honk" };
+  const HORN_WORD = { car: "Honk", bike: "Ring", moto: "Beep", lorry: "Honk", bus: "Honk" };
+  /** Where a vehicle's prompt floats (m above the ground); 1.4 for the rest. */
+  const PROMPT_UP = { car: 1.9, lorry: 2.5, bus: 3.2 };
+  /** Two-wheelers lean into a turn by up to this much (radians). */
+  const TURN_LEAN = 0.22;
   const IDLE = { x: 0, y: 0, mag: 0, run: false };
   /** A parked bicycle leans on its kickstand by this much (radians, toward its right, where the stand is). */
   const STAND_LEAN = 0.1;
@@ -74,32 +78,18 @@
   /** The world's ground height under a point. */
   const groundAt = (x, z) => S().world.heightAt(x, z);
 
-  /** The two circles a vehicle's body is tested with, as {x, z}. */
-  function rings(v) {
-    const r = v.sim.spec.ring;
-    const fx = Math.sin(v.sim.heading);
-    const fz = Math.cos(v.sim.heading);
-    return [-1, 1].map((k) => ({ x: v.sim.x + fx * r.off * k, z: v.sim.z + fz * r.off * k }));
-  }
+  /** The circles a vehicle's body is tested with, as {x, z}. */
+  const rings = (v) => SV().circles(v.sim);
 
-  /** The oriented box of the body (the model's own footprint when it has one, else the spec's). */
-  function footprint(v) {
-    const f = v.mesh.foot;
-    const sim = v.sim;
-    if (!f) return SV().box(sim, 0);
-    const o = SV().box(sim, 0);
-    o.hx = f.hw;
-    o.hz = f.hl;
-    o.x = sim.x + Math.sin(sim.heading) * f.mid;
-    o.z = sim.z + Math.cos(sim.heading) * f.mid;
-    return o;
-  }
-
-  /** The collider of a parked vehicle: one oriented box the size of its body (AC-P12). */
+  /** The colliders of a parked vehicle: one oriented box the size of its body (AC-P12), a bent bus two. */
   function boxesOf(v) {
-    const b = G.Collide.orientedBox(footprint(v), v.kind);
-    b.vehicle = v.id;
-    return [b];
+    return SV()
+      .bodyBoxes(v.sim, v.mesh.foot)
+      .map(function (o) {
+        const b = G.Collide.orientedBox(o, v.kind);
+        b.vehicle = v.id;
+        return b;
+      });
   }
 
   /** NPCs cache the colliders near them; make them look again after a vehicle moved. */
@@ -134,8 +124,8 @@
     g.rotation.order = "YXZ";
     g.rotation.y = v.sim.heading;
     g.rotation.x = -v.pitch;
-    const turn =
-      v.kind === "car" ? 0 : -v.sim.steer * Math.min(1, Math.abs(v.sim.speed) / 4) * 0.22;
+    const leans = v.kind === "bike" || v.kind === "moto";
+    const turn = leans ? v.sim.steer * Math.min(1, Math.abs(v.sim.speed) / 4) * TURN_LEAN : 0;
     g.rotation.z = v.roll + turn + (v.lean || 0);
   }
 
@@ -186,7 +176,7 @@
     if (onEdge(v)) Object.assign(sim, { x, z });
   }
 
-  /** Is the whole body (both circles) clear of walls and other vehicles? */
+  /** Is the whole body (all its circles) clear of walls and other vehicles? */
   function bodyFree(v) {
     const cols = S().world.colliders;
     const r = v.sim.spec.ring.r;
@@ -290,11 +280,11 @@
     G.UI.toast(text || "Let's walk here", "hint", 2800);
   }
 
-  /** Would the body (both circles) end up inside a no-drive zone it was not in before? Returns the zone or null. */
+  /** Would the body (any of its circles) end up inside a no-drive zone it was not in before? The zone, or null. */
   function zoneBlock(v, from, to) {
     const zones = zonesNow();
     const r = v.sim.spec.ring.r;
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < from.length; i += 1) {
       const z = SV().blockedMove(zones, from[i].x, from[i].z, to[i].x, to[i].z, r);
       if (z) return z;
     }
@@ -302,7 +292,7 @@
   }
 
   /**
-   * Push the body out of walls with its two circles; returns how far it had to move (m), the push (px, pz)
+   * Push the body out of walls with its circles; returns how far it had to move (m), the push (px, pz)
    * and whether it touched another (parked) vehicle.
    */
   function settleBody(v) {
@@ -383,24 +373,27 @@
   /* ------------------------------ the rider ------------------------------ */
 
   /**
-   * The seat's top above a model's seat origin height (the drop its seats were authored with: car cushion 0.585 -
-   * 0.315, bus 0.84 - 0.57, cab 1.27 - 1.0): a driver sits with the underside of the thighs on the seat, whatever
-   * the length of the legs (the statures are real now, so a fixed origin put the hips 0.3 m above the cushion).
+   * The seat's top above a model's seat origin height (the drop the models' seats are listed with, see
+   * vehicle-traced-specs.js): a driver sits with the underside of the thighs on the seat, whatever the length of the
+   * legs. drive-fit.js then puts the hip joints exactly in place.
    */
   const SEAT_OVER_ORIGIN = 0.27;
+
+  /** Where the driver's seat is {y, z} in the vehicle's frame: the model's own, else the kind's. */
+  function driverSeat(v) {
+    const drv = v.kind !== "bike" && v.mesh.rig && v.mesh.rig.seats && v.mesh.rig.seats[0];
+    return drv ? drv.pos : KQ.Figures.Vehicles.SEAT[v.kind];
+  }
 
   /** The figure origin's height in the seat: thighs on the seat top for a sitting ride, the model's own for a bike. */
   function seatY(v, seat) {
     const rig = v.kind !== "bike" && S().player.rig;
-    if (!rig) return seat.y;
-    const drv = v.mesh.rig && v.mesh.rig.seats && v.mesh.rig.seats[0];
-    const base = drv ? drv.pos.y : seat.y;
-    return base + SEAT_OVER_ORIGIN - KQ.Figures.seatDrop(rig);
+    return rig ? seat.y + SEAT_OVER_ORIGIN - KQ.Figures.seatDrop(rig) : seat.y;
   }
 
   /** The hero's world position in the seat of a vehicle. */
   function seatOf(v) {
-    const seat = KQ.Figures.Vehicles.SEAT[v.kind];
+    const seat = driverSeat(v);
     const h = v.sim.heading;
     const lat = v.mesh.seatX;
     const size = v.mesh.group.scale.x; // a bicycle fits its rider (ride-fit.js)
@@ -471,10 +464,14 @@
     return G.VehicleEnter.enabled();
   }
 
+  /** Under a low roof the hero's hat comes off while the driving pose lasts (F.Hats.offIn); the bus has room for it. */
+  const hatOff = (v) => (S().player.rig.hatOff = v.kind === "car" || v.kind === "lorry");
+
   /** Get in: the hero takes the seat, the vehicle stops being a collider, the camera eases back. */
   function mount(v) {
     const s = S();
     unpark(v);
+    hatOff(v);
     V.mounted = v;
     V.exiting = false;
     V.entering = null;
@@ -495,29 +492,25 @@
     G.Camera.state.idle = 0;
   }
 
-  /** The seat side of a car or lorry: its driver's side comes first when looking for a place to step out. */
-  function driverLat(v) {
-    return KQ.Sim.VehicleLife.hasDoor(v.kind) ? Math.sign(v.mesh.seatX || -1) : 1;
-  }
-
-  /** Candidate places beside a vehicle for the hero to step out to (x, z): the driver's side first, then the other, behind, ahead. */
+  /** Candidate places beside a vehicle for the hero to step out to (x, z): by the door first, then the other side, behind, ahead. */
   function exitSpots(v) {
     const side = v.kind === "bike" || v.kind === "moto" ? 0.85 : v.sim.spec.halfWid + 0.75;
     const end = v.sim.spec.halfLen + 0.9;
     const h = v.sim.heading;
     const fx = Math.sin(h);
     const fz = Math.cos(h);
-    const first = driverLat(v);
+    const door = G.VehicleEnter.doorLocal(v, v.mesh.seatX, driverSeat(v).z, 0);
+    const first = Math.sign(door.lat);
     const at = (fwd, lat) => ({
       x: v.sim.x + fx * fwd + fz * lat,
       z: v.sim.z + fz * fwd - fx * lat,
     });
     return [
-      at(0, first * side),
-      at(0, -first * side),
+      at(door.fwd, first * side),
+      at(door.fwd, -first * side),
       at(-end, 0),
       at(end, 0),
-      at(0, first * (side + 1)),
+      at(door.fwd, first * (side + 1)),
     ];
   }
 
@@ -582,6 +575,7 @@
   /** Start walking to the vehicle: the hero heads for the door, the camera eases back, input is locked. */
   function beginEnter(v) {
     unpark(v);
+    hatOff(v);
     V.entering = v;
     V.cam = { eased: false, extra: 0, dist: G.Camera.state.dist, pitch: G.Camera.state.pitch };
     G.VehicleEnter.start(sceneOf(v, "in"));
@@ -595,6 +589,7 @@
     G.VehicleEnter.abort();
     if (V.entering) {
       V.entering = null;
+      KQ.Figures.Vehicles.setOccupied(v.mesh, false);
       park(v);
       restoreCamera();
     } else {
@@ -613,6 +608,8 @@
     }
     G.RideFit.resize(v, P.rig, dt);
     const playing = G.VehicleEnter.step(dt, P);
+    // from the moment he climbs in: the roof fades, so that he is seen sitting down
+    if (!v.mesh.occupied && G.VehicleEnter.inside()) KQ.Figures.Vehicles.setOccupied(v.mesh, true);
     steerCamera(v, dt);
     G.VehicleLights.update(v, dt, { engine: false, t: V.t });
     if (!playing) mount(v);
@@ -704,7 +701,7 @@
       z: v.sim.z,
       dist,
       enabled: true,
-      h: { car: 1.9, lorry: 2.6 }[v.kind] || 1.4,
+      h: PROMPT_UP[v.kind] || 1.4,
     };
   }
 
@@ -741,6 +738,8 @@
     v.sim.heading = v.home.heading;
     v.sim.speed = 0;
     v.sim.steer = 0;
+    v.sim.bend = 0;
+    KQ.Figures.Vehicles.rest(v.mesh);
     v.lean = v.kind === "bike" ? STAND_LEAN : 0;
     ground(v);
     syncMesh(v);
@@ -771,7 +770,8 @@
     moveLegs(v, dt);
     follow(v, dt);
     syncMesh(v);
-    KQ.Figures.Vehicles.animate(v.mesh, dt, v.sim.speed, v.sim.steer);
+    KQ.Figures.Vehicles.animate(v.mesh, dt, v.sim.speed, v.sim.steer, v.sim.heading);
+    v.sim.bend = v.mesh.bent || 0;
     seatHero(v, dt);
     steerCamera(v, dt);
     soundAtWheel(v, dt, move);
@@ -812,6 +812,7 @@
     const P = S().player;
     sendHome(P.pos, dt);
     cull(P.pos, dt);
+    V.list.forEach((v) => v !== V.mounted && v.mesh.tick && v.mesh.tick(dt)); // a side stand going down
     if (G.Bus) G.Bus.update(dt);
     lifeStep(dt, P.pos);
     if (V.entering) return stepEnter(dt);

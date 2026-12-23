@@ -80,9 +80,9 @@
   const ARRIVE = { makkah: STAND.spawn, madinah: STAND.busStop };
 
   /**
-   * Cars on the streets (lane centres), bikes and scooters on the broad footways; heading is a yaw (0 faces +z, PI / 2
+   * Cars on the streets (3.3 m off the middle, clear of the traffic), bikes and motorcycles on the broad footways; heading is a yaw (0 faces +z, PI / 2
    * faces +x). Every one can be driven or ridden (vehicles.js); none may stand in a noDrive zone (tests check).
-   * An optional `style` picks a car body (hatch | sedan | taxi | suv | mpv), else vehicle-spots.js cycles them.
+   * An optional `style` picks a car body (sedan | taxi | mpv), else vehicle-spots.js cycles them.
    */
   const E = N / 2;
   const W = -N / 2;
@@ -90,50 +90,50 @@
   const spotsOf = (kind, rows) => rows.map((r) => ({ x: r[0], z: r[1], heading: r[2], kind }));
   // Makkah streets: z -106, -175, 85, 10 east-west; x -60, 80, -85, -120 north-south
   const MAKKAH_CARS = [
-    [-150, -103, E],
-    [-40, -109, W],
-    [40, -103, E],
-    [100, -109, W],
-    [-250, -103, E],
-    [-200, -109, W],
-    [-100, -103, E],
-    [-73.5, -109, W], // 1.5 m east: the realism-pass body is longer and reached the N-S path at x -77.25
-    [65, -109, W],
-    [110, -103, E],
-    [-100, -172, E],
-    [-30, -178, W],
-    [30, -172, E],
-    [100, -178, W],
-    [0, 82, E],
-    [-60, 88, W],
-    [60, 82, E],
-    [110, 88, W],
-    [-110, 82, E],
-    [-230, 7, E],
-    [-280, 13, W],
-    [-150, 13, W],
-    [-63, -190, 0],
-    [-57, -150, N],
-    [-63, -125, 0],
+    [-150, -102.7, E],
+    [-40, -109.3, W],
+    [40, -102.7, E],
+    [100, -109.3, W],
+    [-250, -102.7, E],
+    [-200, -109.3, W],
+    [-100, -102.7, E],
+    [-73.5, -109.3, W], // 1.5 m east: the realism-pass body is longer and reached the N-S path at x -77.25
+    [65, -109.3, W],
+    [110, -102.7, E],
+    [-100, -171.7, E],
+    [-30, -178.3, W],
+    [30, -171.7, E],
+    [100, -178.3, W],
+    [0, 81.7, E],
+    [-60, 88.3, W],
+    [60, 81.7, E],
+    [110, 88.3, W],
+    [-110, 81.7, E],
+    [-230, 6.7, E],
+    [-280, 13.3, W],
+    [-150, 13.3, W],
+    [-63.3, -190, 0],
+    [-56.7, -150, N],
+    [-63.3, -125, 0],
     [76.5, -40, 0],
     [83.5, 30, N],
     [76.5, -150, 0],
     [83.5, -120, N],
     [76.5, 110, 0],
     [83.5, -190, N],
-    [-82, -20, N],
-    [-88, 40, 0],
-    [-88, -80, 0],
-    [-82, 65, N],
+    [-81.7, -20, N],
+    [-88.3, 40, 0],
+    [-88.3, -80, 0],
+    [-81.7, 65, N],
     [-122.5, -60, 0],
     [-117.5, -30, N],
   ];
   /** The Hajj road: cars in the lanes of the east leg (z) and the south leg (x). */
   const HAJJ_CARS = [
-    [150, -109, W],
-    [205, -109, W],
-    [262, -109, W],
-    [296, -109, W],
+    [150, -109.3, W],
+    [205, -109.3, W],
+    [262, -109.3, W],
+    [296, -109.3, W],
     [311.5, 150, N],
     [318.5, 210, 0],
     [318.5, 270, 0],
@@ -172,21 +172,21 @@
   ];
   // Madinah streets: z -105 and 60 east-west; x 530, 700, 560 and 600 north-south
   const MADINAH_CARS = [
-    [560, -108, E],
-    [640, -102, W],
-    [697, -20, 0],
-    [533, 30, N],
-    [620, 63, E],
+    [560, -108.3, E],
+    [640, -101.7, W],
+    [696.7, -20, 0],
+    [533.3, 30, N],
+    [620, 63.3, E],
     [560, 80, 0],
-    [505, -102, E],
-    [590, -108, W],
-    [670, -102, E],
-    [715, -108, W],
-    [540, -108, W],
-    [545, 63, E],
-    [660, 63, E],
-    [580, 57, W],
-    [680, 57, W],
+    [505, -101.7, E],
+    [590, -108.3, W],
+    [670, -101.7, E],
+    [715, -108.3, W],
+    [540, -108.3, W],
+    [545, 63.3, E],
+    [660, 63.3, E],
+    [580, 56.7, W],
+    [680, 56.7, W],
     [597.5, -150, 0],
     [602.5, -130, N],
     [597.5, -165, 0],
@@ -196,7 +196,7 @@
     [532.5, 85, N],
     [702.5, 30, N],
     [702.5, 110, N],
-    [558, 70, 0],
+    [558, 71.2, 0],
   ];
   const MADINAH_BIKES = [
     [580, -98.6, E],

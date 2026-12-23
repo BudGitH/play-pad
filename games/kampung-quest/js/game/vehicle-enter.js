@@ -2,8 +2,9 @@
  * FILE: vehicle-enter.js
  * PURPOSE: The little get-in / get-out scene. Getting in: the hero walks to the driver's door, the door opens,
  *          the hero climbs into the seat, the door closes (about 1.2-1.8 s). Getting out is the same turned round and
- *          sets the hero down on free ground. A bicycle or scooter gets a short step and a swing over. Input is
- *          locked while it plays and pressing the button again skips to the end.
+ *          sets the hero down on free ground. A bicycle or motorcycle gets a short step and a swing over; the bus is
+ *          entered at its front door, across the floor to the driver's place. Input is locked while it plays and
+ *          pressing the button again skips to the end.
  * BUSINESS CONTEXT: AC-P27 (features/kampung-quest-playability/requirements.md). Owner request: "something similar to GTA, opening the car and going in". Only the feel is
  *   borrowed: this is the hero's own car, nobody is ever pulled out of one.
  * HOW IT FITS: vehicles.js starts it from press() and from the stop-then-exit step and calls step(dt) every sim
@@ -18,7 +19,7 @@
   const U = G.U;
   const VL = () => KQ.Sim.VehicleLife;
   /** The hero's pose once seated, per vehicle kind (the same names vehicles.js uses). */
-  const SEATED = { car: "drive", bike: "pedal", moto: "drive", lorry: "drive" };
+  const SEATED = { car: "drive", bike: "pedal", moto: "drive", lorry: "drive", bus: "drive" };
   /** How far outside the body the door point is (m): the hero's radius plus a step. */
   const DOOR_GAP = 0.6;
   /** How far (m) the hero may be pushed off the scene's place before the scene counts as interrupted. */
@@ -46,11 +47,15 @@
   }
 
   /**
-   * The door point of a vehicle in its frame: beside the driver's seat on the driver's side (a car or lorry), or
-   * beside the saddle on the left (a bicycle or scooter).
+   * The door point of a vehicle in its frame {fwd, lat}: outside the bus's front door, beside the seat on its side
+   * (a car or lorry), or beside the saddle on the left (a bicycle or motorcycle).
+   * @param {{kind:string, mesh:object}} v the vehicle @param {number} seatX, @param {number} seatZ the seat
+   * @param {number} halfWid half the body's width
    */
-  function doorLocal(kind, seatX, seatZ, halfWid) {
-    const side = VL().hasDoor(kind) ? Math.sign(seatX || -1) : 1;
+  function doorLocal(v, seatX, seatZ, halfWid) {
+    const step = v.mesh && v.mesh.spec && v.mesh.spec.step;
+    if (step) return { fwd: step[1], lat: Math.sign(step[0]) * (halfWid + DOOR_GAP) };
+    const side = VL().hasDoor(v.kind) ? Math.sign(seatX || -1) : 1;
     return { fwd: seatZ, lat: side * (halfWid + DOOR_GAP) };
   }
 
@@ -63,7 +68,7 @@
     const sim = o.sim;
     const spec = sim.spec;
     const seatLoc = KQ.Sim.Vehicle.local(sim, o.seatPt.x, o.seatPt.z);
-    const door = doorLocal(o.kind, o.seatX, seatLoc.fwd, spec.halfWid);
+    const door = doorLocal(o, o.seatX, seatLoc.fwd, spec.halfWid);
     const start = o.dir === "in" ? KQ.Sim.Vehicle.local(sim, o.from.x, o.from.z) : door;
     const goal = o.dir === "in" ? door : KQ.Sim.Vehicle.local(sim, o.away.x, o.away.z);
     const path = VL().approachPath(start, goal, spec.halfLen, spec.halfWid);
@@ -95,10 +100,19 @@
     const sim = d.o.sim;
     const toCar = Math.atan2(d.o.seatPt.x - d.doorW.x, d.o.seatPt.z - d.doorW.z);
     if (s.seat >= 1 || (d.o.dir === "out" && s.phase === "open")) return sim.heading;
-    if (s.seat > 0) return toCar + U.angleDiff(toCar, sim.heading) * s.seat;
+    if (s.seat > 0) return acrossFloor(d, s, toCar);
     if (d.o.dir === "in" && s.phase === "walk") return walkHeading(d, s, p);
     if (d.o.dir === "out") return walkHeadingOut(d, p);
     return toCar;
+  }
+
+  /** Turning from the door toward the way the vehicle points; in the bus he walks across first, then turns. */
+  function acrossFloor(d, s, toCar) {
+    const sit = VL().SIT_DOWN;
+    const bus = d.o.kind === "bus";
+    const k = bus ? U.clamp((s.seat - sit) / (1 - sit), 0, 1) : s.seat;
+    const way = bus && d.o.dir === "out" ? toCar + Math.PI : toCar;
+    return way + U.angleDiff(way, d.o.sim.heading) * k;
   }
 
   /** The way the hero heads while walking in: toward the next point of the path (toward the car at its end). */
@@ -121,6 +135,7 @@
   function poseName(d, s) {
     const o = d.o;
     const seated = SEATED[o.kind] || "drive";
+    if (o.kind === "bus" && s.phase === "climb") return s.seat > VL().SIT_DOWN ? seated : "walk";
     if (o.dir === "in") return s.phase === "walk" ? "walk" : s.phase === "open" ? "idle" : seated;
     if (s.phase === "open" || s.phase === "swing") return seated;
     return s.phase === "climb" ? "idle" : "walk";
@@ -214,7 +229,10 @@
     displaced,
     describe,
     pose,
+    doorLocal,
     active: () => E.on,
+    /** Is the hero past the door, on the way in (or not yet out)? */
+    inside: () => E.on && E.s.seat > 0,
     direction: () => (E.on ? E.d.o.dir : null),
     debug: () =>
       E.on

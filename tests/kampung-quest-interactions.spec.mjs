@@ -285,16 +285,13 @@ const handGaps = (page, kind) =>
           out["hand" + s] = hold(s).distanceTo(grip);
         });
       } else {
-        m.steering.updateWorldMatrix(true, false);
-        [
-          ["L", 1],
-          ["R", -1],
-        ].forEach(([s, side]) => {
-          const a = Math.PI / 2 - side * 0.5;
-          const rim = m.steering.localToWorld(
-            new T.Vector3(Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0),
-          );
-          out["hand" + s] = hold(s).distanceTo(rim);
+        // from the middle of the hand to the rim, and how far round the rim it is
+        const column = m.steering.parent;
+        column.updateWorldMatrix(true, false);
+        ["L", "R"].forEach((s) => {
+          const p = column.worldToLocal(hold(s));
+          out["hand" + s] = Math.hypot(Math.hypot(p.x, p.y) - m.spec.wheel.r, p.z);
+          out["round" + s] = Math.atan2(p.y, p.x);
         });
       }
       out.post = typeof P.rig.post;
@@ -329,6 +326,8 @@ for (const hero of ["boy", "dani"]) {
     const turned = await handGaps(page, "car");
     expect(turned.handL, "still on the rim while the wheel turns").toBeLessThan(0.06);
     expect(turned.handR).toBeLessThan(0.06);
+    const round = (s) => Math.abs(turned["round" + s] - straight["round" + s]);
+    expect(round("R"), "the hands went round with it").toBeGreaterThan(0.2);
     expect(errors).toEqual([]);
   });
 }

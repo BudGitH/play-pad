@@ -1,8 +1,8 @@
 /* ============================================================================
  * FILE: bus-people.js
- * PURPOSE: The people of the town bus at its stop: 1-3 passengers get up, walk to the middle door and step out
- *          onto the pavement (handed to the crowd walkers), and 1-3 people waiting at the stop walk up to the
- *          front door, step in and sit down. Seated people are drawn in the windows by vehicle-occupants.js.
+ * PURPOSE: The people of the town bus at its stop: 1-3 passengers get up, walk to the front door and step out
+ *          onto the pavement (handed to the crowd walkers); once they are out, 1-3 people waiting at the stop walk
+ *          up to the same door, step in and sit down. Seated people are drawn in the windows by vehicle-occupants.js.
  * BUSINESS CONTEXT: AC-P26 (features/kampung-quest-playability/requirements.md). Owner request "you will see people in the bus, people entering the bus, leaving the bus".
  *   Counts are chosen by the pure rule KQ.Sim.Traffic.boarding and are visible in __kq.vehicles().bus.
  * HOW IT FITS: bus.js calls plan(B) when the bus stops and step(B) every frame while it dwells; the bus waits
@@ -14,15 +14,17 @@
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
-  /** When (seconds into the stop) each person starts: getting off first, getting on a little later. */
+  /** When (seconds into the stop) each person starts: getting off first, getting on once they are out. */
   const OFF_AT = 0.9;
   const ON_AT = 1.5;
+  /** The way through the bus is along this line (lateral m), between the poles. */
+  const AISLE = 0;
   const GAP = 0.9;
   const S = () => G.S;
 
   /** The pavement spot outside the front door, in the world. */
   function outsideOf(m) {
-    return G.Rig.toWorld(m.B.car, m.OUTSIDE, 0, m.DOOR_FRONT);
+    return G.Rig.toWorld(m.B.car, m.OUTSIDE, 0, m.DOOR);
   }
 
   /** Crowd people waiting at the stop and close enough to walk to the door in time. */
@@ -65,32 +67,35 @@
     if (!B.plan.length || B.doors < 0.6) return;
     const m = G.Bus.model();
     while (B.plan.length && B.plan[0].at <= B.elapsed) {
+      if (B.plan[0].type === "on" && B.leaving > 0) return; // one door: first out, then in
       const ev = B.plan.shift();
       if (ev.type === "off") alight(m);
       else board(m);
     }
   }
 
-  /** The way from a seat out through the middle door: aisle, door, pavement. Points are {lat, z, y} in the bus frame. */
+  /** The way from a seat out through the door: aisle, door, pavement. Points are {lat, z, y} in the bus frame. */
   function outPath(m, seat) {
     const f = G.Occupants.BUS_FLOOR;
     return [
       { lat: seat.x, z: seat.z, y: f },
-      { lat: 0.1, z: seat.z, y: f },
-      { lat: 0.1, z: m.DOOR_MID, y: f },
-      { lat: 1.25, z: m.DOOR_MID, y: f },
-      { lat: m.OUTSIDE, z: m.DOOR_MID, y: 0 },
+      { lat: AISLE, z: seat.z, y: f },
+      { lat: AISLE, z: m.DOOR - 0.6, y: f },
+      { lat: 0.8, z: m.DOOR, y: f },
+      { lat: 1.25, z: m.DOOR, y: f },
+      { lat: m.OUTSIDE, z: m.DOOR, y: 0 },
     ];
   }
 
-  /** The way from the pavement in through the front door to a seat. */
+  /** The way from the pavement in through the door to a seat. */
   function inPath(m, seat) {
     const f = G.Occupants.BUS_FLOOR;
     return [
-      { lat: m.OUTSIDE, z: m.DOOR_FRONT, y: 0 },
-      { lat: 1.25, z: m.DOOR_FRONT, y: f },
-      { lat: 0.1, z: m.DOOR_FRONT - 0.5, y: f },
-      { lat: 0.1, z: seat.z, y: f },
+      { lat: m.OUTSIDE, z: m.DOOR, y: 0 },
+      { lat: 1.25, z: m.DOOR, y: f },
+      { lat: 0.8, z: m.DOOR, y: f },
+      { lat: AISLE, z: m.DOOR - 0.6, y: f },
+      { lat: AISLE, z: seat.z, y: f },
       { lat: seat.x, z: seat.z, y: f },
     ];
   }
@@ -101,8 +106,10 @@
     const entry = G.Occupants.takeRiders(car, 1)[0];
     if (!entry) return;
     const seat = G.Occupants.seatsOf(car)[entry.seat];
+    m.B.leaving += 1;
     G.Occupants.walkIn(car, entry.person, outPath(m, seat), m.WALK, function (person, at) {
       const C = S().crowd;
+      m.B.leaving = Math.max(0, m.B.leaving - 1);
       if (C) G.CrowdWalkers.adopt(C, person.outfit, at.x, at.z);
       m.B.alighted += 1;
     });

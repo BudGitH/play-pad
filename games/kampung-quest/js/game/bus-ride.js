@@ -3,7 +3,7 @@
  * PURPOSE: Ride bus 21 yourself (G.BusRide). At a stop where the bus stands with its doors open, "Bus" walks the hero
  *          to the front door, in, taps the card reader, to a free seat and sits; the doors close, the bus drives the
  *          real road to the next stop (the inside camera looks along the aisle), the doors open, the hero stands up
- *          and walks out of the middle door. A "Skip ride" button puts the bus at the next stop at once.
+ *          and walks out of the same front door. A "Skip ride" button puts the bus at the next stop at once.
  * BUSINESS CONTEXT: PLAY-018 ("we should also be able to go into the bus, which will go to the other town").
  *   The hero is held (Player.lock) the whole time; the bus's body is out of the world's colliders while he is aboard.
  *   Routes: westbound town centre -> kampung; eastbound kampung (north side stop) -> town centre (bus.js `routeOf`).
@@ -17,7 +17,7 @@
   const S = () => G.S;
   const WALK = 2.0;
   /** Seat cushion top in the bus frame; the reader stands by the front door. */
-  const CUSHION = 0.84;
+  const CUSHION = 0.855;
   const READER = { lat: 0.3, z: 3.55 };
   const R = idle();
 
@@ -136,8 +136,8 @@
     G.Bus.setRider("boarding");
     startWalk([
       { lat: me.lat, z: me.z, y: P.y - c.y },
-      { lat: m.OUTSIDE, z: m.DOOR_FRONT, y: 0 },
-      { lat: 1.25, z: m.DOOR_FRONT, y: f },
+      { lat: m.OUTSIDE, z: m.DOOR, y: 0 },
+      { lat: 1.25, z: m.DOOR, y: f },
       { lat: READER.lat, z: READER.z + 0.1, y: f },
     ]);
   }
@@ -159,8 +159,8 @@
     if (!s) return sit();
     startWalk([
       { lat: READER.lat, z: READER.z + 0.1, y: f },
-      { lat: 0.1, z: READER.z - 0.5, y: f },
-      { lat: 0.1, z: s.z, y: f },
+      { lat: 0, z: READER.z - 0.5, y: f },
+      { lat: 0, z: s.z, y: f },
       { lat: s.x, z: s.z, y: f },
     ]);
   }
@@ -209,7 +209,7 @@
     if (R.sat > 1.5 && info.here === R.to && info.doors > 0.6) leaveSeat();
   }
 
-  /** Stand up and walk out of the middle door onto the pavement. */
+  /** Stand up and walk out of the door onto the pavement. */
   function leaveSeat() {
     const m = bus();
     const f = floorOf();
@@ -220,10 +220,11 @@
     G.Audio.play("ding");
     startWalk([
       { lat: p.lat, z: p.z, y: seatY() },
-      { lat: 0.1, z: p.z, y: f },
-      { lat: 0.1, z: m.DOOR_MID, y: f },
-      { lat: 1.25, z: m.DOOR_MID, y: f },
-      { lat: m.OUTSIDE, z: m.DOOR_MID, y: 0 },
+      { lat: 0, z: p.z, y: f },
+      { lat: 0, z: m.DOOR - 0.6, y: f },
+      { lat: 0.8, z: m.DOOR, y: f },
+      { lat: 1.25, z: m.DOOR, y: f },
+      { lat: m.OUTSIDE, z: m.DOOR, y: 0 },
     ]);
   }
 
@@ -291,7 +292,7 @@
     const aboard =
       ["tap", "seat", "sit", "wait"].indexOf(R.phase) >= 0 ||
       (R.phase === "door" && Math.abs(me.lat) < 1.3);
-    const inside = aboard && Math.abs(me.lat) < 1.3 && Math.abs(me.z) < 5.2 && P.y - c.y > 0.3;
+    const inside = aboard && Math.abs(me.lat) < 1.3 && Math.abs(me.z) < 5.47 && P.y - c.y > 0.3;
     return {
       phase: R.phase,
       inside,

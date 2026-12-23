@@ -11,7 +11,7 @@
  *   rig.exhaust {pos (local), fuel:"petrol"|"diesel"|"electric"}
  * BUSINESS CONTEXT: AC-P26 and AC-P27 (features/kampung-quest-playability/requirements.md): the doors, lamps, seats
  *   and exhaust that traffic, the bus, the get-in scene and the sounds drive; notes-vehicle-life.md ("Rig API").
- * DEPENDENCIES: KQ.Figures.Vehicles (SEAT, setDoors), KQ.Figures.VehicleCars (rows), KQ.Sim.VehicleLife (fuel).
+ * DEPENDENCIES: KQ.Figures.Vehicles (SEAT, setDoors), KQ.Sim.VehicleLife (fuel).
  * HOW TO TEST: npx playwright test tests/kampung-quest-vehicle-rig.spec.mjs tests/kampung-quest-vehicle-life.spec.mjs
  * ========================================================================== */
 (function (KQ) {
@@ -26,7 +26,9 @@
   /** Height of a bus seat's top above the ground (m), used when the rig lists no seats. */
   const BUS_SEAT_TOP = 0.9;
   const AUTHORED_DROP = 0.27;
-  /** Where the bus's seats are when the rig lists none: [lateral (+ left), z]. Clear of the two left-side doors. */
+  /** The circle (m) a vehicle on a path drives at full lock. */
+  const FULL_LOCK = 5;
+  /** Where the bus's seats are when the rig lists none: [lateral (+ left), z]. */
   const BUS_SEATS = [
     [-0.75, -3.8],
     [-0.75, -2.6],
@@ -107,9 +109,9 @@
   }
 
   /**
-   * The drop from a seated figure's origin to the seat top that every model's rig seats were authored with (car
-   * cushion 0.585 over an origin of 0.315, bus 0.84 over 0.57). It is a property of the MODEL, not of whoever sits:
-   * a taller hero used to push the seat surface (and every passenger on it) up through the roof.
+   * The drop from a seated figure's origin to the seat top that every model's rig seats are listed with
+   * (vehicle-traced-specs.js DROP). It is a property of the MODEL, not of whoever sits: a taller hero used to push
+   * the seat surface (and every passenger on it) up through the roof.
    */
   function heroDrop() {
     return AUTHORED_DROP;
@@ -122,7 +124,10 @@
     return (seat ? seat.y : 0.3) + heroDrop();
   }
 
-  /** The seats a model has always had: the driver, a front passenger and the rear rows. */
+  /** Where the rear seats of a car are when the rig lists none (z, m). */
+  const REAR_ROW = -0.84;
+
+  /** The seats of a car without a rig: the driver, a front passenger and a rear row. */
   function fallbackSeats(v) {
     if (v.kind === "bus") return busSeats();
     if (v.kind !== "car" && v.kind !== "lorry") return [];
@@ -131,15 +136,8 @@
     const z = v.kind === "lorry" ? KQ.Figures.Vehicles.SEAT.lorry.z : 0;
     const list = [seat(x, z, top, "driver"), seat(-x, z, top, "front")];
     if (v.kind === "car")
-      rowsOf(v).forEach((r) => list.push(seat(x, r, top, "rear"), seat(-x, r, top, "rear")));
+      list.push(seat(x, REAR_ROW, top, "rear"), seat(-x, REAR_ROW, top, "rear"));
     return list.map((s, i) => Object.assign(s, { index: i }));
-  }
-
-  /** The rear seat rows of a car's style (z), or one default row. */
-  function rowsOf(v) {
-    const C = KQ.Figures.VehicleCars;
-    const st = C && C.STYLES && C.STYLES[v.style];
-    return st && st.rows ? st.rows : [-0.95];
   }
 
   /** One seat record. */
@@ -183,6 +181,22 @@
     return { x: at[0], y: at[1], z: v.kind === "moto" ? -0.95 : back, fuel };
   }
 
+  /**
+   * How far the front wheels of a vehicle that follows a path point into its turn (steer, > 0 = right), from how its
+   * heading changes. Keeps its own memory on the vehicle's record.
+   */
+  function steerFor(v, dt) {
+    const { heading, speed } = v.sim;
+    const was = v.pathHeading === undefined ? heading : v.pathHeading;
+    v.pathHeading = heading;
+    const turned = G.U.angleDiff(was, heading);
+    if (!(dt > 0) || Math.abs(speed) < 0.2 || Math.abs(turned) > 0.3) return v.pathSteer || 0;
+    const curve = turned / (speed * dt); // 1 / radius
+    const want = G.U.clamp(-curve * FULL_LOCK, -1, 1);
+    v.pathSteer = G.U.damp(v.pathSteer || 0, want, 8, dt);
+    return v.pathSteer;
+  }
+
   /** A local point of a vehicle in the world: {x, y, z}, ignoring pitch and roll. */
   function toWorld(v, x, y, z) {
     const h = v.sim.heading;
@@ -218,6 +232,7 @@
     hasLights,
     exhaustOf,
     toWorld,
+    steerFor,
     helmet,
     takeLights,
     rigOf,

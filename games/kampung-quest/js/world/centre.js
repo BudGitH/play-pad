@@ -62,6 +62,7 @@
     P.CentreLibrary.build(B, ctx);
     P.CentreBazaar.build(B, ctx);
     P.CentrePark.build(B, ctx);
+    P.BusPark.build(B, ctx);
     P.Edge.build(B, ctx);
     const train = P.CentreTrain.create(kit, L.centre.mrt);
     P.Centre.fill = {

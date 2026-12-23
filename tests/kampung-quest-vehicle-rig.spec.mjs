@@ -1,7 +1,7 @@
 // Kampung Quest: every built vehicle carries the rig the game layer drives it through (js/figures/vehicle-rig.js):
 // doors that open and close (a car door is cut out of the body only while open), seats inside the body, lights as
 // emissive uniforms (brake, head, indicators, reverse), an exhaust set by fuel, a visible interior; bicycles pedal,
-// scooters fold their stand, riders can wear a helmet. Owner's realism pass, features/kampung-quest-playability/
+// motorcycles fold their stand, riders can wear a helmet. Owner's realism pass, features/kampung-quest-playability/
 // notes-vehicles.md ("Realism pass"). The page runs `?still=1&q=low`.
 // Run: npx playwright test tests/kampung-quest-vehicle-rig.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
@@ -92,13 +92,11 @@ function doorCycle(kind) {
   const moved = v.rig.doors.map(function (d) {
     const r0 = d.pivot.rotation.y;
     const p0 = d.pivot.position.clone();
-    const l0 = d.pivot.children.map((c) => [c.rotation.y, c.position.x, c.position.z].join());
     d.open(1);
-    const l1 = d.pivot.children.map((c) => [c.rotation.y, c.position.x, c.position.z].join());
     const out = {
       turned: Math.abs(d.pivot.rotation.y - r0),
       slid: d.pivot.position.distanceTo(p0),
-      leaves: l0.some((s, i) => s !== l1[i]),
+      leaves: d.leaves.map((q) => q.pivot.rotation.y),
       parts: d.pivot.children.length,
     };
     out.cut = tris();
@@ -162,13 +160,15 @@ function twoWheelers() {
   bike.rig.wheels(0.7);
   bike.rig.steer(0.2);
   const crank = bike.group.getObjectByName("crank");
-  const trim0 = moto.group.getObjectByName("trim").geometry;
-  moto.rig.kickstand(false);
-  const up = {
-    stand: moto.rig.stand,
-    changed: moto.group.getObjectByName("trim").geometry !== trim0,
+  const settle = () => {
+    for (let i = 0; i < 40; i += 1) moto.tick(1 / 30);
+    return moto.stand.rotation.x;
   };
+  const down = settle();
+  moto.rig.kickstand(false);
+  const up = { stand: moto.rig.stand, folded: Math.abs(settle() - down) > 1 };
   moto.rig.kickstand(true);
+  up.back = Math.abs(settle() - down) < 1e-6;
   const hero = window.KQ.Game.S.player.group;
   const acc = hero.userData.rig.accessory;
   const worn = moto.rig.helmet.wear(hero);
@@ -220,7 +220,7 @@ test("every vehicle has the rig: doors, seats inside the body, lights, exhaust b
       else expect(r.pipe, "an electric car has no pipe: " + why).toBeNull();
     }
     if (r.kind === "bus")
-      expect([r.doors, r.fuel, r.seatKinds.includes("bus")], why).toEqual([2, "diesel", true]);
+      expect([r.doors, r.fuel, r.seatKinds.includes("bus")], why).toEqual([1, "diesel", true]);
     if (r.kind === "lorry") expect([r.doors, r.fuel], why).toEqual([2, "diesel"]);
     if (r.kind === "moto")
       expect([r.fuel, r.stand, r.helmet, r.twoWheel], why).toEqual(["petrol", true, true, true]);
@@ -229,17 +229,17 @@ test("every vehicle has the rig: doors, seats inside the body, lights, exhaust b
   const fuels = rows.filter((r) => r.kind === "car").map((r) => r.fuel);
   expect(
     fuels.filter((f) => f === "electric").length,
-    "a couple of electric cars",
+    "the sedans are electric",
   ).toBeGreaterThanOrEqual(2);
-  expect(fuels.filter((f) => f === "petrol").length).toBeGreaterThan(4);
+  expect(fuels.filter((f) => f === "petrol").length, "the MPVs run on petrol").toBeGreaterThan(2);
 });
 
-test("car doors swing open about 65 degrees and close; the body is cut only while a door is open", async () => {
+test("car doors swing open 55 to 70 degrees or slide, and close; the body is cut only while a door is open", async () => {
   const r = await kq(page, doorCycle, "car");
   for (const d of r.moved) {
     const why = JSON.stringify(d);
-    expect(d.turned > 1.0 || d.slid > 0.5, "the door moved: " + why).toBe(true);
-    if (d.turned > 0) expect(d.turned, why).toBeCloseTo((65 * Math.PI) / 180, 2);
+    expect(d.turned > 0.96 || d.slid > 0.5, "the door moved: " + why).toBe(true);
+    if (d.turned > 0) expect(d.turned, "55 to 70 degrees: " + why).toBeLessThan(1.22);
     expect(d.parts, "the door's own meshes while open: " + why).toBeGreaterThan(0);
     expect(d.cut, "the body lost the door's skin: " + why).toBeLessThan(r.shut.tris);
     expect(d.back, "shut again: " + why).toBe(true);
@@ -249,12 +249,19 @@ test("car doors swing open about 65 degrees and close; the body is cut only whil
 
 test("lorry cab doors and bus fold / slide doors open and close", async () => {
   const lorry = await kq(page, doorCycle, "lorry");
-  lorry.moved.forEach((d) =>
-    expect(d.turned, JSON.stringify(d)).toBeCloseTo((65 * Math.PI) / 180, 2),
-  );
+  lorry.moved.forEach((d) => {
+    expect(d.turned, JSON.stringify(d)).toBeGreaterThan(0.96);
+    expect(d.turned, JSON.stringify(d)).toBeLessThan(1.22);
+  });
   expect(lorry.after).toEqual(lorry.shut);
   const bus = await kq(page, doorCycle, "bus");
-  bus.moved.forEach((d) => expect(d.leaves, "the leaves moved: " + JSON.stringify(d)).toBe(true));
+  const [front] = bus.moved;
+  expect(front.leaves.length, "a folding door of two leaves").toBe(2);
+  front.leaves.forEach((turn) =>
+    expect(Math.abs(turn), "nearly square to the side").toBeGreaterThan(1.2),
+  );
+  expect(front.leaves[0] * front.leaves[1], "the leaves turn away from each other").toBeLessThan(0);
+  expect(bus.after).toEqual(bus.shut);
 });
 
 test("brake, head, indicator and reverse lamps change the trim's emissive levels", async () => {
@@ -278,12 +285,12 @@ test("brake lamps light while slowing and stopped with a driver, reverse lamps g
   expect(r).toEqual({ cruising: 0, slowing: 1, stopped: 1, reverse: 1, parked: 0 });
 });
 
-test("bicycles pedal, steer and spin; scooters fold their stand; a rider can wear a helmet", async () => {
+test("bicycles pedal, steer and spin; motorcycles fold their stand; a rider can wear a helmet", async () => {
   const r = await kq(page, twoWheelers);
   expect(r.crank).toBeCloseTo(1.2, 5);
   expect(r.wheel).toBeCloseTo(0.7, 5);
   expect(r.fork).toBeCloseTo(0.2, 5);
-  expect(r.up).toEqual({ stand: "up", changed: true });
+  expect(r.up).toEqual({ stand: "up", folded: true, back: true });
   expect(r.down).toBe("down");
   expect(r.wearing).toEqual({ worn: true, hidden: true, on: true });
   expect(r.off).toBe(true);

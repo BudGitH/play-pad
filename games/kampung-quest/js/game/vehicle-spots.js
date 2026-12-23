@@ -1,11 +1,12 @@
 /* ============================================================================
  * FILE: vehicle-spots.js
- * PURPOSE: Where the toy cars and bicycles are parked, in each region, and where they may not go
- *          (the no-drive zones: mosques, the mataf, the hawker centre, the flats' void decks...).
- * BUSINESS CONTEXT: AC-H6. In the kampung the spots are chosen here (the kerbside and carpark
- *   cars, the bicycles and scooters by the paths); in Makkah / Madinah they come from the world code (KQ.Holy.vehicleSpots,
+ * PURPOSE: Where the cars, the lorry, the bus, the motorcycles and the bicycles are parked, in each region, in
+ *          which colours, and where they may not go (the no-drive zones: mosques, the mataf, the hawker centre,
+ *          the flats' void decks...).
+ * BUSINESS CONTEXT: AC-H6, PLAY-032 AC-6 (many colours). In the kampung the spots are chosen here (the kerbside and
+ *   carpark cars, the bicycles and motorcycles by the paths); in Makkah / Madinah they come from the world code (KQ.Holy.vehicleSpots,
  *   KQ.Holy.noDrive) with the anchors in KQ.HOLY as the fallback for the zones.
- * DEPENDENCIES: KQ.WorldParts.LAYOUT (the kampung plan), KQ.HOLY / KQ.Holy (optional: the
+ * DEPENDENCIES: KQ.VehicleColours, KQ.WorldParts.LAYOUT (the kampung plan), KQ.HOLY / KQ.Holy (optional: the
  *   Haramain data and world), KQ.Sim.Vehicle (zone shapes). Everything is read lazily and
  *   defensively: a missing module simply means no spots / no zones.
  * ========================================================================== */
@@ -15,43 +16,48 @@
   const PI = Math.PI;
   const MASJID = "Let's walk inside the masjid";
   /**
-   * Car looks: a body style and a colour. The kampung follows Singapore's streets
-   * (features/kampung-quest-playability/sg-cars-reference.md): mostly compact sedans and compact SUVs, an MPV, a
-   * hatchback and two taxis (plain two-tone livery, "TAXI" roof sign; the spot colour is not used for them), in
-   * white, silver, grey and black with one dark blue and one deep red. Makkah and Madinah are mostly white, silver
-   * and black (white taxis, SUVs, family MPVs) with the odd gold car.
+   * The look of each parked car, in the order of the spots: [body style, which of its colours] (KQ.VehicleColours:
+   * "sedan" the BYD Seal, "mpv" the Toyota Alphard, "taxi" a Seal in a taxi colour with a roof sign). The kampung
+   * is bright, no two parked cars the same; Makkah and Madinah keep the white, silver and black their streets are
+   * known for between the colours.
    */
   const KAMPUNG_LOOKS = [
-    { style: "sedan", color: 0xf1f1ee },
-    { style: "suv", color: 0x8e9399 },
-    { style: "sedan", color: 0xc8ccd0 },
-    { style: "taxi", color: 0xf4f4f0 },
-    { style: "hatch", color: 0x7a1f26, fuel: "electric" },
-    { style: "sedan", color: 0x1d1d1f },
-    { style: "mpv", color: 0xe9e9e6 },
-    { style: "suv", color: 0x2a2d33 },
-    { style: "taxi", color: 0xf4f4f0 },
-    { style: "sedan", color: 0x23395b, fuel: "electric" },
+    ["sedan", 0], // sheet blue
+    ["mpv", 0], // pearl white
+    ["sedan", 5], // red
+    ["taxi", 0], // teal
+    ["sedan", 13], // lemon
+    ["mpv", 8], // sky
+    ["sedan", 10], // orange
+    ["mpv", 12], // lavender
+    ["taxi", 1], // yellow
+    ["sedan", 6], // jade
+    ["mpv", 4], // wine
+    ["sedan", 14], // pink
   ];
   const HOLY_LOOKS = [
-    { style: "taxi", color: 0xf4f3ee },
-    { style: "suv", color: 0xf1f0ea },
-    { style: "sedan", color: 0xc9ccd2 },
-    { style: "mpv", color: 0xf1f0ea },
-    { style: "sedan", color: 0x23262b },
-    { style: "taxi", color: 0xf4f3ee },
-    { style: "suv", color: 0xc9ccd2 },
-    { style: "sedan", color: 0xd9c28a },
-    { style: "hatch", color: 0xf1f0ea },
-    { style: "suv", color: 0x2a2d33 },
-    { style: "mpv", color: 0xc9ccd2, fuel: "electric" },
-    { style: "sedan", color: 0x8fa4b8 },
+    ["sedan", 1], // white
+    ["mpv", 0], // pearl white
+    ["sedan", 15], // turquoise
+    ["mpv", 1], // black
+    ["sedan", 4], // silver
+    ["taxi", 1], // yellow
+    ["mpv", 2], // silver
+    ["sedan", 9], // sand
+    ["mpv", 5], // midnight blue
+    ["sedan", 5], // red
+    ["mpv", 6], // champagne
+    ["sedan", 0], // sheet blue
+    ["sedan", 2], // black
+    ["mpv", 13], // teal
+    ["sedan", 11], // mint
+    ["mpv", 11], // rose gold
+    ["sedan", 12], // coral
   ];
-  /** Bicycle and scooter colours (the kampung's, which the Haramain streets share). */
+  /** Bicycle colours (the kampung's, which the Haramain streets share). */
   const BIKE_COLOURS = [
     0x2f6fb0, 0xd94f4f, 0x2b2b2b, 0xf2c230, 0x3f9a5a, 0xe8e8e8, 0x8a4fbf, 0xd9773a,
   ];
-  const MOTO_COLOURS = [0xd94f4f, 0xf2c230, 0x2f6fb0, 0xe8e8e8, 0x3f9a5a, 0x2b2b2b];
 
   /** The region this page runs: "haramain" or "kampung" (the default). */
   function region() {
@@ -67,20 +73,22 @@
   }
 
   /**
-   * Parked in the kampung: every car, bicycle and scooter the town shows. The cars stand along the E-W road and in
-   * the carpark, the bicycles and scooters by the paths, the shops and the flats. Heading PI / 2 faces +x.
+   * Parked in the kampung: every car, bicycle and motorcycle the town shows. The cars stand along the E-W road and
+   * in the carpark (with an empty bay beside each, so that its doors open), the bicycles and motorcycles by the
+   * paths, the shops and the flats. Heading PI / 2 faces +x.
    */
   const KAMPUNG_CARS = [
-    [-22, 2.6, PI / 2],
+    [-22, 2.66, PI / 2],
     [-17.5, 34.25, PI / 2],
     [-17.5, 29.25, PI / 2],
-    [-17.5, 31.75, PI / 2],
-    [-17.5, 36.75, PI / 2],
-    [-10.5, 29.25, -PI / 2],
-    [-10.5, 34.25, -PI / 2],
+    [-17.5, 39.25, PI / 2],
+    [-10.5, 31.75, -PI / 2],
     [-10.5, 41.75, -PI / 2],
-    [60, 2.6, PI / 2],
-    [-62, -2.6, -PI / 2],
+    [60, 2.66, PI / 2],
+    [-62, -2.66, -PI / 2],
+    [84, -2.66, PI / 2],
+    [140, 2.66, -PI / 2],
+    [186, -2.66, PI / 2],
   ];
   const KAMPUNG_BIKES = [
     [-33, 8.4, PI / 2],
@@ -95,9 +103,9 @@
     [25.4, 7.6, PI / 2],
   ];
   const KAMPUNG_MOTOS = [
-    [-19.2, 41.2, PI],
-    [-19.2, 42.2, PI],
-    [-19.2, 43.2, PI],
+    [-19.2, 41.3, PI / 2],
+    [-19.2, 42.3, PI / 2],
+    [-19.2, 43.3, PI / 2],
     [61, -7.3, PI / 2],
     [63, -7.3, PI / 2],
     [-21.5, 50.5, PI / 2],
@@ -105,10 +113,27 @@
 
   /**
    * The delivery lorry: kerbside on the E-W road's north side, in front of the hawker centre and the minimart
-   * (between the zebra crossing at x 30 and the shops), facing east. Kerbside cars and the lorry keep 2.4 m or
-   * more from the road's middle so the bus (bus.js, lanes at z = +-0.3) passes them.
+   * (between the zebra crossing at x 30 and the shops), facing east. Kerbside cars and the lorry stand 2.6 m or
+   * more from the road's middle so the bus (bus.js, lanes at z = +-0.25) passes them.
    */
-  const KAMPUNG_LORRY = [[36.5, -2.5, PI / 2]];
+  const KAMPUNG_LORRY = [[36.5, -2.66, PI / 2]];
+  /** The bus that stands ready for the hero, in the bus park. */
+  function busRows() {
+    const L = KQ.WorldParts && KQ.WorldParts.LAYOUT;
+    const b = L && L.centre && L.centre.busPark.bus;
+    return b ? [[b.x, b.z, b.heading]] : [];
+  }
+
+  /** The nth look of a kind of vehicle: its style and its paint (KQ.VehicleColours). */
+  function lookOf(kind, looks, n) {
+    if (kind === "bike") return { color: BIKE_COLOURS[n % BIKE_COLOURS.length] };
+    if (kind === "bus") return KQ.VehicleColours.pick(kind, kind, n + 1); // the town's own bus has the first livery
+    if (kind !== "car") return KQ.VehicleColours.pick(kind, kind, n);
+    const [style, colour] = looks[n % looks.length];
+    // the next time round the list, the next colour of the same body
+    const paint = colour + Math.floor(n / looks.length);
+    return Object.assign({ style }, KQ.VehicleColours.pick(kind, style, paint));
+  }
 
   /** Rows of [x, z, heading] into kampung spots of one kind with colours / looks taken round the pool. */
   function kampungOf(kind, rows, look) {
@@ -117,21 +142,15 @@
 
   /** The spots of the kampung. */
   function kampungSpots() {
-    return kampungOf("car", KAMPUNG_CARS, (i) => KAMPUNG_LOOKS[i % KAMPUNG_LOOKS.length])
-      .concat(
-        kampungOf("bike", KAMPUNG_BIKES, (i) => ({ color: BIKE_COLOURS[i % BIKE_COLOURS.length] })),
-      )
-      .concat(
-        kampungOf("moto", KAMPUNG_MOTOS, (i) => ({ color: MOTO_COLOURS[i % MOTO_COLOURS.length] })),
-      )
-      .concat(kampungOf("lorry", KAMPUNG_LORRY, () => ({ color: 0x2f5fa8 })));
+    const of = (kind, rows) => kampungOf(kind, rows, (i) => lookOf(kind, KAMPUNG_LOOKS, i));
+    return of("car", KAMPUNG_CARS)
+      .concat(of("bike", KAMPUNG_BIKES), of("moto", KAMPUNG_MOTOS))
+      .concat(of("lorry", KAMPUNG_LORRY), of("bus", busRows()));
   }
 
   /** The look of the nth spot of a kind in Makkah and Madinah (the spot's own `style` / `color` win). */
   function holyLook(s, n) {
-    if (s.kind === "car") return Object.assign({}, HOLY_LOOKS[n % HOLY_LOOKS.length], pick(s));
-    const pool = s.kind === "bike" ? BIKE_COLOURS : MOTO_COLOURS;
-    return Object.assign({ color: pool[n % pool.length] }, pick(s));
+    return Object.assign(lookOf(s.kind, HOLY_LOOKS, n), pick(s));
   }
 
   /** A spot's own look overrides, if it has any. */

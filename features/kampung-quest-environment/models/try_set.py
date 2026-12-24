@@ -659,6 +659,49 @@ def try_towel(m):
             m.box(WOOD, -0.057 + i * 0.007, -0.024, 0.001, -0.0535 + i * 0.007, 0.002, 0.006)
 
 
+def cape_ring(z, rx, front, back, wave, n=60):
+    """One round of the barber's cape: wide over the lap, close behind, in soft folds that deepen toward the hem."""
+    out = []
+    for i in range(n):
+        t = i * TAU / n
+        s, k = math.sin(t), 1 + wave * math.cos(12 * t + 0.6) + wave * 0.4 * math.cos(7 * t)
+        out.append((rx * math.cos(t) * k, (-front if s > 0 else back) * abs(s) ** 0.86 * k, z))
+    return out
+
+
+# height above the feet's level of a sitting hero, half the width, how far forward, how far back, depth of the folds
+CAPE = ((0.8, 0.094, 0.094, 0.094, 0), (0.775, 0.112, 0.118, 0.108, 0.01), (0.735, 0.17, 0.175, 0.12, 0.02), (0.68, 0.235, 0.235, 0.135, 0.022), (0.625, 0.29, 0.305, 0.14, 0.024),
+        (0.58, 0.33, 0.375, 0.145, 0.026), (0.535, 0.366, 0.43, 0.15, 0.03), (0.47, 0.392, 0.47, 0.15, 0.032), (0.36, 0.402, 0.485, 0.152, 0.04), (0.2, 0.412, 0.495, 0.155, 0.055))
+
+
+def cape_top(x, y):
+    """How high the cape is at a point before the middle: between the two rounds the point lies between."""
+    reach = [math.hypot(x / rx, y / front) for _, rx, front, _, _ in CAPE]
+    for k in range(len(CAPE) - 1):
+        if reach[k] >= 1 > reach[k + 1]:
+            t = (reach[k] - 1) / (reach[k] - reach[k + 1])
+            return CAPE[k][0] + (CAPE[k + 1][0] - CAPE[k][0]) * t
+    return CAPE[0][0]
+
+
+@model("try_cape", ground=False, ao=0.5)
+def try_cape(m):
+    """The barber's cape as it lies on somebody who sits, a paper collar round the neck (reference/barber.jpg)."""
+    m.loft("dark:@cape=3f78c8", [cape_ring(*r) for r in CAPE], caps=False)
+    m.lathe("plastic:fbf7ee", [(0.092, 0.785), (0.101, 0.79), (0.103, 0.815), (0.097, 0.826), (0.088, 0.826)], 28)
+
+
+@model("try_cape_grow", ground=False, ao=0.2)
+def try_cape_grow(m):
+    """The little tufts of hair on it."""
+    spots = [(-0.1, -0.22), (0.07, -0.25), (0.0, -0.29), (-0.17, -0.26), (0.15, -0.29), (-0.06, -0.35), (0.1, -0.38), (-0.14, -0.37), (0.02, -0.42), (0.2, -0.34), (0.17, -0.12), (-0.18, -0.1)]
+    for i, (x, y) in enumerate(spots):
+        z = cape_top(x, y) - 0.004
+        for k in range(4):
+            a, b = i * 1.7 + k * 0.5, 0.016 + 0.004 * (k % 3)
+            m.sweep("dark:" + ("3a2a22" if (i + k) % 3 else "2a1e1a"), [(x + math.cos(a) * b * j + 0.004 * k, y + math.sin(a) * b * j * 0.7, z + 0.012 + 0.005 * (1 - j * j)) for j in (-1, 0, 1)], 0.0024, 4)
+
+
 def cushion(m):
     """The jeweller's velvet cushion."""
     m.box("dark:24305a", -0.125, -0.1, 0, 0.125, 0.1, 0.036, b=0.017, seg=3)

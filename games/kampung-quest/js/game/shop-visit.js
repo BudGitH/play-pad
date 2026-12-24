@@ -6,7 +6,7 @@
  * BUSINESS CONTEXT: PLAY-033 ("every shop has an experience where they can buy, look at things, as well as go through the
  *   experience"). No fail state: "Not now" at any time, nothing costs coins, a closed shop says when it opens.
  * DEPENDENCIES: KQ.Sim.Visit (the rules), KQ.SHOP_VISITS (the words), KQ.ShopSpots (where to stand), visit-stage.js,
- *   visit-show.js, clinic-staff.js (the nurse and the doctor), ritual-ui.js (the card), shop-buy.js (the till).
+ *   visit-show.js, visit-staff.js (the nurse, the doctor, the barber), ritual-ui.js (the card), shop-buy.js (the till).
  * HOW TO TEST: tests/kampung-quest-visits.spec.mjs, tests/kampung-quest-clinic.spec.mjs
  * ========================================================================== */
 (function (KQ) {
@@ -40,6 +40,7 @@
   function extrasOf(c) {
     if (c.kind === "see") return [{ id: "jump", label: on.def.make.title, icon: "hand" }];
     if (c.kind === "end" && on.till) return [{ id: "till", label: "See what they sell", icon: "bag" }]; // prettier-ignore
+    if (c.kind === "end" && on.def.more) return [{ ...on.def.more, id: "more" }];
     return [];
   }
 
@@ -89,7 +90,7 @@
       Object.assign(on, { where, ready: false, spot: G.VisitStage.standing(spot) });
       G.VisitStage.go(on.room, on.spot, arrive);
     }
-    G.ClinicStaff.follow(c);
+    G.VisitStaff.follow(c);
     talk(c, where);
     if (looks(c)) return G.VisitStage.filmThing(on.spot);
     const look = on.v.look();
@@ -102,7 +103,7 @@
     if (on.said === c.page) return;
     on.said = c.page;
     const [part, words] = (c.step && c.step.host) || [];
-    if (words) return tell(G.ClinicStaff.who(part), words);
+    if (words) return tell(G.VisitStaff.who(part), words);
     if (where === "make" && on.def.see && !on.came) {
       on.came = true;
       tell(on.who, COME[on.rec.region]);
@@ -155,6 +156,7 @@
     G.VisitShow.tap();
     if (step.face) G.Expr.flash(step.face, 0.9);
     if (step.cry) G.Greetings.say("hero", step.cry, 0, 0.9);
+    if (step.sound === "snip") G.RitualLook.puff(5);
     if (step.bell && on.v.card().count >= step.tap) G.Audio.play(step.bell);
   }
 
@@ -162,20 +164,23 @@
   function onChoose(id) {
     const did = on.v.choose(id);
     if (!did) return;
+    const { step, choices } = on.v.card();
+    if (step.art === "scent") G.RitualLook.puff(6, [choices.find((c) => c.on).emoji]); // a smell one can see
     G.Audio.play(did === "chosen" ? "tap" : "hint");
     if (did === "chosen") G.VisitShow.tap();
     refresh();
   }
 
-  /** "Make your own batik" straight away, or on to the till at the end. */
+  /** "Make your own batik" straight away, or on to the till (or what else the shop does) at the end. */
   function onExtra(id) {
     if (id === "jump") {
       on.v.jump();
       return refresh();
     }
-    const { till } = on;
+    const { till, def } = on;
+    if (id === "more") on.then = () => G.Interact.open(def.more.open); // once the hero has got up
     on.ctl.close("done");
-    return G.ShopBuy.open(till);
+    return id === "more" ? undefined : G.ShopBuy.open(till);
   }
 
   /** The visit is complete: a stamp in the bag, and a little pocket money the first time. */
@@ -203,11 +208,15 @@
 
   /** The card is closed (finished, or "Not now"): hands free, camera back, up from a seat. */
   function onClose() {
+    const { then } = on;
     on = null;
     G.VisitShow.end();
-    G.ClinicStaff.end();
+    G.VisitStaff.end();
     G.Camera.clearShot();
-    G.VisitStage.halt(() => G.Player.release(S().player));
+    G.VisitStage.halt(function () {
+      G.Player.release(S().player);
+      if (then) then();
+    });
   }
 
   /* ------------------------------------------------------------------------------- starting ------------------------------------------------------------------------------- */
@@ -229,7 +238,8 @@
   /** Start exploring the shop of an interactable ("look_<shop>"). Returns false when it cannot start now. */
   function start(target) {
     const rec = KQ.ShopSpots.get(target.replace(PREFIX, ""));
-    const def = rec && KQ.Sim.Visit.of(rec.region, rec.sign);
+    const trade = rec && KQ.Sim.Visit.of(rec.region, rec.sign);
+    const def = trade && KQ.Sim.Visit.suited(trade, G.Hero.isGirl());
     if (!def || on || S().player.locked || G.HomeSeq.busy()) return false;
     if (G.ShopBuy.shut(rec.id)) return false;
     G.Player.lock(S().player, null, "idle");
@@ -246,7 +256,8 @@
       },
     });
     G.VisitShow.begin();
-    if (def.heals) G.ClinicStaff.begin(rec);
+    if (rec.crew) G.VisitStaff.begin(rec);
+    if (rec.crew && def.see) on.who = G.VisitStaff.who("helper");
     if (on.who) G.Greetings.say(on.who, HELLO[rec.region], 0.3, 2.6);
     refresh();
     const mine = on;
@@ -257,7 +268,7 @@
   /** Once a frame: the thing follows the hands once the hero stands still. */
   function update(dt) {
     if (on) G.VisitShow.update(dt, on.ready);
-    G.ClinicStaff.update(dt, Boolean(on) && on.ready);
+    G.VisitStaff.update(dt, Boolean(on) && on.ready);
   }
 
   /** End the visit that is on, as "Not now" does (somebody wants to pray). Returns whether there was one. */

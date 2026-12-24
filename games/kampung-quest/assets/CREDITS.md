@@ -43,7 +43,7 @@ BYD, Seal, Toyota, Alphard, Dyna, MAN, Suzuki, V-Strom, SBS Transit and SG Bus, 
 
 ## Buildings, stations, stalls and playgrounds (PLAY-033)
 
-The meshes in `js/world/env-data-*.js` were made for this project in Blender (`features/kampung-quest-environment/models/`), after photographs from Wikimedia Commons that were looked at for shape and colour. No photograph, texture or logo from them is in the game; each one is listed with its author and licence in `features/kampung-quest-environment/reference/reference.md`. The signs are drawn by `js/world/env-art*.js`; the names on them are made up or generic.
+The meshes in `js/world/env-data-*.js` were made for this project in Blender (`features/kampung-quest-environment/models/`), after photographs from Wikimedia Commons that were looked at for shape and colour. No photograph, texture or logo from them is in the game; each one is listed with its author and licence in `features/kampung-quest-environment/reference/reference.md`. The signs are drawn by `js/world/env-art*.js`; the names on them are made up for the game or say what a place is ("Kedai Kopi", "Klinik"); districts and streets are named in the manner of the real ones (Gelam, Lorong ...) and show no real business.
 
 ## Audio
 

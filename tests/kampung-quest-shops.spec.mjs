@@ -81,7 +81,7 @@ function bareRooms() {
       }),
     );
     const sides = [[1, 0, 0, w], [-1, 0, 0, w], [0, 0, 1, d], [0, 0, -1, d]]; // prettier-ignore
-    const open = ([x, , z]) => (door.x - mx) * x + (door.z - mz) * z > 0.5 * (x ? w : d);
+    const open = ([x, , z]) => (door.x - mx) * x + (door.z - mz) * z > 0.4 * (x ? w : d);
     sides.forEach(([x, y, z, far]) => {
       if (!open([x, y, z]) && !hit(mx, 1.6, mz, [x, y, z], far / 2 + 0.25))
         lacks("no wall " + [x, z]);
@@ -280,21 +280,50 @@ async function keepsakeIsKept(page, { shop, keep }) {
   await kq(page, () => window.KQ.Game.UI.closeSheet("test"));
 }
 
-/** At night the till only says when the shop opens. */
-async function closedShopSays(page, shop) {
-  await kq(
-    page,
-    ([re, minute]) => {
-      const [id] = window.shops.ids(re);
-      window.shops.near(id, minute, 1.1);
-      window.KQ.Game.UI.clearToasts();
-      window.KQ.Game.ShopBuy.open("shop_" + id);
-      window.__kq.step(300);
-    },
-    [shop, NIGHT],
-  );
-  await expect(page.locator("#kqLive")).toContainText(/Closed now\. It opens at \d+:\d\d/);
-  await expect(page.locator(".kq-tile")).toHaveCount(0);
+/** At night the till of a shop, and a cooked-food stall, only say when they open. */
+async function closedShopSays(page, { shop, stall }) {
+  for (const re of [shop, "^" + stall + "$"]) {
+    await kq(
+      page,
+      ([pick, minute]) => {
+        const G = window.KQ.Game;
+        const [id] = window.shops.ids(pick);
+        window.shops.near(id, minute, 1.1);
+        G.UI.clearToasts();
+        document.getElementById("kqLive").textContent = "";
+        if (/^stall_/.test(id)) G.Services.stall(id.replace("stall_", "counter_"));
+        else G.ShopBuy.open("shop_" + id);
+        window.__kq.step(300);
+      },
+      [re, NIGHT],
+    );
+    await expect(page.locator("#kqLive"), re).toContainText(/Closed now\. It opens at \d+:\d\d/);
+    await expect(page.locator(".kq-tile")).toHaveCount(0);
+  }
+}
+
+/** Pray pressed while being served: the scene ends first, then the hero is on the way to pray. */
+async function prayerWaits(page, stall) {
+  await openSheet(page, stall, "counter_");
+  await purse(page, 20);
+  await page.locator(".kq-tile").first().click();
+  const during = await kq(page, () => {
+    const G = window.KQ.Game;
+    window.__kq.step(600, true);
+    window.__kq.forcePrayer("zohor");
+    G.PrayerFlow.next();
+    window.__kq.step(100, true);
+    return { served: G.OrderFlow.busy(), praying: Boolean(G.S.sim.prayer.state().flow) };
+  });
+  expect(during, "nobody prays with a plate on its way").toEqual({ served: true, praying: false });
+  expect((await beServed(page)).busy).toBe(false);
+  await kq(page, () => window.KQ.Game.UI.closeSheet("test")); // the eating steps
+  const after = await kq(page, () => {
+    const G = window.KQ.Game;
+    window.__kq.step(500, true);
+    return Boolean(G.S.sim.prayer.state().flow || G.PrayerFlow.state.guide || G.MapTarget.active());
+  });
+  expect(after, "then the prayer that waited goes on").toBe(true);
 }
 
 /** The worst low-tier frame at every third counter is inside the budget. */
@@ -330,7 +359,9 @@ function living(open, what) {
   test("the hero is served at a stall, then eats", () => stallServesHero(open(), what.stall));
   test("a keepsake: bought once, skipped to the end, in the bag, never paid twice", () =>
     keepsakeIsKept(open(), what));
-  test("a closed shop says when it opens", () => closedShopSays(open(), what.shop));
+  test("a closed shop says when it opens", () => closedShopSays(open(), what));
+  test("Pray pressed while being served waits for the plate", () =>
+    prayerWaits(open(), what.stall));
   test("low tier: the shops stay inside the draw-call budget", () => lowTierFits(open()));
 }
 

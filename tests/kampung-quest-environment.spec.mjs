@@ -54,12 +54,14 @@ function sweep(ids) {
   r.setPixelRatio(1);
   r.setSize(211, 98, false);
   G.Camera.resize(211, 98, 211 / 98);
-  const worst = { calls: 0, where: "" };
+  const worst = { calls: 0, where: "", least: Infinity, frames: 0 };
   const look = (id, minute, yaw) => {
     const at = k.state().pos;
     k.place(at.x, at.z, yaw);
     r.info.reset();
     r.render(G.S.scene, G.S.camera);
+    worst.frames += 1;
+    worst.least = Math.min(worst.least, r.info.render.calls);
     if (r.info.render.calls <= worst.calls) return;
     worst.calls = r.info.render.calls;
     worst.where = id + "@" + minute + " yaw " + yaw;
@@ -182,6 +184,8 @@ async function placesWork(page, stand, listed) {
 async function lowTierFits(page, ids, label) {
   const worst = await kq(page, sweep, ids);
   console.log("[PLAY-033] worst low-tier frame in " + label + ":", JSON.stringify(worst));
+  expect(worst.frames, "four looks by day and by night at every place").toBe(ids.length * 8);
+  expect(worst.least, "every frame drew a town").toBeGreaterThan(40);
   expect(worst.calls, worst.where).toBeLessThanOrEqual(MAX_CALLS);
 }
 
@@ -196,6 +200,7 @@ const SETS = ["mrt", "station", "street", "gelam", "town", "green", "play", "coo
 const HOLY_ONLY = ["cook_tannour", "cook_spit", "cook_spit_meat", "cook_sand"].concat([
   "bins_dates",
   "bins_nuts",
+  "bins_beads",
   "sacks_spice",
 ]);
 const CARTS = ["stall_hijaz_tamees", "stall_hijaz_qahwa"];

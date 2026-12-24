@@ -10,6 +10,8 @@
  *     pick: [[id, emoji, name, colour]], into: the colour slot of the model it paints (or `art`: a part of the picture);
  *     tap: how often, act: the word on the button, unit; quiz: as pick, with `right` and `yes`;
  *   and `show`: the model from this step on, `hold`: how it is held (tray, hang, floor, hands), `pose`, `sound`.
+ *   `at`: the place in the shop, `host`: who says something, `film`, `frame`: as in clinic-visit.js; `clean`: what has
+ *   grown is brushed away. `girl`: to do for a girl, in place of `make`; `more`: a button on the last card.
  *   `end` may name the choices: {0} = the first one, {1} = the second (`proper`: names that keep their capital).
  * HOW TO TEST: npm run test:kq (tests/kampung-quest/shop-visit.test.mjs)
  * ========================================================================== */
@@ -262,6 +264,26 @@
         { say: "Shampoo! Close your eyes and rub.", tap: 5, act: "Rub", unit: "rub", sound: "scoop" },
         { say: "Rinse, dry, and comb from the ends up.", tap: 4, act: "Comb", unit: "stroke", sound: "pose" },
       ] },
+    },
+    BARBER: {
+      see: [
+        ["front", "💈", "The turning pole", "Red, white and blue stripes that turn tell everybody: here is a barber."],
+        ["left", "🧴", "Bottles and towels", "Everybody gets a clean towel, and the combs are washed after each guest."],
+        ["back", "🪞", "The mirror", "About a hundred thousand hairs grow on one head. Nobody has ever counted all of yours!"],
+      ],
+      make: { title: "Sit for a trim", emoji: "💈", end: "Neat and tidy, and you smell of {1}!", steps: [
+        { at: "chair", host: ["barber", "Come, sit! Which cape do you like?"], say: "Sit back. Which cape goes round your neck?", pick: [["blue", "🔵", "Blue", "#3f78c8"], ["green", "🟢", "Green", "#3a9a68"], ["yellow", "🟡", "Yellow", "#e8b83a"]], into: "cape", show: "try_cape", hold: "worn" },
+        { say: "A little water, so that the hair lies flat. It tickles!", tap: 2, act: "Spray", unit: "puff", sound: "spray", face: "laugh" },
+        { host: ["barber", "Keep your head still, please."], say: "Snip, snip! Sit very still, like a cat before a bird.", tap: 6, act: "Snip", unit: "snip", sound: "snip", grow: true },
+        { say: "Brush the little hairs off the cape.", tap: 3, act: "Brush", unit: "stroke", sound: "pose", clean: true },
+        { host: ["barber", "All done. Very smart!"], say: "A drop of lotion behind the ears. Which one?", pick: [["lemon", "🍋", "lemon", "#f5d547"], ["mint", "🌿", "mint", "#6fae4a"], ["rose", "🌹", "rose", "#e0667a"]], art: "scent" },
+      ] },
+      girl: { title: "Help the barber", emoji: "🧺", end: "Three {0} towels, neat and ready. Thank you for helping!", steps: [
+        { say: "The towels are clean and dry. Which ones shall we fold?", pick: [["blue", "🔵", "blue", "#4a8ac8"], ["yellow", "🟡", "yellow", "#f0c850"], ["pink", "🩷", "pink", "#ec9ab8"]], into: "towel", show: "try_towel" },
+        { say: "Fold them in half, then roll them up tight.", tap: 3, act: "Roll", unit: "towel", sound: "scoop" },
+        { say: "Now wash the comb and shake the water off.", tap: 4, act: "Shake", unit: "shake", sound: "pose" },
+      ] },
+      more: { label: "Choose a new haircut", icon: "hand", open: "barber_chair" },
     },
     "KEDAI EMAS": {
       see: [

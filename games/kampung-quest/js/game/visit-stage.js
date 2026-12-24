@@ -27,6 +27,7 @@
     card: { lift: 0.88, dist: 1.75, pitch: 0.12, side: 0.2 },
     chest: { lift: 0.88, dist: 1.75, pitch: 0.08, side: 0.26 },
     pair: { lift: 0.84, dist: 2.35, pitch: 0.12, side: 0.16 },
+    worn: { lift: 0.9, dist: 2.2, pitch: 0.14, side: 0.3 },
     tall: { lift: 0.92, dist: 2.9, pitch: 0.05, side: 0.36 },
     none: { lift: 0.95, dist: 2.1, pitch: 0.16, side: 0.3 },
   };
@@ -122,6 +123,7 @@
       seated = spot.seat;
       const twin = listed(seated);
       if (twin) twin.taken = "hero";
+      if (seated.bare) S().player.rig.hatOff = "chair"; // nobody cuts hair under a hat
     };
     return ease(spot, "sit", 0.55, start, () => G.Audio.play("sit"));
   }
@@ -132,6 +134,7 @@
     const to = { x: at.x, y: S().world.heightAt(at.x, at.z), z: at.z };
     const end = () => {
       seated = null;
+      S().player.rig.hatOff = false;
       G.Seats.release(S().npcs.seats, "hero");
     };
     return ease(to, "idle", 0.45, () => undefined, end);

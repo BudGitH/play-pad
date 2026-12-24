@@ -15,7 +15,7 @@ const NIGHT = 1300;
 /** Page side: how far the doctor is from the hero, and from the place meant for him or her. */
 function doctorAt() {
   const G = window.KQ.Game;
-  const { doctor, wanted } = G.ClinicStaff.debug();
+  const { helper: doctor, wanted } = G.VisitStaff.debug();
   const P = G.S.player.pos;
   const gap = (p) => Math.hypot(doctor.x - p.x, doctor.z - p.z);
   return { id: doctor && doctor.id, hero: gap(P), place: wanted ? gap(wanted) : 0 };
@@ -79,7 +79,7 @@ function barAboveHead() {
   window.visits.work(0);
   window.__kq.step(2000, true);
   const box = new window.THREE.Box3().setFromObject(G.S.player.group);
-  return G.ClinicStaff.debug().bar - box.max.y;
+  return G.VisitStaff.debug().bar - box.max.y;
 }
 
 /** Page side: "Not now" on the couch, then a step forward. */

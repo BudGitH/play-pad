@@ -6,7 +6,7 @@
 //   - the lowest point of the hips and thighs rests on the seat top (cross-legged / kneeling: the lowest leg point),
 //   - the back of the pelvis and torso stops at the seat's backrest (`seat.back`, distance from the seat centre),
 //   - the knees stop before an obstacle in front (`seat.clear`), when the seat has one.
-// A seat record: { x, y (top), z, heading, back?, front?, flat?, clear?, floor?, pose? }. Used by the hero's Sit, the NPC agents,
+// A seat record: { x, y (top), z, heading, back?, front?, flat?, round?, clear?, floor?, pose? }. Used by the hero's Sit, the NPC agents,
 // the home family, the crowd members and the probe (tests/kq-seating-probe.mjs). Also fits a body onto the bed
 // (F.SeatFit.lie) and shrink-wraps the sleeping duvet over it (F.SeatFit.duvetTop).
 (function (KQ) {
@@ -40,7 +40,7 @@
           if (p.pelvis) pelvis.push(v[1]);
           else {
             low = Math.min(low, v[1]);
-            if (drawn) under.push([v[1], v[2]]);
+            if (drawn) under.push([v[1], v[2], v[0]]);
           }
         }
         if (p.rear) rearZ = Math.min(rearZ, v[2]);
@@ -214,7 +214,11 @@
   function carried(sil, seat, k, off) {
     const edge = typeof seat.flat === "number" ? seat.flat : seat.front; // a rounded cushion carries only on its flat
     if (typeof edge !== "number") return sil.low;
-    const over = sil.under.filter((v) => v[1] * k + off <= edge).map((v) => v[0]);
+    // a round stool carries nothing beside it either: broad hips hang past its rim
+    const on = seat.round
+      ? (v) => Math.hypot(v[1] * k + off, v[2] * k) <= seat.round
+      : (v) => v[1] * k + off <= edge;
+    const over = sil.under.filter(on).map((v) => v[0]);
     return over.length ? Math.min(...over) : sil.low;
   }
 
@@ -230,7 +234,8 @@
     const k = subject.root ? 1 : subject.scale || 1;
     let low = sil.low * k;
     let off = 0;
-    if (!floorLike) {
+    // twice: a body that settles lower on a small seat has its hands lower too, maybe level with the table's edge
+    for (let i = 0; i < 2 && !floorLike; i += 1) {
       const r = reach(subject, seat, k, sil, seat.y - low);
       off = Math.max(Math.min(Math.max(0, r.lo), r.hi), -0.12);
       low = carried(sil, seat, k, off) * k;

@@ -31,7 +31,13 @@ test("a push makes it livelier, never beyond the limit", () => {
     assert.ok(R.push(st) > before, kind);
     for (let i = 0; i < 50; i += 1) R.push(st);
     assert.ok(R.liveliness(st) <= 1, kind + " stays in bounds");
-    if (kind !== "wheel") assert.ok(run(st, 20) <= R.KINDS[kind].max + 1e-9, kind + " angle");
+    const { max } = R.KINDS[kind];
+    if (kind === "wheel") return assert.ok(R.step(st, 1 / 60) <= max / 60 + 1e-9, "its speed");
+    const top = run(st, 20);
+    return assert.ok(
+      top <= max + 1e-9 && top > max * 0.9,
+      kind + " swings right up to its limit: " + top,
+    );
   });
 });
 
@@ -40,10 +46,14 @@ test("it comes to rest after the last one gets off", () => {
     const st = R.occupy(R.create(kind), true);
     R.push(st);
     run(st, 5);
+    const moving = st.angle;
+    assert.notEqual(R.step(st, 1 / 60), moving, kind + " was moving");
     R.occupy(st, false);
     run(st, 40);
     const at = st.angle;
-    assert.equal(Math.abs(R.step(st, 1 / 60) - at), 0, kind);
+    for (let i = 0; i < 60; i += 1)
+      assert.ok(Math.abs(R.step(st, 1 / 60) - at) === 0, kind + " is still");
+    if (kind !== "wheel") assert.ok(Math.abs(at) < 1e-9, kind + " hangs straight");
   });
 });
 

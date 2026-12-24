@@ -469,7 +469,7 @@ export function installSeatProbe() {
   }
 
   /** One seat of each kind the modelled world adds: kopi chair, shop sofa, umbrella-table chair, hut bench, the
-   * clinic (PLAY-033). */
+   * clinic, the barber's chair (PLAY-033). */
   function modelledPicks() {
     // The world hides the small parts of far cells; the furniture has to be there to be measured.
     S().world.group.children.forEach((m) => {
@@ -486,7 +486,14 @@ export function installSeatProbe() {
       pick("umbrella", "chair", (s) => /^cafe:/.test(s.group || "")),
       pick("hut", "bench", (s) => s.kind === "bench" && s.y > 0.6 && s.front === 0.2),
       clinicPicks(),
+      barberPicks(),
     );
+  }
+
+  /** The free chair at the barber's, where one sits for a trim. */
+  function barberPicks() {
+    const rec = window.KQ.ShopSpots && window.KQ.ShopSpots.get("barber");
+    return rec ? [{ label: "barberchair", group: "chair", seat: rec.spots.chair.seats[0] }] : [];
   }
 
   /** The seats of a visit to the doctor: a chair of the waiting room and the couch. */

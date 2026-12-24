@@ -57,7 +57,7 @@
 
   /** The steel frame of a hawker table set: a stem under each seat and an arm to the table leg. */
   function stoolFrame(B, t) {
-    const STOOL_R = 1.05; // the same as the stools themselves (world/trees.js)
+    const { STOOL_R } = P; // the same as the stools themselves (world/trees.js)
     B.cyl("metal", t.x, 0.17, t.z, 0.32, 0.06, 12, 0x9aa0a6);
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;

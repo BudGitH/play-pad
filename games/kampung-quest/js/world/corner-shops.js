@@ -158,20 +158,53 @@
 
   const BARBER = { floor: "floor|diamond|#22345c|#b3353a|#f1ece0", border: 0x22345c, dado: 0x2a3f6a, wallArt: "paper|stripe|#f0ead8|#dcd6c4|#b8564e", wood: 0x6a4024, ceil: 0xf0e8d8, beams: 3 }; // prettier-ignore
   const NAVY = { seat: 0x24406f, seatd: 0x1a2f54 };
-  const PLACES = [-2.7, 0, 2.7];
+  const PLACES = [-1.8, 0, 1.8];
 
-  /** Three places at the mirrors: a barber at work at the outer two, the middle one free for the hero. */
+  /** How far before the mirror a chair stands, and where the barber who has time waits (`d` in from the front). */
+  const CHAIR = 1;
+  const FREE = { a: 0.9, d: 3.7 };
+
+  /** Three places at the mirrors: a barber at work at the outer two; the middle chair is free, turned to the room. */
   function chairs(R) {
+    const o = { c: { chair: 0xb3303a, shelf: 0x6a4024 } };
+    const { F, deep, rec } = R;
     PLACES.forEach(function (a, i) {
-      R.F.put("salon_place", a, R.deep, FLOOR, 0, { c: { chair: 0xb3303a, shelf: 0x6a4024 } });
-      R.F.box(a - 0.55, a + 0.55, R.deep - 0.32, R.deep, "shelf");
-      R.F.box(a - 0.33, a + 0.33, R.deep - 1.3, R.deep - 0.72, "barber-chair");
-      R.rec.piece("mirror", ...Object.values(R.F.rect(a - 0.5, a + 0.5, R.deep - 0.32, R.deep)));
-      if (i === 1) return;
+      const free = i === 1;
+      F.put(free ? "salon_mirror" : "salon_place", a, deep, FLOOR, 0, o);
+      F.box(a - 0.55, a + 0.55, deep - 0.32, deep, "shelf");
+      F.box(a - 0.33, a + 0.33, deep - (free ? 1.62 : 1.3), deep - 0.72, "barber-chair");
+      rec.piece("mirror", ...Object.values(F.rect(a - 0.5, a + 0.5, deep - 0.32, deep)));
+      if (free) return F.put("salon_chair", a, deep - CHAIR, FLOOR, 0, o);
       const p = i ? 0.8 : 1;
-      R.rec.worker({ ...R.F.at(a, R.deep - 1.75), heading: PI, role: "barber", poses: ["cut"], p });
-      R.rec.guest({ ...R.F.at(a, R.deep - 1), heading: PI, poses: ["sit"], sit: true, y: FLOOR + 0.54, p }); // prettier-ignore
+      rec.worker({ ...F.at(a, deep - 1.75), heading: PI, role: "barber", poses: ["cut"], p });
+      rec.guest({ ...F.at(a, deep - CHAIR), heading: PI, poses: ["sit"], sit: true, y: FLOOR + 0.54, p }); // prettier-ignore
+      return undefined;
     });
+    rec.worker({ ...F.at(FREE.a, FREE.d), heading: 0.4, role: "barber", poses: ["wait", "wipe"], every: 13, p: 1 }); // prettier-ignore
+  }
+
+  /**
+   * The places of a visit (shop-spots.js): the pole outside, the bottles, the mirror, the free chair; who cuts the hair
+   * and where that person stands then (Barber Raju comes from the left, the one on duty from the right).
+   */
+  function barberPlaces(R) {
+    const { F, deep, half } = R;
+    const spot = (a, d, ta, td, y) => P.ShopSpots.spot(F, a, d, ta, td, y);
+    const at = F.at(0, deep - CHAIR);
+    const seat = { ...at, y: FLOOR + 0.54, heading: 0, front: 0.27, back: 0.19, approach: F.at(0, deep - 2), pose: "sit", bare: true }; // prettier-ignore
+    const beside = (s) => ({ ...spot(s * 0.86, deep - 0.76, 0, deep - 0.94, 1), pose: "cut" });
+    P.ShopSpots.add({
+      ...{ id: "barber", sign: "BARBER", region: "kampung", at: F.at(-0.6, 3), middle: F.at(0, 4) },
+      spots: {
+        front: spot(-1.5, -1.5, -2.5, -2.2, 1.95),
+        left: spot(-(half - 1), 5.7, -half + 0.2, 5.7, 1.4),
+        back: spot(0.1, deep - 2.4, 0, deep - 0.04, 1.4),
+        chair: { ...spot(0, deep - 2, 0, 2, 1.1), seats: [seat] },
+      },
+      make: spot(0.9, 5.2, 0.9, 1, 1),
+      beside: { chair: { ...beside(1), cast: beside(-1) } },
+      crew: { duty: F.at(FREE.a, FREE.d), cast: "barber_raju", room: F.at(-0.8, 6.6) },
+    }); // prettier-ignore
   }
 
   /** Bottles and towels on the left, the waiting bench and pictures on the right. */
@@ -194,6 +227,7 @@
     barberWalls(R);
     PLACES.forEach((a) => [2.6, 6.6].forEach((d) => lamp(R, a, d, "lamp_globe")));
     finish(R, BARBER);
+    barberPlaces(R);
     return { ...R.F.at(0, R.deep - 2.6), facing: PI };
   }
 

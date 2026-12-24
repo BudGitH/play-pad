@@ -719,26 +719,74 @@ def kopi_chair(m):
     m.sweep(WOOD2, [(-0.09, 0.14, 0.45), (-0.07, 0.2, 0.76), (0.07, 0.2, 0.76), (0.09, 0.14, 0.45)], 0.011, 5)
 
 
-@model("salon_place", ao=0.6)
-def salon_place(m):
-    """A barber's place on the wall: a lit mirror, a shelf with bottles and combs, a big chair on a chrome foot."""
-    m.box(WOOD2, -0.5, -0.04, 0.95, 0.5, 0, 2.0)
+def salon_wall(m):
+    """A barber's place on the wall: a lit mirror, a drawer unit with bottles, combs in a jar and folded towels."""
+    m.box(WOOD2, -0.5, -0.04, 0.95, 0.5, 0, 2.0, b=0.012)
     m.box(c("cfe3ea"), -0.44, -0.045, 1.02, 0.44, -0.04, 1.94)
     for s in (-1, 1):
         m.box(c("fff4dc"), s * 0.47 - 0.02, -0.06, 1.05, s * 0.47 + 0.02, -0.04, 1.9)
-    m.box(c("f0ece4"), -0.55, -0.32, 0.86, 0.55, 0, 0.92)
+    m.box(c("f0ece4"), -0.55, -0.32, 0.86, 0.55, 0, 0.92, b=0.012)
     m.box(WOOD, -0.5, -0.28, 0.5, 0.5, 0, 0.86)
+    for x0, x1 in ((-0.48, -0.01), (0.01, 0.48)):
+        m.box(WOOD2, x0, -0.292, 0.56, x1, -0.28, 0.82, b=0.004)
+        m.box(GOLD, (x0 + x1) / 2 - 0.05, -0.306, 0.68, (x0 + x1) / 2 + 0.05, -0.292, 0.695)
     bottles(m, -0.46, 0.1, 0.92, 2, 1.5)
-    red = c("@chair=b5323a")
-    m.cyl(STEEL, 0, -1.0, 0, 0.27, 0.04, seg=14)
-    m.cyl(STEEL, 0, -1.0, 0.04, 0.05, 0.36, seg=8)
-    m.box(red, -0.27, -1.26, 0.4, 0.27, -0.74, 0.54, b=0.03)
-    with m.at(0, -1.22, 0.52, rx=8):
-        m.box(red, -0.26, -0.1, 0, 0.26, 0.0, 0.62, b=0.03)
-        m.box(red, -0.14, -0.1, 0.66, 0.14, -0.02, 0.84, b=0.03)
+    with m.at(0.2, -0.2, 0.92):
+        m.cyl(c("9fc8dc"), 0, 0, 0, 0.032, 0.13, seg=12)
+        for k, h in enumerate(("2f3338", "b5303a", "2f3338")):
+            m.cbox(c(h), -0.014 + k * 0.014, 0, 0.15, 0.006, 0.026, 0.13, ry=-9 + k * 9)
+    for k in range(3):
+        m.box(c(("f6f0e2", "9fc0dc", "f6f0e2")[k]), 0.29, -0.27, 0.92 + k * 0.032, 0.49, -0.09, 0.95 + k * 0.032, b=0.01)
+
+
+@model("salon_mirror", ao=0.6)
+def salon_mirror(m):
+    """The barber's place without its chair."""
+    salon_wall(m)
+
+
+def cushion(m, col, w, x0, z0, x1, z1, b=0.03):
+    """A leather cushion `w` wide with rounded edges, its long side from (y, z) x0, z0 to x1, z1."""
+    m.box(col, -w / 2, x0, z0, w / 2, x1, z1, b=b, seg=3)
+
+
+@model("salon_chair", ao=0.6)
+def salon_chair(m):
+    """A barber's chair that turns on its foot (its axis is x = y = 0): one sits facing -Y, the seat 0.54 m up."""
+    red, seam, studs = c("@chair=b3303a"), c("8c222b"), c("e8c25a")
+    m.lathe(c("8f979d"), [(0, 0), (0.3, 0), (0.3, 0.02), (0.27, 0.036), (0, 0.036)], 28)
+    m.lathe(STEEL, [(0.2, 0.034), (0.19, 0.052), (0.088, 0.066), (0.085, 0.2), (0.065, 0.21), (0.065, 0.35)], 20)
+    m.box(WOOD2, -0.21, -0.19, 0.34, 0.21, 0.19, 0.405, b=0.012)
+    cushion(m, red, 0.54, -0.27, 0.4, 0.25, 0.54, 0.042)
+    for k in range(11):
+        m.ball(studs, -0.235 + k * 0.047, -0.27, 0.428, 0.007, 6, 4)
+    with m.at(0, 0.18, 0.5, rx=-11):
+        m.box(red, -0.25, 0.0, 0.03, 0.25, 0.085, 0.55, b=0.04, seg=3)
+        m.box(WOOD2, -0.235, 0.075, 0.045, 0.235, 0.1, 0.535, b=0.012)
+        m.box(WOOD, -0.19, 0.1, 0.09, 0.19, 0.106, 0.49, b=0.005)
+        for x in (-0.12, 0, 0.12):
+            m.sweep(seam, [(x, 0.012, 0.06), (x, -0.003, 0.09), (x, -0.003, 0.49), (x, 0.012, 0.52)], 0.005, 5)
+        m.box(STEEL, -0.02, 0.035, 0.53, 0.02, 0.05, 0.64)
+        m.box(red, -0.13, 0.0, 0.59, 0.13, 0.085, 0.71, b=0.038, seg=3)
     for s in (-1, 1):
-        m.box(CREAM, s * 0.31 - 0.04, -1.2, 0.66, s * 0.31 + 0.04, -0.8, 0.71, b=0.015)
-        m.box(STEEL, s * 0.31 - 0.015, -1.02, 0.44, s * 0.31 + 0.015, -0.98, 0.66)
+        x = s * 0.31
+        m.box(CREAM, x - 0.04, -0.2, 0.685, x + 0.04, 0.2, 0.73, b=0.02, seg=2)
+        for y, d in ((-0.13, -0.03), (0.11, 0.03)):
+            m.sweep(STEEL, [(s * 0.25, y, 0.43), (x, y, 0.455), (x, y + d, 0.57), (x, y, 0.69)], 0.013, 8)
+        m.sweep(STEEL, [(s * 0.155, -0.18, 0.39), (s * 0.155, -0.27, 0.34), (s * 0.155, -0.4, 0.17)], 0.014, 8)
+    with m.at(0, -0.39, 0.165, rx=-9):
+        m.box(c("8f979d"), -0.175, -0.24, 0, 0.175, 0.02, 0.022, b=0.006)
+        for k in range(5):
+            m.box(STEEL, -0.15, -0.215 + k * 0.045, 0.022, 0.15, -0.2 + k * 0.045, 0.027)
+    m.sweep(STEEL, [(0.06, 0.03, 0.25), (0.2, 0.14, 0.26), (0.27, 0.2, 0.3)], 0.011, 7)
+    m.ball(DARK, 0.275, 0.205, 0.305, 0.024, 10, 7)
+
+
+@model("salon_place", ao=0.6)
+def salon_place(m):
+    """A mirror with its chair turned to it, as one piece of furniture."""
+    salon_wall(m)
+    m.use("salon_chair", 0, -1.0, 0, 180)
 
 
 @model("inn_keys", wall=True, ground=False, ao=0.4)

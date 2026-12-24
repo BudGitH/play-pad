@@ -99,10 +99,12 @@ function rideIsFine(r) {
   return expect(r.calls, r.id + " draw calls").toBeLessThanOrEqual(400);
 }
 
+const GARDEN = ["play_slide", "play_swing", "play_wheel", "play_duck", "play_boat"]; // in the Hijaz quarter
+const KAMPUNG = GARDEN.concat("play_seesaw", "play_dome");
 const RUNS = [
-  { name: "Singapore, Dani", query: "&hero=dani", rides: 6 },
-  { name: "Singapore, the girl", query: "&hero=girl", rides: 6 },
-  { name: "Makkah, the boy", query: "&hero=boy&region=haramain", rides: 2 },
+  { name: "Singapore, Dani", query: "&hero=dani", rides: KAMPUNG },
+  { name: "Singapore, the girl", query: "&hero=girl", rides: KAMPUNG },
+  { name: "Makkah, the boy", query: "&hero=boy&region=haramain", rides: GARDEN },
 ];
 
 RUNS.forEach(({ name, query, rides }) =>
@@ -113,7 +115,7 @@ RUNS.forEach(({ name, query, rides }) =>
     const ids = await kq(page, () =>
       window.KQ.Game.S.world.interactables.map((i) => i.id).filter((id) => /^play_/.test(id)),
     );
-    expect(ids.length, ids.join()).toBeGreaterThanOrEqual(rides);
+    expect([...new Set(ids)].sort()).toEqual([...rides].sort());
     for (const id of ids) rideIsFine(await kq(page, tryRide, id));
     const kids = await kq(page, kidsPlaying);
     expect(kids.most, "children play here too").toBeGreaterThan(0);

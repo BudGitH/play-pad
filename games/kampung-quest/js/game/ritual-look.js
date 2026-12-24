@@ -118,5 +118,5 @@
     sync();
   }
 
-  G.RitualLook = { sync, wear, haircut, cancel, ihramLine, isCutting: () => scene.active };
+  G.RitualLook = { sync, wear, haircut, cancel, puff, ihramLine, isCutting: () => scene.active };
 })((window.KQ = window.KQ || {}));

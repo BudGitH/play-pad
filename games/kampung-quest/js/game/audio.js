@@ -261,6 +261,13 @@
       noise(c, t, { type: "bandpass", f: 1100, d: 0.12, g: 0.04 });
       tone(c, t + 0.16, { f: 1700, to: 1500, d: 0.07, g: 0.03 });
     },
+    // the barber: two quick blades, a puff of water
+    snip: (c, t) =>
+      [0, 0.11].forEach((d) => {
+        noise(c, t + d, { type: "highpass", f: 4200, d: 0.035, g: 0.05 });
+        tone(c, t + d, { f: 2900, to: 2300, d: 0.03, g: 0.012 });
+      }),
+    spray: (c, t) => noise(c, t, { type: "highpass", f: 3000, d: 0.22, g: 0.03 }),
     // the clinic: a heartbeat (lub-dub), a slow breath in and out, a long "aaah"
     heart: (c, t) => {
       tone(c, t, { f: 78, to: 52, d: 0.16, g: 0.2 });

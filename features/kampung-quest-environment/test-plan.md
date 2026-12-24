@@ -24,6 +24,9 @@
 | AC-12                | `-quality-grounding`, `-quality-interiors`, `-collision`, `-walkable`, `-seating`                                             | e2e, `slow` |
 | AC-13                | `-environment`, `-shops` "low tier: ... stays inside the draw-call budget"; AC-14 frame probe of `kampung-quest-ac.spec.mjs`  | e2e, `slow` |
 | AC-14                | "no console errors" in each spec; `kampung-quest-ac.spec.mjs` AC-1 (http and `file://`)                                       | e2e         |
+| AC-15                | `-shops` "every shop's room is finished: floor, ceiling, walls, pictures"; screenshots                                        | e2e, by eye |
+| AC-16                | `kampung-quest-clinic.spec.mjs` (9 tests), the clinic rows of `-seating`                                                      | e2e         |
+| AC-17                | `kampung-quest-visits.spec.mjs` (10 tests, both regions), `tests/kampung-quest/shop-visit.test.mjs`                           | e2e, unit   |
 
 ## Test cases
 

@@ -31,6 +31,7 @@
     hands: { y: 0.78, z: 0.34, hand: null },
     card: { y: 0.62, z: 0.32, hand: [0.078, 0.05] },
     chest: { y: 0.685, z: 0.2, hand: null },
+    worn: { y: 0.03, z: 0.012, hand: null, spark: [0.92, 0] },
   };
   /** Things held like a card whose ends are elsewhere: how much higher they are, and where the hands go. */
   const GRIP = { try_thermo: { up: 0.11, hand: [0.098, 0.11] } };
@@ -239,9 +240,11 @@
     on.pulse = Math.max(0, on.pulse - dt * 2.4);
     on.pop = Math.max(0, on.pop - dt * 3.2);
     const hit = Math.sin(on.pulse * Math.PI);
-    const calm = thing.push || thing.hold === "hands" || thing.name === "try_measure";
-    const size = 1 + (calm ? 0 : hit * 0.07) - on.pop * on.pop * 0.35 + (look.beat ? beat(dt) : 0);
-    const up = GRIP[thing.name] ? GRIP[thing.name].up : 0;
+    const worn = thing.hold === "worn";
+    const calm = worn || thing.push || thing.hold === "hands" || thing.name === "try_measure";
+    const drop = on.pop * on.pop;
+    const size = 1 + (calm ? 0 : hit * 0.07) - (worn ? 0 : drop * 0.35) + (look.beat ? beat(dt) : 0); // prettier-ignore
+    const up = (GRIP[thing.name] ? GRIP[thing.name].up : 0) + (worn ? drop * 0.3 : 0); // a cape comes down over the head
     thing.item.position.set(x, h.y + up, (thing.hold === "chest" ? chest(thing) : h.z) + z);
     thing.item.scale.setScalar(size);
     if (thing.tray) thing.tray.position.set(0, h.y, h.z);
@@ -249,12 +252,21 @@
     if (thing.grow) {
       on.grown += (look.grow - on.grown) * Math.min(1, dt * 6 + (dt ? 0 : 1));
       thing.grow.visible = on.grown > 0.02;
-      thing.grow.scale.y = Math.max(0.02, on.grown);
+      if (worn) scatter(thing.grow, on.grown);
+      else thing.grow.scale.y = Math.max(0.02, on.grown);
     }
     if (thing.push) thing.push.position.y = thing.push.userData.y - hit * (thing.name === "try_pump" ? 0.16 : -0.05); // prettier-ignore
     if (thing.item.userData.mugs) pour(thing.item.userData.mugs, hit, look);
     materials().lamp.emissiveIntensity = (look.glow || 0) * 0.85;
     group.updateMatrixWorld(true);
+  }
+
+  /** Little things that fall on what one wears come one after the other, not taller and taller. */
+  function scatter(g, k) {
+    g.children.forEach((m) => {
+      const n = (m.geometry.index || m.geometry.attributes.position).count;
+      m.geometry.setDrawRange(0, Math.round((n * k) / 3) * 3);
+    });
   }
 
   /** How much the heart swells now: lub-dub, lub-dub. */
@@ -286,7 +298,7 @@
   function turnIt(dt, thing, look) {
     on.speed += ((look.spin || 0) - on.speed) * Math.min(1, dt * 3);
     on.turn += on.speed * dt;
-    const shake = on.pulse * Math.sin(on.pulse * 30) * 0.12;
+    const shake = thing.hold === "worn" ? 0 : on.pulse * Math.sin(on.pulse * 30) * 0.12;
     thing.item.rotation.y = on.turn + (thing.push ? 0 : shake);
     if (thing.name === "try_top") thing.item.rotation.z = on.speed > 1 ? Math.sin(on.turn * 0.23) * 0.07 : 0.24; // prettier-ignore
   }
@@ -378,7 +390,8 @@
     on.spark = Math.max(0, on.spark - dt * 1.7);
     p.visible = on.spark > 0 && Boolean(on.thing);
     if (!p.visible) return;
-    const h = HOLD[on.thing.hold];
+    const hold = HOLD[on.thing.hold];
+    const h = hold.spark ? { y: hold.spark[0], z: hold.spark[1] } : hold;
     const pos = p.geometry.attributes.position;
     const k = 1 - on.spark;
     for (let i = 0; i < DOTS; i += 1) {

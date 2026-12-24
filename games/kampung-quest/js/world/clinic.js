@@ -148,7 +148,7 @@
       room: spot(2, 7.6, 1.9, 5, 1.2),
     };
     const at = F.at(-2.4, 5.45);
-    const crew = { desk: F.at(-1.9, 7.2), duty: F.at(DUTY.a, DUTY.d), doctor: F.at(1.7, 7.2) };
+    const crew = { desk: F.at(-1.9, 7.2), duty: F.at(DUTY.a, DUTY.d), cast: "dr_nurul", room: F.at(1.7, 7.2) }; // prettier-ignore
     const screens = [P.ShopSpots.box(F, -3, 6.2, -0.96, 6.6)]; // the high part of the desk
     const rod = { ...F.at(SCALE.a, SCALE.d), y: FLOOR + SCALE.plate, turn: 0 };
     P.ShopSpots.add({ id: "clinic", sign: "KLINIK", region: "kampung", spots, make: spots.desk, at, middle: F.at(0, 4.9), beside: helpers(F), crew, rod, screens }); // prettier-ignore

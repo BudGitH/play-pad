@@ -175,6 +175,7 @@
   function barber() {
     if (G.Hero.isGirl()) return girlAtBarber();
     G.Menus.barber({
+      onClose: inTheChair(),
       price: KQ.Sim.SERVICES.barber.price,
       current: () => sim().outfit,
       coins: () => sim().economy.coins,
@@ -189,11 +190,33 @@
         sim().outfit = { hair: look.hair, hat: look.hat };
         sim().umrah.setCut("none"); // a new look from the barber replaces the tahallul haircut
         G.Player.applyOutfit(S().player, sim().outfit);
+        S().player.rig.hatOff = false; // the new look goes on in the chair
+        G.Audio.play("snip");
+        G.RitualLook.puff(7);
         G.Audio.play("good");
         S().hudDirty = true;
         return { ok: true, hint: "Handsome! Looking sharp." };
       },
     });
+  }
+
+  /**
+   * The hero walks to the free chair at the mirrors and sits while the sheet of haircuts is open. Returns what to do when
+   * it closes: get up again. Nothing to do when the hero is held by something else.
+   */
+  function inTheChair() {
+    const rec = KQ.ShopSpots.get("barber");
+    const P = S().player;
+    if (!rec || P.locked || G.HomeSeq.busy()) return undefined;
+    const room = G.VisitStage.begin(rec);
+    const spot = G.VisitStage.standing(rec.spots.chair);
+    G.Player.lock(P, null, "idle");
+    G.VisitStage.go(room, spot, () => undefined);
+    G.VisitStage.filmHero(spot, "worn");
+    return function () {
+      G.Camera.clearShot();
+      G.VisitStage.halt(() => G.Player.release(P));
+    };
   }
 
   /** The barber's cuts are boys' cuts: the girl hero is sent (kindly) to the tailor for her hair or hijab, free. */

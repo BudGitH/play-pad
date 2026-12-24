@@ -1078,6 +1078,7 @@ kbd {
 /* the barber: two columns of larger style previews, a comfortable width on any screen */
 .kq-menu-looks {
   width: min(560px, calc(100vw - 48px));
+  max-width: 100%; /* the panel at the side of a wide screen is narrower */
 }
 .kq-grid.kq-grid-looks {
   grid-template-columns: repeat(2, minmax(0, 1fr));

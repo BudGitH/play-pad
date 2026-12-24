@@ -10,6 +10,7 @@ from gelam_set import crescent, star
 
 WHITE, GREY, PALE = "marble:f3f1ea", "marble:bdbdb6", "plaster:efece2"
 GOLD, DARK = "gold:dca845", "pane:22302f"
+LIGHT, DUSK = "marble:e6e6e0", "pane:3d5257"  # the outside is light grey stone: it stands in its own shade half the day
 
 
 def ring_arch(m, hw, spring, y0, y1, n=13, w=0.42, rise=1.35, kind="pointed"):
@@ -114,15 +115,15 @@ def haram_wall(m):
     """One 6 m panel of the outer wall, 16 m high, its face at y = 0: grey stone below with a tall window under a
     two-coloured arch, three small windows above, string courses, a crest."""
     w = 3.0
-    m.box(GREY, -w, -0.12, 0, w, 0.3, 8.0)
-    m.box("marble:a3a49d", -w, -0.3, 0, w, 0.3, 0.9, b=0.02)
+    m.box(LIGHT, -w, -0.12, 0, w, 0.3, 8.0)
+    m.box("marble:bfc0b9", -w, -0.3, 0, w, 0.3, 0.9, b=0.02)
     m.box(PALE, -w, -0.06, 8.0, w, 0.3, 14.6)
     for s in (-1, 1):
         m.box(WHITE, s * w - 0.28, -0.3, 0.9, s * w + 0.28, 0, 14.0, b=0.015)
     with m.at(z=1.6):
         ring_flat(m, 1.25, 3.1, -0.13, n=9, w=0.34, rise=1.2)
         o = arch_outline(-1.25, 1.25, 0, 3.1, "pointed", 8, rise=1.5)
-        m.prism(DARK, o, -0.15, -0.1)
+        m.prism(DUSK, o, -0.15, -0.1)
         for s in (-1, 1):
             m.box(WHITE, s * 1.42 - 0.17, -0.26, -0.1, s * 1.42 + 0.17, -0.1, 3.1)
         m.box(WHITE, -1.75, -0.34, -0.3, 1.75, -0.08, -0.08, b=0.015)
@@ -130,7 +131,7 @@ def haram_wall(m):
     for x in (-1.6, 0, 1.6):
         o = arch_outline(x - 0.42, x + 0.42, 9.6, 11.2, "round", 5)
         m.prism(WHITE, arch_outline(x - 0.58, x + 0.58, 9.5, 11.2, "round", 5), -0.18, 0, holes=[o])
-        m.prism(DARK, o, -0.09, -0.05)
+        m.prism(DUSK, o, -0.09, -0.05)
     m.quad("art:girih_band", (-w, -0.075, 12.7), (w, -0.075, 12.7), (w, -0.075, 13.4), (-w, -0.075, 13.4))
     for z0, z1, o in ((7.9, 8.25, 0.42), (8.9, 9.05, 0.25), (12.5, 12.68, 0.25), (14.0, 14.3, 0.45), (14.3, 14.6, 0.6)):
         m.box(WHITE, -w, -o, z0, w, 0.0, z1)
@@ -148,8 +149,8 @@ def haram_gate(m):
             y = -d
             for s in (-1, 1):
                 a, b = sorted((s * (hw + 0.95), s * w))
-                m.box(GREY, a, y - 0.12, 0, b, y + 0.3, 14.2, b=0.03)
-                m.box("marble:a3a49d", a - 0.08, y - 0.28, 0, b + 0.08, y + 0.3, 1.2, b=0.03)
+                m.box(LIGHT, a, y - 0.12, 0, b, y + 0.3, 14.2, b=0.03)
+                m.box("marble:bfc0b9", a - 0.08, y - 0.28, 0, b + 0.08, y + 0.3, 1.2, b=0.03)
                 m.box(WHITE, a + 0.35, y - 0.2, 3.2, b - 0.35, y, 12.4, b=0.02)
                 m.quad("art:girih_tall", (a + 0.55, y - 0.215, 3.4), (b - 0.55, y - 0.215, 3.4), (b - 0.55, y - 0.215, 12.2), (a + 0.55, y - 0.215, 12.2))
                 m.lathe(WHITE, [(0.34, 0), (0.34, 0.5), (0.24, 0.7), (0.21, 5.6), (0.25, 5.7)], 12, cx=s * (hw + 0.45), cy=y - 0.05)
@@ -164,7 +165,7 @@ def haram_gate(m):
                 x = (i - 3) * 1.95
                 o = arch_outline(x - 0.55, x + 0.55, 15.3, 17.0, "round", 6)
                 m.prism(WHITE, arch_outline(x - 0.75, x + 0.75, 15.15, 17.0, "round", 6), y - 0.12, y + 0.2, holes=[o])
-                m.prism(DARK, o, y + 0.05, y + 0.12)
+                m.prism(DUSK, o, y + 0.05, y + 0.12)
                 m.box(WHITE, x - 0.04, y - 0.02, 15.3, x + 0.04, y + 0.08, 17.5)
             m.quad("art:girih_band", (-w, y + 0.13, 18.5), (0, y + 0.13, 18.5), (0, y + 0.13, 19.5), (-w, y + 0.13, 19.5))
             m.quad("art:girih_band", (0, y + 0.13, 18.5), (w, y + 0.13, 18.5), (w, y + 0.13, 19.5), (0, y + 0.13, 19.5))
@@ -188,15 +189,15 @@ def haram_minaret(m):
     """A minaret of the Haram, 72 m high on a 5.2 m square foot: a grey stone base, a roofed eight-sided gallery, a fluted white
     shaft, a second gallery, a ribbed cap with a gold crescent."""
     r = 2.6
-    m.box(GREY, -r, -r, 0, r, r, 21.5, b=0.05)
-    m.box("marble:a3a49d", -r - 0.15, -r - 0.15, 0, r + 0.15, r + 0.15, 1.2, b=0.04)
+    m.box(LIGHT, -r, -r, 0, r, r, 21.5, b=0.05)
+    m.box("marble:bfc0b9", -r - 0.15, -r - 0.15, 0, r + 0.15, r + 0.15, 1.2, b=0.04)
     for k in range(4):
         with m.at(rz=k * 90):
             m.box(WHITE, -r - 0.1, -r - 0.1, 0, -r + 0.45, -r + 0.45, 21.5, b=0.03)
             for z in (4.0, 13.0):
                 o = arch_outline(-0.75, 0.75, z, z + 3.6, "pointed", 6)
                 m.prism(WHITE, arch_outline(-1.05, 1.05, z - 0.25, z + 3.6, "pointed", 6), -r - 0.12, -r + 0.05, holes=[o])
-                m.prism(DARK, o, -r - 0.03, -r + 0.02)
+                m.prism(DUSK, o, -r - 0.03, -r + 0.02)
             for z in (10.4, 20.7):
                 m.box(WHITE, -r - 0.2, -r - 0.2, z, r + 0.2, -r + 0.1, z + 0.5)
     m.lathe(PALE, [(r * 1.08, 21.5), (r * 1.0, 24.0), (r * 1.05, 26.0)], 8, a0=22.5, a1=382.5)

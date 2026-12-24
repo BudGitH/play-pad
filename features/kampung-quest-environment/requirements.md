@@ -10,8 +10,8 @@
 
 ## What & why
 
-- **What:** the town, the amenities and the holy cities are rebuilt from models made in Blender after photographs: MRT stations with fare gates and platform doors, flats, shophouses, bazaar, mall, library, the Haram, the Prophet's Mosque and the Hajj sites. Each city gets a new district to explore: **Gelam Bay** in Singapore, the **Hijaz quarter** with a fast train to Madinah in Makkah. Shops are furnished and alive, stalls cook with fire and smoke, and playgrounds can be played on.
-- **Why:** the owner's requests of 2026-12-23: "improve the township landscape, amenities", "see the real mrt stations, gantries", "create a new town in both cities where player can explore more", "the shops should have fully furnished and actions e.g. people viewing, buying, food stalls cooking, serving", "improve the fidelity where cooking, fire showing, smoke", "buildings as well improve, its blocky and flat", "let user interact with playgrounds, slides".
+- **What:** the town, the amenities and the holy cities are rebuilt from models made in Blender after photographs: MRT stations with fare gates and platform doors, flats, shophouses, bazaar, mall, library, the Haram, the Prophet's Mosque and the Hajj sites. Each city gets a new district to explore: **Gelam Bay** in Singapore, the **Hijaz quarter** with a fast train to Madinah in Makkah. Shops are furnished and alive, stalls cook with fire and smoke, playgrounds can be played on, the clinic can be visited, and every shop has a small experience of its own.
+- **Why:** the owner's requests of 2026-12-23: "improve the township landscape, amenities", "see the real mrt stations, gantries", "create a new town in both cities where player can explore more", "the shops should have fully furnished and actions e.g. people viewing, buying, food stalls cooking, serving", "improve the fidelity where cooking, fire showing, smoke", "buildings as well improve, its blocky and flat", "let user interact with playgrounds, slides", "internal of shop houses please improve it", "add a clinic too so users can interact as well and doctor visits; every shop has an experience where they can buy, look at things as well as go through the experience".
 
 ## Business requirements & success metrics
 
@@ -41,6 +41,8 @@
 - **Makkah and Madinah.** The Haram, the Prophet's Mosque, Quba, Mina and the Jamarat are modelled. Behind the plaza lies the Hijaz quarter: houses with wooden bays, a covered souq, a workshop of the Kiswah, a garden with a playground, a coffee-pot roundabout, and a station from which a fast train crosses the desert to Madinah and back.
 - **Shops.** Every shophouse and souq niche with an open front is furnished and has a keeper and customers who look around. At a stall people queue, order, pay, watch, take the plate and sit down to eat, while the cook works over flames, steam and smoke; shutters come down at night.
 - **Buying.** The Action button at a till opens a small sheet. The hero steps up, asks, pays and is served in a scene of about six seconds that can be skipped. Food leads to the eating steps; a keepsake goes into the Bag, one of each, counted per region.
+- **Looking, trying, going through it.** Beside "Buy" each shop offers "Look round": three or four cards that lead the hero from one thing to the next (the camera shows it, a sentence says what it is), one thing to try with the hands (pull the tea, choose the oil, tie the sandal, pump the tyre, turn the lantern) where the choices show on the thing itself, and a small ending. No choice is wrong and nothing has to be bought.
+- **The clinic.** Next to the barber: a waiting room with a toy corner, a front desk, and the doctor's room behind a sliding door. A visit is a check-up: say hello and take a number, wait on a chair until it is called, stand on the scale to be measured, sit on the couch to hear the heart, name the shapes on the eye chart, choose a plaster or a tip for the day, and leave with a sticker. No needle, no blood, no illness; it is free.
 - **Playgrounds.** Slide, swings, see-saw, merry-go-round, climbing dome and spring riders can be used, with a "Higher" / "Faster" push and "Get off". The children of the crowd use them too.
 
 ## Acceptance criteria
@@ -59,10 +61,14 @@
 - [ ] AC-12: Nothing floats, nothing is cut by something else, and the hero can walk every path (grounding, overlap, collision and walkable probes).
 - [ ] AC-13: At most 400 draw calls (shadows included) on the low tier in every new place, day and night; the AC-14 frame time stays within its limit.
 - [ ] AC-14: No console error in either region; the game still runs from `file://`.
+- [ ] AC-15: The rooms of the shophouses and of the souq are finished: patterned floor, dado, papered wall with pictures, boarded or beamed ceiling, hanging lamps, furniture that fits the trade.
+- [ ] AC-16: The clinic can be visited from the door to the sticker by Dani, the boy and the girl; chairs, scale and couch fit; the doctor and the nurse walk to where they are needed; closed at night with a message.
+- [ ] AC-17: Every shop with an open front can be gone through (look, try, end) in both regions; every card brings the hero to its place on a free path; the ending can be reached whatever is chosen; "Not now", Pause and Pray end or hold it cleanly.
 
 ## Edge cases & error states
 
 - A closed shop, no coins, a second keepsake of a kind, a prayer that falls due while being served, a stall with nobody at work (the food is handed over without a scene).
+- A visit under way when a prayer falls due, the shop closes, the phone is turned, or Pray is pressed with the card tucked away: the visit ends first and the hero stands on free floor.
 - A child of the crowd on the swing the hero wants: the other seat is offered first.
 - The low tier: rooms and small parts are drawn only near the hero.
 

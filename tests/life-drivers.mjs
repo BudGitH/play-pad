@@ -46,9 +46,9 @@ export function sayHiTo(id) {
   return { target, ok, hi: k.hi() };
 }
 
-/** Make `run`, `greetable` and `sayHiTo` available to the scenarios as page globals. */
+/** Make `run`, `greetable`, `sayHiTo` and `quietSpot` available to the scenarios as page globals. */
 export async function installHelpers(page) {
-  const defs = [run, greetable, sayHiTo].map((f) => String(f).replace("export ", ""));
+  const defs = [run, greetable, sayHiTo, quietSpot].map((f) => String(f).replace("export ", ""));
   await page.addScriptTag({ content: defs.join("\n") });
 }
 
@@ -100,6 +100,20 @@ export function waveLockScenario() {
   return out;
 }
 
+/** Of the open ground within 14 m of the hero, the place furthest from everybody in the crowd (room for two). */
+export function quietSpot() {
+  const G = window.KQ.Game;
+  const { crowd, world, player } = G.S;
+  const free = (x, z) =>
+    G.CrowdZones.clear(world, x, z, 0.6) && Math.abs(world.heightAt(x, z) - player.pos.y) < 0.1;
+  const near = (x, z) => Math.min(...crowd.members.map((m) => Math.hypot(m.x - x, m.z - z)));
+  const all = [];
+  for (let x = -14; x <= 14; x += 1)
+    for (let z = -14; z <= 14; z += 1) all.push({ x: player.pos.x + x, z: player.pos.z + z });
+  const spots = all.filter((p) => free(p.x, p.z) && free(p.x + 1.3, p.z));
+  return spots.sort((a, b) => near(b.x, b.z) - near(a.x, a.z))[0];
+}
+
 /** Bring cast neighbour `id` next to the hero, standing free in daylight, and report the chooser. */
 export function castStage(id) {
   const k = window.__kq;
@@ -118,7 +132,7 @@ export function castStage(id) {
     });
   run(2);
   const A = G.S.npcs.byId[id];
-  const hero = G.S.player.pos;
+  const hero = window.quietSpot(); // children play here: "Say hi" goes to whoever stands nearest
   A.hidden = false;
   A.show = 1;
   A.group.visible = true;

@@ -497,14 +497,16 @@ export function busStop() {
   window.__kq.setMinute(450);
   T.stand(30, 8, -Math.PI / 2);
   window.__kq.step(1500, true);
-  const s0 = T.veh().bus;
+  let s0 = T.veh().bus; // the counts on the way to the kampung stop: other stops come first
   const out = { seated: 0, door: 0 };
   let visited = false;
   T.frames(T.BUS_ROUND, function () {
     const b = T.veh().bus;
     if (b.state !== "away") out.seated = Math.max(out.seated, b.riders);
     if (b.state === "stop") out.door = Math.max(out.door, b.doors);
-    if (b.at === "bus_stop") visited = true; // the kampung stop by the hero, not the town centre's or the north one
+    if (b.at === "bus_stop")
+      visited = true; // the kampung stop by the hero, not the bay's, the town centre's or the north one
+    else if (!visited) s0 = b;
     const done =
       visited && b.state === "drive" && b.boarded + b.alighted > s0.boarded + s0.alighted;
     return !done;

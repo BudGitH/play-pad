@@ -158,13 +158,32 @@ test("shops shut at night: shutters down, no shopkeepers", async ({ page }) => {
   await boot(page, "?still=1&autoq=0&q=low");
   const out = await kq(page, visit, { id: "minimart", minute: 180 });
   expect(out.people).toEqual([]);
-  const shut = await kq(
-    page,
-    () =>
-      window.KQ.Game.S.world.group.children.length >= 0 &&
-      window.KQ.Stores.isOpen(window.KQ.Stores.get("minimart"), 180),
-  );
-  expect(shut).toBe(false);
+  const front = (minute) =>
+    kq(
+      page,
+      (at) => {
+        const { KQ, THREE, __kq } = window;
+        __kq.setMinute(at);
+        __kq.step(300);
+        const rec = KQ.Stores.get("minimart");
+        const down = [];
+        KQ.Game.S.scene.traverseVisible((o) => o.name === "storeShutters" && down.push(o));
+        const { door } = rec;
+        const ray = new THREE.Raycaster(
+          new THREE.Vector3(door.x, 1.2, door.z + 3),
+          new THREE.Vector3(0, 0, -1),
+          0,
+          3.5,
+        );
+        return {
+          open: KQ.Stores.isOpen(rec, at),
+          shutter: ray.intersectObjects(down, false).length > 0,
+        };
+      },
+      minute,
+    );
+  expect(await front(180), "at 3 in the morning").toEqual({ open: false, shutter: true });
+  expect(await front(660), "at 11 the shutter is up").toEqual({ open: true, shutter: false });
 });
 
 test("Makkah and Madinah souq kiosks, salon and tailors are stocked and staffed", async ({

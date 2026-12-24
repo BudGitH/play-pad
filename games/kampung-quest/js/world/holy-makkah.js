@@ -40,7 +40,7 @@
     P.HolyGround.sand(c, { x0: -560, z0: -700, x1: 470, z1: 640 });
     [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, ROADS[0], t));
     [-30, 34, 71.25].forEach((t) => P.HolyGround.zebra(c, ROADS[2], t)); // the ways to the Hijaz quarter
-    B.aabb("marble", -34, 0, -96.5, 34, 0.1, -58, 0xd5cdb8);
+    B.aabb("marble", -34, 0, -96.5, 34, 0.1, -58, 0xe6e0d0);
     B.aabb("marble", -8, 0, -116, 8, 0.08, -96, 0xf4efe2);
     B.aabb("tiles", -34, 0.1, -96.5, 34, 0.12, -95.9, 0xb8aa84);
     B.aabb("tiles", -34, 0.1, -58.6, 34, 0.12, -58, 0xb8aa84);

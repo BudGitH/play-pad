@@ -1,6 +1,6 @@
 # Reference photos
 
-What the models of PLAY-033 were made from: 190 photographs from Wikimedia Commons, looked at for proportions, materials
+What the models of PLAY-033 were made from: 197 photographs from Wikimedia Commons, looked at for proportions, materials
 and the parts that make a place recognisable. **No photograph is in this repository or in the game**; every shape is
 modelled in `../models/*_set.py` and every sign is drawn by `js/world/env-art*.js`.
 
@@ -9,12 +9,42 @@ height of view), and the model was corrected until the outline, the rhythm of th
 purpose: names and marks of operators and shops, the Merlion and the real dragon playground (works of known artists, possibly still protected), and
 any lettering of sacred text on ornament (geometric patterns stand in its place).
 
+Photographs under a share-alike licence (CC BY-SA) were looked at, never copied, traced or used as a texture; they are
+listed here to say where a proportion or a detail comes from.
+
+## Drawn sheets
+
+Front, side, back or plan at one scale, sizes, colours and key details. The clinic, the shop interiors and the barber's chair were drawn
+**before** modelling. The mini-mart, the things to try and the things held at the doctor's were modelled straight from
+known sizes; their sheets were rendered from the finished models afterwards (`../models/sheet.py`), as the record to
+compare the next change against.
+
+| Sheet                                              | Models                                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Shop interiors](shop-interiors.jpg)               | `shops_set.py`, `shopfit_set.py`; built by `js/world/shop-finish.js`, `shop-room.js`     |
+| [The barber's chair and cape](barber.jpg)          | `shops_set.py` (`salon_chair`, `salon_mirror`, `salon_place`), `try_set.py` (`try_cape`) |
+| [The clinic](clinic.jpg)                           | `clinic_set.py`; built by `js/world/clinic.js`                                           |
+| [Held and worn at the doctor's](doctor-things.jpg) | `try_set.py`                                                                             |
+| [The mini-mart](mini-mart.jpg)                     | `corner_set.py`; built by `js/world/corner-shops.js`                                     |
+| [Things to try](things-to-try.jpg)                 | `try_set.py`; shown by `js/game/visit-show.js`                                           |
+
 ## Al-Masjid an-Nabawi (`madinah_set.py`)
 
-- [Abdulbari ath-Thubaity delivering sermon at Prophet's Mosque Medina](https://commons.wikimedia.org/wiki/File:Abdulbari_ath-Thubaity_delivering_sermon_at_Prophet%27s_Mosque_Medina.jpg), Unknown authorUnknown author, CC BY-SA 4.0
+- [Abdulbari ath-Thubaity delivering sermon at Prophet's Mosque Medina](https://commons.wikimedia.org/wiki/File:Abdulbari_ath-Thubaity_delivering_sermon_at_Prophet%27s_Mosque_Medina.jpg), unknown author, CC BY-SA 4.0
 - [Al-Baqi Cemetery 2021](https://commons.wikimedia.org/wiki/File:Al-Baqi_Cemetery_2021.jpg), Saleh Al Hussain, CC BY 4.0
 - [Al-Masjid al-Nabawī al-Sharīf Original Construction 1 AH](https://commons.wikimedia.org/wiki/File:Al-Masjid_al-Nabaw%C4%AB_al-Shar%C4%ABf_Original_Construction_1_AH.jpg), SPQR10, CC0
 - [Al-Masjid an Nabawi](https://commons.wikimedia.org/wiki/File:Al-Masjid_an_Nabawi.jpg), Meshari Alawfi, CC BY 4.0
+
+## Barber's chair (`shops_set.py`, `try_set.py`)
+
+The side view on the drawn sheet is the public-domain catalogue drawing.
+
+- [Antique 'Star' model barber chair](https://commons.wikimedia.org/wiki/File:Antique_%27Star%27_model_barber_chair.jpg), Eric Polk, CC BY-SA 4.0
+- [Antique 'Star' model barber chair footplate](https://commons.wikimedia.org/wiki/File:Antique_%27Star%27_model_barber_chair_footplate.jpg), Eric Polk, CC BY-SA 4.0
+- [Antique 'Star' model barber chair plaque](https://commons.wikimedia.org/wiki/File:Antique_%27Star%27_model_barber_chair_plaque.jpg), Eric Polk, CC BY-SA 4.0
+- [Kochs' Gold Medal Hydraulic Barbers' Chair No. 23](https://commons.wikimedia.org/wiki/File:Kochs%27_Gold_Medal_Hydraulic_Barbers%27_Chair_No._23.jpg), unknown author, Public domain
+- [MOHAI - J. N. Hooper's Barber Shop - A](https://commons.wikimedia.org/wiki/File:MOHAI_-_J._N._Hooper%27s_Barber_Shop_-_A.jpg), Joe Mabel, CC BY-SA 3.0
+- [Scottsdale-1905 Barber Chair](https://commons.wikimedia.org/wiki/File:Scottsdale-1905_Barber_Chair.jpg), Marine 69-71, CC BY-SA 4.0
 
 ## Bay front, hotel and wheel, simplified (`gelam_set.py`)
 
@@ -32,6 +62,10 @@ any lettering of sacred text on ornament (geometric patterns stand in its place)
 - [After Farrer Park Station Exit G bus stop 11-11-2023(2)](https://commons.wikimedia.org/wiki/File:After_Farrer_Park_Station_Exit_G_bus_stop_11-11-2023%282%29.jpg), LN9267, CC BY-SA 4.0
 - [After Woodlands Waterfront Park bus stop 15-05-2024](https://commons.wikimedia.org/wiki/File:After_Woodlands_Waterfront_Park_bus_stop_15-05-2024.jpg), LN9267, CC BY-SA 4.0
 - [Bedok Station Exit B bus stop 03-12-2024](https://commons.wikimedia.org/wiki/File:Bedok_Station_Exit_B_bus_stop_03-12-2024.jpg), LN9267, CC BY-SA 4.0
+
+## The clinic (`clinic_set.py`)
+
+- [RD CFDL-Lytle Community Health Center - Community Facility Direct Loan (20171205-RD-LSC-0177)](https://commons.wikimedia.org/wiki/File:RD_CFDL-Lytle_Community_Health_Center_-_Community_Facility_Direct_Loan_%2820171205-RD-LSC-0177%29.jpg), USDAgov, Public domain
 
 ## Covered walkway (`street_set.py`)
 
@@ -112,7 +146,7 @@ any lettering of sacred text on ornament (geometric patterns stand in its place)
 - [A golden gate](https://commons.wikimedia.org/wiki/File:A_golden_gate.jpg), omar_chatriwala, CC BY 2.0
 - [Edited Khalili Collection Hajj and Arts of Pilgrimage txt 0039a Panel from the H](https://commons.wikimedia.org/wiki/File:Edited_Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0039a_Panel_from_the_Hizam%28or_Belt%29_of_the_Kaabah-early20thcentCE_ccbysa3.0.jpg), Original textile artist: Unknown; original media f, CC BY-SA 3.0
 - [Khalili Collection Hajj and Arts of Pilgrimage (Quraysh)](https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_%28Quraysh%29.jpg), Khalili Collections, CC BY-SA 3.0 igo
-- [Pilgrims begin this year's Hajj rituals with a circumambulation of the Kaaba (20](https://commons.wikimedia.org/wiki/File:Pilgrims_begin_this_year%27s_Hajj_rituals_with_a_circumambulation_of_the_Kaaba_%282025%29.jpg), Unknown authorUnknown author, CC BY-SA 4.0
+- [Pilgrims begin this year's Hajj rituals with a circumambulation of the Kaaba (20](https://commons.wikimedia.org/wiki/File:Pilgrims_begin_this_year%27s_Hajj_rituals_with_a_circumambulation_of_the_Kaaba_%282025%29.jpg), unknown author, CC BY-SA 4.0
 - [Direction-Kaaba](https://commons.wikimedia.org/wiki/File:Direction-Kaaba.jpg), Qibla-direction, CC0
 - [Edited 16x9 Quran Only Khalili Collection Hajj and Arts of Pilgrimage txt 0039b-](https://commons.wikimedia.org/wiki/File:Edited_16x9_Quran_Only_Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0039b-19th_Cent._Panel_from_the_Sitarah_of_the_Door_of_the_Ka%27bah_ccbysa3.0.jpg), Original textile artist: Unknown; original media f, CC BY 3.0
 - [Edited Great Mosque of Mecca1 5-2019-ccsa4.0 (cropped)](https://commons.wikimedia.org/wiki/File:Edited_Great_Mosque_of_Mecca1_5-2019-ccsa4.0_%28cropped%29.jpg), Saudipics.com, CC BY-SA 4.0
@@ -198,43 +232,43 @@ any lettering of sacred text on ornament (geometric patterns stand in its place)
 - [Bab Jadid, Historic Jeddah (2023)](https://commons.wikimedia.org/wiki/File:Bab_Jadid,_Historic_Jeddah_%282023%29.jpg), Saudi Press Agency (SPA), CC BY-SA 4.0
 - [Dikkah sitting in Old Jeddah (Al Balad), Saudi Arabia in November 2022 (cropped)](https://commons.wikimedia.org/wiki/File:Dikkah_sitting_in_Old_Jeddah_%28Al_Balad%29,_Saudi_Arabia_in_November_2022_%28cropped%29.jpg), Anne and David, Public domain
 
-## Shop interiors: bookshop (`shops_set.py`)
+## More photos: bookshop (`shops_set.py`)
 
 - [Second-hand Bookshop](https://commons.wikimedia.org/wiki/File:Second-hand_Bookshop.jpg), five seventh, CC BY 2.0
 - [Paris - A bookshop - 2697](https://commons.wikimedia.org/wiki/File:Paris_-_A_bookshop_-_2697.jpg), Jorge Royan, CC BY-SA 3.0
 
-## Shop interiors: dates (`shops_set.py`)
+## More photos: dates (`shops_set.py`)
 
 - [Medina dates market](https://commons.wikimedia.org/wiki/File:Medina_dates_market.JPG), Adiput (talk), Public domain
 
-## Shop interiors: goldshop (`shops_set.py`)
+## More photos: jewellery (`shops_set.py`)
 
 - [Lascar The Gold Souk (4608280708)](https://commons.wikimedia.org/wiki/File:Lascar_The_Gold_Souk_%284608280708%29.jpg), Jorge Láscar from Australia, CC BY 2.0
 - [Dubai Gold Souk on 9 May 2007 Pict 2](https://commons.wikimedia.org/wiki/File:Dubai_Gold_Souk_on_9_May_2007_Pict_2.jpg), Imre Solt, CC BY-SA 3.0
 
-## Shop interiors: hotelmd (`shops_set.py`)
+## More photos: hotels in Madinah (`madinah_set.py`)
 
 - [Hotel Marrakech, Old Medina Tetouan](https://commons.wikimedia.org/wiki/File:Hotel_Marrakech,_Old_Medina_Tetouan.jpg), Ideophagous, CC BY-SA 4.0
 - [Hotel Marrakech, Old Medina Tetouan 2](https://commons.wikimedia.org/wiki/File:Hotel_Marrakech,_Old_Medina_Tetouan_2.jpg), Ideophagous, CC BY-SA 4.0
 - [Hotel les Amis Casablanca Medina](https://commons.wikimedia.org/wiki/File:Hotel_les_Amis_Casablanca_Medina.jpg), Ideophagous, CC BY-SA 4.0
 - [Medina del Campo - Hotel La Mota](https://commons.wikimedia.org/wiki/File:Medina_del_Campo_-_Hotel_La_Mota.jpg), Zarateman, CC0
 
-## Shop interiors: lamps (`shops_set.py`)
+## More photos: lamps and lanterns (`shops_set.py`)
 
 - [Lantern souk in Marrakech](https://commons.wikimedia.org/wiki/File:Lantern_souk_in_Marrakech.jpg), PennyLane24, CC BY-SA 4.0
 - [Oriental hanging lanterns. Souk Haddadine, Marrakech Medina, Morocco](https://commons.wikimedia.org/wiki/File:Oriental_hanging_lanterns._Souk_Haddadine,_Marrakech_Medina,_Morocco.jpg), Petar Milošević, CC BY-SA 4.0
 - [Oriental hanging lanterns. Souk Haddadine, Marrakech Medina (سوق الحدادين مراكش)](https://commons.wikimedia.org/wiki/File:Oriental_hanging_lanterns._Souk_Haddadine,_Marrakech_Medina_%28%D8%B3%D9%88%D9%82_%D8%A7%D9%84%D8%AD%D8%AF%D8%A7%D8%AF%D9%8A%D9%86_%D9%85%D8%B1%D8%A7%D9%83%D8%B4%29.jpg), Petar Milošević, CC BY-SA 4.0
 
-## Shop interiors: lotus (`shops_set.py`)
+## More photos: lotus pond (`gelam_set.py`)
 
 - [Lotus Pond, Chinese Garden, Singapore 202409](https://commons.wikimedia.org/wiki/File:Lotus_Pond,_Chinese_Garden,_Singapore_202409.jpg), FN-082, CC BY-SA 4.0
 - [Lotus at the Open Theater Pond in Singapore Botanical Garders (3179179941)](https://commons.wikimedia.org/wiki/File:Lotus_at_the_Open_Theater_Pond_in_Singapore_Botanical_Garders_%283179179941%29.jpg), Hari K Patibanda, CC BY 2.0
 
-## Shop interiors: perfumeshop (`shops_set.py`)
+## More photos: perfume (`shops_set.py`)
 
-- [By the waters of Carthage (1906) (14597368928)](https://commons.wikimedia.org/wiki/File:By_the_waters_of_Carthage_%281906%29_%2814597368928%29.jpg), Internet Archive Book Images, No restrictions
+- [By the waters of Carthage (1906) (14597368928)](https://commons.wikimedia.org/wiki/File:By_the_waters_of_Carthage_%281906%29_%2814597368928%29.jpg), Internet Archive Book Images, no known copyright restrictions (Flickr Commons)
 
-## Shop interiors: playhdb (`shops_set.py`)
+## More photos: HDB playground (`play_set.py`)
 
 - [HDB playground](https://commons.wikimedia.org/wiki/File:HDB_playground.JPG), Terence Ong, CC BY 2.5
 - [Unnamed playground near Block 301 HDB Jurong East - 2022-05-01](https://commons.wikimedia.org/wiki/File:Unnamed_playground_near_Block_301_HDB_Jurong_East_-_2022-05-01.jpg), Wzhkevin, CC BY-SA 4.0
@@ -242,46 +276,46 @@ any lettering of sacred text on ornament (geometric patterns stand in its place)
 - [Unnamed playground near Block 305 HDB Jurong East 2 - 2022-05-01](https://commons.wikimedia.org/wiki/File:Unnamed_playground_near_Block_305_HDB_Jurong_East_2_-_2022-05-01.jpg), Wzhkevin, CC BY-SA 4.0
 - [Unnamed playground near Block 307 HDB Jurong East - 2022-05-01](https://commons.wikimedia.org/wiki/File:Unnamed_playground_near_Block_307_HDB_Jurong_East_-_2022-05-01.jpg), Wzhkevin, CC BY-SA 4.0
 
-## Shop interiors: prata (`shops_set.py`)
+## More photos: prata stall (`cook_set.py`)
 
 - [Making Roti Canai](https://commons.wikimedia.org/wiki/File:Making_Roti_Canai.jpg), AssFeder, CC BY-SA 4.0
 - [Roti Canai Celaru](https://commons.wikimedia.org/wiki/File:Roti_Canai_Celaru.jpg), Miss Izzah, CC BY-SA 4.0
 - [Roti canai and Teh Tarik, a typical Malaysian breakfast](https://commons.wikimedia.org/wiki/File:Roti_canai_and_Teh_Tarik,_a_typical_Malaysian_breakfast.jpg), Sam Hidayat, CC BY-SA 4.0
 
-## Shop interiors: satay (`shops_set.py`)
+## More photos: satay stall (`cook_set.py`)
 
 - [Pork satay being grilled](https://commons.wikimedia.org/wiki/File:Pork_satay_being_grilled.jpg), Feureau, CC BY-SA 3.0
 - [Satay and ChickenWing Grills](https://commons.wikimedia.org/wiki/File:Satay_and_ChickenWing_Grills.jpg), Dcubillas, CC BY-SA 3.0
 - [Satay hawker](https://commons.wikimedia.org/wiki/File:Satay_hawker.jpg), Taken by Jeff Ooi., CC BY 2.5
 - [Satay on Grill in TgAru](https://commons.wikimedia.org/wiki/File:Satay_on_Grill_in_TgAru.jpg), Dcubillas, CC BY-SA 3.0
 
-## Shop interiors: shawarma (`shops_set.py`)
+## More photos: shawarma (`cook_set.py`)
 
 - [Shawarma-sandwich-01](https://commons.wikimedia.org/wiki/File:Shawarma-sandwich-01.jpg), Vera Yu and David Li, CC BY 2.0
 - [Shawarma 3](https://commons.wikimedia.org/wiki/File:Shawarma_3.jpg), Vis M, CC BY-SA 4.0
 
-## Shop interiors: spices (`shops_set.py`)
+## More photos: spices (`shops_set.py`)
 
 - [Colourful spices in Dubai Spice Souk 2018](https://commons.wikimedia.org/wiki/File:Colourful_spices_in_Dubai_Spice_Souk_2018.jpg), Frodlekis, CC BY-SA 4.0
 - [Dubai Spice Souk 2](https://commons.wikimedia.org/wiki/File:Dubai_Spice_Souk_2.jpg), Asd akhilesh, CC BY-SA 4.0
 - [Dubai Spice Souk 2018](https://commons.wikimedia.org/wiki/File:Dubai_Spice_Souk_2018.jpg), Frodlekis, CC BY-SA 4.0
 
-## Shop interiors: swings (`shops_set.py`)
+## More photos: swings (`play_set.py`)
 
 - [Playground swing 01](https://commons.wikimedia.org/wiki/File:Playground_swing_01.jpg), Kritzolina, CC BY-SA 4.0
 - [Playground swing 03](https://commons.wikimedia.org/wiki/File:Playground_swing_03.jpg), Kritzolina, CC BY-SA 4.0
 
-## Shop interiors: tannour (`shops_set.py`)
+## More photos: tannour bakery (`cook_set.py`)
 
 - [A Tandoor also known as tannour is a cylindrical clay or metal oven used in cook](https://commons.wikimedia.org/wiki/File:A_Tandoor_also_known_as_tannour_is_a_cylindrical_clay_or_metal_oven_used_in_cooking_and_baking_in_Pakistan_and_other_Asian_countries.jpg), Tahsin Shah, CC BY-SA 4.0
 - [A recreation of a tandoor oven for making bread (37092480082)](https://commons.wikimedia.org/wiki/File:A_recreation_of_a_tandoor_oven_for_making_bread_%2837092480082%29.jpg), shankar s. from Dubai, united arab emirates, CC BY 2.0
 - [Az Tandoor e-citizen](https://commons.wikimedia.org/wiki/File:Az_Tandoor_e-citizen.jpg), Moonsun1981, CC BY-SA 3.0
 
-## Shop interiors: textileshop (`shops_set.py`)
+## More photos: cloth (`shops_set.py`)
 
 - [Bag containing fabric samples](https://commons.wikimedia.org/wiki/File:Bag_containing_fabric_samples.jpg), not stated, CC BY 4.0
 
-## Shop interiors: toyshop (`shops_set.py`)
+## More photos: toys (`shops_set.py`)
 
 - [Ludiloj por knaboj en vendejo Kari Kids](https://commons.wikimedia.org/wiki/File:Ludiloj_por_knaboj_en_vendejo_Kari_Kids.jpg), RG72, CC0
 
@@ -301,7 +335,7 @@ any lettering of sacred text on ornament (geometric patterns stand in its place)
 ## Street furniture (`street_set.py`)
 
 - [2013-08-03 Kampong Glam 05](https://commons.wikimedia.org/wiki/File:2013-08-03_Kampong_Glam_05.jpg), Gareth Wyn Jones, CC BY-SA 4.0
-- [Bussorah Mall 2, Dec 05](https://commons.wikimedia.org/wiki/File:Bussorah_Mall_2,_Dec_05.JPG), User:Sengkang, Copyrighted free use
+- [Bussorah Mall 2, Dec 05](https://commons.wikimedia.org/wiki/File:Bussorah_Mall_2,_Dec_05.JPG), User:Sengkang, copyrighted, free use for any purpose (the uploader's licence on Commons)
 - [Kampong Glam shophouses](https://commons.wikimedia.org/wiki/File:Kampong_Glam_shophouses.JPG), Terence Ong., CC BY 2.5
 - [Restoran Derwish Turkish, Bussorah Street - Singapura (13 Julai '24)](https://commons.wikimedia.org/wiki/File:Restoran_Derwish_Turkish,_Bussorah_Street_-_Singapura_%2813_Julai_%2724%29.jpg), Firzafp, CC BY 4.0
 - [Singapore Bussorah Street 05](https://commons.wikimedia.org/wiki/File:Singapore_Bussorah_Street_05.jpg), Zairon, CC BY-SA 4.0

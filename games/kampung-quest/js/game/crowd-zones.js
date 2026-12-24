@@ -173,6 +173,11 @@
     { name: "park", x0: 34, x1: 70, z0: 10, z1: 38, groups: 6 },
   ];
 
+  /** Ways where nobody stops to talk or eat: out of the pony corner's gate, through the covered walk, to the lawn. */
+  const LANES = [{ x0: 36, x1: 57, z0: 35.6, z1: 40.4 }];
+  const inLane = (x, z) =>
+    KQ.region !== "haramain" && LANES.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+
   /** Candidate points on a jittered grid in an area, the open ones first in a seeded random order. */
   function openPoints(world, area, clearance, step) {
     const rnd = U.rng(U.hash(area.name));
@@ -181,7 +186,8 @@
       for (let z = area.z0; z <= area.z1; z += step) {
         const px = x + (rnd() - 0.5) * step * 0.6;
         const pz = z + (rnd() - 0.5) * step * 0.6;
-        if (clear(world, px, pz, clearance)) pts.push({ x: px, z: pz, r: rnd() });
+        if (clear(world, px, pz, clearance) && !inLane(px, pz))
+          pts.push({ x: px, z: pz, r: rnd() });
       }
     }
     return pts.sort((a, b) => a.r - b.r);

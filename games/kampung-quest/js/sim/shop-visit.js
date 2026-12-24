@@ -58,6 +58,7 @@
       else if (st.show && out.hold === "floor") out.hold = "tray";
       const k = st.tap ? v.taps[i] / st.tap : 0;
       if (st.grow) out.grow = Math.max(out.grow, k);
+      if (st.clean) out.grow = 1 - k; // what has grown is brushed away again
       if (st.shine) out.shine = k;
       if (st.glow) out.glow = k;
       out.beat = Boolean(st.beat);
@@ -222,6 +223,9 @@
   const idOf = (region, sign) => region + ":" + slug(sign);
   /** The visit of a shop by the words on its board, or null. */
   const of = (region, sign) => signs(region)[sign] || null;
+  /** The visit as this hero has it: a shop may have something else to do for a girl (`girl`, in place of `make`). */
+  const suited = (def, girl) =>
+    girl && def.girl ? { ...def, make: def.girl, more: undefined } : def;
   /** Every shop of a region with a visit: [{ id, sign, emoji }]. */
   const all = (region) =>
     Object.keys(signs(region)).map((sign) => ({
@@ -257,7 +261,7 @@
     };
   }
 
-  KQ.Sim.Visit = { REWARD, open, of, all, idOf, fill, mix, placeOf, stepsFor, sanitize, create };
+  KQ.Sim.Visit = { REWARD, open, of, suited, all, idOf, fill, mix, placeOf, stepsFor, sanitize, create }; // prettier-ignore
 })(
   ((typeof window !== "undefined" ? window : globalThis).KQ =
     (typeof window !== "undefined" ? window : globalThis).KQ || {}),

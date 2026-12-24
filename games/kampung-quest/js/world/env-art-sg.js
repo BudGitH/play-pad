@@ -172,7 +172,16 @@
       [w * 0.8, h * 0.24],
     ]);
     words(g, "Bus 21 at every stop", w / 2, h * 0.76, w * 0.8, h * 0.065, "#47525b", 700);
-    words(g, "Mind the gap · Berhati-hati", w / 2, h * 0.88, w * 0.8, h * 0.055, "#8a6a1a", 700);
+    words(
+      g,
+      "Wait behind the line · Tunggu di sini",
+      w / 2,
+      h * 0.88,
+      w * 0.8,
+      h * 0.055,
+      "#8a6a1a",
+      700,
+    );
   }
 
   /** The street map: blocks, parks and water in soft colours with a red "you are here". */

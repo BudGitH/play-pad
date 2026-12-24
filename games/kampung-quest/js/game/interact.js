@@ -414,5 +414,5 @@
     if (table[id]) table[id]();
   }
 
-  G.Interact = { find, far, activate };
+  G.Interact = { find, far, activate, open: dispatchObject };
 })((window.KQ = window.KQ || {}));

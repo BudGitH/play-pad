@@ -1,21 +1,21 @@
 /* ============================================================================
- * FILE: clinic-staff.js
- * PURPOSE: The people and the moving parts of a visit to the clinic (G.ClinicStaff): who speaks (the nurse at the desk, the
- *          doctor), the doctor who comes to the scale, the couch, the eye chart and the door, and the bar of the height rod
- *          that slides down onto the hero's head.
- * BUSINESS CONTEXT: PLAY-033 ("a clinic with doctor visits"): a check-up is with somebody, not with a card. By day the
- *   doctor is Dr Nurul of the cast; when her routine takes her elsewhere the doctor on duty (crowd-stores.js) steps in.
- * DEPENDENCIES: KQ.ShopSpots "clinic" (world/clinic.js: `beside`, `rod`), npc-agent.js (a goal with a pose), crowd members,
- *   visit-show.js (`model`), greetings.js.
- * HOW TO TEST: tests/kampung-quest-clinic.spec.mjs
+ * FILE: visit-staff.js
+ * PURPOSE: The people and the moving parts of a visit where somebody comes to the visitor (G.VisitStaff): who speaks, the
+ *          helper (the doctor, the barber) who comes to the place of the card that is on, and at the clinic the bar of the
+ *          height rod that slides down onto the hero's head.
+ * BUSINESS CONTEXT: PLAY-033 ("a clinic with doctor visits", "every shop has an experience"): a check-up or a haircut is
+ *   with somebody, not with a card. The helper is the neighbour of the cast (Dr Nurul, Barber Raju) while he or she is in
+ *   the room; when the day's routine is elsewhere, the one on duty (crowd-stores.js) steps in.
+ * DEPENDENCIES: KQ.ShopSpots records with `crew` { duty, cast, room, desk } and `beside` (world/clinic.js,
+ *   corner-shops.js), `rod`; npc-agent.js (a goal with a pose), crowd members, visit-show.js (`model`), greetings.js.
+ * HOW TO TEST: tests/kampung-quest-clinic.spec.mjs, tests/kampung-quest-visits.spec.mjs
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
   const S = () => G.S;
-  const DOCTOR = "dr_nurul";
-  /** How near the doctor must be to count as in the room (m), and how fast the doctor on duty walks (m/s). */
+  /** How near the neighbour must be to count as in the room (m), and how fast the one on duty walks (m/s). */
   const NEAR = 3.2;
   const PACE = 1.1;
   /** The bar at rest, and its speed (m/s). */
@@ -23,9 +23,9 @@
   const BAR_SPEED = 0.9;
 
   /** The visit that is on: { rec, bar, y (its height), down (where it is to stop), where, next (the place the
-   * doctor goes to once the hero is there, so that the two do not bump into each other), measured }. */
+   * helper goes to once the hero is there, so that the two do not bump into each other), measured }. */
   let on = null;
-  /** The doctor on duty while away from the usual place: { m, home, to }. */
+  /** The one on duty while away from the usual place: { m, home, to }. */
   let duty = null;
 
   /** The crowd member who stands nearest to a point, within `max` metres. */
@@ -38,30 +38,34 @@
     return best && best.m;
   }
 
-  /** Dr Nurul, when she is in her room. */
+  /** The neighbour who works here (Dr Nurul, Barber Raju), when in the room. */
   function cast() {
-    const A = G.Npcs.get(S().npcs, DOCTOR);
-    const at = on.rec.crew.doctor;
+    const { cast: id, room: at } = on.rec.crew;
+    const A = G.Npcs.get(S().npcs, id);
     return A && !A.hidden && !A.talking && U.dist(A.x, A.z, at.x, at.z) < NEAR ? A : null;
   }
 
-  /** The doctor on duty in the same room, wherever the visit has taken him or her. */
+  /** The one on duty in the same room, wherever the visit has taken him or her. */
   const other = () => (duty ? duty.m : memberAt(on.rec.crew.duty, 0.9));
 
-  /** The id of who speaks: "desk" (the nurse) or "doctor"; null when nobody is there. */
+  /** The id of who speaks: "desk" (the nurse), otherwise the helper; null when nobody is there. */
   function who(part) {
-    if (part === "desk") {
+    if (part === "desk" && on.rec.crew.desk) {
       const m = memberAt(on.rec.crew.desk, 1);
       return m && m.id;
     }
     const A = cast();
     const m = A ? null : other();
-    return A ? DOCTOR : m && m.id;
+    return A ? A.id : m && m.id;
   }
 
-  /** Send the doctor to a place of the visit; there he or she turns to the hero and works. */
-  function send(spot) {
+  /** The place where the helper stands: the neighbour may have one of his or her own (`cast`: the other side). */
+  const placeFor = (spot) => (spot && spot.cast && cast() ? spot.cast : spot);
+
+  /** Send the helper to a place of the visit; there he or she turns to the hero and works. */
+  function send(to) {
     const A = cast();
+    const spot = placeFor(to);
     if (A) {
       const goal = { kind: "stand", x: spot.x, z: spot.z, heading: spot.heading, pose: spot.pose };
       A.goal = goal;
@@ -73,7 +77,7 @@
     return undefined;
   }
 
-  /** The doctor on duty walks to the place asked for, or back home when the visit is over. */
+  /** The one on duty walks to the place asked for, or back home when the visit is over. */
   function walkDuty(dt) {
     const { m, home, to } = duty;
     const goal = to || home;
@@ -116,10 +120,10 @@
   function begin(rec) {
     end();
     on = { rec, bar: null, y: BAR_UP, down: 0, where: null, next: null, measured: false };
-    rod();
+    if (rec.rod) rod();
   }
 
-  /** The card that is on now: the doctor follows to its place, and the bar is to come down once one stands tall. */
+  /** The card that is on now: the helper follows to its place, and the bar is to come down once one stands tall. */
   function follow(c) {
     if (!on) return;
     if (on.where !== c.where) on.next = on.rec.beside[c.where] || null;
@@ -128,25 +132,26 @@
     if (!on.measured) on.down = 0;
   }
 
-  /** Once a frame, also after a visit until the doctor is back in place. `ready` = the hero stands where the card is. */
+  /** Once a frame, also after a visit until the one on duty is back in place. `ready` = the hero stands where the card is. */
   function update(dt, ready) {
     if (duty) walkDuty(dt);
-    if (!on || !on.bar) return;
+    if (!on) return;
     if (ready && on.next) {
       send(on.next);
       on.next = null;
     }
+    if (!on.bar) return;
     if (on.measured && ready && !on.down) on.down = crown();
     const want = on.down || BAR_UP;
     on.y += U.clamp(want - on.y, -BAR_SPEED * dt, BAR_SPEED * dt);
     on.bar.position.y = on.rec.rod.y + on.y;
   }
 
-  /** The visit is over: the rod's bar goes, the doctor returns to the day's routine. */
+  /** The visit is over: the rod's bar goes, the helper returns to the day's routine. */
   function end() {
     if (!on) return;
     G.VisitShow.free(on.bar);
-    const A = G.Npcs.get(S().npcs, DOCTOR);
+    const A = G.Npcs.get(S().npcs, on.rec.crew.cast);
     if (A && A.goal && A.goal.pose) {
       A.routineKey = "";
       G.Npcs.invalidate(S().npcs);
@@ -155,17 +160,17 @@
     on = null;
   }
 
-  /** For the tests: who the doctor is and where, where he or she is wanted, the height of the bar in the world. */
+  /** For the tests: who the helper is and where, where he or she is wanted, the height of the bar in the world. */
   function debug() {
     if (!on) return null;
     const A = cast() || other();
     return {
-      doctor: A && { id: A.id, x: A.x, z: A.z },
-      wanted: on.rec.beside[on.where] || null,
+      helper: A && { id: A.id, x: A.x, z: A.z },
+      wanted: placeFor(on.rec.beside[on.where]) || null,
       nurse: who("desk"),
       bar: on.bar ? on.bar.position.y : null,
     };
   }
 
-  G.ClinicStaff = { begin, follow, update, end, who, debug };
+  G.VisitStaff = { begin, follow, update, end, who, debug };
 })((window.KQ = window.KQ || {}));

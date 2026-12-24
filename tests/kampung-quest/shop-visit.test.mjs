@@ -12,6 +12,10 @@ const EVERY = Object.keys(SHOP_VISITS).flatMap((r) =>
 );
 const CLINIC = SHOP_VISITS.kampung.KLINIK;
 const SHOPS = EVERY.filter((e) => e.def !== CLINIC);
+/** Every visit as it can be played: also the one a girl gets where the shop has another for her. */
+const PLAYED = EVERY.flatMap((e) =>
+  e.def.girl ? [e, { ...e, sign: e.sign + " (girl)", def: Visit.suited(e.def, true) }] : [e],
+);
 const CARD = {
   see: [["left", "🧵", "Cloth", "Words."]],
   make: {
@@ -111,7 +115,7 @@ test("mixing keeps to the two colours, and article and capitals are right", () =
 });
 
 test("every shop has three things to look at and something to make, in short plain words", () => {
-  assert.equal(SHOPS.length, 39);
+  assert.equal(SHOPS.length, 40);
   const places = ["left", "right", "back", "table", "wall", "up", "front", "till"];
   SHOPS.forEach(({ sign, def }) => {
     assert.equal(def.see.length, 3, sign);
@@ -180,7 +184,7 @@ test("a doctor's visit is gentle: nothing hurts, nobody is told off, and the wor
 });
 
 test("every visit can be played to its end, whatever one chooses", () => {
-  EVERY.forEach(({ sign, def }) => {
+  PLAYED.forEach(({ sign, def }) => {
     for (let n = 0; n < 3; n += 1) {
       const { last } = play(def, n);
       assert.equal(last.kind, "end", sign);
@@ -188,6 +192,36 @@ test("every visit can be played to its end, whatever one chooses", () => {
       assert.match(last.lines[0], /^[A-Z].*[.!]$/, sign);
     }
   });
+});
+
+test("the barber: hair falls with the snips and is brushed away again; a girl helps with the towels", () => {
+  const { BARBER } = SHOP_VISITS.kampung;
+  const v = Visit.open(BARBER);
+  v.jump();
+  const seen = [];
+  for (let i = 0; i < 40 && v.card().kind !== "end"; i += 1) {
+    const { choices, ready, kind } = v.card();
+    if (choices && !ready) v.choose(choices[0].id);
+    v.next();
+    if (kind === "tap") seen.push(v.look().grow.toFixed(2));
+  }
+  const fall = seen.indexOf("1.00");
+  assert.ok(fall > 0 && seen.slice(fall).includes("0.33"), seen.join(" "));
+  assert.equal(v.look().grow, 0, "the cape is clean at the end");
+  assert.equal(v.look().hold, "worn");
+
+  const hers = Visit.suited(BARBER, true);
+  assert.equal(Visit.suited(BARBER, false), BARBER);
+  assert.equal(
+    Visit.suited(CLINIC, true),
+    CLINIC,
+    "one visit for everybody unless the data has two",
+  );
+  assert.match(hers.make.title, /Help/);
+  assert.equal(hers.more, undefined, "no haircut to choose at the end");
+  assert.equal(hers.see, BARBER.see);
+  assert.doesNotMatch(JSON.stringify(hers.make), /cape|snip|trim/i);
+  assert.ok(BARBER.more, "the data itself is as it was");
 });
 
 test("a story turns its pages with the taps", () => {
@@ -208,7 +242,7 @@ test("the models named are really packed, and every colour slot is on the model"
   );
   const text = fs.readFileSync(file, "utf8");
   const drawn = ["try_cloth", "try_rug", "try_board", "try_paper", "try_mat", "try_brooch"];
-  EVERY.forEach(({ sign, def }) => {
+  PLAYED.forEach(({ sign, def }) => {
     let model = null;
     def.make.steps.forEach((st) => {
       model = st.show || model;
@@ -234,5 +268,5 @@ test("the shops explored: once each, known ones only, and none without the data"
   seen.restore("junk");
   assert.deepEqual(plain(seen.snapshot()), []);
   assert.deepEqual(plain(loadSim().Sim.Visit.sanitize([a.id])), []);
-  assert.equal(new Set(EVERY.map((e) => Visit.idOf(e.r, e.sign))).size, 40);
+  assert.equal(new Set(EVERY.map((e) => Visit.idOf(e.r, e.sign))).size, 41);
 });

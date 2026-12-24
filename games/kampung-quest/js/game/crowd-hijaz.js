@@ -5,7 +5,7 @@
  *          the platforms. People strolling along the streets come from the walk graph (crowd-holy-more.js), shoppers from crowd-service.js.
  * BUSINESS CONTEXT: PLAY-033 (a district that feels lived in). No mesh here: the one instanced crowd kit draws
  *   everybody, and every spot is checked against the colliders.
- * DEPENDENCIES: crowd-zones.js (clear), KQ.WorldParts.HIJAZ / RAIL (the plan), KQ.Sim.Crowd.
+ * DEPENDENCIES: crowd-zones.js (clear), KQ.WorldParts.RAIL, KQ.Sim.Crowd.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -13,7 +13,6 @@
   const PI = Math.PI;
   const SC = () => KQ.Sim.Crowd;
   const H = (a, b) => SC().hash01(a + ":" + b);
-  const plan = () => KQ.WorldParts.HIJAZ;
 
   /** One standing spot with a look, dropped when something solid stands on it. */
   function put(out, world, id, kind, x, z, heading, look) {

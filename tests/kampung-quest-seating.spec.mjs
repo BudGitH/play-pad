@@ -44,6 +44,7 @@ const CROWD = ["crowd_adult", "crowd_woman", "crowd_kid"];
 
 const PLANS = {
   world: { world: ["stool0", "bench0", "bus0"], floor: true },
+  modelled: { world: ["kopi", "shopsofa", "umbrella", "hut"] },
   home: { home: ["chair0", "chair3", "sofa1", "desk"], bed: true },
   makkah: { home: ["sufra0", "sufra2", "cushion0"], bed: true },
 };
@@ -90,10 +91,17 @@ async function sweep(page, url, key) {
   await bootKq(page, url);
   const plan = PLANS[key];
   const bad = [];
-  const ids =
-    key === "world"
-      ? [...CAST.filter((i) => !i.startsWith("home_")), ...OUTDOORS, ...CROWD]
-      : CAST.filter((i) => !i.startsWith("crowd_"));
+  const ids = PLANS[key].world
+    ? [...CAST.filter((i) => !i.startsWith("home_")), ...OUTDOORS, ...CROWD]
+    : CAST.filter((i) => !i.startsWith("crowd_"));
+  if (key === "modelled") {
+    await page.evaluate(() => window.__kq.setMinute(720)); // the shops are open: their shutters are up
+    await page.evaluate(() => window.__kq.step(300, true));
+  }
+  if (plan.world) {
+    const found = await page.evaluate(() => window.__sp.seats("world").map((d) => d.label));
+    expect(found).toEqual(expect.arrayContaining(plan.world));
+  }
   if (plan.home) {
     await page.evaluate(() => window.__sp.reset());
     await page.evaluate(() => window.__kq.goHome({ instant: true }));
@@ -108,6 +116,10 @@ test.describe("seating fit: nobody clips into seats, floors or beds", () => {
 
   test("kampung street: stools, benches, bus bench, mosque floor", async ({ page }) => {
     expect(await sweep(page, BASE, "world")).toEqual([]);
+  });
+
+  test("kampung shops and huts: kopi chair, sofa, umbrella table, hut bench", async ({ page }) => {
+    expect(await sweep(page, BASE, "modelled")).toEqual([]);
   });
 
   test("kampung HDB flat: dining chairs, sofa, desk chair, bed", async ({ page }) => {

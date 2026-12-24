@@ -465,7 +465,26 @@ export function installSeatProbe() {
     if (b) b.seats.forEach((s, i) => out.push({ label: "bench" + i, seat: s, group: "bench" }));
     const bb = pick("bus-bench", 0);
     if (bb) bb.seats.forEach((s, i) => out.push({ label: "bus" + i, seat: s, group: "busbench" }));
-    return out;
+    return out.concat(modelledPicks());
+  }
+
+  /** One seat of each kind the modelled world adds: kopi chair, shop sofa, umbrella-table chair, hut bench (PLAY-033). */
+  function modelledPicks() {
+    // The world hides the small parts of far cells; the furniture has to be there to be measured.
+    S().world.group.children.forEach((m) => {
+      if (/^batch:/.test(m.name)) m.visible = true;
+    });
+    const spots = S().npcs.seats;
+    const pick = (label, group, ok) => {
+      const seat = spots.find(ok);
+      return seat ? [{ label, group, seat }] : [];
+    };
+    return [].concat(
+      pick("kopi", "chair", (s) => s.back === 0.17 && s.table),
+      pick("shopsofa", "sofa", (s) => s.front === 0.29 && s.back === 0.24),
+      pick("umbrella", "chair", (s) => /^cafe:/.test(s.group || "")),
+      pick("hut", "bench", (s) => s.kind === "bench" && s.y > 0.6 && s.front === 0.2),
+    );
   }
 
   /** The seats inside the home (needs the home built): chairs, sofa, cushions, sufra places, desk chair. */
@@ -800,6 +819,8 @@ export function installSeatProbe() {
     stool: ["sit", "eat", "sittalk", "sitphone"],
     bench: ["sit", "sitphone", "sittalk"],
     busbench: ["sit", "sitphone"],
+    chair: ["sit", "eat"],
+    sofa: ["sit"],
     floor: ["sit_legs", "julus", "doa"],
   };
 

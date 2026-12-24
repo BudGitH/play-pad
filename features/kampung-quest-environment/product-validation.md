@@ -31,11 +31,11 @@ One Claude Haiku 5.5 agent judged all three roles from `requirements.md`, `qa-re
 | Priya & kid | not judged from stills | met     | parent 4/5   | Named: MRT gates, platform doors, shophouse street, playground, clinic, satay grill, both fast stations |
 | Maya        | not judged from stills | partial | 3 / 5        | The same places; visits of six to nine cards are long for a commute                                     |
 
-| Sev  | Finding                                                     | Resolution                                                                                |
-| ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| HIGH | The "ZAMZAM" sign reads as a shop's name, also a brand's    | Renamed to "AIR MINUM"                                                                    |
-| HIGH | The frame time is not yet confirmed                         | `shadow-cast.js` and others (`qa-report.md`, row 28); the verdict is the AC-14 test in CI |
-| LOW  | The words on the visit cards are long for a seven-year-old  | In `docs/IDEAS.md`                                                                        |
-| LOW  | "Ten minutes of new things per city" is not shown by stills | Not timed. A visit in every trade, two rides, playgrounds and the new missions are tested |
+| Sev  | Finding                                                     | Resolution                                                                                     |
+| ---- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| HIGH | The "ZAMZAM" sign reads as a shop's name, also a brand's    | Renamed to "AIR MINUM"                                                                         |
+| HIGH | The frame time is not yet confirmed                         | Confirmed in CI: 0.95 to 1.17 of the expected time, limit 1.2 (`qa-report.md`, rows 28 and 36) |
+| LOW  | The words on the visit cards are long for a seven-year-old  | In `docs/IDEAS.md`                                                                             |
+| LOW  | "Ten minutes of new things per city" is not shown by stills | Not timed. A visit in every trade, two rides, playgrounds and the new missions are tested      |
 
 **Gate:** value met for the family, partial for Maya. The baseline was not judged by the panel (it saw stills); the browser specs walk both districts, ride, buy and slide. The panel was not asked a third time. The owner waived approvals for this feature and asked for it to be merged when its goal is met.

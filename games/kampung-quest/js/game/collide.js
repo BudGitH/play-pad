@@ -96,12 +96,17 @@
     return true;
   }
 
+  /** Is the circle clear of a collider's bounds? The quick answer for nearly all of the town's 1,600 boxes. */
+  const apart = (c, pos, r) =>
+    pos.x + r <= c.minX || pos.x - r >= c.maxX || pos.z + r <= c.minZ || pos.z - r >= c.maxZ;
+
   /** Slide `pos` out of every collider (a few passes settle corners). Returns true if pushed. */
   function resolve(colliders, pos, r) {
     let moved = false;
     for (let pass = 0; pass < 3; pass += 1) {
       let again = false;
       for (let i = 0; i < colliders.length; i += 1) {
+        if (apart(colliders[i], pos, r)) continue;
         if (pushOut(pos, r, colliders[i])) again = moved = true;
       }
       if (!again) break;
@@ -306,6 +311,7 @@
     hits,
     orientedBox,
     blockedAt,
+    around,
     camBlocked,
     freeSpot,
     trapped,

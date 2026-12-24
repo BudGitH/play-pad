@@ -56,6 +56,7 @@
     group.traverse((o) => {
       if (o.isMesh && o !== group) o.matrixAutoUpdate = false;
     });
+    group.matrixAutoUpdate = false; // else three works out every child's place again, each frame
   }
 
   /** Pigeons, lamp halos and the invisible edge walls (added after the static batch is built). */

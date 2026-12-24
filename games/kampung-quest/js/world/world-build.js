@@ -128,6 +128,7 @@
     group.traverse((o) => {
       if (o.isMesh && o !== group) o.matrixAutoUpdate = false;
     });
+    group.matrixAutoUpdate = false; // else three works out every child's place again, each frame
   }
 
   /** Heavy static batches are split into ground cells so culling works (see Batch.build). */

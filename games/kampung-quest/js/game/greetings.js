@@ -339,6 +339,7 @@
     });
     const lay = layout(list);
     lay.hidden.forEach((p) => (p.b.node.el.hidden = true));
+    if (!lay.shown.length) return; // measuring the HUD makes the browser lay the page out
     const box = actionBox(s);
     const hud = hudBoxes(s);
     lay.shown.forEach((p) => (clearOfAction(p, box), clearOfHud(p, hud, s), put(s, st, p)));

@@ -163,8 +163,9 @@
    */
   function rehearse(s) {
     const own = { ihram: false, cut: "none" };
-    const { outfit, wardrobe } = KQ.Sim.Save.defaultState();
-    G.Player.applyOutfit(s.player, outfit, own, wardrobe, { gender: G.Hero.choice() });
+    const gender = G.Hero.choice();
+    const wardrobe = KQ.Sim.Hero.wardrobeFor(gender).DEFAULT; // each hero has a default of their own
+    G.Player.applyOutfit(s.player, KQ.Sim.Save.defaultState().outfit, own, wardrobe, { gender });
     G.Markers.starFor(s.markers, s.npcs.agents[0]);
   }
 

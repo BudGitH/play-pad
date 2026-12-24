@@ -181,7 +181,7 @@
     );
     B.box("plastic", 0, h * 0.06, 0.04, w * 0.96, 0.1, 0.01, 0xa3abb2);
     const mesh = B.build(mats, null)[0];
-    mesh.matrixAutoUpdate = true;
+    mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = true;
     mesh.frustumCulled = false;
     mesh.castShadow = false;
     mesh.receiveShadow = false;

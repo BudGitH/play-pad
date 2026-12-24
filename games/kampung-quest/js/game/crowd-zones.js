@@ -26,10 +26,11 @@
     ].some((o) => G.Seats.onFoliage(world, x + o[0], z + o[1]));
   }
 
-  /** Is a person-sized circle at (x, z) clear of every collider and of the plants? */
-  function clear(world, x, z, r) {
+  /** Is a person-sized circle at (x, z) clear of every collider (or of a short list of them) and of the plants? */
+  function clear(world, x, z, r, colliders) {
     const rad = r === undefined ? BODY : r;
-    return !G.Collide.blockedAt(world.colliders, x, z, rad) && !inPlants(world, x, z, rad);
+    const solid = colliders || world.colliders;
+    return !G.Collide.blockedAt(solid, x, z, rad) && !inPlants(world, x, z, rad);
   }
 
   /** Is the straight walk from a to b clear (sampled every 0.4 m)? */

@@ -160,7 +160,7 @@
     mesh.name = name;
     mesh.castShadow = mat.userData.cast !== false && !noShadow;
     mesh.receiveShadow = mat.userData.receive !== false;
-    mesh.matrixAutoUpdate = false;
+    mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; // stands still (three does move it with a parent that moves)
     if (mesh.castShadow) P.ShadowCast.add(mesh, b.cast);
     return mesh;
   }

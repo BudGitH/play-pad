@@ -50,6 +50,11 @@
     dish("gl_satay_daging", "Beef satay", "Satay daging", "stall_gelam_satay", 4, 28),
     dish("gl_katira", "Air katira", "Air katira", "stall_gelam_teh", 2, 10, 7),
     dish("gl_bandung", "Rose milk", "Air bandung", "stall_gelam_teh", 2, 8, 6),
+    // The Hijaz quarter's two carts (PLAY-033): oven bread with beans, and Arabic coffee or mint tea with dates.
+    dish("hz_tamees", "Tamees and beans", "Roti tamees dan ful", "stall_hijaz_tamees", 3, 32),
+    dish("hz_mabshoor", "Cheese bread", "Roti keju", "stall_hijaz_tamees", 3, 26),
+    dish("hz_qahwa", "Arabic coffee and dates", "Qahwa dan kurma", "stall_hijaz_qahwa", 2, 12, 7),
+    dish("hz_mint_tea", "Mint tea", "Teh pudina", "stall_hijaz_qahwa", 2, 6, 6),
   ];
 
   /** Build one mini-mart shelf item; halal by construction, hunger / energy only for food. */

@@ -24,7 +24,7 @@
     [-37, 92, -23, 146], // the two passages to the Hijaz quarter, and the quarter itself (holy-hijaz.js places its own)
     [27, 92, 41, 146],
     [-125, 143, 104, 253],
-    [20, 250, 132, 292],
+    [20, 250, 132, 316],
   ];
 
   /**
@@ -45,7 +45,7 @@
     [636, -12, 684, 32], // the Baqi'
     [576, -206, 624, -174], // Uhud viewpoint
     [585, -200, 615, -180],
-    [622, -215, 735, -164], // the railway station
+    [622, -244, 735, -164], // the railway station
   ];
 
   /** A road as the rectangle [x0, z0, x1, z1] of its carriageway, footways and dust verge, grown by `m`. */

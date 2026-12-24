@@ -124,6 +124,7 @@
       spots,
       G.CrowdHolyMore.build(world, pathP),
       G.CrowdStores.build(world),
+      G.CrowdHijaz.build(world),
     );
     all.forEach((s) => (s.y = s.y === undefined ? world.heightAt(s.x, s.z) : s.y));
     return all;

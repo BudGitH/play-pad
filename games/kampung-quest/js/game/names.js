@@ -67,6 +67,16 @@
     uhud: "Uhud",
     camel_yard: "Camel yard",
     horse_stable: "Horse stable",
+    makkah_station: "Makkah station",
+    madinah_station: "Madinah station",
+    souq_hijaz: "Hijaz souq",
+    hijaz_square: "Hijaz square",
+    masjid_hijaz: "Masjid Al-Nur",
+    bayt_hijaz: "Bayt Al-Hijaz",
+    zuqaq_rawashin: "Balcony lane",
+    kiswah_workshop: "Kiswah workshop",
+    hijaz_garden: "Hijaz garden",
+    dallah_circle: "Coffee-pot roundabout",
   };
   const EXTRA_ITEMS = {
     rambutan: "rambutans",
@@ -91,6 +101,8 @@
     stall_mall_kuih: ["Kuih & Manis", null],
     stall_gelam_satay: ["Satay Gelam", null],
     stall_gelam_teh: ["Air Katira", null],
+    stall_hijaz_tamees: ["Tamees Bakery", null],
+    stall_hijaz_qahwa: ["Qahwa & Tea", null],
   };
   const ITEM_SHORT = {
     roti_prata: "prata",

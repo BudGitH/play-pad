@@ -155,6 +155,7 @@
   /** Paint the Haramain world: sand, the marble mataf, the sa'i lane, the sites and the Prophet's Mosque. */
   function paintHoly(ctx) {
     paintHolySand(ctx);
+    if (G.MinimapHijaz) G.MinimapHijaz.paint(ctx, PAL, rect, disc);
     paintHolySites(ctx);
   }
 

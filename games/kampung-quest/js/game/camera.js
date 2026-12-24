@@ -120,16 +120,10 @@
     const fx = Math.sin(C.yaw);
     const fz = Math.cos(C.yaw);
     const horiz = C.dist * cp;
-    const safe = G.Collide.armLength(
-      o.colliders,
-      C.pivot.x,
-      C.pivot.z,
-      -fx,
-      -fz,
-      horiz,
-      ARM_R,
-      MIN_ARM,
-    );
+    const open = Boolean(C.frame && C.frame.open);
+    const safe = open
+      ? horiz
+      : G.Collide.armLength(o.colliders, C.pivot.x, C.pivot.z, -fx, -fz, horiz, ARM_R, MIN_ARM);
     const k = safe < C.armDist ? 20 : 3;
     C.armDist = U.damp(C.armDist, Math.min(horiz, safe), k, dt);
     const ratio = C.armDist / Math.max(0.01, horiz);
@@ -140,7 +134,7 @@
       C.pivot.z - fz * C.armDist,
     );
     if (C.ceiling) C.pos.y = Math.min(C.pos.y, C.ceiling);
-    pullIn(dt, o);
+    if (!open) pullIn(dt, o);
     C.cam.position.copy(C.pos);
     C.cam.lookAt(C.pivot);
   }
@@ -319,7 +313,8 @@
      * A scripted shot (a cut to a framed view that eases in smoothly): { target:{x,y,z}, yaw, pitch,
      * dist, lift, rate } where `yaw` is the direction the camera looks along (the camera sits
      * behind the target), `lift` the height of the look-at point above the target and `rate` how
-     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride); `seek(by)` = take the nearest direction
+     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride); `open: true` = nothing pulls the camera in (a train
+     * filmed from beside its line, where the hero cannot go); `seek(by)` = take the nearest direction
      * nothing blocks, and call back with the angle it turned. The follow camera is untouched: clearShot() hands the
      * view back to it.
      */

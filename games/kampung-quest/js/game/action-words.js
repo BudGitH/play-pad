@@ -93,6 +93,16 @@
       word: "Gelam Bay",
       say: "Tap Gelam Bay to ride to the waterfront.",
     },
+    "rail-madinah": {
+      icon: "train",
+      word: "Madinah",
+      say: "Tap Madinah to ride the fast train there.",
+    },
+    "rail-makkah": {
+      icon: "train",
+      word: "Makkah",
+      say: "Tap Makkah to ride the fast train there.",
+    },
     boat: { icon: "boat", word: "Boat ride", say: "Tap Boat ride to sail round the bay." },
     wave: { icon: "hand", word: "Wave", say: "Tap Wave to wave back." },
     sip: { icon: "drop", word: "Sip", say: "Tap Sip to take a drink." },

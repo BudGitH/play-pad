@@ -673,8 +673,10 @@ def rail_coach(m):
             y = -3.9 + i * 1.3
             m.box("pane:27333b", a, y - 0.52, 1.95, b, y + 0.52, 2.72, b=0.0)
         for y in (-5.5, 5.5):
-            m.box("paint:1f7a55", a, y - 0.5, 0.62, b + 0.004 * s, y + 0.5, 2.95)
-            m.box("pane:27333b", a, y - 0.26, 1.7, b + 0.012 * s, y + 0.26, 2.6)
+            a, b = sorted((s * 1.47, s * 1.505))
+            m.box("paint:1f7a55", a, y - 0.5, 0.62, b, y + 0.5, 2.95)
+            a, b = sorted((s * 1.47, s * 1.535))
+            m.box("pane:27333b", a, y - 0.26, 1.7, b, y + 0.26, 2.6)
     swoosh(m, -4.8, 4.8, 1.48, 0.9, 0.55)
     for y in (-6.6,):
         bogie(m, y + 1.2)
@@ -694,12 +696,12 @@ def rail_track(m):
 
 @model("rail_mast", ao=0.6)
 def rail_mast(m):
-    """A mast of the overhead line, 7 m, its arm reaching 3 m to -X."""
+    """A mast of the overhead line, 7 m, its arm reaching 3 m to -X; the wire is 24 m."""
     m.box("metal:7d858b", -0.1, -0.1, 0, 0.1, 0.1, 7.0)
     m.sweep("metal:7d858b", [(0, 0, 6.4), (-3.0, 0, 5.9)], 0.04, 5)
     m.sweep("metal:7d858b", [(0, 0, 5.5), (-3.0, 0, 5.85)], 0.03, 5)
     m.cyl("paint:8a4a2f", -0.35, 0, 6.3, 0.07, 0.2, seg=8)
-    m.box("dark:2a2e31", -3.02, -6, 5.6, -2.99, 6, 5.62)
+    m.box("dark:2a2e31", -3.02, -12, 5.6, -2.99, 12, 5.62)
 
 
 @model("rail_portal", ao=3.0, ao_gain=0.6)

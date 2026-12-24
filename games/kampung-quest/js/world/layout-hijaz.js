@@ -58,7 +58,7 @@
       rowZ(140, 94, -1, "cabac"), // the street from the old city, east side
       rowZ(186, 104, -1, "acbaca"), // behind the roundabout
     ],
-    /** The high benches of the elders: [x, z, yaw] (a bench faces its yaw; the crowd sits on them). */
+    /** The high benches of the elders: [x, z, yaw] (a bench faces its yaw). */
     benches: [
       [-15.5, 194.2, 0],
       [15.5, 194.2, 0],
@@ -86,6 +86,8 @@
     BAY: 12,
     makkah: { id: "makkah_station", city: "makkah", name: "MAKKAH", to: "MADINAH", x0: 50, cols: 6, front: 246, s: 1, nose: 113, stop: 30, portal: 131 }, // prettier-ignore
     madinah: { id: "madinah_station", city: "madinah", name: "MADINAH", to: "MAKKAH", x0: 652, cols: 4, front: -178, s: -1, nose: 712, stop: 629, portal: 729 }, // prettier-ignore
+    /** The open line, far north-west of the city, where the ride through the desert is filmed. */
+    desert: { x0: -540, x1: -132, z: -556 },
   };
   [P.RAIL.makkah, P.RAIL.madinah].forEach((r) => {
     r.x1 = r.x0 + (r.cols - 1) * 12;

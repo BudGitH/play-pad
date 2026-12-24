@@ -300,6 +300,7 @@
     P.HolyShuttle.build(c);
     const quarter = P.HolyHijaz.build(c, free);
     P.HolyRail.station(c, P.RAIL.makkah);
+    P.HolyRail.desert(c);
     P.HolyWater.basins(c);
     P.HolyCamels.yard(c);
     P.HolyCamels.AREAS.forEach((a) => free.addBuilt(a[0], a[1], a[2], a[3]));

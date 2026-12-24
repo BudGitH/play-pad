@@ -4,9 +4,9 @@
  *          [button word, spoken line], its Action-control key and what it runs. interact.js and action-words.js
  *          each consult it with one line, so the district adds no rows to their tables.
  * BUSINESS CONTEXT: PLAY-018 (MRT gates, the mall kiosk, the town library desk, the town bus bench) and
- *   PLAY-033 (one train choice per other station, the bumboat).
+ *   PLAY-033 (one train choice per other station, the bumboat, the fast train of the holy cities).
  *   `counter_bazaar_*` / `counter_mall_*` are ordinary stall counters (Services.stall).
- * DEPENDENCIES: mrt.js, services.js.
+ * DEPENDENCIES: mrt.js, services.js, boat-ride.js, rail-ride.js.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -19,6 +19,11 @@
       key,
       run: (id) => G.Mrt.ride(id),
     };
+  }
+
+  /** The high-speed train at a station of the holy cities: its button word (the other city) and Action key. */
+  function railway(city, key) {
+    return { label: [city, "Take the fast train to " + city], key, run: () => G.RailRide.ride() };
   }
 
   /** prefix -> { label: [word, aria], key: Action table key, run: () => void }. */
@@ -34,6 +39,8 @@
       key: "boat",
       run: () => G.BoatRide.ride(),
     },
+    rail_makkah: railway("Madinah", "rail-madinah"),
+    rail_madinah: railway("Makkah", "rail-makkah"),
     bus_board_: {
       label: ["Bus", "Take bus 21"],
       key: "bus",

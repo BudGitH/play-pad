@@ -162,7 +162,7 @@
     const out = [
       { x: u.x, z: u.z - 38, w: 90, h: 58, seed: 3 },
       { x: u.x - 75, z: u.z - 45, w: 60, h: 36, seed: 1 },
-      { x: u.x + 92, z: u.z - 74, w: 66, h: 40, seed: 2 }, // clear of the railway station
+      { x: u.x + 92, z: u.z - 96, w: 66, h: 40, seed: 2 }, // clear of the railway station
       { x: 771, z: P.RAIL.madinah.track, w: 48, h: 46, seed: 2 }, // the railway's tunnel
     ];
     const r = P.rng(31);

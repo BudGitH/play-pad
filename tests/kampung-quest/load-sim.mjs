@@ -34,6 +34,7 @@ export const SIM_FILES = [
   "missions-bay",
   "bay-loop",
   "missions-hajj",
+  "missions-hijaz",
   "missions",
   "schedule",
   "villagers",

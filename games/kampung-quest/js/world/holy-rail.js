@@ -68,6 +68,20 @@
     board(24.16, r.in, 4.1, Object.assign({ w: 7, h: 0.9, text: r.name, sub: "Welcome" }, green));
   }
 
+  /** A mast of the overhead line; its wire reaches the next one, 24 m on. */
+  function mast(B, x, z, side, s) {
+    put(B, "rail_mast", x, 0, z, side > 0 ? -PI / 2 : PI / 2, { s: [1, 1, s] });
+  }
+
+  /** The open line in the desert, where the ride is filmed (game/rail-ride.js); nobody can walk there. */
+  function desert(c) {
+    const d = P.RAIL.desert;
+    for (let x = d.x0 + BAY / 2, i = 0; x < d.x1; x += BAY, i += 1) {
+      put(c.B, "rail_track", x, 0, d.z, PI / 2);
+      if (i % 2 === 0) mast(c.B, x, d.z - 3.1, -1, 1);
+    }
+  }
+
   /** The platform's edge, the line with its buffers, wires and wall, and the tunnel mouth in the hill. */
   function line(c, r) {
     const B = c.B;
@@ -82,7 +96,7 @@
     for (let i = 0; i < n; i += 1) {
       const x = r.stop + BAY * s * (i + 0.5);
       put(B, "rail_track", x, 0, r.track, PI / 2, { s: [1, 1, s] });
-      if (i % 2 === 0) put(B, "rail_mast", x, 0, z(34.7), r.s > 0 ? -PI / 2 : PI / 2);
+      if (i % 2 === 0) mast(B, x, z(34.7), r.s, s);
     }
     put(B, "rail_portal", r.portal, 0, r.track, -PI / 2);
     B.box("paint", r.stop + 0.4, 0.75, r.track, 0.7, 1.1, 2.6, 0xc23a30);
@@ -121,7 +135,10 @@
       group: g,
       /** x of the train's middle when it stands at station r. */
       berth: (r) => r.nose - TRAIN.length / 2,
+      /** Set while a ride moves the train: the world then leaves it where it is. */
+      held: false,
       park(city) {
+        if (api.held) return;
         const r = P.RAIL[city];
         g.position.set(api.berth(r), TRAIN.y, r.track);
       },
@@ -130,5 +147,5 @@
     return api;
   }
 
-  P.HolyRail = { station, build, TRAIN };
+  P.HolyRail = { station, desert, build, TRAIN };
 })((window.KQ = window.KQ || {}));

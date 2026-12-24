@@ -97,6 +97,24 @@
       arms: "#3f74e8",
       legs: "#f3f1ea",
     }),
+    uncle_idris: like("imam_hakim", "uncle_idris", "Uncle Idris", {
+      torso: "#a9784a",
+      arms: "#a9784a",
+      legs: "#a9784a",
+      skirt: { top: "#a9784a", upper: "#a9784a", lower: "#a9784a" },
+      head: { type: "kopiah", colour: "#f7f2e2", accent: "#7a4a1f" },
+    }),
+    khalah_maryam: like(
+      "dr_nurul",
+      "khalah_maryam",
+      "Khalah Maryam",
+      Object.assign(dressed("#1f5f52", "#184a40"), { head: tudung("#e9d9b0") }),
+    ),
+    brother_tariq: like("pakcik_rahman", "brother_tariq", "Brother Tariq", {
+      torso: "#1f6f52",
+      arms: "#f3f1ea",
+      legs: "#2c3138",
+    }),
     pakcik_anwar: like("imam_hakim", "pakcik_anwar", "Pakcik Anwar", {
       torso: "#d9cfae",
       arms: "#d9cfae",

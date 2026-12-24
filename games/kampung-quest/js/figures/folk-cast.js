@@ -335,6 +335,28 @@
       hat: plain("#ffffff"),
       face: face(KID, { mouth: "smile" }),
     },
+    uncle_idris: {
+      kind: "bigman",
+      own: { h: 1.7, girth: 1.02 },
+      wear: ["jubah"],
+      hair: GREY,
+      head: ["underhat", "kopiah", "beard"],
+      face: face(MAN, OLD),
+    },
+    khalah_maryam: {
+      kind: "woman",
+      own: { h: 1.6 },
+      wear: ["abaya"],
+      head: ["tudungband"],
+      face: face(LADY, { lines: 0.4, mouth: "soft" }),
+    },
+    brother_tariq: {
+      kind: "slimman",
+      own: { h: 1.78 },
+      wear: ["shirt"],
+      head: ["underhat", "cap", "goatee"],
+      face: face(MAN, { mouth: "grin" }),
+    },
     pakcik_anwar: {
       kind: "bigman",
       own: { h: 1.66, girth: 0.96 },

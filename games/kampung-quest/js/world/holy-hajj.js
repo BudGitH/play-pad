@@ -103,6 +103,16 @@
     }
   }
 
+  /** Behind the open railway line in the north-west (holy-rail.js): [x, z, width, height]. */
+  const FAR_HILLS = [
+    [-545, -672, 60, 30],
+    [-450, -690, 80, 52],
+    [-352, -676, 56, 34],
+    [-262, -694, 84, 58],
+    [-168, -674, 56, 30],
+    [-84, -690, 80, 46],
+  ];
+
   /** One hill record outside the L. */
   const hill = (x, z, w, h, seed) => ({ x, z, w, h, seed });
 
@@ -122,6 +132,7 @@
     for (let x = -300; x < 120; x += 62) add(jit(x, 14), 412 + r() * 26, 84, 40); // south of the Hijaz quarter
     add(-288, 205, 74, 40); // and west of it
     add(-292, 300, 80, 44);
+    FAR_HILLS.forEach((q) => add(...q));
     return out;
   }
 

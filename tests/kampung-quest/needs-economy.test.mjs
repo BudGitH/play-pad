@@ -96,7 +96,8 @@ test("MENU has >= 8 dishes across >= 4 stalls, each with a price and hunger valu
   assert.equal(new Set(MENU.map((d) => d.id)).size, MENU.length);
   assert.ok(new Set(MENU.map((d) => d.stall)).size >= 4);
   for (const dish of MENU) {
-    assert.ok(POI_IDS.includes(dish.stall), dish.id + " stall " + dish.stall);
+    const places = POI_IDS.concat(KQ.Sim.HOLY_POI_IDS); // the Hijaz quarter's two carts are in Makkah
+    assert.ok(places.includes(dish.stall), dish.id + " stall " + dish.stall);
     assert.ok(Number.isInteger(dish.price) && dish.price >= 1 && dish.price <= 6, dish.id);
     assert.ok(dish.hunger > 0 && dish.hunger <= 50, dish.id);
     assert.ok(dish.name && dish.nameMs, dish.id);

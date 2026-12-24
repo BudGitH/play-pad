@@ -1,21 +1,11 @@
-/* Kampung Quest — barber, clinic, library and bus stop (KQ.WorldParts.Services), plus `build`
-   that assembles the whole neighbourhood centre and returns interaction spots. */
+/* Kampung Quest — the barber's pole and the library (KQ.WorldParts.Services). The insides of the shop row are
+   corner-shops.js and clinic.js. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
 
-  /** Barber: two chairs facing a mirror wall, a spinning pole (returned for animation). */
-  function barber(B, u, S, ctx, group) {
-    const z = S.z0 + 0.3;
-    B.aabb("chrome", u.x0 + 0.4, 1.0, z + 0.01, u.x1 - 0.4, 2.3, z + 0.03, 0xffffff);
-    B.aabb("wood", u.x0 + 0.3, 0.14, z, u.x1 - 0.3, 0.95, z + 0.5, 0xf1f1ee);
-    const chairs = [u.x0 + 1.8, u.x1 - 1.8].map((x) => {
-      B.cyl("chrome", x, 0.3, z + 1.6, 0.25, 0.32, 16, 0xffffff);
-      B.aabb("plastic", x - 0.35, 0.46, z + 1.3, x + 0.35, 0.72, z + 1.95, 0xb3242b);
-      B.aabb("plastic", x - 0.35, 0.72, z + 1.85, x + 0.35, 1.45, z + 2.0, 0xb3242b);
-      P.collide(ctx.colliders, x - 0.4, x + 0.4, z + 1.2, z + 2.1, "barber-chair");
-      return x;
-    });
+  /** The barber's spinning pole on the arcade (returned for animation); the shop itself is corner-shops.js. */
+  function barberPole(B, u, S, group) {
     const pole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.12, 0.9, 20, 1, true),
       barberMat(),
@@ -30,7 +20,7 @@
     );
     B.cyl("chrome", pole.position.x, 1.6, pole.position.z, 0.15, 0.1, 12, 0xffffff);
     B.cyl("chrome", pole.position.x, 2.58, pole.position.z, 0.15, 0.06, 12, 0xffffff);
-    return { pole, chair: { x: chairs[0], z: z + 2.6, facing: Math.PI } };
+    return pole;
   }
   /** The barber pole's material: the striped texture, a little emissive so it glows. */
   function barberMat() {
@@ -43,28 +33,6 @@
       emissive: 0xffffff,
       emissiveIntensity: 0.25,
     });
-  }
-
-  /** Clinic: glass front, reception desk, waiting chairs, plant. */
-  function clinic(B, u, S, ctx) {
-    const zf = S.z1 - S.arcade;
-    B.plane("glass", (u.x0 + u.x1) / 2 - 1.2, 1.6, zf, u.x1 - u.x0 - 2.8, 2.9, 0);
-    P.collide(ctx.colliders, u.x0, u.x1 - 2.6, zf - 0.1, zf + 0.1, "clinic-glass");
-    const dz = S.z0 + 3.2;
-    B.aabb("paint", u.x0 + 2, 0.14, dz - 0.4, u.x1 - 2, 1.05, dz + 0.4, 0xf7f7f7);
-    B.aabb("paint", u.x0 + 2, 1.05, dz - 0.45, u.x1 - 2, 1.1, dz + 0.45, 0x1a8c7a);
-    B.aabb("dark", u.x0 + 3.5, 1.1, dz - 0.3, u.x0 + 4.1, 1.5, dz - 0.25, 0x2a2e33);
-    P.collide(ctx.colliders, u.x0 + 1.9, u.x1 - 1.9, dz - 0.5, dz + 0.5, "desk");
-    const x = u.x0 + 0.6;
-    for (let i = 0; i < 4; i++) {
-      const z = dz + 1.6 + i * 0.6;
-      B.aabb("plastic", x - 0.25, 0.42, z, x + 0.25, 0.48, z + 0.5, 0x3a86c8);
-      B.aabb("plastic", x - 0.27, 0.48, z, x - 0.22, 0.95, z + 0.5, 0x3a86c8);
-    }
-    B.cyl("plastic", u.x1 - 0.6, 0.35, S.z0 + 0.8, 0.25, 0.45, 12, 0xd9d2c4);
-    const bush = P.cached("bush", () => new THREE.IcosahedronGeometry(0.5, 1));
-    B.geo("leaf", bush, P.compose(u.x1 - 0.6, 1.0, S.z0 + 0.8, 0, 1, 1.2, 1));
-    return { desk: { x: (u.x0 + u.x1) / 2, z: dz + 1.0, facing: Math.PI } };
   }
 
   /** Library: concrete frame, glass front (south), shelves, front desk, sign. */
@@ -129,5 +97,5 @@
     }
   }
 
-  P.Services = { barber, clinic, library };
+  P.Services = { barberPole, library };
 })((window.KQ = window.KQ || {}));

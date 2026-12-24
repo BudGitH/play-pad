@@ -396,7 +396,7 @@
       minimart_till: V.minimart,
       barber_chair: V.barber,
       wardrobe_stall: G.Wardrobe.open,
-      clinic_desk: V.clinic,
+      clinic_desk: () => G.ShopVisit.start("clinic"),
       library_desk: V.library,
       home_door: G.HomeTrip.up,
       home_lift_down: G.HomeTrip.down,

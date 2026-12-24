@@ -208,30 +208,6 @@
     });
   }
 
-  /** Open Dr Nurul's friendly clinic card; the Check-up button refills energy. */
-  function clinic() {
-    G.Menus.card({
-      title: "Dr Nurul's clinic",
-      paragraphs: [
-        "Assalamualaikum! Come in. Let's give you a friendly check-up: open wide, say aaah, and breathe in and out.",
-        "Everything looks good. A little rest and plenty of water will make you strong!",
-      ],
-      buttons: [
-        {
-          label: "Check-up",
-          primary: true,
-          icon: "heart",
-          onClick() {
-            sim().needs.checkup();
-            G.Audio.play("good");
-            G.UI.toast("All better! Your energy is full.", "good");
-          },
-        },
-        { label: "Later" },
-      ],
-    });
-  }
-
   /** Open the library card with the next story, cycling through the stories in turn. */
   function library(placeId) {
     const story = STORIES[storyIdx % STORIES.length];
@@ -398,7 +374,6 @@
     minimart,
     souq,
     barber,
-    clinic,
     library,
     recycle,
     bench,

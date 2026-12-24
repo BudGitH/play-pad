@@ -82,6 +82,7 @@
     clerk: ["#e23b3b", "#2f3540"],
     barber: ["#1d2330", "#2f3540"],
     clinic: ["#1a8c7a", "#f4f1e8"],
+    doctor: ["#f6f8f8", "#35606a"],
     tailor: ["#7a4fc2", "#3b3f4a"],
   };
 

@@ -9,7 +9,14 @@ const SIM_DIR = path.join(JS_DIR, "sim");
 const DATA_DIR = path.join(JS_DIR, "data");
 
 /** The shipped data files (real MUIS times, azan captions), loaded only by loadSimWithData(). */
-export const DATA_FILES = ["prayer-times", "azan", "holy-sites", "ritual-text"];
+export const DATA_FILES = [
+  "prayer-times",
+  "azan",
+  "holy-sites",
+  "ritual-text",
+  "shop-visits",
+  "clinic-visit",
+];
 
 /** Load order matters: see the header of save.js. */
 export const SIM_FILES = [
@@ -20,6 +27,7 @@ export const SIM_FILES = [
   "needs",
   "hints",
   "shop-goods",
+  "shop-visit",
   "economy",
   "wardrobe-catalog",
   "wardrobe-more",

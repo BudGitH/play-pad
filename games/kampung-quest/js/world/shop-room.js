@@ -25,9 +25,9 @@
 
   /**
    * The axes of a shop front at (x, z) facing `rot`: `a` runs along it (to the right seen from inside), `d` into the house.
-   * put = a model at (a, d), `y` up (the floor if not given), turned by `turn` from facing the street; box = a collider over a0..a1, d0..d1.
+   * put = a model at (a, d), `y` up (the `floor` if not given), turned by `turn` from facing the street; box = a collider over a0..a1, d0..d1.
    */
-  function frame(B, solid, x, z, rot) {
+  function frame(B, solid, x, z, rot, floor) {
     const [s, c] = [Math.sin(rot), Math.cos(rot)];
     const at = (a, d) => ({ x: x + c * a - s * d, z: z - s * a - c * d });
     const rect = (a0, a1, d0, d1) => {
@@ -45,7 +45,7 @@
       dir: ([a, , d]) => ({ x: c * a - s * d, z: -s * a - c * d }),
       put(name, a, d, y, turn, o) {
         const p = at(a, d);
-        const h = y === undefined ? FLOOR : y;
+        const h = y === undefined ? floor || FLOOR : y;
         P.Env.put(B, name, p.x, h, p.z, rot + (turn || 0), Object.assign({ near: "shop" }, o));
       },
       box(a0, a1, d0, d1, kind) {
@@ -288,7 +288,7 @@
       shutter: shutter(F, -(half - 0.24), half - 0.24, DOOR + 0.1, 2.62),
     });
     const flip = Math.round(o.x) % 2 ? 1 : -1;
-    const R = { B, ctx, F, id, rec, trade, half, flip, uniform: o.bg, look: T.LOOKS[trade.look] };
+    const R = { B, ctx, F, id, sign: o.text, rec, trade, half, flip, uniform: o.bg, look: T.LOOKS[trade.look] }; // prettier-ignore
     shell(R, o.w);
     side(R, -1, trade.left);
     side(R, 1, trade.right);
@@ -298,6 +298,8 @@
     if (trade.salon) salon(R);
     extras(R);
     finish(R);
+    const counterD = trade.cafe ? BACK - 1.72 : COUNTER_D;
+    P.ShopSpots.room(R, { door: DOOR, back: BACK, counter: counterD, a: COUNTER_A });
   }
 
   /* ------------------------------------------------------------------------------- the holy cities ------------------------------------------------------------------------------- */
@@ -357,6 +359,7 @@
       looks: [look(-0.75, -0.7), look(-0.2, -1.75)],
       t: { ...KEEPER, at: -0.5, till: 0.5 },
     });
+    P.ShopSpots.niche(F, o.u, id, o.text);
   }
 
   /** The goods behind the glass of a hotel street's shop window (hotel_shop, its face at (x, z), facing `rot`). */
@@ -369,7 +372,8 @@
 
   /**
    * The till of every furnished shop as a thing to act on: `add(id, x, z, label)`. A shop that sells something to eat is
-   * a "cafe_<counter>", any other a "shop_<counter>" (game/shop-buy.js).
+   * a "cafe_<counter>", any other a "shop_<counter>" (game/shop-buy.js); "look_<counter>" is the visit
+   * (game/shop-visit.js).
    */
   function tills(region, add) {
     KQ.Counters.list(region).forEach((c) => {
@@ -379,7 +383,10 @@
       const { x, z } = P.Cook.tillSpot(c.id, 0.75);
       add((eats ? "cafe_" : "shop_") + c.id, x, z, eats ? "Order food" : "See what the shop sells");
     });
+    KQ.ShopSpots.list(region).forEach((s) =>
+      add("look_" + s.id, s.at.x, s.at.z, "Explore the shop"),
+    );
   }
 
-  P.ShopRoom = { room, niche, display, tills };
+  P.ShopRoom = { room, niche, display, tills, frame };
 })((window.KQ = window.KQ || {}));

@@ -331,7 +331,7 @@
         G.Hi.hold(C, m, dt); // greeted: stands still and waves (say-hi.js)
       else if (m.walker) G.CrowdWalkers.update(C, m, dt);
       else G.CrowdMembers.update(m, dt, C);
-      if (m.show < 0.03 || !canSee(C, m.x, m.z) || !inPicture(m)) return;
+      if (m.show < 0.03 || !canSee(C, m.x, m.z) || !inPicture(m) || G.VisitStage.veils(m)) return;
       m.d2 = U.dist2(m.x, m.z, C.view.x, C.view.z);
       vis.push(m);
     });

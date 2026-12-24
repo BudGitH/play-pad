@@ -53,7 +53,7 @@
   /** Is the store of this counter shut? Then say when it opens. */
   function shut(counter) {
     const c = KQ.Counters.get(counter);
-    const rec = c && KQ.Stores.get(c.store);
+    const rec = KQ.Stores.get(c ? c.store : counter); // the clinic has no till
     if (!rec || KQ.Stores.isOpen(rec, S().sim.clock.minute)) return false;
     G.UI.toast("Closed now. It opens at " + clock(rec.hours[0]) + ".", "hint", 2600);
     return true;

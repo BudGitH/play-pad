@@ -83,6 +83,7 @@
       looks: [null, null, null],
       mat: Object.assign({}, DEFAULT_MAT),
       keepsakes: [],
+      visits: [],
       pos: null,
       settings: { muted: false, quality: "med" },
     };
@@ -223,6 +224,7 @@
       looks: cleanLooks(raw.looks),
       mat: cleanMat(raw.mat),
       keepsakes: KQ.Sim.Goods ? KQ.Sim.Goods.sanitize(raw.keepsakes) : [],
+      visits: KQ.Sim.Visit ? KQ.Sim.Visit.sanitize(raw.visits) : [],
       pos: cleanPos(raw.pos),
       settings: {
         muted: settings.muted === true,
@@ -409,6 +411,7 @@
       looks: sim.looks || base.looks,
       mat: sim.mat || base.mat,
       keepsakes: sim.keepsakes ? sim.keepsakes.snapshot() : [],
+      visits: sim.visits ? sim.visits.snapshot() : [],
       pos: sim.pos || null,
       settings: sim.settings || base.settings,
     };
@@ -425,6 +428,7 @@
     if (sim.umrah && state.rituals) sim.umrah.restore(state.rituals);
     if (sim.hints) sim.hints.restore(state.hints);
     if (sim.keepsakes) sim.keepsakes.restore(state.keepsakes);
+    if (sim.visits) sim.visits.restore(state.visits);
   }
 
   /** The revision this tab holds (for the cross-tab `storage` listener). */

@@ -411,5 +411,5 @@
     return true;
   }
 
-  G.Greetings = { update, debug, setChance, say, setActor, castFree, TICK };
+  G.Greetings = { update, debug, setChance, say, setActor, castFree, castHead, TICK };
 })((window.KQ = window.KQ || {}));

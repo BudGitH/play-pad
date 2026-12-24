@@ -245,7 +245,7 @@
   /** Stars over the heads of neighbours who have a mission to give. */
   function syncStars() {
     const m = sim().missions;
-    const free = !m.active() && !m.isPausedNow();
+    const free = !m.active() && !m.isPausedNow() && !G.ShopVisit.open();
     const givers = free ? m.available().flatMap((x) => KQ.Sim.Flex.giversOf(x)) : [];
     S().npcs.agents.forEach(function (A) {
       const praying = Boolean(A.goal && A.goal.kind === "pray");

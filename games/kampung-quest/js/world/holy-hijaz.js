@@ -67,10 +67,16 @@
     });
   }
 
-  /** One house with its furnished shops and their boards. `n` picks its colours and trades; `busy`: do people shop here? */
-  function house(c, h, n, busy) {
+  /** The trade of the quarter's n-th shop: every trade comes round before one comes back, and neighbours differ. */
+  const tradeOf = (n) => SHOPS[(n * 7) % SHOPS.length];
+
+  /**
+   * One house with its furnished shops and their boards. `n` picks its colours, `shop` (how many shops came before)
+   * its trades; `busy`: do people shop here?
+   */
+  function house(c, h, n, shop, busy) {
     const wood = TIMBER[(n * 5 + 1) % TIMBER.length];
-    const first = SHOPS[(n * 3) % SHOPS.length];
+    const first = tradeOf(shop);
     const col = {
       wall: WALLS[(n * 7) % WALLS.length],
       wood: wood[0],
@@ -80,7 +86,7 @@
     };
     put(c.B, "hijazi_" + h.kind, h.x, 0, h.z, h.rot, { c: col });
     SHOP_AT[h.kind].forEach((u, i) => {
-      const s = SHOPS[(n * 3 + i * 7) % SHOPS.length];
+      const s = tradeOf(shop + i);
       P.ShopRoom.niche(c, {
         x: h.x,
         z: h.z,
@@ -98,10 +104,12 @@
   /** Every row of houses, one collider a row, wares under the window of the houses without a shop. */
   function houses(c) {
     let n = 0;
+    let shop = 0;
     L.rows.forEach((row) => {
       const list = housesOf(row);
       list.forEach((h) => {
-        house(c, h, n, row.shops);
+        house(c, h, n, shop, row.shops);
+        if (row.shops) shop += SHOP_AT[h.kind].length; // the ones to visit: all sixteen trades among them
         if (h.kind === "b") wares(c, h, n);
         n += 1;
       });

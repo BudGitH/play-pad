@@ -118,6 +118,29 @@
     ];
   }
 
+  /** The shops of this region the hero has explored (shop-visit.js): a stamp each, and how many there are. */
+  function shopStamps(sim) {
+    const all = KQ.Sim.Visit.all(KQ.region);
+    const mine = all.filter((s) => sim.visits.has(s.id));
+    const row = U.el("div", { cls: "kq-stickers kq-stamps" });
+    mine.forEach((s) =>
+      row.appendChild(
+        U.el(
+          "span",
+          { cls: "kq-sticker is-owned", title: G.ShopVisit.nice(s.sign) },
+          U.el("span", { cls: "kq-stamp", "aria-hidden": "true", text: s.emoji }),
+          U.el("span", { cls: "kq-small", text: G.ShopVisit.nice(s.sign) }),
+        ),
+      ),
+    );
+    return [
+      U.el("h3", { cls: "kq-h3", text: "Places explored " + mine.length + " of " + all.length }),
+      mine.length
+        ? row
+        : U.el("p", { cls: "kq-small", text: "Tap Explore inside a shop to look round and make something. The clinic counts too." }), // prettier-ignore
+    ];
+  }
+
   /** Bag. ctx: { sim, carrying: string|null, outfitName } */
   function bag(ctx) {
     const have = ctx.sim.missions.stickers();
@@ -141,6 +164,7 @@
       }),
       grid,
       ...keepsakeShelf(ctx.sim),
+      ...shopStamps(ctx.sim),
       G.UI.btn("My prayer mat", {
         cls: "kq-bag-mat",
         icon: "mat",

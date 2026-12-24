@@ -59,6 +59,7 @@
     "minimart",
     "barber",
     "clinic",
+    "clinic_room",
     "library",
     "playground",
     "bus_stop",

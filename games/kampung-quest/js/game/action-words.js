@@ -36,6 +36,8 @@
     "M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H7v2H4v-2.3A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zM5 6v5h14V6zm2 8.5v2h2v-2zm8 0v2h2v-2z";
   ICONS.bench = "M3 10h18v3H3zM4 13h2v6H4zm14 0h2v6h-2zM5 5h14v3.4H5z";
   ICONS.tv = "M3 4h18v12H3zm2 2v8h14V6zM8 18h8v2H8z";
+  ICONS.look =
+    "M12 5c5 0 8.6 4.2 10 7-1.4 2.8-5 7-10 7S3.4 14.8 2 12c1.4-2.8 5-7 10-7zm0 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z";
   ICONS.pot =
     "M3 11h18v3a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM1 12h2v2H1zm20 0h2v2h-2zM9 3h2v6H9zm4 1h2v5h-2z";
 
@@ -49,6 +51,11 @@
     eat: { icon: "bowl", word: "Eat", say: "Tap the big button to pick some food." },
     shop: { icon: "bag", word: "Shop", say: "Tap Shop to see what they sell." },
     buy: { icon: "bag", word: "Buy", say: "Tap the big button to buy something." },
+    explore: {
+      icon: "look",
+      word: "Explore",
+      say: "Tap Explore to look round and make something.",
+    },
     pray: { icon: "mosque", word: "Pray", say: "Tap Pray. I will help you with every step." },
     wudu: { icon: "drop", word: "Wudu", say: "Tap Wudu to wash with water before you pray." },
     "pray-here": {

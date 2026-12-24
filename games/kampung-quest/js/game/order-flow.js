@@ -158,5 +158,5 @@
     if (near < HEAR) G.Audio.sizzle(1 - near / HEAR);
   }
 
-  G.OrderFlow = { start, update, busy: () => run !== null, debug: () => (run ? { id: run.p.id, said: run.said, who: run.who } : null) }; // prettier-ignore
+  G.OrderFlow = { start, update, keeper, busy: () => run !== null, debug: () => (run ? { id: run.p.id, said: run.said, who: run.who } : null) }; // prettier-ignore
 })((window.KQ = window.KQ || {}));

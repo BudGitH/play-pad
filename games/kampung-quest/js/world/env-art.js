@@ -53,7 +53,8 @@
 
   /**
    * The materials that come on after sunset: `pane` (a lit window, warm), `neon` (glows in its own colour) and `shop`
-   * (everything inside a shop: its lamps light it by day too, so a room is never a dark hole).
+   * (everything inside a shop: its lamps light it by day too, so a room is never a dark hole). `bulb` is the lamps
+   * themselves inside a shop, always on (env-kit.js uses it for a model's "lamp" parts there).
    */
   function lights(mats) {
     const std = (o) =>
@@ -62,12 +63,15 @@
       );
     mats.pane = std({ emissive: 0xffbe74 });
     mats.neon = std({ emissive: 0xffffff, roughness: 0.45 });
-    mats.neon.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        "totalEmissiveRadiance *= vColor;",
-      );
-    };
+    mats.bulb = std({ emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4 });
+    [mats.neon, mats.bulb].forEach((m) => {
+      m.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace(
+          "#include <emissivemap_fragment>",
+          "totalEmissiveRadiance *= vColor;",
+        );
+      };
+    });
     mats.shop = std({
       map: P.ShopArt.create(),
       emissive: 0xffffff,
@@ -77,7 +81,7 @@
     mats.shop.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", ROOM_LIGHT);
     };
-    [mats.pane, mats.neon, mats.shop].forEach((m) => (m.userData.kqSkip = true));
+    [mats.pane, mats.neon, mats.bulb, mats.shop].forEach((m) => (m.userData.kqSkip = true));
   }
 
   /** A free w x h slot: where the picture sits highest on what is already packed (a skyline packer). */

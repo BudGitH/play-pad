@@ -47,6 +47,9 @@
     return g;
   }
 
+  /** How far the middle of the star is above the head (m). */
+  const STAR_GAP = 0.36;
+
   /** Draw the gold star canvas texture used above mission givers. */
   function starTexture() {
     const c = document.createElement("canvas");
@@ -124,7 +127,8 @@
     });
     const spr = new THREE.Sprite(mat);
     spr.scale.set(0.42, 0.42, 1);
-    spr.position.y = 1.45;
+    spr.userData.up = G.Greetings.castHead(agent) + STAR_GAP;
+    spr.position.y = spr.userData.up;
     spr.visible = false;
     agent.group.add(spr);
     M.stars[agent.id] = spr;
@@ -199,7 +203,7 @@
     M.trail.material.opacity = still ? 0.8 : 0.55 + Math.sin(M.time * 4) * 0.3;
     Object.keys(M.stars).forEach(function (id) {
       const spr = M.stars[id];
-      spr.position.y = 1.45 + (still ? 0 : Math.sin(M.time * 2.2 + id.length) * 0.06);
+      spr.position.y = spr.userData.up + (still ? 0 : Math.sin(M.time * 2.2 + id.length) * 0.06);
     });
   }
 

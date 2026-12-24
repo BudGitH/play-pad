@@ -295,6 +295,8 @@
     forcePrayer,
     ritual: () => G.RitualFlow.debug(),
     card: () => G.RitualUI.debug(),
+    /** The visit to a shop that is on (PLAY-033): where the hero stands, the card, what is in the hands. */
+    visit: () => G.ShopVisit.debug(),
     openRite: (rite) => G.RitualFlow.open(rite),
     home: () => G.Home.debug(),
     goHome,

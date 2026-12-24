@@ -27,10 +27,11 @@
 
   /** The table entry of an asset (throws on an unknown name: a typo must not ship as a hole in the town). */
   function find(name) {
-    if (!index.size)
+    // (looked through again for a set that was loaded later: js/game/visit-show.js)
+    if (!index.has(name))
       Object.keys(KQ.EnvData || {}).forEach((set) =>
         Object.keys(KQ.EnvData[set].t).forEach((n) =>
-          index.set(n, { e: KQ.EnvData[set].t[n], set }),
+          index.set(n, index.get(n) || { e: KQ.EnvData[set].t[n], set }),
         ),
       );
     if (!index.has(name)) throw new Error("Env: no asset named " + name);
@@ -96,7 +97,8 @@
     const cols = palette(it.e, opt.c);
     const foot = footprint(it.e.b, m);
     it.e.p.forEach((p) => {
-      const [key, slot, near, nv] = p;
+      const [, slot, near, nv] = p;
+      const key = p[0] === "lamp" && opt.near === "shop" ? "bulb" : p[0]; // the lamps of a shop are on by day too
       const group = opt.near || (near ? "near" : "");
       const bucket = B.bucket(group ? key + "~" + group : key);
       const rect = slot ? rectOf(slot, opt.art, key === "shop" ? P.ShopArt : P.EnvArt) : null;
@@ -215,19 +217,13 @@
     return out;
   }
 
-  /**
-   * An asset as one BufferGeometry (position, normal, colour; plain triangles) for instancing: use it with a single
-   * vertex-coloured material, whatever materials its parts name. opt.c recolours like `put`.
-   */
-  function geometry(name, opt) {
-    const it = find(name);
-    placed[name] = (placed[name] || 0) + 1;
-    const cols = palette(it.e, opt && opt.c);
-    const sum = (k) => it.e.p.reduce((n, p) => n + p[k], 0);
+  /** Some parts of an asset merged into one BufferGeometry in its own axes. */
+  function merged(it, parts, cols) {
+    const sum = (k) => parts.reduce((n, p) => n + p[k], 0);
     const out = floats(sum(3), sum(4));
     let at = 0;
     let ai = 0;
-    it.e.p.forEach((p) => {
+    parts.forEach((p) => {
       write({ part: viewsOf(it, p), m: new THREE.Matrix4(), cols }, out, at, ai);
       at += p[3];
       ai += p[4];
@@ -238,11 +234,39 @@
     g.setAttribute("color", new THREE.BufferAttribute(out.col, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(out.uv, 2));
     g.setIndex(new THREE.BufferAttribute(out.ix, 1));
-    return g.toNonIndexed();
+    return g;
+  }
+
+  /**
+   * An asset as one BufferGeometry (position, normal, colour; plain triangles) for instancing: use it with a single
+   * vertex-coloured material, whatever materials its parts name. opt.c recolours like `put`.
+   */
+  function geometry(name, opt) {
+    const it = find(name);
+    placed[name] = (placed[name] || 0) + 1;
+    return merged(it, it.e.p, palette(it.e, opt && opt.c)).toNonIndexed();
+  }
+
+  /**
+   * An asset for a mesh of its own, that comes and goes (a thing held in the hands): [{ key, geometry }], one for each
+   * material it names. c recolours like `put`. The caller disposes of the geometries.
+   */
+  function pieces(name, c) {
+    const it = find(name);
+    const cols = palette(it.e, c);
+    const keys = [...new Set(it.e.p.map((p) => p[0]))];
+    return keys.map((key) => ({
+      key,
+      geometry: merged(
+        it,
+        it.e.p.filter((p) => p[0] === key),
+        cols,
+      ),
+    }));
   }
 
   /** Small-part materials: a ground cell of them is a few pixels beyond this many metres, but still a draw call. */
-  const SMALL = /^batch:(metal|gold|lamp|pane|plastic|chrome|neon|storePlastic|wood)@-?\d/;
+  const SMALL = /^batch:(metal|gold|lamp|bulb|pane|plastic|chrome|neon|storePlastic|wood)@-?\d/;
   const FAR = { low: 150, med: 230, high: 360 };
 
   /** The meshes shown by distance: the near-only parts, and the far cells of small parts. */
@@ -275,6 +299,7 @@
     board,
     put,
     geometry,
+    pieces,
     write,
     nearSet,
     updateNear,

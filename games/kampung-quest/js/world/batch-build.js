@@ -110,6 +110,7 @@
     "books",
     "pane", // panes, light bulbs and painted cards lie on or in a wall that casts for them (PLAY-033)
     "lamp",
+    "bulb",
     "neon",
     "shop",
     "art",

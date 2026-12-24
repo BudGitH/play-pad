@@ -261,6 +261,19 @@
       noise(c, t, { type: "bandpass", f: 1100, d: 0.12, g: 0.04 });
       tone(c, t + 0.16, { f: 1700, to: 1500, d: 0.07, g: 0.03 });
     },
+    // the clinic: a heartbeat (lub-dub), a slow breath in and out, a long "aaah"
+    heart: (c, t) => {
+      tone(c, t, { f: 78, to: 52, d: 0.16, g: 0.2 });
+      tone(c, t + 0.2, { f: 98, to: 64, d: 0.12, g: 0.13 });
+    },
+    breath: (c, t) => {
+      noise(c, t, { type: "bandpass", f: 900, d: 0.5, g: 0.03 });
+      noise(c, t + 0.55, { type: "bandpass", f: 520, d: 0.7, g: 0.035 });
+    },
+    aaah: (c, t) => {
+      tone(c, t, { f: 392, to: 370, d: 0.7, g: 0.05, type: "triangle" });
+      tone(c, t, { f: 1108, to: 1040, d: 0.6, g: 0.014 });
+    },
     sip: (c, t) => noise(c, t, { type: "bandpass", f: 1800, d: 0.22, g: 0.03 }),
     step: (c, t) => footfall(c, t, "walk"),
     run: (c, t) => footfall(c, t, "run"),

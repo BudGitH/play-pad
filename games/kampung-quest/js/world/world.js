@@ -40,14 +40,6 @@
     return { atlas, atlas2, pat, mats };
   }
 
-  /** The furnished interiors of the three shops (store fit-out), when the fit module is loaded. */
-  function fitShops(B, L, S, ctx) {
-    if (!P.StoreFit) return;
-    P.StoreFit.minimart(B, L.shopUnits[0], S, ctx);
-    P.StoreFit.barber(B, L.shopUnits[1], S, ctx);
-    P.StoreFit.klinik(B, L.shopUnits[2], S, ctx);
-  }
-
   /** The estate between the buildings: playground, linkways, bus stop, park, gardens. Returns the recycling bins. */
   function outdoors(B, ctx) {
     const { L } = ctx;
@@ -77,10 +69,10 @@
     const S = L.shops;
     P.Shops.row(B, S, ctx);
     P.Shops.fronts(B, S, ctx);
-    const mart = P.Shops.minimart(B, L.shopUnits[0], S, ctx);
-    const barber = P.Services.barber(B, L.shopUnits[1], S, ctx, group);
-    const clinic = P.Services.clinic(B, L.shopUnits[2], S, ctx);
-    fitShops(B, L, S, ctx);
+    const mart = P.CornerShops.mart(B, L.shopUnits[0], S, ctx);
+    const pole = P.Services.barberPole(B, L.shopUnits[1], S, group);
+    const barber = { pole, chair: P.CornerShops.barber(B, L.shopUnits[1], S, ctx) };
+    const clinic = P.Clinic.build(B, L.shopUnits[2], S, ctx);
     const library = P.Services.library(B, L.library, ctx);
     const tailor = P.Tailor.build(B, ctx, L.tailor, {
       title: "BUTIK",

@@ -6,7 +6,7 @@
  * BUSINESS CONTEXT: PLAY-018 (MRT gates, the mall kiosk, the town library desk, the town bus bench) and
  *   PLAY-033 (one train choice per other station, the bumboat, the fast train of the holy cities).
  *   `counter_bazaar_*` / `counter_mall_*` are ordinary stall counters (Services.stall).
- * DEPENDENCIES: mrt.js, services.js, shop-buy.js, boat-ride.js, rail-ride.js, bus-ride.js, play-ride.js, kampung-life.js.
+ * DEPENDENCIES: mrt.js, services.js, shop-buy.js, shop-visit.js, boat-ride.js, rail-ride.js, bus-ride.js, play-ride.js, kampung-life.js.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -61,6 +61,11 @@
       label: ["Shop", "See what the shop sells"],
       key: "shop",
       run: (id) => G.ShopBuy.open(id),
+    },
+    look_: {
+      label: ["Explore", "Explore the shop"],
+      key: "explore",
+      run: (id) => G.ShopVisit.start(id),
     },
     cafe_: { label: ["Eat", "Order food"], key: "eat", run: (id) => G.ShopBuy.open(id) },
     hens_feed: { label: ["Feed", "Feed the hens"], key: "hens", run: () => G.KampungLife.hens() },

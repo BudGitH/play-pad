@@ -219,5 +219,5 @@
     };
   }
 
-  P.Cook = { station, counter, tent, tillSpot, finish, TRADES, FX };
+  P.Cook = { station, counter, tent, tillSpot, finish };
 })((window.KQ = window.KQ || {}));

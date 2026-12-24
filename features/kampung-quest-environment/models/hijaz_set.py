@@ -100,14 +100,6 @@ def hij_shop(m):
     m.box(DEEP, -1.5, -0.1, 0, -1.36, 0.02, 3.0)
     m.box(DEEP, 1.36, -0.1, 0, 1.5, 0.02, 3.0)
     m.box(DEEP, -1.5, -0.12, 2.86, 1.5, 0.02, 3.0)
-    room = "shop:@room=efe2c8"
-    m.box(room, -1.36, NICHE - 0.02, 0.12, 1.36, NICHE, 3.0)
-    for s in (-1, 1):
-        m.box(room, min(s * 1.36, s * 1.34), 0.02, 0.12, max(s * 1.36, s * 1.34), NICHE, 3.0)
-    m.box("shop:8a5f3a", -1.36, 0.02, 2.9, 1.36, NICHE, 3.0)
-    for k in range(4):
-        m.box("shop:5a3a24", -1.15 + k * 0.7, 0.02, 2.82, -1.05 + k * 0.7, NICHE, 2.9)
-    m.box("lamp:fff1d0", -0.35, 0.8, 2.79, 0.35, 0.92, 2.82)
     m.box("limestone:cdbb98", -1.36, -0.06, 0, 1.36, NICHE, 0.12)
     for s in (-1, 1):
         with m.at(s * 1.36, -0.1, 0.02, rz=s * 62):

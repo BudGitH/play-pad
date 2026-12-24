@@ -259,5 +259,5 @@
     });
   }
 
-  P.CookFx = { build, NEAR };
+  P.CookFx = { build };
 })((window.KQ = window.KQ || {}));

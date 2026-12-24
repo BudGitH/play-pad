@@ -120,10 +120,10 @@
    */
   function house(B, ctx, o) {
     const k = o.w / WIDE[o.model];
-    const inside = P.ShopRoom.room(B, ctx, o);
+    P.ShopRoom.room(B, ctx, o);
     P.Env.put(B, o.model, o.x, 0, o.z, o.rot, {
       s: [k, 1, 1],
-      c: Object.assign({ wall: o.wall, shutter: o.shutter }, inside),
+      c: { wall: o.wall, shutter: o.shutter },
     });
     const fx = Math.sin(o.rot);
     const fz = Math.cos(o.rot);

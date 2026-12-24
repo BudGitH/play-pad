@@ -10,6 +10,15 @@
   const DRAW = {}; // name -> { w, h, draw(g, w, h) }
   let atlas = null;
   let rects = new Map();
+  /**
+   * Inside a shop the light comes from its own lamps, warm and from above, by day and (a little brighter) by night: tops
+   * catch it, undersides and the sides of things fall off. Only a part of the daylight outside is let in.
+   */
+  const ROOM_LIGHT = `
+    vec3 upright = inverseTransformDirection(normal, viewMatrix);
+    float lamps = 0.8 + 0.27 * upright.y + 0.08 * (abs(upright.z) - abs(upright.x));
+    totalEmissiveRadiance = diffuseColor.rgb * vec3(1.0, 0.92, 0.8) * lamps * (0.72 + totalEmissiveRadiance);
+    diffuseColor.rgb *= 0.42;`;
   const COL = 8; // the packer looks at the sheet in columns this wide (px)
   let skyline = []; // the first free line of every column
 
@@ -59,12 +68,14 @@
         "totalEmissiveRadiance *= vColor;",
       );
     };
-    mats.shop = std({ emissive: 0xffffff, roughness: 0.62, envMapIntensity: 0.6 });
+    mats.shop = std({
+      map: P.ShopArt.create(),
+      emissive: 0xffffff,
+      roughness: 0.6,
+      envMapIntensity: 0.35,
+    });
     mats.shop.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        "totalEmissiveRadiance = vColor * (0.3 + totalEmissiveRadiance);",
-      );
+      sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", ROOM_LIGHT);
     };
     [mats.pane, mats.neon, mats.shop].forEach((m) => (m.userData.kqSkip = true));
   }
@@ -199,6 +210,5 @@
     rect,
     fullness,
     kit: { fill, round, words, poly, line, disc },
-    atlas: () => atlas,
   };
 })((window.KQ = window.KQ || {}));

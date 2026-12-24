@@ -1,7 +1,9 @@
 """Shop furniture and goods for the shops of both cities (PLAY-033): filled shelf units, sloping bins, racks, counters.
 A room is put together from these by the game (world/shop-room.js), so twenty kinds of shop share about thirty pieces.
 Every piece stands on z = 0 with its back on y = 0 and faces -Y. All of it is the one material "shop" (lit from inside,
-one draw call), colours per vertex. References: date and spice stalls, lantern and cloth shops (reference/reference.md)."""
+one draw call), colours per vertex, with pictures from the game's shop sheet where a part names one: `pic(colour, picture)`
+(wood grain, batik, book spines, cartons, wicker: world/shop-art.js). The rooms round them are in shopfit_set.py and the
+game's world/shop-finish.js. References: date and spice stalls, an old bookshop, lantern and cloth shops (reference.md)."""
 import math
 
 from envkit import TAU, model
@@ -12,10 +14,17 @@ def c(h):
     return "shop:" + h
 
 
-WOOD, WOOD2 = c("@shelf=a8743f"), c("7a5230")
+def pic(h, picture):
+    """The shop material with a picture of the shop sheet, tinted."""
+    return f"shop:{h}|{picture}"
+
+
+SHELF = "@shelf=8a5a34"  # the shop's own wood: recoloured per trade (world/shop-trades.js)
+WOOD, WOOD2 = c(SHELF), c("6a4428")
+GRAIN, GRAIN2 = pic(SHELF, "wood"), pic("6a4428", "wood")
 STEEL, GOLD, CREAM, DARK = c("c9ccd0"), c("d9a441"), c("f6f0e2"), c("2f3338")
-BRIGHT = ("c8453a", "2f7d8f", "e0a030", "4f8f5a", "7a4f9a", "d9702f", "2f5f9a", "c94f86")
-BATIK = ("b5432f", "1f5f7a", "d99a2b", "5a2f6a", "2f7d5a", "8a2f4a", "e8d9b0", "33456f")
+BRIGHT = ("b5473a", "2f6f80", "d0983a", "4a7f52", "6a4a86", "c06a34", "33588a", "a94f76")
+BATIK = ("8a3a28", "24506a", "c98f35", "4f2f60", "2b6a52", "74283e", "e0d0a8", "33456f")
 EARTH = ("b5653a", "8a4a2a", "d9a066", "3f7f78", "c98f5a", "e8dcc0")
 
 
@@ -25,110 +34,172 @@ def pick(seq, i):
 
 
 # ---------------------------------------------------------------------------------------------- shelves and their fillings
-def frame(m, w=1.0, h=2.05, d=0.34, rows=5, back=True):
-    """An open shelf unit; returns [(z of the board's top, free height above it)]."""
+def frame(m, w=1.0, h=2.62, d=0.34, rows=6, tags=True):
+    """A tall shelf unit, its top 2.76 m up: plinth, grained sides and boards, a boarded back, a moulded cornice, price tags on
+    the boards. Returns [(z of a board's top, free height above it)]."""
     for s in (-1, 1):
-        x = s * (w / 2 - 0.015)
-        m.box(WOOD, x - 0.015, -d, 0, x + 0.015, 0, h)
-    if back:
-        m.box(WOOD2, -w / 2 + 0.03, -0.015, 0.1, w / 2 - 0.03, 0, h)
-    m.box(WOOD, -w / 2, -d - 0.02, h, w / 2, 0, h + 0.05)
-    m.box(WOOD2, -w / 2 + 0.03, -d + 0.03, 0, w / 2 - 0.03, 0, 0.1)
+        x = s * (w / 2 - 0.0175)
+        m.tbox(GRAIN, x - 0.0175, -d, 0, x + 0.0175, 0, h, sy=0.2, skip="+y -z +z", turn=0.3 + s * 0.2)
+    m.card(pic("@back=5a3a22", "boards"), 0, -0.012, h / 2 + 0.05, w - 0.07, h - 0.1)
+    m.tbox(GRAIN2, -w / 2 + 0.035, -d + 0.03, 0, w / 2 - 0.035, -0.02, 0.1, skip="+y -z -x +x")
     step = (h - 0.12) / rows
     out = []
     for i in range(rows):
         z = 0.1 + i * step
-        m.box(WOOD, -w / 2 + 0.03, -d, z, w / 2 - 0.03, 0, z + 0.025)
-        out.append((z + 0.025, step - 0.025))
+        m.tbox(GRAIN, -w / 2 + 0.035, -d, z, w / 2 - 0.035, -0.012, z + 0.028, skip="+y -x +x", turn=i * 0.37)
+        out.append((z + 0.028, step - 0.028))
+        for k in range(3) if tags else ():
+            x = -0.3 + k * 0.3 + 0.02 * (i % 2)
+            m.box(CREAM, x - 0.03, -d - 0.004, z + 0.003, x + 0.03, -d, z + 0.026)
+    for k, (o, z0, z1) in enumerate(((0.02, h - 0.02, h + 0.05), (0.05, h + 0.05, h + 0.1), (0.035, h + 0.1, h + 0.14))):
+        m.tbox(GRAIN, -w / 2, -d - o, z0, w / 2, 0, z1, skip="+y -x +x" if k else "+y +z -x +x", turn=k * 0.4)
+        for s in (-1, 1):
+            m.quad(WOOD, *[(s * w / 2, y, z) for y, z in (((0, z0), (-d - o, z0), (-d - o, z1), (0, z1)) if s < 0 else ((-d - o, z0), (0, z0), (0, z1), (-d - o, z1)))])
     return out
 
 
 def books(m, x0, x1, z, h, seed, d=0.2):
-    """A row of books, a few leaning."""
-    x, i = x0, seed
-    while x < x1 - 0.03:
-        t = 0.028 + 0.012 * ((i * 5) % 4)
-        hh = h * (0.62 + 0.07 * ((i * 3) % 4))
-        m.cbox(pick(BRIGHT + ("8a5a2a", "e8dcc0"), i), x + t / 2, -0.03 - d / 2, z + hh / 2, t - 0.003, d, hh, ry=9 if i % 9 == 8 else 0)
-        x += t + (0.02 if i % 9 == 8 else 0)
-        i += 1
+    """A row of books: one block with painted spines, two or three real ones leaning at its end."""
+    n = 2 + seed % 2
+    end = x1 - 0.05 * n - 0.03
+    m.box(c("d9ccb0"), x0, -d - 0.045, z, end, -0.03, z + h * 0.8)
+    m.card(pic("ffffff", f"spines|{seed % 4}"), (x0 + end) / 2, -d - 0.05, z + h * 0.45, end - x0, h * 0.9)
+    for i in range(n):
+        m.cbox(pick(BRIGHT + ("8a5a2a", "e8dcc0"), i + seed), end + 0.03 + i * 0.048, -0.03 - d / 2, z + h * 0.39, 0.034, d, h * 0.72, ry=9)
 
 
-def folded(m, x0, x1, z, h, seed, cols=BATIK, d=0.28):
+def cloths(m, x0, x1, y0, y1, z, n, seed, t=0.055, s=0.5):
+    """A pile of folded lengths of printed cloth."""
+    for j in range(n):
+        o = 0.012 * ((j * 3 + seed) % 3)
+        k = seed * 3 + j * 5
+        mat = pick(BATIK, k) if j % 2 else pic("ffffff", f"batik|{k % 16}")  # every second one plain: a calmer pile
+        m.tbox(mat, x0 + o, y0 - o * 0.5, z + j * t, x1 - 0.012 + o * 0.5, y1, z + (j + 1) * t - 0.005,
+               sx=s, sy=s, grain="x", skip="+y -z", turn=j * 0.37 + seed * 0.2)
+
+
+def folded(m, x0, x1, z, h, seed, d=0.28):
     """Folded cloth in piles."""
-    n = max(1, round((x1 - x0) / 0.3))
+    n = max(1, round((x1 - x0) / 0.31))
     w = (x1 - x0) / n
     for i in range(n):
-        k = 3 + (i + seed) % 3
-        for j in range(k):
-            t = min(0.06, h * 0.86 / 5)
-            m.box(pick(cols, i * 5 + j + seed), x0 + w * i + 0.015, -d - 0.02 + 0.004 * (j % 2), z + j * t, x0 + w * (i + 1) - 0.015, -0.03, z + (j + 1) * t - 0.006)
+        cloths(m, x0 + w * i + 0.012, x0 + w * (i + 1) - 0.012, -d - 0.02, -0.03, z, 4 + (i + seed) % 3, i * 2 + seed)
 
 
-def rolls(m, x0, x1, z, seed, cols=BATIK, r=0.062, rows=2, d=0.3):
-    """Bolts of cloth lying with their ends to the customer."""
+def bolts(m, x0, x1, z, h, seed, d=0.27):
+    """Bolts of printed cloth standing side by side, their fronts rounded."""
+    n = round((x1 - x0) / 0.105)
+    w = (x1 - x0) / n
+    for i in range(n):
+        a, b, hh = x0 + w * i + 0.004, x0 + w * (i + 1) - 0.004, h * (0.84 + 0.05 * ((i * 5 + seed) % 3))
+        mat = pick(BATIK, i * 3 + seed) if i % 3 == 1 else pic("ffffff", f"batik|{(i * 7 + seed) % 16}")
+        ring = [(a, -0.03), (a, -d + 0.02), (a + 0.022, -d), (b - 0.022, -d), (b, -d + 0.02), (b, -0.03)]
+        u = [0, 0.4, 0.45, 0.62, 0.67, 1.0]
+        for k in range(5):
+            (xa, ya), (xb, yb) = ring[k], ring[k + 1]
+            m.quad(mat, (xa, ya, z), (xb, yb, z), (xb, yb, z + hh), (xa, ya, z + hh), uv=((u[k], 0), (u[k + 1], 0), (u[k + 1], 0.8), (u[k], 0.8)))
+        m.quad(c("efe4cc"), (a, -d + 0.01, z + hh - 0.002), (b, -d + 0.01, z + hh - 0.002), (b, -0.03, z + hh - 0.002), (a, -0.03, z + hh - 0.002))
+
+
+def rolls(m, x0, x1, z, seed, r=0.062, rows=2, d=0.3):
+    """Rolls of cloth lying with their ends to the customer: the cloth, its pale core, the hole of the tube."""
     n = int((x1 - x0) / (2 * r + 0.004))
     for j in range(rows):
         for i in range(n - j):
-            m.cyl(pick(cols, i + j * 3 + seed), x0 + r + (2 * r + 0.004) * (i + j / 2), -d - 0.01, z + r + j * r * 1.74, r, d, seg=7, axis="y")
+            x, zz = x0 + r + (2 * r + 0.004) * (i + j / 2), z + r + j * r * 1.74
+            m.cyl(pick(BATIK, i + j * 3 + seed), x, -d - 0.01, zz, r, d, seg=9, axis="y")
+            m.cyl(CREAM, x, -d - 0.013, zz, r * 0.62, 0.003, seg=7, axis="y")
+            m.cyl(pick(BATIK, i + j * 3 + seed + 1), x, -d - 0.016, zz, r * 0.4, 0.003, seg=6, axis="y")
 
 
-def jars(m, x0, x1, z, h, seed, cols, lid="d9a441", r=0.055):
-    """Round jars with lids."""
-    n = int((x1 - x0) / (2 * r + 0.025))
+def jars(m, x0, x1, z, h, seed, cols, lid="d9a441", r=0.055, label=True):
+    """Glass jars: their contents, the shoulder, a lid, a paper label."""
+    n = int((x1 - x0) / (2 * r + 0.02))
     w = (x1 - x0) / n
+    hh = min(h * 0.7, 0.24)
     for i in range(n):
-        hh = min(h * 0.72, 0.2)
         x = x0 + w * (i + 0.5)
-        m.cyl(pick(cols, i + seed), x, -0.15, z, r, hh, seg=8)
-        m.cyl(c(lid), x, -0.15, z + hh, r * 0.86, 0.03, seg=8)
+        m.lathe(pick(cols, i + seed), [(0, 0), (r * 0.94, 0), (r, 0.012), (r, hh * 0.8), (r * 0.72, hh)], 10, cx=x, cy=-0.16, cz=z)
+        m.lathe(c(lid), [(r * 0.78, hh * 0.97), (r * 0.8, hh * 1.17), (r * 0.7, hh * 1.2), (0, hh * 1.2)], 10, cx=x, cy=-0.16, cz=z)
+        if label:
+            m.card(pic("ffffff", f"carton|{(i + seed) % 6}"), x, -0.162 - r, z + hh * 0.42, r * 1.05, hh * 0.44)
+
+
+GLASS = ("b5702a", "8a3048", "2f6f74", "6a4488", "d9a044", "7a8f4a", "c9607a")
 
 
 def bottles(m, x0, x1, z, seed, s=1.0):
-    """Little perfume bottles with gold stoppers, two rows."""
-    cols = ("d98a5a", "c9566f", "8a6fc9", "5aa6b5", "e8c46a", "7fb58a", "f0b8c8")
-    n = int((x1 - x0) / (0.115 * s))
-    for row, y in enumerate((-0.24, -0.11)):
+    """Attar and perfume: square flacons, round flasks with a long neck, slim vials, all with gold stoppers."""
+    step = 0.105 * s
+    n = int((x1 - x0) / step)
+    for row, y in enumerate((-0.25, -0.12)):
         for i in range(n):
-            x = x0 + 0.115 * s * (i + 0.5 + 0.25 * row)
-            hh = (0.08 + 0.03 * ((i + row + seed) % 3)) * s
-            if (i + row) % 2:
-                m.cyl(pick(cols, i + row * 4 + seed), x, y, z, 0.034 * s, hh, r2=0.018 * s, seg=5)
+            x, mat, k = x0 + step * (i + 0.5 + 0.2 * row), pick(GLASS, i + row * 4 + seed), (i + row * 2 + seed) % 3
+            top = z + (0.1, 0.085, 0.14)[k] * s + 0.03 * s * row
+            if k == 0:
+                m.box(mat, x - 0.036 * s, y - 0.02 * s, z, x + 0.036 * s, y + 0.02 * s, top, b=0.006 * s)
+                m.box(CREAM, x - 0.02 * s, y - 0.0225 * s, z + 0.03 * s, x + 0.02 * s, y - 0.02 * s, z + 0.07 * s)
+            elif k == 1:
+                r = 0.04 * s
+                m.lathe(mat, [(0, 0), (r * 0.6, 0), (r, r * 0.8), (r * 0.8, r * 1.6), (r * 0.25, r * 2.1), (r * 0.2, top - z)], 8, cx=x, cy=y, cz=z)
             else:
-                m.box(pick(cols, i + row * 4 + seed), x - 0.034 * s, y - 0.022 * s, z, x + 0.034 * s, y + 0.022 * s, z + hh)
-            m.box(GOLD, x - 0.013 * s, y - 0.013 * s, z + hh, x + 0.013 * s, y + 0.013 * s, z + hh + 0.035 * s)
+                m.cyl(mat, x, y, z, 0.021 * s, top - z, r2=0.016 * s, seg=6)
+            m.lathe(GOLD, [(0.012 * s, 0), (0.013 * s, 0.016 * s), (0.02 * s, 0.028 * s), (0, 0.05 * s)], 6, cx=x, cy=y, cz=top)
 
 
-def boxes(m, x0, x1, z, h, seed, cols, w=0.13):
-    """Small cartons, some two high, with a white label."""
+def carton(m, x, y, z, w, d, h, k, side="e6dcc6"):
+    """A box with a printed front; (x, y) is the middle of its front edge."""
+    m.box(c(side), x - w / 2, y, z, x + w / 2, y + d, z + h)
+    m.card(pic("ffffff", f"carton|{k % 6}"), x, y - 0.002, z + h / 2, w, h)
+
+
+def boxes(m, x0, x1, z, h, seed, w=0.13):
+    """Small printed cartons, some two high."""
     n = int((x1 - x0) / w)
     w = (x1 - x0) / n
     for i in range(n):
         two = (i + seed) % 3 == 0
-        hh = h * (0.36 if two else 0.7)
+        hh = h * (0.42 if two else 0.72 + 0.1 * ((i * 5 + seed) % 2))
         for k in range(2 if two else 1):
-            m.box(pick(cols, i + seed + k * 3), x0 + w * i + 0.006, -0.25, z + k * hh, x0 + w * (i + 1) - 0.006, -0.05, z + (k + 1) * hh - 0.004)
-            m.box(CREAM, x0 + w * i + 0.02, -0.253, z + k * hh + hh * 0.3, x0 + w * (i + 1) - 0.02, -0.25, z + k * hh + hh * 0.68)
+            carton(m, x0 + w * (i + 0.5), -0.27, z + k * hh, w - 0.008, 0.2, hh - 0.004, i // 2 + seed + k * 3, ("d9ccb0", "8fa8a8", "c98f6a")[(i + seed) % 3])
 
 
 @model("shelf_cloth", wall=True, ground=True, ao=0.5)
 def shelf_cloth(m):
-    """Bolts of batik above, folded lengths below."""
+    """Batik: rolls on top, bolts standing in the middle, folded lengths below."""
     for i, (z, h) in enumerate(frame(m)):
-        if i % 2:
+        if i in (1, 3):
+            bolts(m, -0.46, 0.46, z, h, i * 3)
+        elif i == 5:
             rolls(m, -0.46, 0.46, z, i * 4)
         else:
             folded(m, -0.46, 0.46, z, h, i * 3)
 
 
+@model("shelf_cloth_b", wall=True, ground=True, ao=0.5)
+def shelf_cloth_b(m):
+    """The unit beside it: rolls below, a length of songket hung open across two boards."""
+    for i, (z, h) in enumerate(frame(m)):
+        if i in (0, 4):
+            rolls(m, -0.46, 0.46, z, i * 3 + 1)
+        elif i == 5:
+            bolts(m, -0.46, 0.46, z, h, 5)
+        elif i in (2, 3):
+            folded(m, -0.46, -0.16, z, h, i * 5 + 2)
+            folded(m, 0.18, 0.46, z, h, i * 5 + 4)
+            m.tbox(pic("ffffff", "batik|7" if i == 2 else "batik|2"), -0.13, -0.33, z, 0.15, -0.3, z + h * 0.94, sx=0.28, sy=0.36, grain="x", skip="+y -z")
+        else:
+            folded(m, -0.46, 0.46, z, h, i * 3 + 7)
+
+
 @model("shelf_books", wall=True, ao=0.5)
 def shelf_books(m):
-    """A bookcase, full, two books lying across."""
-    for i, (z, h) in enumerate(frame(m, rows=6)):
-        books(m, -0.46, 0.34 if i % 2 else 0.46, z, h, i * 11)
+    """A bookcase, full, some books lying across."""
+    for i, (z, h) in enumerate(frame(m, rows=7)):
+        books(m, -0.46, 0.27 if i % 2 else 0.46, z, h, i)
         if i % 2:
-            for k in range(3):
-                m.box(pick(BRIGHT, i + k), 0.31, -0.24, z + 0.045 * k, 0.46, -0.05, z + 0.045 * k + 0.042)
+            for k in range(4):
+                m.box(pick(BRIGHT, i + k), 0.29, -0.25 + 0.01 * (k % 2), z + 0.045 * k, 0.45, -0.05, z + 0.045 * k + 0.041)
 
 
 def shoe(m, x, y, z, mat, s=1.0, strap=False):
@@ -148,8 +219,8 @@ def shelf_shoes(m):
     """Pairs of shoes and sandals, boxes on the lowest board."""
     cols = ("8a4a2a", "2f3338", "b5653a", "c8453a", "2f5f9a", "e0a030", "5a3a24", "4f8f5a")
     for i, (z, h) in enumerate(frame(m)):
-        if i == 0:
-            boxes(m, -0.46, 0.46, z, h, 3, ("d98a4a", "8a9aa6", "c8453a", "e8dcc0"), w=0.3)
+        if i in (0, 5):
+            boxes(m, -0.46, 0.46, z, h, 3, w=0.23)
             continue
         for k in range(4):
             for s in (-1, 1):
@@ -171,50 +242,74 @@ def shelf_tins(m):
             for k in range(6):
                 x = -0.39 + k * 0.156
                 for j in range(2 if k % 2 else 3):
-                    m.cyl(CREAM if j % 2 else c("3a6a9a"), x, -0.16, z + j * 0.06, 0.036, 0.055, r2=0.05, seg=8)
+                    m.cyl(CREAM if j % 2 else c("2f5f8a"), x, -0.16, z + j * 0.06, 0.036, 0.055, r2=0.05, seg=8)
         else:
-            jars(m, -0.46, 0.46, z, h, i, ("c8453a", "e0a030", "2f7d5a", "e8dcc0"), lid="c9ccd0", r=0.07)
+            jars(m, -0.46, 0.46, z, h, i, ("c8453a", "e0a030", "2f7d5a", "e8dcc0"), lid="c9ccd0", r=0.07, label=i != 2)
 
 
 @model("shelf_bottles", wall=True, ao=0.4)
 def shelf_bottles(m):
-    """Attar and perfume bottles, the largest on top."""
-    for i, (z, _h) in enumerate(frame(m, rows=6)):
-        bottles(m, -0.46, 0.46, z, i * 2, 1.0 if i < 4 else 1.6)
+    """Attar and perfume: gift boxes on the lowest board, small flacons, big flasks on top."""
+    for i, (z, h) in enumerate(frame(m, rows=7, tags=False)):
+        if i == 0:
+            boxes(m, -0.46, 0.46, z, h, 1, w=0.18)
+        else:
+            bottles(m, -0.46, 0.46, z, i * 2, 1.05 if i < 5 else 1.7)
 
 
 @model("shelf_boxes", wall=True, ao=0.4)
 def shelf_boxes(m):
     """A pharmacy's shelf: cartons and tubs."""
-    for i, (z, h) in enumerate(frame(m, rows=6)):
+    for i, (z, h) in enumerate(frame(m, rows=7)):
         if i % 3 == 2:
-            jars(m, -0.46, 0.46, z, h, i, ("ffffff", "e6eef2", "f2c84b", "5aa6b5"), lid="2f7d8f", r=0.045)
+            jars(m, -0.46, 0.46, z, h, i, ("f4f1e8", "e0e8ea", "e0b84a", "5a98a5"), lid="2f7080", r=0.045)
         else:
-            boxes(m, -0.46, 0.46, z, h, i * 5, ("ffffff", "5aa6b5", "e6eef2", "4f8f5a", "e8743c", "2f5f9a"))
+            boxes(m, -0.46, 0.46, z, h, i * 5)
+
+
+CRUST = ("b9763a", "a5622a", "cf9550", "8f5224")
 
 
 def bun(m, x, y, z, r, mat, sz=0.62):
     """A round bun."""
-    m.ball(mat, x, y, z + r * sz * 0.7, r, 8, 5, sz)
+    m.ball(mat, x, y, z + r * sz * 0.7, r, 9, 6, sz)
+
+
+def loaf(m, x, y, z, w, d, h, mat):
+    """A tin loaf, its top risen."""
+    p = [(-w / 2, 0), (w / 2, 0), (w / 2, h * 0.55), (w * 0.56, h * 0.72), (w * 0.4, h * 0.95), (0, h * 1.06), (-w * 0.4, h * 0.95), (-w * 0.56, h * 0.72), (-w / 2, h * 0.55)]
+    m.prism(mat, [(x + a, z + b) for a, b in p], y - d / 2, y + d / 2)
+
+
+def tray(m, x0, y0, x1, y1, z, h=0.06):
+    """A shallow wicker basket."""
+    w = pic("c79a5c", "weave")
+    m.tbox(w, x0, y0, z, x1, y1, z + 0.015, sx=0.4, sy=0.4, skip="-z")
+    for a, b, cc, d in ((x0, y0, x1, y0 + 0.014), (x0, y1 - 0.014, x1, y1), (x0, y0, x0 + 0.014, y1), (x1 - 0.014, y0, x1, y1)):
+        m.tbox(w, a, b, z, cc, d, z + h, sx=0.4, sy=0.4, skip="-z", grain="x" if cc - a > d - b else "y")
 
 
 @model("shelf_bread", wall=True, ao=0.5)
 def shelf_bread(m):
-    """Baker's shelves: loaves, buns, long sticks, a cake."""
-    crust = ("c98a45", "b5722f", "dba35c")
+    """Baker's shelves: baskets of loaves, buns and long sticks, a row of cakes."""
     for i, (z, _h) in enumerate(frame(m)):
-        m.box(c("d9b27a"), -0.45, -0.32, z, 0.45, -0.02, z + 0.03)
-        zz = z + 0.03
-        if i % 3 == 0:
+        kind = i % 4
+        if kind == 3:
             for k in range(4):
-                x = -0.33 + k * 0.22
-                m.box(pick(crust, k + i), x - 0.085, -0.29, zz, x + 0.085, -0.05, zz + 0.1, b=0.03)
-        elif i % 3 == 1:
-            for k in range(10):
-                bun(m, -0.36 + (k % 5) * 0.18, -0.24 + 0.15 * (k // 5), zz, 0.075, pick(crust, k + i))
-        else:
-            for k in range(6):
-                m.cyl(pick(crust, k), -0.4 + k * 0.155, -0.3, zz + 0.045, 0.045, 0.26, seg=7, axis="y")
+                x = -0.345 + k * 0.23
+                m.cyl(CREAM, x, -0.17, z, 0.1, 0.012, seg=12)
+                m.cyl(pick(("e8b9c0", "6a3f24", "f4e6c8", "c98a45"), k + i), x, -0.17, z + 0.012, 0.085, 0.09, r2=0.08, seg=12)
+                m.ball(c("a9323a"), x, -0.17, z + 0.115, 0.018, 6, 4)
+            continue
+        for a, b in ((-0.46, -0.01), (0.01, 0.46)):
+            tray(m, a, -0.33, b, -0.03, z)
+            for k in range(6) if kind == 1 else range(5) if kind == 2 else range(3):
+                if kind == 0:
+                    loaf(m, a + 0.08 + k * 0.145, -0.18, z + 0.02, 0.125, 0.24, 0.15, pick(CRUST, k + i))
+                elif kind == 1:
+                    bun(m, a + 0.085 + (k % 3) * 0.14, -0.25 + 0.135 * (k // 3), z + 0.03, 0.07, pick(CRUST, k + i))
+                else:
+                    m.cyl(pick(CRUST, k), a + 0.06 + k * 0.082, -0.34, z + 0.065 + 0.02 * (k % 2), 0.036, 0.3, seg=8, axis="y")
 
 
 def pot(m, x, y, z, s, mat, kind=0):
@@ -228,7 +323,7 @@ def pot(m, x, y, z, s, mat, kind=0):
 @model("shelf_pots", wall=True, ao=0.5)
 def shelf_pots(m):
     """Glazed bowls, jars and vases."""
-    for i, (z, _h) in enumerate(frame(m, rows=4)):
+    for i, (z, _h) in enumerate(frame(m, rows=5)):
         for k in range(4):
             pot(m, -0.34 + k * 0.227, -0.17, z, 1.0 if i else 1.25, pick(EARTH, k * 2 + i), (k + i) % 3)
 
@@ -250,7 +345,7 @@ def shelf_hats(m):
 @model("shelf_toys", wall=True, ao=0.5)
 def shelf_toys(m):
     """Blocks, balls, cars, boats, teddies and spinning tops."""
-    for i, (z, h) in enumerate(frame(m, rows=4)):
+    for i, (z, h) in enumerate(frame(m, rows=6)):
         for k in range(4):
             x, y, a, b = -0.34 + k * 0.227, -0.18, pick(BRIGHT, k + i * 3), pick(BRIGHT, k + i * 3 + 2)
             kind = (k + i * 2) % 5
@@ -290,23 +385,36 @@ def rack_clothes(m):
         m.box(STEEL, s * 0.58 - 0.015, -0.52, 0, s * 0.58 + 0.015, -0.08, 0.03)
     m.cyl(STEEL, -0.58, -0.3, 1.62, 0.014, 1.16, seg=6, axis="x")
     for i in range(8):
-        x, mat, ln = -0.49 + i * 0.14, pick(BATIK + ("f6f0e2", "f6f0e2"), i), (0.72, 1.05, 0.86)[i % 3]
+        x, mat, ln = -0.49 + i * 0.14, pick(BATIK + ("efe6d2", "efe6d2"), i), (0.72, 1.05, 0.86)[i % 3]
         ring = lambda w, z, t: [(x - t, -0.3 - w, z), (x + t, -0.3 - w, z), (x + t, -0.3 + w, z), (x - t, -0.3 + w, z)]  # noqa: E731
         m.loft(mat, [ring(0.05, 1.56, 0.012), ring(0.21, 1.47, 0.026), ring(0.2, 1.2, 0.032), ring(0.24, 1.5 - ln, 0.044)])
         m.sweep(STEEL, [(x, -0.3, 1.56), (x, -0.3, 1.63)], 0.005, 4)
 
 
-def bins(m, cols, piece, w=1.2, n=3, seed=0):
-    """A sloping table of boxes heaped with something, a cloth skirt under it (the date sellers' counters)."""
-    m.box(c("@skirt=1f5f52"), -w / 2, -0.72, 0, w / 2, -0.02, 0.62)
+def skirt(m, w, y, h, k):
+    """A bench's front: a printed cloth hung in soft folds over boards, a plain hem."""
+    mat = pic("ffffff", f"batik|{k}")
+    n = 10
+    for i in range(n):
+        a, b = -w / 2 + w * i / n, -w / 2 + w * (i + 1) / n
+        fa, fb = 0.03 * (i % 2), 0.03 * ((i + 1) % 2)
+        u = ((i % 5) / 5, (i % 5 + 1) / 5)
+        m.quad(mat, (a, y - fa, 0.05), (b, y - fb, 0.05), (b, y - 0.005, h), (a, y - 0.005, h), uv=((u[0], 0), (u[1], 0), (u[1], 1), (u[0], 1)))
+    m.tbox(GRAIN2, -w / 2, y - 0.02, h - 0.05, w / 2, y + 0.02, h)
+
+
+def bins(m, cols, piece, w=1.2, n=3, seed=0, cloth=0):
+    """A sloping table of wooden boxes heaped with something, a printed cloth hung in front (the date sellers' counters)."""
+    m.tbox(GRAIN2, -w / 2, -0.7, 0, w / 2, -0.02, 0.62, skip="-y -z")
+    skirt(m, w, -0.715, 0.62, cloth)
     for i in range(n):
         for j in range(2):
             x0, x1 = -w / 2 + w * i / n, -w / 2 + w * (i + 1) / n
             y0, y1 = -0.76 + 0.38 * j, -0.4 + 0.38 * j
             z0, z1 = 0.62 + 0.13 * j, 0.72 + 0.13 * j
-            m.box(c("@bin=2f7f72"), x0, y0, z0 - 0.02, x1, y0 + 0.02, z1 + 0.03)
+            m.tbox(GRAIN, x0, y0, z0 - 0.02, x1, y0 + 0.02, z1 + 0.03, turn=i * 0.3)
             for x in (x0, x1 - 0.015):
-                m.prism(c("@bin=2f7f72"), [(y0, z0 - 0.02), (y1, z0 - 0.02), (y1, z1 + 0.11), (y0, z1 + 0.03)], x, x + 0.015, plane="yz")
+                m.prism(WOOD, [(y0, z0 - 0.02), (y1, z0 - 0.02), (y1, z1 + 0.11), (y0, z1 + 0.03)], x, x + 0.015, plane="yz")
             mat = pick(cols, i + j * n + seed)
             m.loft(mat, [[(x0 + 0.015, y0 + 0.02, z1), (x1 - 0.015, y0 + 0.02, z1), (x1 - 0.015, y1, z1 + 0.08), (x0 + 0.015, y1, z1 + 0.08)],
                          [(x0 + 0.1, y0 + 0.1, z1 + 0.07), (x1 - 0.1, y0 + 0.1, z1 + 0.07), (x1 - 0.1, y1 - 0.06, z1 + 0.14), (x0 + 0.1, y1 - 0.06, z1 + 0.14)]])
@@ -314,11 +422,11 @@ def bins(m, cols, piece, w=1.2, n=3, seed=0):
                 u, v = (k * 0.618 + i * 0.3) % 1, (k * 0.7549 + j * 0.4) % 1
                 rise = 0.07 * min(1, 4 * min(u, 1 - u, v, 1 - v))
                 piece(m, mat, x0 + 0.03 + (x1 - x0 - 0.06) * u, y0 + 0.04 + (y1 - y0 - 0.06) * v, z1 + 0.08 * v + rise, k)
-    m.box(c("@skirt=1f5f52"), -w / 2, -0.4, 0.6, w / 2, -0.0, 0.73)
+    m.tbox(GRAIN2, -w / 2, -0.4, 0.6, w / 2, -0.0, 0.73)
 
 
 def date_(m, mat, x, y, z, k):
-    m.cbox(mat, x, y, z + 0.008, 0.045, 0.024, 0.022, rz=k * 47)
+    m.cbox(mat, x, y, z + 0.008, 0.045, 0.024, 0.022, rz=k * 47, b=0.006)
 
 
 @model("bins_dates", ao=0.4)
@@ -332,13 +440,13 @@ def bins_dates(m):
 @model("bins_nuts", ao=0.4)
 def bins_nuts(m):
     """Nuts, sweets and dried fruit in the same boxes."""
-    bins(m, ("d9b27a", "e8743c", "c98f5a", "8fae5a", "e8dcc0", "c9455a"), date_, seed=2)
+    bins(m, ("d9b27a", "e8743c", "c98f5a", "8fae5a", "e8dcc0", "c9455a"), date_, seed=2, cloth=11)
 
 
 @model("bins_beads", ao=0.4)
 def bins_beads(m):
     """Prayer beads, little boxes and bracelets."""
-    bins(m, ("2f5f52", "5a2f6a", "7a2a2a", "2f3b5a", "3a3a3a", "6a4a24"), lambda *_: None)
+    bins(m, ("2f5f52", "5a2f6a", "7a2a2a", "2f3b5a", "3a3a3a", "6a4a24"), lambda *_: None, cloth=5)
     for i in range(12):
         x, y, z = -0.5 + (i % 6) * 0.2, -0.6 + 0.38 * (i // 6), 0.84 + 0.13 * (i // 6)
         m.lathe(pick(("d9a441", "e8dcc0", "4f8f8a", "b5432f", "2f3338"), i), [(0.045, 0), (0.06, 0.012), (0.075, 0)], 10, cx=x, cy=y, cz=z)
@@ -358,36 +466,32 @@ def sacks_spice(m):
 
 @model("rugs_wall", wall=True, ground=False, ao=0.5)
 def rugs_wall(m):
-    """Two carpets hung on the wall, 1.9 m wide, 1.9 m high, and rolled ones standing at the side."""
-    for s, a, b, e in ((-1, "8a2430", "e8cfa0", "2b3f6a"), (1, "1f4f5a", "e8b46a", "8a2f2f")):
-        x = s * 0.42 - 0.12
-        rug(m, x, -0.02, 0.15, 0.78, 1.8, a, b, e)
+    """Four carpets hung over each other on a rail, 1.9 m wide, 2.5 m high, and rolled ones standing at the side."""
+    m.tbox(GRAIN2, -0.96, -0.05, 2.5, 0.96, -0.01, 2.55, skip="+y")
+    for k, x in enumerate((-0.54, 0.3)):
+        rug(m, x, -0.02, 1.1, 0.8, 1.4, k)
+        rug(m, x + 0.02, -0.045, 0.12, 0.8, 1.28, k + 1)
     for k in range(3):
-        m.cyl(pick(BATIK, k + 1), 0.8 + (k % 2) * 0.12, -0.12 - 0.14 * k, 0, 0.075, 1.5 - 0.12 * k, seg=9)
+        m.cyl(pick(BATIK, k + 1), 0.82 + (k % 2) * 0.1, -0.12 - 0.14 * k, 0, 0.075, 1.5 - 0.12 * k, seg=10)
+        m.cyl(CREAM, 0.82 + (k % 2) * 0.1, -0.12 - 0.14 * k, 1.5 - 0.12 * k, 0.045, 0.002, seg=8)
 
 
-def rug(m, x, y, z, w, h, a, b, e):
-    """A hanging carpet: border, field, medallion and corner pieces, a fringe."""
-    m.box(c(a), x - w / 2, y - 0.015, z, x + w / 2, y, z + h)
-    m.box(c(b), x - w / 2 + 0.06, y - 0.019, z + 0.06, x + w / 2 - 0.06, y - 0.015, z + h - 0.06)
-    m.box(c(e), x - w / 2 + 0.1, y - 0.023, z + 0.1, x + w / 2 - 0.1, y - 0.019, z + h - 0.1)
-    cz = z + h / 2
-    for r, col, o in ((0.3, a, 0.027), (0.22, b, 0.031), (0.13, e, 0.035)):
-        m.prism(c(col), [(x - r * w, cz), (x, cz - r * h * 0.62), (x + r * w, cz), (x, cz + r * h * 0.62)], y - o, y - o + 0.004)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            px, pz = x + sx * (w / 2 - 0.1), cz + sz * (h / 2 - 0.1)
-            m.prism(c(a), [(px, pz), (px - sx * 0.2, pz), (px, pz - sz * 0.26)], y - 0.027, y - 0.023)
-    for k in range(9):
-        m.box(CREAM, x - w / 2 + 0.02 + k * (w - 0.06) / 8, y - 0.012, z - 0.06, x - w / 2 + 0.04 + k * (w - 0.06) / 8, y - 0.004, z)
+def rug(m, x, y, z, w, h, k):
+    """A hanging carpet, its fringe below."""
+    m.box(c("4a2a20"), x - w / 2, y - 0.012, z, x + w / 2, y, z + h)
+    m.card(pic("ffffff", f"rug|{k}"), x, y - 0.014, z + h / 2, w, h)
+    for i in range(12):
+        xx = x - w / 2 + 0.02 + i * (w - 0.06) / 11
+        m.box(CREAM, xx, y - 0.01, z - 0.06, xx + 0.02, y - 0.004, z)
 
 
 @model("mats_stack", ao=0.5)
 def mats_stack(m):
-    """Prayer mats folded in piles, one spread over the front, 1.2 m wide."""
+    """Prayer mats folded in piles, one spread over the front of the middle pile, 1.2 m wide."""
     for i in range(3):
-        for j in range(6 + i % 2):
-            m.box(pick(("1f5a4a", "7a2a2a", "2f3b6a", "8a6a2a", "5a2f6a"), i * 3 + j), -0.58 + i * 0.4, -0.52, j * 0.085, -0.22 + i * 0.4, -0.04, j * 0.085 + 0.078, b=0.015)
+        cloths(m, -0.58 + i * 0.4, -0.21 + i * 0.4, -0.52, -0.04, 0, 6 + i % 2, i * 3 + 1, t=0.085, s=0.6)
+    m.card(pic("ffffff", "rug|1"), 0, -0.545, 0.33, 0.34, 0.5)
+    m.box(c("4a2a20"), -0.17, -0.543, 0.08, 0.17, -0.53, 0.58)
 
 
 @model("hang_lanterns", ground=False, ao=0.3)
@@ -406,24 +510,14 @@ def hang_lanterns(m):
 
 @model("frames_wall", wall=True, ground=False, ao=0.3)
 def frames_wall(m):
-    """Nine framed pictures on a wall, 1.8 m wide, 1.6 m high: boats, hills, tiles and plain colour."""
-    sky, sea = c("a9d4e8"), c("3f86a8")
+    """Nine framed pictures on a wall, 1.8 m wide, 1.6 m high: a kampung house, boats, hills, kites, batik."""
     for i in range(9):
-        w, h = ((0.5, 0.42), (0.42, 0.5), (0.54, 0.4))[i % 3]
+        w, h = ((0.52, 0.42), (0.46, 0.46), (0.54, 0.4))[i % 3]
         x, z = -0.6 + (i % 3) * 0.6, 0.27 + (i // 3) * 0.55
-        m.box(WOOD2 if i % 2 else GOLD, x - w / 2, -0.03, z - h / 2, x + w / 2, 0, z + h / 2)
-        m.box(CREAM, x - w / 2 + 0.03, -0.034, z - h / 2 + 0.03, x + w / 2 - 0.03, -0.03, z + h / 2 - 0.03)
-        a, b, y = w / 2 - 0.075, h / 2 - 0.075, -0.038
-        m.box(sky if i % 3 else c(BATIK[i % 8]), x - a, y, z - b, x + a, -0.034, z + b)
-        if i % 3 == 1:
-            m.box(sea, x - a, y - 0.003, z - b, x + a, y, z - b * 0.2)
-            m.prism(CREAM, [(x - 0.05, z - b * 0.1), (x + 0.07, z - b * 0.1), (x - 0.05, z + b * 0.75)], y - 0.006, y - 0.003)
-            m.prism(WOOD2, [(x - 0.09, z - b * 0.12), (x + 0.1, z - b * 0.12), (x + 0.06, z - b * 0.36), (x - 0.06, z - b * 0.36)], y - 0.006, y - 0.003)
-        elif i % 3 == 2:
-            m.prism(c("4f8f5a"), [(x - a, z - b), (x + a, z - b), (x + a, z - b * 0.2), (x + a * 0.3, z + b * 0.35), (x - a * 0.35, z - b * 0.3), (x - a, z)], y - 0.003, y)
-        else:
-            m.prism(c("e0a030"), [(x - a * 0.7, z), (x, z - b * 0.8), (x + a * 0.7, z), (x, z + b * 0.8)], y - 0.003, y)
-            m.prism(CREAM, [(x - a * 0.35, z), (x, z - b * 0.4), (x + a * 0.35, z), (x, z + b * 0.4)], y - 0.006, y - 0.003)
+        wood = GRAIN2 if i % 2 else pic("c79a4a", "wood")
+        for a0, z0, a1, z1 in ((-w / 2, h / 2 - 0.035, w / 2, h / 2), (-w / 2, -h / 2, w / 2, -h / 2 + 0.035), (-w / 2, -h / 2 + 0.035, -w / 2 + 0.035, h / 2 - 0.035), (w / 2 - 0.035, -h / 2 + 0.035, w / 2, h / 2 - 0.035)):
+            m.tbox(wood, x + a0, -0.035, z + z0, x + a1, 0, z + z1, sy=0.12, skip="+y", turn=i * 0.21)
+        m.card(pic("ffffff", f"view|{(i * 5 + i // 3) % 6}"), x, -0.018, z, w - 0.07, h - 0.07)
 
 
 @model("easel", ao=0.5)
@@ -494,12 +588,13 @@ def till(m, x, y, z):
 @model("counter_shop", ao=0.6)
 def counter_shop(m):
     """A panelled wooden counter 1.7 x 0.6 x 0.95 m with a till, paper bags and a little plant."""
-    m.box(c("@counter=8a5a34"), -0.85, -0.6, 0.08, 0.85, 0, 0.9)
+    m.tbox(pic("@counter=7a4c2c", "wood"), -0.85, -0.6, 0.08, 0.85, 0, 0.9, sx=1.7, sy=0.8, skip="-z +z")
     m.box(DARK, -0.82, -0.56, 0, 0.82, -0.03, 0.08)
-    m.box(c("@top=d9b27a"), -0.9, -0.65, 0.9, 0.9, 0.03, 0.95)
+    m.tbox(pic("@top=b98a55", "wood"), -0.9, -0.65, 0.9, 0.9, 0.03, 0.95, sx=1.8, sy=0.5)
+    m.tbox(GRAIN2, -0.87, -0.625, 0.08, 0.87, -0.6, 0.17, skip="+y -z")
+    m.tbox(GRAIN2, -0.87, -0.625, 0.84, 0.87, -0.6, 0.9, skip="+y +z")
     for i in range(4):
-        x = -0.63 + i * 0.42
-        m.box(c("@panel=a8743f"), x - 0.17, -0.615, 0.2, x + 0.17, -0.6, 0.78)
+        m.card(pic("@counter=7a4c2c", "panel"), -0.63 + i * 0.42, -0.604, 0.505, 0.41, 0.67)
     till(m, 0.42, -0.28, 0.95)
     for i in range(3):
         m.box(c("e8d3a4"), -0.72 + 0.03 * i, -0.45 + 0.09 * i, 0.95, -0.5 + 0.03 * i, -0.4 + 0.09 * i, 1.22 - 0.02 * i)
@@ -518,13 +613,14 @@ def counter_plain(m):
     for i in range(9):
         for j in range(2):
             x, z = -1.16 + i * 0.29, 0.31 + j * 0.36
-            m.box(c("@tile=f3ead6"), x - 0.125, -0.69, z - 0.16, x + 0.125, -0.68, z + 0.16)
-            m.prism(c("@mark=d99a2b"), [(x - 0.09, z), (x, z - 0.12), (x + 0.09, z), (x, z + 0.12)], -0.693, -0.69)
+            m.card(pic("ffffff", "@tiles=floor|star|#2f6f80|#d99a2b|#f3ead6"), x, -0.684, z, 0.284, 0.35)
 
 
 def case(m, w=1.7):
     """A glass showcase on a wooden base; its two boards are at z = 0.46 and 0.72."""
-    m.box(c("@counter=5a3a24"), -w / 2, -0.55, 0, w / 2, 0, 0.42)
+    m.tbox(pic("@counter=5a3a24", "wood"), -w / 2, -0.55, 0, w / 2, 0, 0.42, sx=1.7, sy=0.5, skip="-z")
+    for i in range(4):
+        m.card(pic("@counter=5a3a24", "panel"), -0.63 + i * 0.42, -0.553, 0.21, 0.4, 0.38)
     m.box(CREAM, -w / 2 + 0.03, -0.53, 0.42, w / 2 - 0.03, -0.02, 0.46)
     m.box(CREAM, -w / 2 + 0.03, -0.32, 0.7, w / 2 - 0.03, -0.02, 0.72)
     m.box(c("eaf2f2"), -w / 2, -0.03, 0.42, w / 2, 0, 0.98)

@@ -123,27 +123,13 @@ def arcade(m, w, h, d=2.2):
 
 
 def body(m, w, h, d=10.0, walk=2.2):
-    """The house behind the front: the shop (floor, painted walls, a dado, a ceiling with two lights), the solid rest."""
-    back, top, room = walk + ROOM, 3.4, "shop:@room=f3ead6"
+    """The house behind the front: the shell of the shop (the game finishes and furnishes it: world/shop-finish.js,
+    shop-room.js), the solid rest."""
+    back, top = walk + ROOM, 3.4
     m.box(WALL, -w / 2, walk, top, w / 2, d, h)
     m.box(WALL, -w / 2, back + 0.02, 0.0, w / 2, d, top)
     for s in (-1, 1):
         m.box(WALL, min(s * w / 2, s * (w / 2 - 0.1)), walk, 0.0, max(s * w / 2, s * (w / 2 - 0.1)), back + 0.02, top)
-        x = s * (w / 2 - 0.1)
-        m.box(room, min(x, x - s * 0.02), walk, 0.12, max(x, x - s * 0.02), back, top)
-        m.box("shop:@dado2=c9a878", min(x - s * 0.02, x - s * 0.035), walk, 0.12, max(x - s * 0.02, x - s * 0.035), back, 0.3)
-    m.box(room, -w / 2 + 0.1, back, 0.12, w / 2 - 0.1, back + 0.02, top)
-    m.box("shop:efe9dc", -w / 2 + 0.1, walk, top - 0.03, w / 2 - 0.1, back, top)
-    m.box("shop:efe6d4", -w / 2 + 0.1, walk, 0, w / 2 - 0.1, back, 0.115)
-    n, e = round((w - 0.2) / 0.6), 0.02  # a chequered floor; every second tile takes the shop's colour
-    t, r = (w - 0.2) / n, round(ROOM / 0.6)
-    for i in range(n):
-        for j in range(r):
-            x, y = -w / 2 + 0.1 + t * i, walk + ROOM / r * j
-            if (i + j) % 2:
-                m.quad("shop:@check=c8694a", (x + e, y + e, 0.12), (x + t - e, y + e, 0.12), (x + t - e, y + ROOM / r - e, 0.12), (x + e, y + ROOM / r - e, 0.12))
-    for y in (walk + 1.2, walk + 2.9):
-        m.box("lamp:ffffff", -0.6, y, top - 0.07, 0.6, y + 0.12, top - 0.03)
     m.box(WALL, -w / 2, 0.0, 3.52, w / 2, walk, h)
 
 

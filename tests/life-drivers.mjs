@@ -153,7 +153,7 @@ export function castAfter([id, secs]) {
   };
 }
 
-/** The playground's happy pose and the dates pose are timed holds: neither frees a later hold, and neither starts on one. */
+/** The happy wave and the dates pose are timed holds: neither frees a later hold, and neither starts on one. */
 export function happyLockScenario() {
   const k = window.__kq;
   const G = window.KQ.Game;
@@ -162,7 +162,7 @@ export function happyLockScenario() {
   k.teleport("playground");
   run(2);
   const out = {};
-  G.Services.play(); // a wave for 2 s
+  G.Player.lockFor(P, 2, "wave");
   out.waving = P.locked && P.forcedPose === "wave";
   G.Player.lock(P, null, "sit"); // a rite takes the hero during the wave
   run(3); // the 2 s timer runs out

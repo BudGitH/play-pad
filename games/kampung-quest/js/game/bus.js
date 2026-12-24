@@ -28,6 +28,9 @@
   const END_W = 70;
   const END_E = 362;
   const CRUISE = 7;
+  /** Out of the hero's sight (m from him) it makes up time (m/s), so nobody waits much longer now that the road is twice as long. */
+  const FAR = 95;
+  const FAR_CRUISE = 13;
   const DWELL = 8;
   /** The bus waits at most this long (s) beyond DWELL for people still walking up to it. */
   const WAIT_MORE = 6;
@@ -227,7 +230,8 @@
 
   /** The speed the bus wants now: cruising, easing to a halt at the stop, never past anyone ahead. */
   function wanted() {
-    let want = CRUISE;
+    const hero = S().player.pos;
+    let want = Math.hypot(B.sim.x - hero.x, B.sim.z - hero.z) > FAR ? FAR_CRUISE : CRUISE;
     if (target())
       want = Math.min(want, Math.sqrt(2 * STOP_RATE * Math.max(0, before(B.sim.x, target()))));
     const all = obstacles();

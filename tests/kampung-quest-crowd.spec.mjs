@@ -25,12 +25,13 @@ function visit(spot) {
   return window.__kq.crowd();
 }
 
-/** Browser-side: people standing inside a wall or prop (seated ones are placed on stools by design). */
+/** Browser-side: people standing inside a wall or prop. Not the seated (on stools by design), nor those on a playground
+ * ride (kampung-quest-playground.spec.mjs measures them against it). */
 function peopleInWalls() {
   const G = window.KQ.Game;
   return window.__kq
     .crowdPeople()
-    .filter((p) => !p.seated)
+    .filter((p) => !p.seated && !p.id.startsWith("ride:"))
     .filter((p) => G.Collide.blockedAt(G.S.world.colliders, p.x, p.z, 0.2))
     .map((p) => p.id + " (" + p.kind + ") at " + p.x.toFixed(1) + "," + p.z.toFixed(1));
 }

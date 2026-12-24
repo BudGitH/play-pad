@@ -5,7 +5,7 @@
  *          the trade (shop-trades.js), their colliders and seats, the opening hours, and the counter people buy at.
  * BUSINESS CONTEXT: PLAY-033 ("fully furnished, people viewing, buying").
  * DEPENDENCIES: env-kit.js (models; drawn only from close by: near "shop"), cook.js (kitchens, KQ.Counters),
- *   store-reg.js (KQ.Stores). The people come from game/crowd-service.js.
+ *   store-reg.js (KQ.Stores), shop-finish.js (floor, walls, ceiling, light). The people come from game/crowd-service.js.
  * HOW TO TEST: tests/kampung-quest-shops.spec.mjs
  * ========================================================================== */
 (function (KQ) {
@@ -18,6 +18,7 @@
   const DOOR = 2.2;
   const BACK = 6.1;
   const LINING = 0.12;
+  const CEILING = 3.36;
   /** Where the counter's front edge and its middle are. */
   const COUNTER_D = 4.5;
   const COUNTER_A = 0.25;
@@ -35,10 +36,13 @@
       const zs = p.map((q) => q.z);
       return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
     };
+    const things = []; // what stands on the floor, in the shop's own axes: the floor is darker round it
     return {
       rot,
       at,
       rect,
+      things,
+      dir: ([a, , d]) => ({ x: c * a - s * d, z: -s * a - c * d }),
       put(name, a, d, y, turn, o) {
         const p = at(a, d);
         const h = y === undefined ? FLOOR : y;
@@ -47,6 +51,10 @@
       box(a0, a1, d0, d1, kind) {
         const r = rect(a0, a1, d0, d1);
         solid(r.x0, r.x1, r.z0, r.z1, kind);
+        if (kind !== "shop-wall") this.stands(a0, a1, d0, d1);
+      },
+      stands(a0, a1, d0, d1) {
+        things.push({ a0: Math.min(a0, a1), a1: Math.max(a0, a1), d0, d1 });
       },
     };
   }
@@ -71,12 +79,24 @@
 
   /* ------------------------------------------------------------------------------- a shophouse ------------------------------------------------------------------------------- */
 
+  /** The top of a tall shelf unit, and the pieces that are one (shops_set.py frame()). */
+  const TOP = 2.76;
+  const TALL = /^(shelf_|drawers)/;
+  /** Pieces in the shop's own wood; every second unit of a kind is turned over, so neighbours differ. */
+  function dress(R, name, a, d, turn, i) {
+    const o = { c: { shelf: R.look.wood } };
+    if (TALL.test(name) && i % 2) o.s = [-1, 1, 1];
+    R.F.put(name, a, d, FLOOR + (T.SIZE[name][2] || 0), turn, o);
+    const top = R.trade.top;
+    if (top && TALL.test(name)) R.F.put(top[i % top.length], a, d, FLOOR + TOP, turn, o);
+  }
+
   /** Furniture along one side wall (s = -1 left, 1 right), from the door in. */
   function side(R, s, list) {
     let d = DOOR + 0.78;
-    list.forEach((name) => {
+    list.forEach((name, i) => {
       const [w, deep, hang] = T.SIZE[name];
-      R.F.put(name, s * R.half, d + w / 2, FLOOR + (hang || 0), (-s * PI) / 2);
+      dress(R, name, s * R.half, d + w / 2, (-s * PI) / 2, i + (s > 0 ? 1 : 0));
       const [a0, a1] = [s * (R.half - deep), s * R.half];
       R.rec.piece(name, ...edges(R.F.rect(a0, a1, d, d + w)));
       if (!hang) R.F.box(a0, a1, d, d + w, "shelf");
@@ -97,11 +117,11 @@
 
   /** What stands or hangs behind the counter, filling the back wall. */
   function backWall(R, list) {
-    const [w, deep, hang] = T.SIZE[list[0]];
+    const [w, deep] = T.SIZE[list[0]];
     const n = Math.max(1, Math.min(4, Math.floor((2 * R.half - 0.75) / w)));
     for (let i = 0; i < n; i += 1) {
       const a = (i - (n - 1) / 2) * w;
-      R.F.put(list[i % list.length], a, BACK, FLOOR + (hang || 0));
+      dress(R, list[i % list.length], a, BACK, 0, i);
       R.rec.piece(list[0], ...edges(R.F.rect(a - w / 2, a + w / 2, BACK - deep, BACK)));
     }
     if (deep > 0.2) R.F.box((-n * w) / 2, (n * w) / 2, BACK - deep, BACK, "shelf");
@@ -111,6 +131,7 @@
   function counter(R, name) {
     const c = T.COUNTER[name];
     R.F.put(name, COUNTER_A, COUNTER_D + c.depth);
+    if (name === "counter_shop") R.F.put("counter_bits", COUNTER_A + 0.72, COUNTER_D + 0.14, FLOOR + c.top); // prettier-ignore
     R.F.box(COUNTER_A - 0.9, COUNTER_A + 0.9, COUNTER_D, COUNTER_D + c.depth, "till");
     R.rec.piece("counter", ...edges(R.F.rect(COUNTER_A - 0.85, COUNTER_A + 0.85, COUNTER_D, COUNTER_D + c.depth))); // prettier-ignore
     const deepest = (list) => Math.max(0, ...list.map((n) => T.SIZE[n][1]));
@@ -163,6 +184,7 @@
       const q = R.F.at(a + da, d + dd);
       const heading = Math.atan2(p.x - q.x, p.z - q.z);
       R.F.put("kopi_chair", a + da, d + dd, FLOOR, heading - R.F.rot);
+      R.F.stands(a + da - 0.12, a + da + 0.12, d + dd - 0.12, d + dd + 0.12);
       const top = { ...p, top: FLOOR + 0.755, r: 0.36 };
       seat(R, { ...q, y: FLOOR + 0.46, heading, front: 0.2, back: 0.17, table: top });
     };
@@ -189,7 +211,9 @@
       const y = FLOOR + 1.15;
       [-1, 1].forEach((s) => R.F.put(wall, s * R.half, 3.9, y, (-s * PI) / 2, { s: 0.9 }));
     }
-    if (hang) [3.3, 4.2].forEach((d) => R.F.put("hang_lanterns", 0, d, 3.36));
+    if (hang) [3.3, 4.2].forEach((d) => R.F.put("hang_lanterns", 0, d, CEILING));
+    if (R.trade.table) goods(R, R.trade.table);
+    if (R.trade.ladder) R.F.put("ladder", R.flip * R.half, 4.9, FLOOR, (-R.flip * PI) / 2);
     (mid || []).forEach(([name, a, d, turn]) => {
       R.F.put(name, a, d, FLOOR, turn);
       const p = R.F.rect(a - 0.4, a + 0.4, d - 0.65, d - 0.05);
@@ -203,6 +227,40 @@
     R.F.box(a - w / 2, a + w / 2, DOOR - 0.1 - deep, DOOR - 0.1, "shelf");
   }
 
+  /** The table of goods in the middle of a shop, with room to walk round it. */
+  function goods(R, name) {
+    const [a, d] = [-R.flip * 0.12, 3.18];
+    R.F.put(name, a, d, FLOOR, 0, { c: { shelf: R.look.wood } });
+    R.F.box(a - 0.52, a + 0.52, d - 0.35, d + 0.35, "shelf");
+    R.rec.piece(name, ...edges(R.F.rect(a - 0.52, a + 0.52, d - 0.35, d + 0.35)));
+  }
+
+  /** The lamps over a shop, and the fan of a cafe; returns them for the light of the room. */
+  function lamps(R) {
+    const { lamp, fan, shade } = R.look;
+    const a = R.half * 0.46;
+    const spots = fan ? [[-a, 3.5], [a, 3.5]] : [[-a, 3.5], [a, 3.5], [0, 4.82]]; // prettier-ignore
+    if (!R.trade.hang) {
+      const o = shade ? { c: { shade } } : {};
+      spots.forEach(([x, d]) => R.F.put(lamp, x, d, CEILING, 0, o));
+    }
+    if (fan) R.F.put("fan_ceiling", 0, 3.5, CEILING);
+    return spots.map(([x, d]) => ({ a: x, d, h: CEILING - 0.72, k: fan ? 1.2 : 1 }));
+  }
+
+  /** Floor, walls and ceiling (shop-finish.js), once everything stands. */
+  function finish(R) {
+    const { half, F, look, trade } = R;
+    const box = { a0: -half, a1: half, d0: DOOR, d1: BACK, y0: FLOOR, y1: CEILING };
+    const k = trade.carpet === undefined ? look.carpet : trade.carpet;
+    const rug = k === undefined ? null : [0, 3.3, 2.1, 1.35, k];
+    P.ShopFinish.room(
+      R.B,
+      { ...box, F, lamps: lamps(R), things: F.things },
+      { ...look, carpet: rug },
+    );
+  }
+
   /** The walls and folding doors one cannot walk through, and the floor one walks on. */
   function shell(R, w) {
     const h = w / 2;
@@ -213,12 +271,10 @@
     R.F.box(-h, h, BACK, 10, "shop-wall");
     const f = R.F.rect(-h, h, 0, BACK);
     R.B.floors.push({ minX: f.x0, maxX: f.x1, minZ: f.z0, maxZ: f.z1, y: FLOOR });
-    R.ctx.pools.push({ ...R.F.at(0, 3.6), s: 0.9, y: 3.1, warm: true });
   }
 
   /**
-   * Furnish a shophouse. o: { x, z (its arcade front), rot, w, text (its board), bg (the board's colour) }.
-   * @returns {object} the colours its model takes for the walls and floor of the room
+   * Furnish and finish a shophouse. o: { x, z (its arcade front), rot, w, text (its board), bg (the board's colour) }.
    */
   function room(B, ctx, o) {
     const trade = T.SHOPS[o.text];
@@ -232,7 +288,7 @@
       shutter: shutter(F, -(half - 0.24), half - 0.24, DOOR + 0.1, 2.62),
     });
     const flip = Math.round(o.x) % 2 ? 1 : -1;
-    const R = { B, ctx, F, id, rec, trade, half, flip, uniform: o.bg };
+    const R = { B, ctx, F, id, rec, trade, half, flip, uniform: o.bg, look: T.LOOKS[trade.look] };
     shell(R, o.w);
     side(R, -1, trade.left);
     side(R, 1, trade.right);
@@ -241,7 +297,7 @@
     else counter(R, trade.counter);
     if (trade.salon) salon(R);
     extras(R);
-    return { room: trade.room, check: trade.floor || 0xc8694a };
+    finish(R);
   }
 
   /* ------------------------------------------------------------------------------- the holy cities ------------------------------------------------------------------------------- */
@@ -253,9 +309,21 @@
     const m = trade.back.length;
     trade.back.forEach((name, i) => {
       const k = m > 1 ? 1.28 : 1.3;
-      F.put(name, u + (i - (m - 1) / 2) * 1.32, 1.86, FLOOR, 0, { s: [k, 1.1, 1] });
+      const o = { s: [i % 2 ? -k : k, 0.92, 1], c: { shelf: T.SOUQ_LOOK.wood } };
+      F.put(name, u + (i - (m - 1) / 2) * 1.32, 1.86, FLOOR, 0, o);
     });
-    if (trade.hang) F.put("hang_lanterns", u, 0.5, 2.82);
+    [-1, 1].forEach((s) => F.put("wall_goods", u + s * 1.34, 0.86, 1.3, (-s * PI) / 2));
+    if (trade.hang) F.put("hang_lanterns", u, 0.5, 2.76);
+    else F.put("bulb_string", u, 0.42, 2.9);
+  }
+
+  /** The plaster, beams and floor of a souq shop, lit by its bulbs. */
+  function souqRoom(c, F, u) {
+    const box = { a0: u - 1.34, a1: u + 1.34, d0: 0, d1: 1.88, y0: FLOOR + 0.004, y1: 2.9 };
+    const lit = [-0.75, 0.75].map((a) => ({ a: u + a, d: 0.55, h: 2.55, k: 1.05 }));
+    F.stands(u - 1.25, u + 1.25, 0.06, 0.82);
+    F.stands(u - 1.3, u + 1.3, 1.5, 1.88);
+    P.ShopFinish.room(c.B, { ...box, F, lamps: lit, things: F.things }, T.SOUQ_LOOK);
   }
 
   /**
@@ -266,6 +334,7 @@
     const trade = T.SOUQ[o.text];
     const F = frame(c.B, () => undefined, o.x, o.z, o.rot);
     souqGoods(F, o.u, trade);
+    souqRoom(c, F, o.u);
     if (!o.busy) return;
     const p = F.at(o.u, 0);
     const id = idOf(o.text, p);
@@ -294,7 +363,7 @@
   function display(c, x, z, rot, text) {
     const F = frame(c.B, () => undefined, x, z, rot);
     T.WINDOWS[text].forEach((name, i) =>
-      F.put(name, -1.9 + i * 1.125, -0.045, 0.58, 0, { s: [1.05, 1.12, 1] }),
+      F.put(name, -1.9 + i * 1.125, -0.045, 0.58, 0, { s: [1.05, 0.83, 1] }),
     );
   }
 

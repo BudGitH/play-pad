@@ -1,13 +1,14 @@
 /* ============================================================================
  * FILE: services.js
  * PURPOSE: What happens at each place: hawker stall, mini-mart, barber, clinic, library,
- *          recycling, playground and the bus stop bench, plus the one-tap Rest (home door, bench,
+ *          recycling and the bus stop bench, plus the one-tap Rest (home door, bench,
  *          or anywhere when Tired).
  * BUSINESS CONTEXT: AC-10 (eat to refill hunger; rest at home refills energy; barber changes the
  *   hair piece; the clinic check-up refills energy; the library gives a story card; coins never go
  *   negative), AC-11 (a bought item for the active "buy" step is carried, not eaten), edge case
  *   "coins exactly 0 -> 'You need N more coins - try helping Pakcik Rahman!'".
- * DEPENDENCIES: KQ.Sim.Economy / Needs, ui-menus.js, mission-flow.js, player.js, seats.js.
+ * DEPENDENCIES: KQ.Sim.Economy / Needs, ui-menus.js, mission-flow.js, player.js, seats.js,
+ *   order-flow.js (being served), shop-buy.js (closed shops), KQ.Counters.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -120,19 +121,21 @@
 
   /**
    * Open the hawker stall menu for a counter, with an intro that says whether the hero is already
-   * full.
+   * full. A closed stall says when it opens, but still sells what the mission in hand needs.
    */
   function stall(counterId) {
     const poiId = counterId.replace("counter_", "stall_");
+    const counter = KQ.Counters.get(poiId) ? poiId : poiId.replace("stall_", "");
     const info = G.Names.STALL[poiId] || ["Hawker stall", null];
     const items = KQ.Sim.MENU.filter((m) => m.stall === poiId);
+    const wanted = items.some((m) => wantedByMission(poiId, m.id));
+    if (!wanted && G.ShopBuy.shut(counter)) return;
     G.Menus.itemSheet({
       title: info[0],
       items,
       coins: () => sim().economy.coins,
       tagFor: tagFor(poiId),
-      onBuy: (item) =>
-        buyAt(poiId, item, KQ.Counters.get(poiId) ? poiId : poiId.replace("stall_", "")),
+      onBuy: (item) => buyAt(poiId, item, counter),
       intro: sim().needs.canEat()
         ? "Tap a picture to buy it."
         : "You are full already, but you can still buy for a mission.",
@@ -353,13 +356,6 @@
     G.MissionFlow.notify({ type: "goto", target: "recycling" });
   }
 
-  /** Playground fun: a cheerful sound, a toast and a wave. */
-  function play() {
-    G.Audio.play("good");
-    G.UI.toast("Wheee! Playing is fun.", "good", 2400);
-    happy("wave", 2);
-  }
-
   /** The bus stop a bench belongs to (the nearer one), as a place id. */
   function nearestStop(hero) {
     const pois = S().world.pois;
@@ -405,7 +401,6 @@
     clinic,
     library,
     recycle,
-    play,
     bench,
     restHere,
     restRefusal,

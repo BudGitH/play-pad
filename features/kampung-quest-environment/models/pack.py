@@ -44,10 +44,11 @@ def encode(name):
     for p in m.soup:
         key, c = split(p["mat"])
         art = key in ("art", "artLit")
+        c, _, picture = c.partition("|") if key == "shop" else (c, "", "")  # a shop part may have a colour and a picture
         colour = "ffffff" if art or not c else c
         if colour not in pal:
             pal.append(colour)
-        slot = c.partition("=")[0] if art else ""
+        slot = c.partition("=")[0] if art else picture
         groups.setdefault((key, slot, p["fine"]), []).append((p, pal.index(colour)))
     for (key, slot, fine), ps in groups.items():
         rows = []

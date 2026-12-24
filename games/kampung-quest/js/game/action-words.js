@@ -78,7 +78,6 @@
     drive: { icon: "car", word: "Drive", say: "Tap Drive to get in." },
     exit: { icon: "exit", word: "Get off", say: "Tap Get off to climb down." },
     pickup: { icon: "hand", word: "Pick up", say: "Tap Pick up to take it." },
-    play: { icon: "star", word: "Play", say: "Tap Play to have fun." },
     haircut: { icon: "scissors", word: "Haircut", say: "Tap Haircut to change your hair." },
     clothes: { icon: "shirt", word: "Clothes", say: "Tap Clothes to try new clothes." },
     checkup: { icon: "heart", word: "Check-up", say: "Tap Check-up to see the doctor." },
@@ -149,7 +148,6 @@
     home_cook: "cook",
     home_leave: "leave",
     recycling_bins: "recycle",
-    playground: "play",
     bus_stop_bench: "sit",
     shuttle_: "shuttle",
   };

@@ -28,7 +28,7 @@ def load():
 
 
 def hexof(mat):
-    key, _, c = mat.partition(":")
+    key, _, c = mat.partition("|")[0].partition(":")
     c = c.split("=")[-1] if c and key != "art" and key != "artLit" else ""
     return key, c or NAMED.get(key, "d8d4cc")
 

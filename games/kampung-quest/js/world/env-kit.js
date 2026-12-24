@@ -99,7 +99,7 @@
       const [key, slot, near, nv] = p;
       const group = opt.near || (near ? "near" : "");
       const bucket = B.bucket(group ? key + "~" + group : key);
-      const rect = slot ? rectOf(slot, opt.art) : null;
+      const rect = slot ? rectOf(slot, opt.art, key === "shop" ? P.ShopArt : P.EnvArt) : null;
       const pr = { part: viewsOf(it, p), m, cols, count: nv, scale: B.uvScales[key], rect };
       bucket.prims.push(Object.assign(pr, foot));
     });
@@ -139,11 +139,11 @@
     B.plane(o.matt ? "art" : "artLit", o.x, o.y, o.z, o.w, o.h, o.rot || 0, P.EnvArt.rect(slot));
   }
 
-  /** The UV rectangle of an art card: a fixed slot, or the caller's choice for a named card. */
-  function rectOf(slot, art) {
-    const name = slot[0] === "@" ? slot.slice(1) : slot;
-    const pick = (art && art[name]) || name;
-    return Array.isArray(pick) ? pick : P.EnvArt.rect(pick);
+  /** The UV rectangle of an art card on its sheet: a fixed slot, or the caller's choice for a named card ("@name=slot"). */
+  function rectOf(slot, art, sheet) {
+    const [name, own] = slot[0] === "@" ? slot.slice(1).split("=") : [slot];
+    const pick = (art && art[name]) || own || name;
+    return Array.isArray(pick) ? pick : sheet.rect(pick);
   }
 
   const mn = new THREE.Matrix3();
@@ -241,15 +241,6 @@
     return g.toNonIndexed();
   }
 
-  /** A named point of a placed asset in world space (a seat, a lamp): { x, y, z }. */
-  function anchor(name, key, x, y, z, rot) {
-    const a = find(name).e.a[key];
-    const v = new THREE.Vector3(a[0], a[1], a[2]).applyMatrix4(
-      P.compose(x, y, z, rot || 0, 1, 1, 1),
-    );
-    return { x: v.x, y: v.y, z: v.z };
-  }
-
   /** Small-part materials: a ground cell of them is a few pixels beyond this many metres, but still a draw call. */
   const SMALL = /^batch:(metal|gold|lamp|pane|plastic|chrome|neon|storePlastic|wood)@-?\d/;
   const FAR = { low: 150, med: 230, high: 360 };
@@ -285,12 +276,9 @@
     put,
     geometry,
     write,
-    anchor,
     nearSet,
     updateNear,
     release,
     count: (n) => placed[n] || 0,
-    has: (n) => Boolean(find(n)),
-    box: (n) => find(n).e.b,
   };
 })((window.KQ = window.KQ || {}));

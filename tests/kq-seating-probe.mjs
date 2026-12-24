@@ -455,15 +455,15 @@ export function installSeatProbe() {
   /** One seat of each of the main world kinds (stool at a hawker table, park bench, bus-stop bench). */
   function worldPicks() {
     const sets = worldSeats();
-    const pick = (kind, n) => sets.filter((s) => s.kind === kind)[n || 0];
+    const pick = (kind) => sets.find((s) => s.kind === kind && s.seats.length > 0);
     const out = [];
-    const t = pick("table", 0);
+    const t = pick("table");
     if (t) t.seats.forEach((s, i) => out.push({ label: "stool" + i, seat: s, group: "stool" }));
-    const t2 = sets.filter((s) => s.kind === "table")[3];
+    const t2 = sets.filter((s) => s.kind === "table" && s.seats.length > 1)[3];
     if (t2) out.push({ label: "stool-b", seat: t2.seats[1], group: "stool" });
-    const b = pick("bench", 0);
+    const b = pick("bench");
     if (b) b.seats.forEach((s, i) => out.push({ label: "bench" + i, seat: s, group: "bench" }));
-    const bb = pick("bus-bench", 0);
+    const bb = pick("bus-bench");
     if (bb) bb.seats.forEach((s, i) => out.push({ label: "bus" + i, seat: s, group: "busbench" }));
     return out.concat(modelledPicks());
   }

@@ -118,6 +118,7 @@
     const { p, n } = transformed(geo, matrix);
     const uv = geo.attributes.uv ? geo.attributes.uv.array : null;
     const c = tmpC.set(color === undefined ? 0xffffff : color);
+    const own = geo.attributes.color ? geo.attributes.color.array : null; // baked light: tints the colour
     const out = [0, 0];
     const first = bucket.pos.length / 3;
     noteFootprint(bucket, p, first, geo.index ? geo.index.array : null);
@@ -127,7 +128,8 @@
       if (uvScale) worldUV(p[i], p[i + 1], p[i + 2], n[i], n[i + 1], n[i + 2], uvScale, out);
       else if (uv) (out[0] = uv[v]), (out[1] = uv[v + 1]);
       bucket.uv.push(out[0], out[1]);
-      bucket.col.push(c.r, c.g, c.b);
+      if (own) bucket.col.push(c.r * own[i], c.g * own[i + 1], c.b * own[i + 2]);
+      else bucket.col.push(c.r, c.g, c.b);
     }
   }
 

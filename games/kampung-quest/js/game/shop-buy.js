@@ -50,15 +50,21 @@
     G.UI.toast(text, "good", 4200);
   }
 
+  /** Is the store of this counter shut? Then say when it opens. */
+  function shut(counter) {
+    const c = KQ.Counters.get(counter);
+    const rec = c && KQ.Stores.get(c.store);
+    if (!rec || KQ.Stores.isOpen(rec, S().sim.clock.minute)) return false;
+    G.UI.toast("Closed now. It opens at " + clock(rec.hours[0]) + ".", "hint", 2600);
+    return true;
+  }
+
   /** Open the sheet of a shop by its interactable id ("shop_<counter>" or "cafe_<counter>"). */
   function open(id) {
     const counter = id.replace(PREFIX, "");
     const c = KQ.Counters.get(counter);
     const rec = c && KQ.Stores.get(c.store);
-    if (!rec) return undefined;
-    if (!KQ.Stores.isOpen(rec, S().sim.clock.minute)) {
-      return G.UI.toast("Closed now. It opens at " + clock(rec.hours[0]) + ".", "hint", 2600);
-    }
+    if (!rec || shut(counter)) return undefined;
     const items = KQ.Sim.Goods.sells(rec.name);
     const { sim } = S();
     return G.Menus.itemSheet({
@@ -73,5 +79,5 @@
     });
   }
 
-  G.ShopBuy = { open, nice };
+  G.ShopBuy = { open, shut };
 })((window.KQ = window.KQ || {}));

@@ -287,6 +287,33 @@ class Model:
                 l[layer].uv = t
             self.add(bm, mat, recalc=False, uv=True)
 
+    def tbox(self, mat, x0, y0, z0, x1, y1, z1, sx=1.0, sy=0.25, grain=None, skip="", turn=0.0):
+        """A box whose faces carry a picture, `sx` metres long and `sy` metres high (cut, never repeated: a longer face
+        stretches it). `grain`: the axis the picture's length follows (default: the box's longest). `skip`: faces left out
+        ("-y" the front, "+z" the top ...). `turn` shifts the cut so that neighbours differ."""
+        lo, hi = (x0, y0, z0), (x1, y1, z1)
+        size = [hi[i] - lo[i] for i in range(3)]
+        g = "xyz".index(grain) if grain else size.index(max(size))
+        for ax in range(3):
+            for s in (0, 1):
+                if f"{'-+'[s]}{'xyz'[ax]}" in skip.split():
+                    continue
+                u, v = [i for i in range(3) if i != ax]
+                if v == g:
+                    u, v = v, u
+                p = []
+                for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                    q = [0, 0, 0]
+                    q[ax], q[u], q[v] = (hi if s else lo)[ax], (hi if a else lo)[u], (hi if b else lo)[v]
+                    p.append(tuple(q))
+                w, h = min(1, size[u] / sx), min(1, size[v] / sy)
+                a0, b0 = (1 - w) * (turn % 1), (1 - h) * ((turn * 1.7 + ax * 0.31) % 1)
+                uv = ((a0, b0), (a0 + w, b0), (a0 + w, b0 + h), (a0, b0 + h))
+                n = (Vector(p[1]) - Vector(p[0])).cross(Vector(p[2]) - Vector(p[0]))
+                if (n[ax] > 0) != bool(s):
+                    p, uv = p[::-1], uv[::-1]
+                self.quad(mat, *p, uv=uv)
+
     def card(self, mat, cx, y, cz, w, h, uv=((0, 0), (1, 0), (1, 1), (0, 1))):
         """An upright card facing -Y (the front)."""
         self.quad(mat, (cx - w / 2, y, cz - h / 2), (cx + w / 2, y, cz - h / 2), (cx + w / 2, y, cz + h / 2), (cx - w / 2, y, cz + h / 2), uv)

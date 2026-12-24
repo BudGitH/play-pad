@@ -108,5 +108,5 @@
 
   const sph = () => P.cached("fruit", () => new THREE.SphereGeometry(0.12, 10, 8));
 
-  P.Shops = { row, fronts, minimart, WALL };
+  P.Shops = { row, fronts, minimart };
 })((window.KQ = window.KQ || {}));

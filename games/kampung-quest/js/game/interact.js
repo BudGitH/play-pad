@@ -40,7 +40,6 @@
     home_majlis: ["Sit together", "Sit down with your family"],
     home_cook: ["Cook", "Ask your mother to cook"],
     recycling_bins: ["Recycle", "Recycle"],
-    playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
     shuttle_: ["Shuttle", "Take the pilgrims' shuttle"],
   };

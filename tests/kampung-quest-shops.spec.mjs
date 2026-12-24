@@ -1,6 +1,7 @@
 // Kampung Quest, PLAY-033 (living shops). One booted page per region:
 //   - every furnished shop, cafe, tent and souq niche has its furniture inside its walls, somebody serving, and a till the
 //     hero can walk up to;
+//   - every room is finished: a floor underfoot, a ceiling overhead, walls on three sides, its pictures all on the sheet;
 //   - a counter's round: people order, pay, watch and take their food while the cook cooks; a cafe's guests sit;
 //   - the kitchens burn, smoke and steam by day (two draw calls for the whole town) and are cold at night;
 //   - the hero is served: a scene at the counter with a Skip button, then the eating steps; a keepsake goes into the bag,
@@ -50,6 +51,43 @@ function installHelpers() {
         .map((c) => c.id)
         .filter((id) => new RegExp(re).test(id)),
   };
+}
+
+/**
+ * Page side: what a shop's room lacks. From nine spots in every room: a floor just under the feet (starting 5 cm up, so
+ * furniture does not count) and a ceiling overhead; from its middle: something on the three closed sides.
+ */
+function bareRooms() {
+  const { KQ, THREE } = window;
+  const meshes = KQ.Game.S.world.group.children.filter((m) => /^batch:shop/.test(m.name));
+  meshes.forEach((m) => (m.visible = true));
+  const ray = new THREE.Raycaster();
+  const hit = (x, y, z, dir, far) => {
+    ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(...dir));
+    ray.far = far;
+    return ray.intersectObjects(meshes, false).length > 0;
+  };
+  const rooms = KQ.Stores.list(KQ.region).filter((s) => /^(cafe|shophouse|niche)$/.test(s.type));
+  const bare = [];
+  rooms.forEach(({ id, rect, door }) => {
+    const [w, d] = [rect.x1 - rect.x0, rect.z1 - rect.z0];
+    const [mx, mz] = [rect.x0 + w / 2, rect.z0 + d / 2];
+    const lacks = (what) => bare.push(id + ": " + what);
+    [0.25, 0.5, 0.75].forEach((u) =>
+      [0.25, 0.5, 0.75].forEach((v) => {
+        const [x, z] = [rect.x0 + w * u, rect.z0 + d * v];
+        if (!hit(x, 0.18, z, [0, -1, 0], 0.08)) lacks(`no floor at ${u}, ${v}`);
+        if (!hit(x, 2.6, z, [0, 1, 0], 0.9)) lacks(`no ceiling at ${u}, ${v}`);
+      }),
+    );
+    const sides = [[1, 0, 0, w], [-1, 0, 0, w], [0, 0, 1, d], [0, 0, -1, d]]; // prettier-ignore
+    const open = ([x, , z]) => (door.x - mx) * x + (door.z - mz) * z > 0.5 * (x ? w : d);
+    sides.forEach(([x, y, z, far]) => {
+      if (!open([x, y, z]) && !hit(mx, 1.6, mz, [x, y, z], far / 2 + 0.25))
+        lacks("no wall " + [x, z]);
+    });
+  });
+  return { rooms: rooms.length, bare, sheet: KQ.WorldParts.ShopArt.fullness() };
 }
 
 /** Page side: pairs of furniture that share floor in the rooms of a region ("shop: a x b"). */
@@ -125,7 +163,7 @@ function sweep(ids) {
   const k = window.__kq;
   const G = window.KQ.Game;
   const r = G.S.renderer;
-  const worst = { calls: 0, where: "" };
+  const worst = { calls: 0, least: Infinity, where: "" };
   ids.forEach((id) => {
     window.shops.near(id, 720, 2);
     const at = k.state().pos;
@@ -134,6 +172,7 @@ function sweep(ids) {
       r.info.reset();
       r.render(G.S.scene, G.S.camera);
       const { calls } = r.info.render;
+      worst.least = Math.min(worst.least, calls);
       if (calls > worst.calls) Object.assign(worst, { calls, where: id + " " + turn.toFixed(1) });
     });
   });
@@ -261,8 +300,10 @@ async function closedShopSays(page, shop) {
 /** The worst low-tier frame at every third counter is inside the budget. */
 async function lowTierFits(page) {
   const ids = await kq(page, () => window.shops.ids(".").filter((_, i) => i % 3 === 0));
+  expect(ids.length, "counters looked at").toBeGreaterThan(5);
   const worst = await kq(page, sweep, ids);
   console.log("[PLAY-033] worst low-tier frame at a counter:", JSON.stringify(worst));
+  expect(worst.least, "every frame drew a town").toBeGreaterThan(40);
   expect(worst.calls, worst.where).toBeLessThanOrEqual(400);
 }
 
@@ -273,6 +314,14 @@ function living(open, what) {
     expect(r.n).toBeGreaterThanOrEqual(what.counters);
     expect(r.wrong).toEqual([]);
     expect(await kq(open(), clashes), "furniture standing in furniture").toEqual([]);
+  });
+  test("every shop's room is finished: floor, ceiling, walls, pictures", async () => {
+    const r = await kq(open(), bareRooms);
+    expect(r.rooms).toBeGreaterThanOrEqual(what.rooms);
+    expect(r.bare).toEqual([]);
+    expect(r.sheet, "the picture sheet has room for every picture").toMatchObject({
+      overflow: false,
+    });
   });
   test("a round at the counter: order, pay, watch, take; the cook cooks and serves", () =>
     roundWorks(open(), what.stall));
@@ -293,7 +342,7 @@ test.describe("Singapore (one shared page)", () => {
     page = await boot(browser, GAME, errors);
   });
   test.afterAll(() => page.close());
-  living(() => page, { counters: 40, stall: "stall_prata", fire: "gelam_satay", shop: "^permainan", keep: "ks_wau" }); // prettier-ignore
+  living(() => page, { counters: 40, rooms: 25, stall: "stall_prata", fire: "gelam_satay", shop: "^permainan", keep: "ks_wau" }); // prettier-ignore
   test("no console errors in Singapore", () => expect(errors).toEqual([]));
 });
 
@@ -305,6 +354,6 @@ test.describe("Makkah (one shared page)", () => {
     page = await boot(browser, GAME + "&region=haramain", errors);
   });
   test.afterAll(() => page.close());
-  living(() => page, { counters: 25, stall: "hijaz_tamees", fire: "hijaz_tamees", shop: "^attar", keep: "ks_oud" }); // prettier-ignore
+  living(() => page, { counters: 25, rooms: 10, stall: "hijaz_tamees", fire: "hijaz_tamees", shop: "^attar", keep: "ks_oud" }); // prettier-ignore
   test("no console errors in Makkah", () => expect(errors).toEqual([]));
 });

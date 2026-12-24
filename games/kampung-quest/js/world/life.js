@@ -1,8 +1,7 @@
 /* Kampung Quest — lived-in clutter (KQ.WorldParts.Life): drinks (canned soft drinks, teh /
    kopi glasses, soya and chrysanthemum packs — no pork, no alcohol) and "chope" tissue packets
-   on the hawker tables, resting pigeons (static) on floors, ledges and parapets, void-deck
-   notice boards, and grey satay-grill smoke (animated with `animateSmoke`). Everything small
-   is instanced: one draw call per kind. */
+   on the hawker tables, resting pigeons (static) on floors, ledges and parapets, and void-deck
+   notice boards. Everything small is instanced: one draw call per kind. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
@@ -103,58 +102,6 @@
     return im;
   }
 
-  /** Billowy smoke puff: a cluster of soft blobs (denser than the steam puff). */
-  function smokeTex() {
-    const c = P.Canvas.canvas(128, 128);
-    const ctx = c.getContext("2d");
-    const r = P.rng(12);
-    for (let k = 0; k < 9; k++) {
-      const x = 40 + r() * 48;
-      const y = 40 + r() * 48;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, 26 + r() * 14);
-      g.addColorStop(0, "rgba(255,255,255,0.6)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
-    }
-    return P.Canvas.tex(c, true);
-  }
-
-  /** Satay-grill smoke: bigger, greyer, drifting puffs (sprites). */
-  function smoke(group, spot) {
-    if (!spot) return [];
-    const mat = new THREE.SpriteMaterial({
-      map: smokeTex(),
-      color: 0xc4c0ba,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.35,
-    });
-    const list = [];
-    for (let k = 0; k < 7; k++) {
-      const s = new THREE.Sprite(mat.clone()); // own material: per-puff fading opacity
-      s.userData = { base: spot, phase: k / 7 };
-      s.name = "sataySmoke";
-      group.add(s);
-      list.push(s);
-    }
-    return list;
-  }
-  /** Drift and fade each smoke puff upward and sideways in a loop, growing as it rises. */
-  function animateSmoke(list, t) {
-    (list || []).forEach((s) => {
-      const u = (t * 0.22 + s.userData.phase) % 1;
-      const b = s.userData.base;
-      s.position.set(
-        b.x + u * 0.9 + Math.sin(u * 5 + s.userData.phase * 9) * 0.2,
-        b.y + 0.1 + u * 2.4,
-        b.z + u * 0.4,
-      );
-      s.scale.setScalar(0.6 + u * 2.0);
-      s.material.opacity = 0.85 * (1 - u * 0.7);
-    });
-  }
-
   /** Notice board panel (cork board under glass, pinned colourful notices) via the atlas. */
   function noticeUV(atlas) {
     const s = atlas.alloc(300, 200);
@@ -180,5 +127,5 @@
     return s.uv;
   }
 
-  P.Life = { tableTops, pigeons, smoke, animateSmoke, noticeUV, DRINKS };
+  P.Life = { tableTops, pigeons, noticeUV, DRINKS };
 })((window.KQ = window.KQ || {}));

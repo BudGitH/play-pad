@@ -88,7 +88,7 @@
     if (!g) return "idle";
     if (g.kind === "sit") return g.activity === "eat" ? "eat" : "sit";
     if (g.kind === "pray") return prayPose();
-    return "idle";
+    return A.cook ? G.CrowdService.castPose(g.stall) : "idle";
   }
 
   /**

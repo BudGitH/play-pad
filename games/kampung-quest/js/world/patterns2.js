@@ -1,6 +1,6 @@
 /* Kampung Quest — detail-layer canvases (KQ.WorldParts.Patterns2): soft contact-shadow blob,
-   road/kerb grime, facade rain streaks, alpha leaf cards, a distant-skyline facade and a
-   steam puff. All procedural, so they work on file:// too. */
+   road/kerb grime, facade rain streaks, alpha leaf cards and a distant-skyline
+   facade. All procedural, so they work on file:// too. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
@@ -98,17 +98,5 @@
     return out;
   }
 
-  /** Soft white puff for steam sprites. */
-  function puff() {
-    const c = C().canvas(64, 64);
-    const ctx = c.getContext("2d");
-    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
-    g.addColorStop(0, "rgba(255,255,255,0.55)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-    return C().tex(c, true);
-  }
-
-  P.Patterns2 = { blob, grime, streaks, leafCard, skyline, puff };
+  P.Patterns2 = { blob, grime, streaks, leafCard, skyline };
 })((window.KQ = window.KQ || {}));

@@ -70,10 +70,10 @@
       [-71, 225, PI / 2],
       [-71, 239, PI / 2],
     ],
-    /** Food carts on the square: the front line of the counter, its goods and its dishes' place id. */
+    /** Food carts on the square: the front line of the counter, its trade (cook.js) and its dishes' place id. */
     carts: [
-      { id: "hijaz_tamees", x: -13.5, z: 222.5, face: -1, goods: "goods_kuih", text: "TAMEES", sub: "Warm bread from the oven", bg: "#8a3f1f", tint: 0xb5432f }, // prettier-ignore
-      { id: "hijaz_qahwa", x: 13.5, z: 222.5, face: -1, goods: "goods_drinks", text: "QAHWA", sub: "Coffee, tea and dates", bg: "#1f5f52", tint: 0x2f7f72 }, // prettier-ignore
+      { id: "hijaz_tamees", x: -13.5, z: 222.5, face: -1, trade: "t_bread", text: "TAMEES", sub: "Warm bread & shawarma", bg: "#8a3f1f", tint: 0xb5432f }, // prettier-ignore
+      { id: "hijaz_qahwa", x: 13.5, z: 222.5, face: -1, trade: "t_coffee", text: "QAHWA", sub: "Coffee, tea and dates", bg: "#1f5f52", tint: 0x2f7f72 }, // prettier-ignore
     ],
   };
 

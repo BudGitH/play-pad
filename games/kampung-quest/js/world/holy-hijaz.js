@@ -250,14 +250,22 @@
     });
   }
 
+  /** Behind the bread cart: the clay oven with its fire, and the chicken turning on its spit. */
+  function bakery(c, o, s, rot) {
+    const z = o.z - s * 3.45;
+    P.Cook.station(c.B, c, "cook_tannour", o.x - s * 0.85, FLOOR - 0.02, z, rot, { store: o.id });
+    P.Cook.station(c.B, c, "cook_spit", o.x + s * 1.1, FLOOR - 0.02, z, rot, { store: o.id });
+  }
+
   /** The two food carts; the interactables and the crowd read `list`. */
   function carts(c) {
     return L.carts.map((o) => {
       const rot = o.face > 0 ? 0 : PI;
       const s = o.face;
       put(c.B, "stall_tent", o.x, FLOOR - 0.02, o.z, rot, { c: { a: o.tint } });
-      put(c.B, o.goods, o.x, FLOOR - 0.02, o.z, rot);
+      P.Cook.tent(c.B, c, { ...o, region: "haramain", s, floor: FLOOR - 0.02, uniform: o.bg });
       P.Env.board(c.B, { x: o.x, y: 2.95, z: o.z + s * 0.68, w: 2.9, h: 0.52, rot, text: o.text, sub: o.sub, bg: o.bg }); // prettier-ignore
+      if (o.trade === "t_bread") bakery(c, o, s, rot);
       const zc = o.z - s;
       const back = o.z - s * 4.3;
       K().solid(c.colliders, o.x - 1.75, zc - 0.55, o.x + 1.75, zc + 0.55, "stalls");

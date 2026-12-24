@@ -24,7 +24,7 @@
     if (clear(world, slot.x, slot.z)) out.push(slot);
   }
 
-  /** A stall-holder behind every bazaar stall, in an apron colour, facing the lane. */
+  /** A stall-holder behind every bazaar stall that sells dates, clothes or toys, facing the lane. */
   function bazaarKeepers(world) {
     const Z = L().bazaar;
     const W = KQ.WorldParts.CentreBazaar.W;
@@ -36,6 +36,7 @@
       const cx = x0 + W * (i + 0.5);
       [0, 1].forEach((row) => {
         const north = row === 0;
+        if (KQ.WorldParts.CentreBazaar.cooks(row, i)) return; // its own cook and customers (crowd-service.js)
         put(out, world, {
           id: "keeper:bz:" + row + ":" + i,
           kind: "keeper",
@@ -51,11 +52,11 @@
     return out;
   }
 
-  /** A short queue beside each food stall's stand (the first person leans at the counter). */
+  /** A short queue at each food counter of the mall (the first person leans at the counter). */
   function stallQueues(world) {
     const out = [];
     Object.keys(world.pois)
-      .filter((k) => /^stall_(bazaar|mall|gelam)_/.test(k))
+      .filter((k) => /^stall_mall_/.test(k))
       .forEach((id) => {
         const p = world.pois[id];
         C()

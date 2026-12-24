@@ -62,6 +62,7 @@
   function extras(group, ctx, mats) {
     const pigeons = P.HolyPigeons.build(group, mats);
     P.HolyWater.build(group); // fountains, the oasis pond and the Zamzam streams: 3 draw calls
+    ctx.cooking = P.Cook.finish(group, mats, ctx); // the kitchens' fire, smoke and turning spits
     if (ctx.play) P.Playground.movers(group, null, ctx.play); // the garden's swings, wheel and riders: 1 draw call
     const hl = halos(ctx);
     if (hl) group.add(hl);
@@ -245,6 +246,14 @@
     return api;
   }
 
+  /** Everything that moves by itself: pigeons, fountains, camels, and the kitchens' fire and smoke. */
+  function move(s, dt) {
+    s.pigeons.update(dt, s.hero);
+    P.HolyWater.update(dt, s.rig.night);
+    P.CamelHerd.update(s.herd, dt, s.hero);
+    s.cooking.update(dt, s);
+  }
+
   /** The contract object the game uses (same shape as KQ.World.build's result). */
   function runtime(s) {
     const api = {
@@ -258,11 +267,11 @@
       heightAt: s.heightAt,
       qualityHints: (tier) => KQ.World.HINTS[tier || s.tier],
       update(dt, clock) {
-        s.minute = clock && typeof clock.minute === "number" ? clock.minute : s.minute;
-        applyTime(s, s.minute);
-        s.pigeons.update(dt || 0, s.hero);
-        P.HolyWater.update(dt || 0, s.rig.night);
-        P.CamelHerd.update(s.herd, dt || 0, s.hero);
+        applyTime(
+          s,
+          (s.minute = clock && typeof clock.minute === "number" ? clock.minute : s.minute),
+        );
+        move(s, dt || 0);
       },
       setQuality: (tier) => setQuality(s, tier),
       setShadowTarget(v) {
@@ -388,6 +397,7 @@
       hall: interiorLights(o.group),
       near: P.Env.nearSet(o.group),
       play: o.ctx.play || null,
+      cooking: o.ctx.cooking,
     };
   }
 

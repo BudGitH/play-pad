@@ -238,13 +238,13 @@
     [cx - 11, cx + 11].forEach((x, i) => K().tree(x, cz + 7, 0.9 + i * 0.1, "street"));
   }
 
-  /** The two street stalls that sell food: { id, x, z, side (1 = faces south), goods, board, second line, colour }. */
+  /** The two street stalls that sell food: { id, x, z, side (1 = faces south), trade (cook.js), board, second line, colour }. */
   const STALLS = [
     {
       id: "gelam_satay",
       x: 291,
       z: 20.5,
-      goods: "goods_grill",
+      trade: "t_satay",
       text: "SATAY",
       sub: "Ayam · daging",
     },
@@ -253,7 +253,7 @@
       x: 291,
       z: 42,
       s: -1,
-      goods: "goods_drinks",
+      trade: "drinks_cold",
       text: "AIR KATIRA",
       sub: "Cold milk drink",
     },
@@ -265,7 +265,8 @@
       const s = o.s || 1;
       const rot = s > 0 ? 0 : PI;
       put(B, "stall_tent", o.x, 0.1, o.z, rot, { c: { a: i ? 0x2a63b0 : 0xe23b3b } });
-      put(B, o.goods, o.x, 0.1, o.z, rot);
+      const uniform = i ? "#1f5fa8" : "#c43b2f";
+      P.Cook.tent(B, ctx, { ...o, region: "kampung", s, floor: 0.1, uniform });
       const board = { x: o.x, y: 2.93, z: o.z + s * 0.68, w: 2.9, h: 0.52, rot };
       P.Env.board(
         B,
@@ -288,7 +289,6 @@
       ctx.pools.push({ x: o.x, z: o.z + s * 1.4, s: 0.9, y: 2.5, warm: true });
       return { id: o.id, x: o.x, z: o.z + s, facing: s > 0 ? PI : 0, text: o.text };
     });
-    (ctx.steam = ctx.steam || []).push({ x: STALLS[0].x, y: 1.45, z: STALLS[0].z - 0.45 });
   }
 
   /** Build the quarter into the shared batch. */

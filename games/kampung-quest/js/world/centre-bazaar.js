@@ -26,21 +26,18 @@
     { id: "kacang", row: "S", i: 13, text: "AIS KACANG", sub: "Shaved ice" },
   ];
 
-  /** The stalls whose pot or grill steams (a rising puff above the counter). */
-  const FOOD_STEAM = ["murtabak", "percik", "pisang"];
-  /** The modelled goods on a counter, by stall type (a named food stall has its own). */
-  const GOODS = {
-    food: ["goods_kuih", "goods_grill"],
-    dates: ["goods_dates"],
-    clothes: ["goods_cloth"],
-    toys: ["goods_toys"],
-    drinks: ["goods_drinks"],
-    murtabak: ["goods_grill"],
-    kuih: ["goods_kuih"],
-    tebu: ["goods_drinks"],
-    percik: ["goods_grill"],
-    pisang: ["goods_kuih"],
-    kacang: ["goods_drinks"],
+  /** The modelled goods on the counter of a stall that does not cook, by type. */
+  const GOODS = { dates: "goods_dates", clothes: "goods_cloth", toys: "goods_toys" };
+  /** What the cooking stalls do (cook.js TRADES), by stall type (a named food stall has its own). */
+  const COOKS = {
+    food: ["t_steam", "t_griddle", "t_wok", "t_fry"],
+    drinks: ["t_drinks", "drinks_cold"],
+    murtabak: ["t_griddle"],
+    kuih: ["t_kuih"],
+    tebu: ["drinks_cold"],
+    percik: ["t_satay"],
+    pisang: ["t_fry"],
+    kacang: ["drinks_cold"],
   };
 
   /** One stall: the modelled tent and its goods, the banner over its front bar, a light pool and the colliders. */
@@ -50,8 +47,8 @@
     P.Env.put(B, "stall_tent", cx, 0.1, front, rot, {
       c: { a: o.col, skirt: COLS[(k + 2) % 6], drape: k % 3 ? 0xf0e2c4 : 0xf6d9b0 },
     });
-    const set = GOODS[o.goods];
-    P.Env.put(B, set[k % set.length], cx, 0.1, front, rot);
+    if (GOODS[o.goods]) P.Env.put(B, GOODS[o.goods], cx, 0.1, front, rot);
+    else cook(B, ctx, o);
     P.Env.board(B, {
       x: cx,
       y: 2.93,
@@ -65,6 +62,13 @@
     });
     if (k % 2 === 0) ctx.pools.push({ x: cx, z: front + s * 1.4, s: 0.9, y: 2.5, warm: true });
     stallColliders(ctx, o, front - s * 1.0);
+  }
+
+  /** A stall that cooks: its stations with their fire and steam, and its place in the register of counters. */
+  function cook(B, ctx, o) {
+    const set = COOKS[o.goods];
+    const at = { id: o.id, region: "kampung", trade: set[o.k % set.length], text: o.text };
+    P.Cook.tent(B, ctx, { ...at, x: o.cx, z: o.front, s: o.s, floor: 0.1, uniform: o.bg });
   }
 
   /** The solid bits of a stall: one side post line, the counter and the back panel. */
@@ -89,6 +93,15 @@
     bg: ["#d9822b", "#2f7d4f", "#7b3f9e", "#2a63b0"][n % 4],
   });
 
+  /** The named food stall at place i of a row ("N" or "S"), if any, and what an ordinary one there sells. */
+  const foodAt = (row, i) => FOOD.find((f) => f.row === row && f.i === i);
+  const typeAt = (row, i) => TYPES[(i * 3 + (row === "N" ? 1 : 2)) % TYPES.length];
+  /** Does the stall at place i of row 0 (north) or 1 (south) cook, with people of its own? */
+  function cooks(row, i) {
+    const r = row ? "S" : "N";
+    return Boolean(foodAt(r, i) || COOKS[typeAt(r, i)]);
+  }
+
   /** Both rows of stalls. */
   function rows(B, ctx, Z) {
     const x0 = Z.x0 + 2;
@@ -99,21 +112,20 @@
     ].forEach((r) => {
       for (let i = 0; i < n; i++) {
         const cx = x0 + W * (i + 0.5);
-        const food = FOOD.find((f) => f.row === r.row && f.i === i);
-        const type = food ? "food" : TYPES[(i * 3 + (r.s > 0 ? 1 : 2)) % TYPES.length];
+        const food = foodAt(r.row, i);
+        const type = food ? "food" : typeAt(r.row, i);
         const look = food ? { text: food.text, sub: food.sub, bg: "#c43b2f" } : dress(type, i);
         stall(B, ctx, {
           cx,
           s: r.s,
           front: r.front,
           back: r.back,
+          id: food ? "bazaar_" + food.id : "bazaar_" + r.row + i,
           goods: food ? food.id : type,
           k: i + (r.s > 0 ? 0 : 7),
           col: COLS[(i + (r.s > 0 ? 0 : 3)) % 6],
           ...look,
         });
-        if (food && FOOD_STEAM.indexOf(food.id) >= 0)
-          (ctx.steam = ctx.steam || []).push({ x: cx, y: 1.45, z: r.front + r.s * 0.55 });
         if (food)
           ctx.bazaarStalls.push({
             id: "bazaar_" + food.id,
@@ -177,5 +189,5 @@
     arch(B, ctx, Z.arch[1], Z, ["Selamat berbuka", "Terima kasih · See you again"]);
   }
 
-  P.CentreBazaar = { build, FOOD, W };
+  P.CentreBazaar = { build, cooks, FOOD, W };
 })((window.KQ = window.KQ || {}));

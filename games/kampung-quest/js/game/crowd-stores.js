@@ -110,6 +110,15 @@
     return o;
   }
 
+  /** The clothes of somebody who cooks or sells: the stall's colour and a cap; in the holy cities a white thobe. */
+  function workwear(seed, colour) {
+    if (region() === "haramain") return thobe(SC().outfit(seed, "adult", false));
+    const o = SC().outfit(seed, "adult");
+    const more = { top: colour, legs: "#3b3f4a", skirt: false, shorts: false, long: false };
+    if (!o.female) Object.assign(more, { head: "cap", headColour: colour });
+    return Object.assign(o, more);
+  }
+
   /** A shopkeeper of the holy cities: a long white thobe and a white cap or head cloth. */
   function thobe(o) {
     const cloth = SC().hash01(o.top + o.skin) < 0.5;
@@ -195,5 +204,5 @@
     });
   }
 
-  G.CrowdStores = { build, active, pose, outfit, init, tick };
+  G.CrowdStores = { build, active, pose, outfit, workwear, init, tick };
 })((window.KQ = window.KQ || {}));

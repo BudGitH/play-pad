@@ -143,10 +143,16 @@
 
   /**
    * Is there still room to stand at a standing slot? (Things parked after the crowd was laid out, a car
-   * or a bicycle, may have taken the spot. Seats and the moving pilgrim slots are exempt.)
+   * or a bicycle, may have taken the spot. Seats, rides, counters and the moving pilgrim slots are exempt.)
    */
   function roomAt(C, slot) {
-    return slot.sit || slot.ride || slot.holy || G.CrowdZones.clear(C.world, slot.x, slot.z, 0.25);
+    return (
+      slot.sit ||
+      slot.ride ||
+      slot.serve ||
+      slot.holy ||
+      G.CrowdZones.clear(C.world, slot.x, slot.z, 0.25)
+    );
   }
 
   /** Put a new person at a slot (claiming its seat). */
@@ -166,6 +172,12 @@
     if (seat && seat.taken === CROWD_SEAT) seat.taken = null;
   }
 
+  /** Is there somebody at this spot at this minute? Shops and counters know their own hours. */
+  function isBusy(C, s, occ, minute) {
+    if (s.serve) return G.CrowdService.active(C, s, minute);
+    return s.store ? G.CrowdStores.active(s, minute) : SC().slotActive(s.id, occ[s.kind], minute);
+  }
+
   /** Which fixed spots should be occupied now: the busy, free ones nearest the hero, within budget. */
   function wantedSlots(C, hero, minute, budget) {
     const occ = {};
@@ -174,8 +186,7 @@
     C.slots.forEach(function (s) {
       const d = U.dist(s.x, s.z, hero.x, hero.z);
       if (d > SPAWN_R) return;
-      if (!(s.store ? G.CrowdStores.active(s, minute) : SC().slotActive(s.id, occ[s.kind], minute)))
-        return;
+      if (!isBusy(C, s, occ, minute)) return;
       const seat = seatOf(C, s);
       if (seat && seat.taken && seat.taken !== CROWD_SEAT) return;
       if (C.cool && C.cool[s.id] > C.clock) return; // someone just left this spot for a bus or a car
@@ -272,6 +283,7 @@
   /** The twice-a-second job: decide who is here. */
   function reconcile(C, hero, minute) {
     prune(C);
+    G.CrowdService.tick(C);
     const cap = SC().capFor(C.tier);
     const target = SC().walkerTarget(minute, C.tier);
     reconcileSpots(C, hero, minute, Math.max(0, cap - target));
@@ -298,6 +310,7 @@
       outfit: m.outfit,
       prop: m.prop,
       tilt: m.tilt,
+      held: m.held,
       floor: m.floor,
     });
   }
@@ -376,7 +389,7 @@
       z: m.z,
       y: m.y,
       pose: m.pose,
-      seated: Boolean(m.slot.sit),
+      seated: Boolean(m.slot.sit || m.sitting),
       wtype: m.wtype || null,
       prop: m.prop || null,
       walker: m.walker,

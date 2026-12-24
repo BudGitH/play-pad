@@ -1,7 +1,6 @@
 /* ============================================================================
  * FILE: crowd-zones-gelam.js
- * PURPOSE: The fixed spots of the Gelam Bay crowd (G.CrowdZonesGelam.build): the two stall-holders and the boatman's
- *          mate at the ticket hut, people looking into the shop windows of the heritage street and at the painted
+ * PURPOSE: The fixed spots of the Gelam Bay crowd (G.CrowdZonesGelam.build): people looking into the shop windows of the heritage street and at the painted
  *          walls of Lorong Warna, people at the railing looking over the water, chat circles in the street, the
  *          mosque yard, the garden and on the promenade. Diners sit at the cafe tables (world seat spots).
  * BUSINESS CONTEXT: PLAY-033 (a district that feels lived in). No mesh here: the one instanced crowd kit draws
@@ -17,27 +16,6 @@
   /** One spot, dropped when something solid stands on it. */
   function put(out, world, slot) {
     if (G.CrowdZones.clear(world, slot.x, slot.z)) out.push(slot);
-  }
-
-  /** The people who work here: behind each food stall, and in the ticket hut. */
-  function keepers(world) {
-    const out = [];
-    ["gelam_satay", "gelam_teh"].forEach((id, i) => {
-      const p = world.pois["stall_" + id];
-      if (!p) return;
-      const s = p.facing ? 1 : -1; // the counter is on the customer's far side
-      put(out, world, {
-        id: "keeper:" + id,
-        kind: "keeper",
-        x: p.pos.x,
-        z: p.pos.z - s * 2.9,
-        heading: s > 0 ? 0 : PI,
-        group: "keeper:gelam",
-        uniform: i ? "#1f5fa8" : "#c43b2f",
-        cap: true,
-      });
-    });
-    return out;
   }
 
   /** People standing before the shop windows of the street and the lane, looking in. */
@@ -103,7 +81,6 @@
     build(world) {
       if (!plan() || !world.pois.masjid_gelam) return [];
       return [].concat(
-        keepers(world),
         windows(world),
         railing(world),
         G.CrowdZonesCentre.chats(world, chatAreas()),

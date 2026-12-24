@@ -10,7 +10,7 @@
   const F = (KQ.Figures = KQ.Figures || {});
   /** Poses that cycle fast enough to need more phase buckets for a smooth stride. */
   const FAST =
-    /^(walk|run|jog|walkbag|pedal|hop|walk_stoop|push|walk_hold|walk_hold_kid|carry|guide)$/;
+    /^(walk|run|jog|walkbag|walkplate|pedal|hop|walk_stoop|push|walk_hold|walk_hold_kid|carry|guide)$/;
   const bank = new Map();
   /** New postures worked out per frame: arriving at a busy place asks for hundreds within a few seconds. */
   const NEW_PER_FRAME = 1;

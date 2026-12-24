@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: crowd-zones.js
  * PURPOSE: Finds every fixed spot where a crowd extra can stand, sit, queue or exercise: hawker
- *          and void-deck stools, stall queues, lift lobbies, the bus stop, chat circles,
+ *          and void-deck stools, lift lobbies, the bus stop, chat circles,
  *          tai chi grids, kids' play areas and sweeping lines. Built once from the world.
  * BUSINESS CONTEXT: "bustling" world. Every spot is checked against the world colliders (a spot
  *   inside a wall, pillar, table or fence is dropped), so nobody is ever placed in a building.
@@ -75,6 +75,7 @@
     const counts = {};
     return seats
       .map(function (s, i) {
+        if (s.taken) return null; // kept for the customers of a stall (crowd-service-plan.js)
         const kind = seatKind(s);
         const group = s.group || "seat:" + furnitureOf(world, s);
         counts[group] = (counts[group] || 0) + 1;
@@ -95,32 +96,8 @@
           sit: true,
         };
       })
+      .filter(Boolean)
       .map((slot) => Object.assign(slot, { size: counts[slot.group] }));
-  }
-
-  /** The people queueing at each stall, standing along the counter. */
-  function queueSlots(world) {
-    const out = [];
-    Object.keys(world.pois)
-      .filter((k) => k.indexOf("stall_") === 0 && !/^stall_(bazaar|mall|gelam)_/.test(k))
-      .forEach(function (id) {
-        const p = world.pois[id].pos;
-        C()
-          .queueSlots(p.x + 0.95, p.z + 0.12, 5, 0.74, 1, Math.PI)
-          .forEach(function (q, i) {
-            if (!clear(world, q.x, q.z)) return;
-            out.push({
-              id: "queue:" + id + ":" + i,
-              kind: "queue",
-              x: q.x,
-              z: q.z,
-              heading: q.heading,
-              index: i,
-              group: "queue:" + id,
-            });
-          });
-      });
-    return out;
   }
 
   /** People waiting for the lift at each block's lobby, facing the lift doors. */
@@ -338,10 +315,11 @@
    * @returns {Array<object>} slots: { id, kind, x, z, heading, y?, sit?, seat?, group?, index?, ... }
    */
   function build(world, seats, pathP) {
-    if (KQ.region === "haramain") return G.CrowdHoly.build(world, pathP);
+    const service = G.CrowdService.build(world, seats); // first: it picks the stools its customers eat at
+    if (KQ.region === "haramain") return service.concat(G.CrowdHoly.build(world, pathP));
     const all = [].concat(
+      service,
       seatSlots(world, seats),
-      queueSlots(world),
       liftSlots(world),
       busSlots(world),
       chatSlots(world),
@@ -362,7 +340,7 @@
 
   /** Is a slot still usable now? (Seats and the circling pilgrims always are; the rest must have room.) */
   function usable(world, s) {
-    if (s.sit || s.ride || s.holy === "orbit" || s.holy === "lane") return true;
+    if (s.sit || s.ride || s.serve || s.holy === "orbit" || s.holy === "lane") return true;
     if (s.line) return segmentClear(world, s.line.x0, s.line.z0, s.line.x1, s.line.z1, 0.5);
     return clear(world, s.x, s.z, 0.25);
   }

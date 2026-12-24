@@ -33,8 +33,7 @@
     s.areas.centre.train.update(dt);
     s.areas.centre.fountain.update(dt);
     s.areas.centre.bay.update(dt);
-    P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
-    if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
+    s.ctx.cooking.update(dt, s);
     P.KampungCorner.animate(s.ctx.hens, s.time, s.rig.target);
     P.Env.updateNear(s.near, s.rig.target.x, s.rig.target.z, s.tier);
     const pole = s.areas.barber.pole.material.map;

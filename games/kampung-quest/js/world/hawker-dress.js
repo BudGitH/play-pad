@@ -35,10 +35,8 @@
       foods: st.foods,
     });
     B.plane("sign", xc, 3.45, z1 + 0.02, x1 - x0 - 0.3, 1.0, 0, sign);
-    const big = st.id === "stall_drinks";
     const menu = A.menuBoard({ bg: st.bg, items: st.menu, foods: st.foods });
-    const mw = big ? 3.4 : 2.3;
-    B.plane("decal", xc + 0.2, big ? 2.05 : 2.2, z0 + 0.21, mw, mw / 2.47, 0, menu);
+    B.plane("decal", xc + 0.85, 2.38, z0 + 0.21, 2.3, 2.3 / 2.47, 0, menu);
     lightbox(B, x0 + 0.32, z1, A.lightbox({ bg: st.bg, foods: st.foods }));
     shutter(B, x0, x1, z1);
     const grade = (ctx.gradeUV = ctx.gradeUV || A.gradeCard());

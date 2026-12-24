@@ -1,6 +1,6 @@
 """Render assets in Blender (Cycles, CPU) as the player will see them: front faces only, baked occlusion off.
     python show.py out.png [--az 35] [--el 18] [--res 900x640] [--fov 35] [--spp 24] name [name ...]
-Several names stand side by side. `--sheet` renders each on its own and tiles them."""
+Several names stand side by side."""
 import argparse
 import importlib
 import math

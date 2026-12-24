@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: crowd-hijaz.js
  * PURPOSE: The fixed spots of the crowd in Makkah's Hijaz quarter and at the two railway stations (G.CrowdHijaz.build):
- *          the keepers of the two carts, people at the shop fronts of the souq and the balcony lane, chat circles,
+ *          people at the shop fronts of the souq and the balcony lane, chat circles,
  *          families on the garden's grass, the embroiderers' visitors, and travellers with bags in the halls and on
  *          the platforms. People strolling along the streets come from the walk graph (crowd-holy-more.js).
  * BUSINESS CONTEXT: PLAY-033 (a district that feels lived in). No mesh here: the one instanced crowd kit draws
@@ -20,19 +20,6 @@
   function put(out, world, id, kind, x, z, heading, look) {
     if (G.CrowdZones.clear(world, x, z, 0.4)) out.push({ id, kind, holy: "hold", x, z, heading, look });
   } // prettier-ignore
-
-  /** Behind each food cart. */
-  function keepers(world) {
-    const out = [];
-    plan().carts.forEach((c, i) =>
-      put(out, world, "vendor:" + c.id, "vendor", c.x, c.z + 1.5, PI, {
-        pose: "order",
-        role: "adult",
-        bag: i ? "#2f7f72" : "#b5432f",
-      }),
-    );
-    return out;
-  }
 
   /** People at the shop fronts: [x from, x to, line, heading] of the souq's two sides and the lane's. */
   function shoppers(world) {
@@ -126,7 +113,6 @@
     build(world) {
       const r = KQ.WorldParts.RAIL;
       return [].concat(
-        keepers(world),
         shoppers(world),
         travellers(world, r.makkah),
         travellers(world, r.madinah),

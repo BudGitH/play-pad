@@ -184,15 +184,14 @@
     const nav = P.Nav.build(L);
     return W.runtime({ scene, group, kit, ctx, areas, inst, rig, nav, B, tier, pl });
   }
-  /** Light pools, contact shadows, steam and the map edge (need the final floors/colliders). */
+  /** Light pools, contact shadows, the kitchens' fire and smoke, and the map edge (need the final floors/colliders). */
   function finishDetail(group, ctx, heightAt) {
     const spots = ctx.lamps.map((p) => ({ x: p.x, z: p.z, s: 1 })).concat(ctx.pools);
     group.add(lampPools(spots, heightAt));
     const halos = lampHalos(ctx);
     if (halos) group.add(halos);
     P.Detail.contactShadows(group, ctx.colliders, heightAt, []);
-    ctx.steamSprites = P.Clutter.steam(group, ctx.steam || []);
-    if (P.Life) ctx.smokeSprites = P.Life.smoke(group, (ctx.steam || [])[3]);
+    ctx.cooking = P.Cook.finish(group, ctx.mats, ctx);
     if (P.Foliage) {
       const C = ctx.colliders;
       const blocked = (x, z) =>

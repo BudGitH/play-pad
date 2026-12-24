@@ -69,15 +69,17 @@
   function outfitFor(slot, block) {
     const seed = slot.id + "@" + block;
     if (slot.store) return G.CrowdStores.outfit(slot, seed);
+    if (slot.serve && slot.serve !== "guest") return G.CrowdStores.workwear(seed, slot.uniform);
     if (slot.holy) return G.CrowdHoly.outfitFor(slot, seed);
     if (slot.kind === "sweep") return cleanerOutfit(seed);
     if (slot.kind === "keeper") return keeperOutfit(seed, slot);
     return SC().outfit(seed, roleFor(slot, seed));
   }
 
-  /** What a person does all day: on a ride, praying, roaming, pacing a line, or staying put. */
+  /** What a person does all day: on a ride, buying or serving at a counter, praying, roaming, pacing a line, or staying put. */
   function modeOf(slot) {
     if (slot.ride) return "ride";
+    if (slot.serve) return "service";
     if (slot.holy) return "holy";
     if (slot.roam) return "roam";
     return slot.line ? "pace" : "rest";
@@ -245,6 +247,7 @@
   /** Step a fixed-spot person by dt: choose the pose, move if it moves, and ease in or out. */
   function update(m, dt, C) {
     if (m.mode === "ride") return G.CrowdPlay.step(m, dt, C);
+    if (m.mode === "service") return G.CrowdService.step(m, dt, C);
     m.t += dt;
     if (m.mode === "holy") G.CrowdHoly.step(m, dt, C);
     else if (m.mode === "roam") roam(m, dt, C);
@@ -268,9 +271,11 @@
     return undefined;
   }
 
-  /** Seat a crowd extra: hips on the seat top and the back at the backrest, from the body's own measured size. */
-  function placeOnSeat(m) {
-    const s = m.slot;
+  /** Seat a crowd extra at their own spot. */
+  const placeOnSeat = (m) => sitOn(m, m.slot);
+
+  /** Put a crowd extra on a seat: hips on its top and the back at the backrest, from the body's own measured size. */
+  function sitOn(m, s) {
     // the fit measures the body against the seat and the table (about 1 ms at a 4x throttle per call),
     // and it only changes with the seat or the body: keep the last answer
     let fit = m.seatFit;
@@ -286,5 +291,5 @@
     m.y = fit.y;
   }
 
-  G.CrowdMembers = { create, update, restPose, stepToward, seatDrop, rateOf };
+  G.CrowdMembers = { create, update, restPose, stepToward, seatDrop, rateOf, makeWay, sitOn }; // prettier-ignore
 })((window.KQ = window.KQ || {}));

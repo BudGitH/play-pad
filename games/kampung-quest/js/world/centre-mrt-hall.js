@@ -236,6 +236,14 @@
     K().col(ctx, cx - 1.6, S.hall.x1, -42.6, -39.4, "till");
   }
 
+  /** The glass lift (a steel frame, sliding doors, a call panel) on floor level y; both levels have it. */
+  function lift(B, ctx, S, y, tall) {
+    const x = S.gate.x - 10.3;
+    const z = -46.38;
+    put(B, "mrt_lift", x, y, z, 0, { s: [1, tall || 1, 1] });
+    K().col(ctx, x - 1.12, x + 1.12, z - 1.12, z + 1.12, "lib-glass");
+  }
+
   /** The whole concourse. Colliders added here are tagged "low" by the caller. */
   function build(B, ctx, M, S) {
     const wallH = M.deckY - 0.7;
@@ -246,7 +254,8 @@
     gates(B, ctx, S);
     tickets(B, ctx, S);
     booth(B, ctx, S);
+    lift(B, ctx, S, 0.12, 0.97);
   }
 
-  P.CentreMrtHall = { build };
+  P.CentreMrtHall = { build, lift };
 })((window.KQ = window.KQ || {}));

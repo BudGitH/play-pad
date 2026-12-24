@@ -218,21 +218,6 @@ def house_c(m):
         m.box(WALL, s * w / 2 - 0.1, 0.1, 10.5, s * w / 2 + 0.1, 10.0, 11.3)
 
 
-@model("awning", ground=False, ao=0.6)
-def awning(m):
-    """A striped canvas awning 4 m wide on folding arms; z = 0 is its top edge on the wall."""
-    n = 10
-    for i in range(n):
-        x0, x1 = -2 + 4 * i / n, -2 + 4 * (i + 1) / n
-        mat = "paint:@a=c8453a" if i % 2 else "paint:@b=fbf3e2"
-        m.prism(mat, [(0.0, 0.0), (-1.7, -0.72), (-1.7, -0.755), (0.0, -0.035)], x0, x1, plane="yz")
-        m.prism(mat, [(x0, -0.74), (x0, -0.98), ((x0 * 3 + x1) / 4, -1.03), ((x0 + x1) / 2, -1.05), ((x0 + x1 * 3) / 4, -1.03), (x1, -0.98), (x1, -0.74)], -1.71, -1.69)
-    m.cyl("metal:c3c8cc", -2, 0.0, 0.0, 0.05, 4.0, seg=8, axis="x")
-    m.cyl("metal:c3c8cc", -2, -1.69, -0.74, 0.03, 4.0, seg=8, axis="x")
-    for s in (-1, 1):
-        m.sweep("metal:c3c8cc", [(s * 1.85, 0.0, -0.75), (s * 1.85, -0.9, -0.62), (s * 1.85, -1.68, -0.76)], 0.02, 6, up=(1, 0, 0))
-
-
 @model("umbrella_table", ao=1.0)
 def umbrella_table(m):
     """A cafe table for four under a canvas umbrella (seat tops at 0.46 m, 0.85 m from the middle)."""
@@ -355,12 +340,6 @@ def bollard(m):
     """A dark steel bollard with a pale band."""
     m.lathe("paint:3a4247", [(0, 0), (0.09, 0), (0.09, 0.04), (0.065, 0.06), (0.065, 0.82), (0.075, 0.84), (0.055, 0.92), (0, 0.94)], 12)
     m.lathe("marking:f3f0e6", [(0.067, 0.66), (0.067, 0.76)], 12)
-
-
-@model("rail_street", ao=0.4)
-def rail_street(m):
-    """2 m of the roadside safety rail: green tubes with upright bars."""
-    m.rail("paint:@rail=3f8f63", [(-1, 0, 0), (1, 0, 0)], h=1.0, r=0.025, post=2, bars=0.14, bar_r=0.009, mids=(0.1,))
 
 
 @model("bin_twin", ao=0.4)

@@ -467,16 +467,6 @@ def haram_lamp(m):
 STONE, TRIM = "plaster:e9dcc0", "plaster:f6eedb"
 
 
-@model("tower_bay", ground=False, ao=2.0, ao_gain=0.5)
-def tower_bay(m):
-    """One bay of a stone hotel tower, 3.4 m wide and one floor (3.6 m) high: a tall window between slim piers, its face at y = 0."""
-    m.box(DARK, -1.2, -0.06, 0.5, 1.2, 0.0, 3.2)
-    m.box(TRIM, -1.7, -0.3, 0, -1.2, 0, 3.6)
-    m.box(TRIM, 1.2, -0.3, 0, 1.7, 0, 3.6)
-    m.box("plaster:d9c8a2", -1.2, -0.14, 0, 1.2, 0, 0.5)
-    m.box(TRIM, -0.05, -0.12, 0.5, 0.05, -0.02, 3.2)
-
-
 @model("hotel_shop", ao=1.8)
 def hotel_shop(m):
     """6 m of a hotel's street front, 7.4 m high, its face at y = 0: a shop window and door under a striped awning, two arched

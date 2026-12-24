@@ -150,13 +150,12 @@
     );
   }
 
-  /** Green litter bins on the forecourt. */
+  /** The twin bins (general and recycling) on the forecourt. */
   function bins(B, ctx) {
     [22, 30].forEach((x) => {
       const z = -11.3;
-      B.box("plastic", x, 0.55, z, 0.5, 0.85, 0.5, 0x2e8b57);
-      B.box("plastic", x, 1.0, z, 0.56, 0.08, 0.56, 0x1f5f3c);
-      P.collide(ctx.colliders, x - 0.3, x + 0.3, z - 0.3, z + 0.3, "bin");
+      P.Env.put(B, "bin_twin", x, 0.1, z, Math.PI);
+      P.collide(ctx.colliders, x - 0.62, x + 0.62, z - 0.3, z + 0.3, "bin");
     });
   }
 

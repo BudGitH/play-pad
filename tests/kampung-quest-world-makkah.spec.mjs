@@ -390,7 +390,7 @@ test("M3: the fountains, the oasis pond and the Zamzam streams flow: time-driven
   });
   expect(r.found).toEqual([true, true, true]);
   expect(r.moved).toBeGreaterThan(0.01); // the water clock runs with the world
-  expect(r.fountains).toBe(2);
+  expect(r.fountains).toBe(3); // the third is on the square of the Hijaz quarter
   expect(r.extra).toBeGreaterThanOrEqual(1);
   expect(r.extra).toBeLessThanOrEqual(3); // water + jets + droplets, for every fountain together
   expect(errors).toEqual([]);

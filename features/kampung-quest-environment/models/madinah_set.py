@@ -24,12 +24,6 @@ def dome_paint(m):
     dome(m, "paint:@dome=2f8f5a")
 
 
-@model("dome_metal", ground=False, ao=0.5, smooth=50)
-def dome_metal(m):
-    """A silver dome (recolour "dome")."""
-    dome(m, "metal:@dome=d5dce2")
-
-
 @model("dome_gold", ground=False, ao=0.5, smooth=50)
 def dome_gold(m):
     """A gold dome (recolour "dome")."""

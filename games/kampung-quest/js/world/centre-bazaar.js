@@ -100,7 +100,7 @@
       for (let i = 0; i < n; i++) {
         const cx = x0 + W * (i + 0.5);
         const food = FOOD.find((f) => f.row === r.row && f.i === i);
-        const type = food ? "food" : TYPES[(i * 3 + (r.s > 0 ? 0 : 2)) % TYPES.length];
+        const type = food ? "food" : TYPES[(i * 3 + (r.s > 0 ? 1 : 2)) % TYPES.length];
         const look = food ? { text: food.text, sub: food.sub, bg: "#c43b2f" } : dress(type, i);
         stall(B, ctx, {
           cx,

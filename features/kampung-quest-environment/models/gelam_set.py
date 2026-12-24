@@ -415,24 +415,6 @@ def bay_rail(m):
     m.box("concrete:cfc9bd", -1.5, -0.16, 0, 1.5, 0.16, 0.1)
 
 
-@model("cable_pavilion", ao=1.8)
-def pavilion(m):
-    """A small bayfront shelter: a leaf-shaped roof on a leaning mast, a round bench under it (seat at 0.46 m)."""
-    m.sweep("metal:e6e9ea", [(0.5, 0, 0), (0.1, 0, 3.4)], 0.11, 10, up=(0, 1, 0))
-    n = 10
-    rows = []
-    for i in range(n + 1):
-        t = i / n
-        x = -3.2 + 6.4 * t
-        w = 2.4 * math.sin(math.pi * (0.04 + 0.92 * t)) ** 0.8
-        rows.append([(x, -w + 2 * w * j / 6, 3.3 + 0.5 * math.sin(math.pi * t) - 0.35 * abs(j / 3 - 1) ** 2 + 0.25 * t) for j in range(7)])
-    with m.shade(60):
-        m.loft("plastic:f3f5f4", [list(reversed([(x, y, z + 0.07) for x, y, z in r])) for r in rows], closed=False, caps=False, recalc=False)
-        m.loft("wood:c79a68", rows, closed=False, caps=False, recalc=False)
-    m.lathe("concrete:cfc9bd", [(1.05, 0), (1.45, 0), (1.45, 0.38), (1.05, 0.38), (1.05, 0)], 24)
-    m.lathe("wood:a8703f", [(0.98, 0.38), (1.52, 0.38), (1.52, 0.46), (0.98, 0.46), (0.98, 0.38)], 24)
-
-
 @model("bay_jetty", ground=False, ao=1.0)
 def jetty(m):
     """The boat jetty: a 12 m timber walk out from the quay (y = 0, the water side is -Y) on round piles, rails on

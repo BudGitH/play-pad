@@ -205,6 +205,7 @@
    */
   function geometry(name, opt) {
     const it = find(name);
+    placed[name] = (placed[name] || 0) + 1;
     const cols = palette(it.e, opt && opt.c);
     const n = it.e.p.reduce((sum, p) => sum + p[4], 0);
     const out = { pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) };

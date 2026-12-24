@@ -150,6 +150,7 @@
     { box: [44, 238, 116, 276], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
     { box: [646, -208, 694, -170], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
     { box: [545, -100, 655, -30], k: 1.7, range: 60, at: [[572, 8, -63], [600, 8, -56], [628, 8, -63]] }, // prettier-ignore
+    { box: [58, 184, 102, 236], k: 1.5, range: 34, at: [[67, 5, 199], [67, 5, 213], [84, 9, 193]] }, // prettier-ignore
     // the lamps of the Hijaz quarter's lanes, wherever no zone above covers them
     { box: [-122, 135, 125, 250], k: 0.9, range: 26, follow: true, at: [[0, 5, 0], [9, 5, 2], [-9, 5, -2]] }, // prettier-ignore
   ];

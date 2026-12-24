@@ -225,6 +225,7 @@
     roofLamps(B, ctx, M, S);
     signs(B, ctx, M, S);
     furniture(B, ctx, M, S);
+    P.CentreMrtHall.lift(B, ctx, S, platY(M), 0.86);
   }
 
   /** Run `fn`, then tag every collider it added with level `lv`. */

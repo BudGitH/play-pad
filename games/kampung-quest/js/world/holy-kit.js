@@ -211,14 +211,11 @@
   }
 
   /**
-   * A dome on a low drum with a gold finial and crescent (Blender models dome_paint / dome_metal / dome_gold; rows of
+   * A dome on a low drum with a gold finial and crescent (Blender models dome_paint / dome_gold; rows of
    * small ones use dome_small). o = { key, x, y, z, r, k: height scale, color }.
    */
   function dome(B, o) {
-    const name =
-      o.r < 1.6
-        ? "dome_small"
-        : "dome_" + (o.key === "metal" ? "metal" : o.key === "gold" ? "gold" : "paint");
+    const name = o.r < 1.6 ? "dome_small" : o.key === "gold" ? "dome_gold" : "dome_paint";
     const s = [o.r, o.r * (o.k || 1), o.r];
     P.Env.put(B, name, o.x, o.y, o.z, 0, { c: { dome: o.color }, s });
   }

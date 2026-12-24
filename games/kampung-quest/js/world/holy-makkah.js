@@ -47,32 +47,45 @@
     B.aabb("tiles", -34, 0.1, -58.6, 34, 0.12, -58, 0xb8aa84);
   }
 
-  /** The clock-tower hotel: podium, tower, a banded top with four clock faces, a gold dome and crescent. */
+  /** The clock-tower hotel: a podium with shop fronts, a ribbed shaft, the modelled crown with its four dials. */
   function clockTower(c) {
     const B = c.B;
     const t = KQ.HOLY.makkah.clockTower;
     B.aabb("stoneHotel", t.x - 17, 0, t.z - 15, t.x + 17, 43.2, t.z + 15, 0xf0e8d8);
-    B.aabb("stoneHotel", t.x - 11, 43.2, t.z - 11, t.x + 11, 104, t.z + 11, 0xf6efe0);
-    B.aabb("paint", t.x - 13.5, 104, t.z - 13.5, t.x + 13.5, 122, t.z + 13.5, 0xe3d6b4);
+    B.aabb("stoneHotel", t.x - 11, 43.2, t.z - 11, t.x + 11, 103, t.z + 11, 0xf6efe0);
+    towerTrim(B, t);
+    P.Env.put(B, "clock_crown", t.x, 102.2, t.z, 0);
+    const dial = new THREE.CircleGeometry(8.6, 48);
     [
       [0, 13.6, 0],
       [0, -13.6, Math.PI],
       [13.6, 0, Math.PI / 2],
       [-13.6, 0, -Math.PI / 2],
-    ].forEach((f) => B.plane("clock", t.x + f[0], 113, t.z + f[1], 17, 17, f[2], null, 0xffffff));
-    B.aabb("gold", t.x - 14.2, 122, t.z - 14.2, t.x + 14.2, 123.6, t.z + 14.2, 0xd9b04a);
-    K().dome(B, {
-      key: "gold",
-      x: t.x,
-      y: 123.6,
-      z: t.z,
-      r: 9,
-      k: 1.1,
-      color: 0xe2bd62,
-      bulge: 1.1,
-    });
-    B.cyl("gold", t.x, 142, t.z, 0.5, 14, 8, 0xe2bd62);
+    ].forEach((f) =>
+      B.geo("clock", dial, P.compose(t.x + f[0], 113, t.z + f[1], f[2], 1, 1, 1), 0xffffff),
+    );
     K().solid(c.colliders, t.x - 17, t.z - 15, t.x + 17, t.z + 15, "tower");
+    P.HolyFronts.along(c, { x0: t.x - 17, x1: t.x + 17, z: t.z + 15, rot: 0, seed: 3 });
+  }
+
+  /** Stone piers up the tower's corners and faces, and string courses, so the tall walls are not flat. */
+  function towerTrim(B, t) {
+    const pier = (x, z, w, d, y0, y1) =>
+      B.aabb("plaster", t.x + x - w, y0, t.z + z - d, t.x + x + w, y1, t.z + z + d, 0xf7efdc);
+    [-1, 1].forEach((a) => {
+      [-1, 1].forEach((b) => {
+        pier(a * 17, b * 15, 0.7, 0.7, 7.2, 45);
+        pier(a * 11, b * 11, 0.9, 0.9, 43, 102);
+      });
+      [-3.6, 3.6].forEach((q) => {
+        pier(q, a * 11.1, 0.35, 0.35, 43.2, 102);
+        pier(a * 11.1, q, 0.35, 0.35, 43.2, 102);
+      });
+    });
+    [43.2, 61, 79, 97].forEach((y) => {
+      const w = y < 50 ? [17.8, 15.8] : [11.7, 11.7];
+      B.aabb("plaster", t.x - w[0], y, t.z - w[1], t.x + w[0], y + 0.9, t.z + w[1], 0xeadfc4);
+    });
   }
 
   /** Hotel blocks: [x0, z0, x1, z1, height]; each becomes a podium plus a slimmer tower. */
@@ -107,6 +120,16 @@
       });
       free.addBuilt(h[0] - 3, h[1] - 3, h[2] + 3, h[3] + 3);
     });
+    // street fronts on the sides the player walks past: the plaza row and the two blocks east of the Haram
+    [HOTELS[1], HOTELS[2]].forEach((h, i) =>
+      P.HolyFronts.along(c, { x0: h[0], x1: h[2], z: h[3], rot: 0, seed: 11 + i }),
+    );
+    [HOTELS[11], HOTELS[12]].forEach((h, i) =>
+      P.HolyFronts.along(c, { z0: h[1], z1: h[3], x: h[0], rot: -Math.PI / 2, seed: 21 + i }),
+    );
+    [HOTELS[7], HOTELS[8], HOTELS[9]].forEach((h, i) =>
+      P.HolyFronts.along(c, { x0: h[0], x1: h[2], z: h[1], rot: Math.PI, seed: 31 + i }),
+    );
   }
 
   /** Palm spots: rows in the plaza and forecourt, along the main streets. */

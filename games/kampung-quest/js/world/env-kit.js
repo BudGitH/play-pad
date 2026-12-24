@@ -8,6 +8,7 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const NEAR = { low: 0, med: 34, high: 52 };
   const index = new Map(); // asset name -> { e, set }
+  const placed = {}; // how often each asset was put into the world (for the browser tests)
   const bytes = {}; // set -> ArrayBuffer (decoded on first use)
   const tmp = new THREE.Color();
 
@@ -112,6 +113,7 @@
   function put(B, name, x, y, z, rot, o) {
     const opt = o || {};
     const s = Array.isArray(opt.s) ? opt.s : [opt.s || 1, opt.s || 1, opt.s || 1];
+    placed[name] = (placed[name] || 0) + 1;
     place(B, name, P.compose(x, y, z, rot || 0, s[0], s[1], s[2]).clone(), opt);
     const b = find(name).e.b;
     return {
@@ -197,6 +199,29 @@
     out.uv[q * 2 + 1] = uv2[1];
   }
 
+  /**
+   * An asset as one BufferGeometry (position, normal, colour) for instancing: use it with a single vertex-coloured
+   * material, whatever materials its parts name. opt.c recolours like `put`.
+   */
+  function geometry(name, opt) {
+    const it = find(name);
+    const cols = palette(it.e, opt && opt.c);
+    const n = it.e.p.reduce((sum, p) => sum + p[4], 0);
+    const out = { pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) };
+    Object.assign(out, { col: new Float32Array(n * 3), uv: new Float32Array(n * 2) });
+    let at = 0;
+    it.e.p.forEach((p) => {
+      write({ part: viewsOf(it, p), m: new THREE.Matrix4(), cols }, out, at);
+      at += p[4];
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(out.pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(out.nor, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(out.col, 3));
+    g.setAttribute("uv", new THREE.BufferAttribute(out.uv, 2));
+    return g;
+  }
+
   /** A named point of a placed asset in world space (a seat, a lamp): { x, y, z }. */
   function anchor(name, key, x, y, z, rot) {
     const a = find(name).e.a[key];
@@ -232,11 +257,13 @@
   P.Env = {
     board,
     put,
+    geometry,
     write,
     anchor,
     nearSet,
     updateNear,
     release,
+    count: (n) => placed[n] || 0,
     has: (n) => Boolean(find(n)),
     box: (n) => find(n).e.b,
   };

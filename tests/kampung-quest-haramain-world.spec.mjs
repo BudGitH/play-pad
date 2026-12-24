@@ -84,12 +84,8 @@ test("AC-H1: loads with no console errors; Makkah, the Haram and the Prophet's M
   expect(h.city).toBe("makkah");
   for (const site of ["haram", "makkah", "nabawi", "nabawiInside", "madinah"])
     expect(h.sites).toContain(site);
-  expect(
-    h.meshes.holyPalmTrunk &&
-      h.meshes.holyPalmCrown &&
-      h.meshes.holyUmbrellaTop &&
-      h.meshes.holyHills1,
-  ).toBe(true);
+  expect(h.meshes.holyPalmTrunk && h.meshes.holyPalmCrown && h.meshes.holyHills1).toBe(true);
+  expect(h.umbrellas).toBe(28); // the courtyard's folding umbrellas (seven rows of four)
   expect(h.colliders).toBeGreaterThan(300);
   expect(h.batches).toBeGreaterThan(5);
   expect(h.prayerTimes).toBe("2026-11-27");
@@ -523,7 +519,7 @@ test("the kampung default still loads and plays: its own prayer times, cast and 
   expect(r.region).toBe("kampung");
   expect(r.zohor).toBe("12:54");
   expect(r.cast).toBe(16);
-  expect(r.helpers, "the six kampung mission helpers stand in the town").toBe(6);
+  expect(r.helpers, "the kampung mission helpers (six, and three of Gelam Bay) are there").toBe(9);
   expect(r.holy).toBeNull();
   expect(r.hawker).toBe(true);
   expect(r.pos.x).toBeLessThan(0);

@@ -70,11 +70,11 @@
   }
 
   /** The scenery steps, in order; each is named so the debug hook can list what exists. */
-  function steps(c, group, mats, out) {
+  function steps(c, out) {
     const list = [
       ["haram", () => P.HolyHaram.build(c)],
       ["makkah", () => Object.assign(out, P.HolyMakkah.build(c))],
-      ["nabawi", () => P.HolyNabawi.build(c, group, mats)],
+      ["nabawi", () => P.HolyNabawi.build(c)],
       ["nabawiInside", () => P.HolyNabawiInside.build(c)],
       ["madinah", () => (out.mad = P.HolyMadinah.build(c))],
     ];
@@ -110,7 +110,7 @@
     out.herd = P.CamelHerd.create(group, colliders);
   }
 
-  /** Interior point lights that follow the hero inside the Prophet's Mosque hall (cheap warm light). */
+  /** Three warm point lights, moved to wherever the hero is (see LIT): the count never changes, so nothing recompiles. */
   function interiorLights(group) {
     const lights = [0, 1, 2].map((i) => {
       const l = new THREE.PointLight(0xffe2b8, 0, 24, 1.6);
@@ -121,22 +121,40 @@
     return lights;
   }
 
-  /** Is (x, z) under the Nabawi hall roof? */
-  function inHall(x, z) {
-    return x > HALL.x0 && x < HALL.x1 && z > HALL.z0 && z < HALL.z1;
+  /**
+   * Where the three lights stand. box = [x0, z0, x1, z1]; k = strength; `day` true = lit all day (a hall), else floodlights
+   * that come on at night; at = three places, or offsets from the hero when `follow` is set.
+   */
+  const LIT = [
+    {
+      box: [HALL.x0, HALL.z0, HALL.x1, HALL.z1],
+      day: true,
+      follow: true,
+      k: 1.3,
+      range: 24,
+      at: [[0, 6.4, 0], [9, 6.4, -7], [-9, 6.4, 7]], // prettier-ignore
+    },
+    { box: [-60, -57, 60, 57], k: 2.6, range: 95, at: [[4, 30, -34], [-34, 30, 22], [30, 30, 24]] }, // prettier-ignore
+    { box: [-60, -118, 60, -57], k: 2.0, range: 70, at: [[-24, 16, -90], [24, 16, -90], [0, 18, -76]] }, // prettier-ignore
+    { box: [545, -100, 655, -30], k: 1.7, range: 60, at: [[572, 8, -63], [600, 8, -56], [628, 8, -63]] }, // prettier-ignore
+  ];
+
+  /** The light zone at (x, z), if any. */
+  function litAt(x, z) {
+    return LIT.find((o) => x > o.box[0] && z > o.box[1] && x < o.box[2] && z < o.box[3]);
   }
 
-  /** Move the hall lights with the hero (full strength inside, off outside). */
+  /** Move the three lights to the hero's zone (halls all day, courts after dark), fading in and out. */
   function followHall(s, v) {
-    const inside = inHall(v.x, v.z);
-    const k = inside ? 1.3 : 0;
-    const offs = [
-      [0, 0],
-      [9, -7],
-      [-9, 7],
-    ];
+    const o = litAt(v.x, v.z);
+    const k = o ? o.k * (o.day ? 1 : s.rig.night) : 0;
     s.hall.forEach((l, i) => {
-      l.position.set(v.x + offs[i][0], 6.4, v.z + offs[i][1]);
+      if (o) {
+        const p = o.at[i];
+        l.position.set(p[0] + (o.follow ? v.x : 0), p[1], p[2] + (o.follow ? v.z : 0));
+        l.distance = o.range;
+        l.color.setHex(o.day ? 0xffe2b8 : 0xfff0dc); // lamps indoors, floodlights outside
+      }
       l.intensity += (k - l.intensity) * 0.25;
     });
   }
@@ -232,6 +250,7 @@
         s.rig.target.set(v.x, 0, v.z);
         P.Lighting.placeSun(s.rig);
         s.hero = { x: v.x, z: v.z };
+        P.Env.updateNear(s.near, v.x, v.z, s.tier);
         setCity(s, Holy.cityOf(v.x));
         followHall(s, v);
       },
@@ -346,6 +365,7 @@
       home: o.home,
       heightAt: KQ.World.parts.makeHeightAt(o.B.floors),
       hall: interiorLights(o.group),
+      near: P.Env.nearSet(o.group),
     };
   }
 
@@ -363,6 +383,20 @@
     return rig;
   }
 
+  /** The shared material kit plus this world's own materials and the picture sheet of the modelled parts. */
+  function holyKit(opts) {
+    const kit = KQ.World.parts.makeKit(opts);
+    P.HolyKit.extendMats(kit.mats);
+    // Gold leaf rather than polished brass: a full metal mirrors the blue sky and turns olive out here.
+    [kit.mats.gold, kit.mats.dome].forEach((m) => {
+      m.metalness = 0.3;
+      m.roughness = 0.42;
+      m.envMapIntensity = 0.6;
+    });
+    P.EnvArt.create(kit.mats); // kiswah belt, friezes, lattices, signs
+    return kit;
+  }
+
   /**
    * Build the whole Haramain world once.
    * @param scene the THREE scene; opts { quality, renderer, assetBase } like KQ.World.build.
@@ -370,17 +404,17 @@
    */
   function buildWorld(scene, opts) {
     opts = opts || {};
-    const kit = KQ.World.parts.makeKit(opts);
-    P.HolyKit.extendMats(kit.mats);
+    const kit = holyKit(opts);
     const B = new P.Batch(Object.assign({}, P.Materials.UV_SCALES, P.HolyKit.UV), CHUNK);
     B.floors = [];
     const group = new THREE.Group();
     group.name = "holyWorld";
     const ctx = { B, colliders: [], lamps: [], mats: kit.mats, atlas: kit.atlas };
     const out = {};
-    const sites = steps(ctx, group, kit.mats, out);
+    const sites = steps(ctx, out);
     instanced(group, kit.mats, out, ctx.colliders);
     B.build(kit.mats, group);
+    P.Env.release();
     const { pigeons, hl } = extras(group, ctx, kit.mats);
     freeze(group);
     scene.add(group);

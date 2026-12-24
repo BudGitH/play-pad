@@ -37,12 +37,11 @@
       K().dome(c.B, {
         key: "paint",
         x: q.x + dx,
-        y: 9.8,
+        y: 9,
         z: q.z + dz,
         r,
         k: 0.95,
         color: 0xf2eee2,
-        drumKey: "whitePlaster",
       });
     dome(0, 0, 5);
     [-9, 9].forEach((dx) => [-5, 5].forEach((dz) => dome(dx, dz, 1.9)));
@@ -50,7 +49,7 @@
     [-15, 15].forEach((dx) =>
       [-11, 11].forEach((dz) => list.push({ x: q.x + dx, z: q.z + dz, h: 36 })),
     );
-    K().minarets(c.B, list, c);
+    K().minarets(c.B, list, c, "nabawi_minaret");
   }
 
   /** Quba mosque: a white hall of arched walls round a green carpet, domes and 4 minarets. */
@@ -66,11 +65,11 @@
         from: axis === "x" ? q.x - 12 : q.z - 8,
         to: axis === "x" ? q.x + 12 : q.z + 8,
         n: axis === "x" ? 4 : 3,
-        t: 0.8,
+        bay: "quba_bay",
       });
     [q.z - 8, q.z + 8].forEach((z) => run("x", z));
     [q.x - 12, q.x + 12].forEach((x) => run("z", x));
-    B.aabb("whitePlaster", q.x - 12.5, 9, q.z - 8.5, q.x + 12.5, 9.8, q.z + 8.5, 0xf6f1e6);
+    B.aabb("whitePlaster", q.x - 12, 8.4, q.z - 8, q.x + 12, 9, q.z + 8, 0xf6f1e6);
     qubaRoof(c, q);
   }
 

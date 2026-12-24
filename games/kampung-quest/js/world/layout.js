@@ -36,6 +36,7 @@
     blocks: [
       {
         id: "block_a",
+        mural: 1, // the end wall with the rainbow relief: +1 = east, towards the town
         home: true, // the hero's home: its lift has real doors (home.js)
         num: "118",
         x0: -56,

@@ -123,7 +123,7 @@
         z1: h[3],
         h: P.HolyCity.floors(h[4]),
         style: i % 2 ? "hotel" : "stoneHotel",
-        seed: 200 + i,
+        seed: 200 + i * 9,
         solid: true,
       });
       free.addBuilt(h[0] - 3, h[1] - 3, h[2] + 3, h[3] + 3);

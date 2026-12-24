@@ -1,4 +1,4 @@
-/* Kampung Quest — neighbourhood centre (KQ.WorldParts.Shops): a two-storey shop row with a
+/* Kampung Quest — neighbourhood centre (KQ.WorldParts.Shops): a shop row with a
    five-foot-way arcade housing the mini-mart (till), barber (spinning pole, chairs, mirror)
    and family clinic (reception desk); the public library; and the bus stop shelter. */
 (function (KQ) {
@@ -6,7 +6,7 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const WALL = 0xf2ece0;
 
-  /** Shell: floor, walls, arcade columns, upper floors with windows, roof parapet. */
+  /** Shell: floor, walls, arcade columns; the two floors of flats and the tiled roof above are town-fronts.js. */
   function row(B, S, ctx) {
     const zf = S.z1 - S.arcade;
     B.aabb("tiles", S.x0 - 0.5, 0, S.z0, S.x1 + 0.5, 0.14, S.z1 + 0.4, 0xf4ede0);
@@ -22,38 +22,7 @@
       P.collide(ctx.colliders, x - 0.3, x + 0.3, S.z1 - 0.55, S.z1 + 0.05, "arcade-col");
     }
     B.aabb("paint", S.x0, S.h - 0.12, S.z0, S.x1, S.h, S.z1, 0xf6f3ec);
-    B.aabb("plaster", S.x0 - 0.3, S.h, S.z0 - 0.3, S.x1 + 0.3, S.h + 6.2, S.z1 + 0.1, 0xe7d3b8);
-    B.aabb(
-      "plaster",
-      S.x0 - 0.4,
-      S.h + 6.2,
-      S.z0 - 0.4,
-      S.x1 + 0.4,
-      S.h + 6.9,
-      S.z1 + 0.2,
-      0x8a5a3a,
-    );
-    upperWindows(B, S, ctx);
-  }
-  /** Add two floors of windows above the shop row, some of them lit, in a fixed random pattern. */
-  function upperWindows(B, S, ctx) {
-    const rnd = P.rng(4242);
-    for (let f = 0; f < 2; f++) {
-      for (let x = S.x0 + 1.5; x < S.x1 - 1; x += 3) {
-        const key = rnd() < 0.45 ? "windowLit" : "window";
-        B.plane(
-          key,
-          x,
-          S.h + 1.6 + f * 3,
-          S.z1 + 0.12,
-          1.5,
-          1.3,
-          0,
-          ctx.win.uv(Math.floor(rnd() * 8)),
-        );
-        B.box("concrete", x, S.h + 0.85 + f * 3, S.z1 + 0.2, 1.7, 0.08, 0.2, 0xe0dbd2);
-      }
-    }
+    P.TownFronts.shophouses(B, S);
   }
 
   /** Each unit's signboard on the arcade fascia + roller-shutter box over the shopfront. */

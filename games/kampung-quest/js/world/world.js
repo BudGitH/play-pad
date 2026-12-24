@@ -35,6 +35,7 @@
       pat.far = P.Patterns3.farFacade();
     }
     const mats = P.Materials.create(pat, atlas, atlas2);
+    if (KQ.region !== "haramain") Object.assign(mats, P.FacadeArt.materials("kampung"));
     P.EnvArt.create(mats); // the modelled environment's pictures (env-art*.js)
     return { atlas, atlas2, pat, mats };
   }

@@ -16,9 +16,7 @@
   const UV = {
     redCarpet: 3.2,
     greenCarpet: 3.2,
-    hotel: 28.8,
-    stoneHotel: 28.8,
-    apartment: 28.8,
+    cladding: 4,
     rockFace: 6,
     sand: 5,
     dirt: 3.4,
@@ -140,7 +138,8 @@
       emissive: 0x2a2a34,
       emissiveIntensity: 0,
     });
-    Object.assign(mats, P.HolyFacade.materials(), terrainMats());
+    Object.assign(mats, terrainMats());
+    Object.assign(mats, P.FacadeArt.materials("haramain"));
     mats.clock = std({ map: clockFace(), emissive: 0xffffff, emissiveIntensity: 0.15 });
     mats.clock.emissiveMap = mats.clock.map;
     mats.chandelier = std({ color: 0xfff1d0, emissive: 0xffd58a, emissiveIntensity: 1.6 });
@@ -155,9 +154,6 @@
   /** The glow table for the Haramain world: the shared one plus the hotel windows and clock. */
   function glowTable() {
     return Object.assign({}, P.Materials.GLOW, {
-      hotel: 1.1,
-      stoneHotel: 1.0,
-      apartment: 0.9,
       clock: 0.9,
       kiswah: 0.3,
     });

@@ -50,8 +50,7 @@
   function clockTower(c) {
     const B = c.B;
     const t = KQ.HOLY.makkah.clockTower;
-    B.aabb("stoneHotel", t.x - 17, 0, t.z - 15, t.x + 17, 43.2, t.z + 15, 0xf0e8d8);
-    B.aabb("stoneHotel", t.x - 11, 43.2, t.z - 11, t.x + 11, 103, t.z + 11, 0xf6efe0);
+    towerWalls(B, t);
     towerTrim(B, t);
     P.Env.put(B, "clock_crown", t.x, 102.2, t.z, 0);
     const dial = new THREE.CircleGeometry(8.6, 48);
@@ -65,6 +64,24 @@
     );
     K().solid(c.colliders, t.x - 17, t.z - 15, t.x + 17, t.z + 15, "tower");
     P.HolyFronts.along(c, { x0: t.x - 17, x1: t.x + 17, z: t.z + 15, rot: 0, seed: 3 });
+  }
+
+  /** The clock tower's walls: a hotel block on an arcade, the slim tower rising from it. */
+  function towerWalls(B, t) {
+    const F = P.Facade;
+    const r = P.rng(606);
+    const s = F.skins();
+    const { I } = P.HolyCity;
+    const base = { x0: t.x - 17, z0: t.z - 15, x1: t.x + 17, z1: t.z + 15 };
+    const slim = { x0: t.x - 11, z0: t.z - 11, x1: t.x + 11, z1: t.z + 11 };
+    const look = { style: "stoneHotel", seed: 604, fronts: [0] };
+    for (let side = 0; side < 4; side += 1) {
+      P.HolyWalls.street(F.wall(s, base, side), 43.2, look, r);
+      P.HolyWalls.tower(F.wall(s, slim, side), 43.2, 100.8, look, r);
+    }
+    F.roof(s, base, 43.2, 1.1, 0.8, I);
+    F.commit(B, s, [0xf3ead6, 0xfbf5e6, 0x5a5148, 0x1f5f4a, 0x4f2f1c, 0xcfc3aa], base);
+    B.aabb("cladding", t.x - 11, 100.8, t.z - 11, t.x + 11, 103, t.z + 11, 0xf6efe0);
   }
 
   /** Stone piers up the tower's corners and faces, and string courses, so the tall walls are not flat. */
@@ -104,6 +121,9 @@
     [96, 14, 124, 72, 78],
   ];
 
+  /** The sides of the listed blocks that carry the modelled street fronts (0 south, 2 north, 3 west). */
+  const FRONTS = { 1: [0], 2: [0], 7: [2], 8: [2], 9: [2], 11: [3], 12: [3] };
+
   /** The hotel skyline: every listed block becomes a podium and a tower (glass and stone alternate). */
   function hotels(c, free) {
     HOTELS.forEach((h, i) => {
@@ -114,7 +134,8 @@
         z1: h[3],
         h: P.HolyCity.floors(h[4]),
         style: i % 3 === 1 ? "stoneHotel" : "hotel",
-        seed: 100 + i,
+        seed: 100 + i * 9,
+        fronts: FRONTS[i],
         solid: true,
       });
       free.addBuilt(h[0] - 3, h[1] - 3, h[2] + 3, h[3] + 3);
@@ -217,9 +238,9 @@
     B.aabb("whitePlaster", cx - 0.7, 2.5, z0, cx + 0.7, 3.6, z0 + HOME.depth, 0xf1e8d4);
     B.aabb("gold", cx - 1.95, 3.3, z0 - 0.05, cx + 1.95, 3.45, z0 + 0.05, 0xd9b04a);
     [-4.2, 4.0].forEach((dx) =>
-      B.aabb("stoneHotel", cx + dx, 0.06, 97.8, cx + dx + 0.2, 3.6, z0, 0xe8dcc4),
+      B.aabb("cladding", cx + dx, 0.06, 97.8, cx + dx + 0.2, 3.6, z0, 0xe8dcc4),
     );
-    B.aabb("stoneHotel", cx - 4.2, 3.6, 97.8, cx + 4.2, 3.9, z1, 0xdcccaa);
+    B.aabb("cladding", cx - 4.2, 3.6, 97.8, cx + 4.2, 3.9, z1, 0xdcccaa);
     B.aabb("gold", cx - 4.2, 3.9, 97.8, cx + 4.2, 4.0, z1, 0xd9b04a);
     [-3.2, 3.2].forEach((dx) => B.cyl("gold", cx + dx, 0.5, 98.6, 0.18, 1, 8, 0xd9b04a));
     const K = P.HolyKit;

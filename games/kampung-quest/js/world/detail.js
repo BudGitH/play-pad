@@ -153,43 +153,47 @@
     return at.x > G.quay - 30 && at.x < G.far.x0 + 70;
   }
 
+  /** A far block's geometry (town_set.py) with the far-window picture wrapped round it: 22 m and 12 floors a repeat. */
+  function farGeometry(name) {
+    const g = P.Env.geometry(name, { c: { wall: 0xffffff, band: 0xdcae86 } });
+    const [p, n, uv] = ["position", "normal", "uv"].map((k) => g.attributes[k]);
+    for (let i = 0; i < p.count; i += 1) {
+      const side = Math.abs(n.getX(i)) > 0.5;
+      const flat = Math.abs(n.getY(i)) > 0.5;
+      uv.setXY(i, flat ? 0.02 : (side ? p.getZ(i) : p.getX(i)) / 11, flat ? 0.02 : p.getY(i) / 11);
+    }
+    return g;
+  }
+
   /** Two rings of distant HDB slabs and point blocks round the whole town (rect, PLAY-018), hazed towards the fog colour. */
   function skyline(group, mats) {
     const r = P.rng(2024);
     const b = P.LAYOUT.bounds;
-    const list = [];
+    const lists = { far_slab: [], far_point: [] };
     const ring = (n, d0, d1, tone) => {
       for (let i = 0; i < n; i++) {
         const at = aroundBounds(b, (i + r() * 0.8) / n, d0 + r() * (d1 - d0));
-        const point = r() < 0.25;
-        const hgt = (point ? 38 : 26) + r() * 24;
-        const c = 0.72 + r() * 0.28;
+        const point = r() < 0.3;
+        const c = 0.76 + r() * 0.24;
+        const ry = at.face + (r() - 0.5) * 0.5;
+        const s = 0.8 + r() * 0.45;
+        const tint = new THREE.Color(PASTEL[Math.floor(r() * PASTEL.length)]);
         if (inBay(at)) continue;
-        list.push({
-          x: at.x,
-          y: hgt / 2,
-          z: at.z,
-          ry: at.face + (r() - 0.5) * 0.5,
-          sx: point ? 16 + r() * 6 : 34 + r() * 26,
-          sy: hgt,
-          sz: point ? 16 + r() * 6 : 10 + r() * 3,
-          color: new THREE.Color(PASTEL[Math.floor(r() * PASTEL.length)])
-            .multiplyScalar(c * tone)
-            .getHex(),
-        });
+        const o = { x: at.x, y: -1, z: at.z, ry, sx: s, sy: 0.75 + r() * 0.75, sz: 1 };
+        lists[point ? "far_point" : "far_slab"].push(
+          Object.assign(o, { color: tint.multiplyScalar(c * tone).getHex() }),
+        );
       }
     };
     ring(44, 60, 100, 0.95);
     ring(70, 150, 230, 0.88);
     const mat = mats.skyline.userData.far ? hazeMaterial(mats.skyline) : mats.skyline;
-    const im = P.instanced(
-      P.cached("skyBox", () => new THREE.BoxGeometry(1, 1, 1)),
-      mat,
-      list,
-      { cast: false, receive: false },
-    );
-    im.name = "skyline";
-    group.add(im);
+    mat.vertexColors = true;
+    Object.keys(lists).forEach((k) => {
+      const im = P.instanced(farGeometry(k), mat, lists[k], { cast: false, receive: false });
+      im.name = "skyline";
+      group.add(im);
+    });
     mats.skyline = mat; // the night-glow fader drives the hazed clone
   }
 

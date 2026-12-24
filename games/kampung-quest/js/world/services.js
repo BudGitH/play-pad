@@ -74,7 +74,8 @@
     B.aabb("concrete", x0, 0.14, z0, x1, h, z0 + 0.3, 0xd8d4cc);
     B.aabb("concrete", x0, 0.14, z0, x0 + 0.3, h, z1, 0xd8d4cc);
     B.aabb("concrete", x1 - 0.3, 0.14, z0, x1, h, z1, 0xd8d4cc);
-    B.aabb("concrete", x0 - 1, h, z0 - 1, x1 + 1, h + 0.6, z1 + 2.5, 0xe8e4dc);
+    if (Lb.csign) B.aabb("concrete", x0 - 1, h, z0 - 1, x1 + 1, h + 0.6, z1 + 2.5, 0xe8e4dc);
+    else P.TownFronts.library(B, Lb, ctx);
     for (let x = x0; x <= x1; x += 4) B.box("concrete", x, h / 2, z1 + 2.3, 0.4, h, 0.4, 0xd8d4cc);
     const door = (x0 + x1) / 2;
     libFront(B, Lb, door, ctx);

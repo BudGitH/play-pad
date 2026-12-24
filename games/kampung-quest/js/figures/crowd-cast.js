@@ -39,7 +39,7 @@
     ladytrousers: {
       kind: "woman",
       own: lady,
-      wear: ["kurung", "trousers", "shoes", "tudung"],
+      wear: ["kurunglong", "trousers", "shoes", "tudung"],
       tris: 1400,
     },
     blouse: { kind: "woman", own: lady, wear: ["longtee", "trousers", "shoes"], tris: 1300 },

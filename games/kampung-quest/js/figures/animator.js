@@ -134,12 +134,14 @@
   function turnCap(rig, poseFn, w) {
     if (!rig.headSpec || rig.villager || !(rig.capPeak || rig.hatOff || rig.capTurned)) return;
     const roof = Boolean(rig.hatOff) && poseFn === F.POSES.drive;
-    const want = roof ? "roof" : F.Hats.offIn(rig.headSpec.type, poseFn) && "prayer";
+    const bare = roof || rig.hatOff === "chair";
+    const bareIn = roof ? "roof" : "chair";
+    const want = bare ? bareIn : F.Hats.offIn(rig.headSpec.type, poseFn) && "prayer";
     if (want === (rig.capTurned || false) || w < 0.5) return;
     rig.capTurned = want;
     const turned = function (spec) {
-      if (!want || (roof && !F.Hats.is(spec.type))) return spec;
-      return roof ? F.bareHead(spec) : F.prayerHead(spec);
+      if (!want || (bare && !F.Hats.is(spec.type))) return spec;
+      return bare ? F.bareHead(spec) : F.prayerHead(spec);
     };
     rig.accessory.geometry = F.headPieceGeometry(turned(rig.headSpec));
     if (F.isDaniV2(rig)) F.daniRefitHead(rig, turned(rig.wornHead || rig.headSpec), roof);
@@ -227,6 +229,8 @@
           rate: rate || RATES[name] || 0.3,
         };
       },
+      /** Put the current cycle at phase 0..1 (a pose that follows a swing, not the clock). */
+      setPhase: (p) => (cur.phase = p),
       /** Scale the playback speed of the current cycle (e.g. to match walking speed). */
       setRate: function (r) {
         rateScale = r;

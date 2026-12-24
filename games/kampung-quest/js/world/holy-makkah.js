@@ -22,7 +22,7 @@
     { axis: "x", at: 85, from: -130, to: 125, w: 14 },
     { axis: "x", at: 10, from: -310, to: -85, w: 12 },
     { axis: "z", at: -60, from: -215, to: -106, w: 12 },
-    { axis: "z", at: 80, from: -215, to: 125, w: 14 },
+    { axis: "z", at: 80, from: -215, to: 190, w: 14 }, // on to the Hijaz quarter's roundabout
     { axis: "z", at: -85, from: -106, to: 85, w: 12 },
     { axis: "z", at: -120, from: -106, to: 10, w: 10 },
     { axis: "x", at: -106, from: 125, to: 321, w: 12 }, // the Hajj road, east (Jamarat, Mina)
@@ -38,41 +38,70 @@
   function ground(c) {
     const B = c.B;
     P.HolyGround.sand(c, { x0: -560, z0: -700, x1: 470, z1: 640 });
-    ROADS.slice(0, 1).forEach((r) =>
-      [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, r, t)),
-    );
-    B.aabb("marble", -34, 0, -96.5, 34, 0.1, -58, 0xd5cdb8);
+    [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, ROADS[0], t));
+    [-30, 34, 71.25].forEach((t) => P.HolyGround.zebra(c, ROADS[2], t)); // the ways to the Hijaz quarter
+    B.aabb("marble", -34, 0, -96.5, 34, 0.1, -58, 0xe6e0d0);
     B.aabb("marble", -8, 0, -116, 8, 0.08, -96, 0xf4efe2);
     B.aabb("tiles", -34, 0.1, -96.5, 34, 0.12, -95.9, 0xb8aa84);
     B.aabb("tiles", -34, 0.1, -58.6, 34, 0.12, -58, 0xb8aa84);
   }
 
-  /** The clock-tower hotel: podium, tower, a banded top with four clock faces, a gold dome and crescent. */
+  /** The clock-tower hotel: a podium with shop fronts, a ribbed shaft, the modelled crown with its four dials. */
   function clockTower(c) {
     const B = c.B;
     const t = KQ.HOLY.makkah.clockTower;
-    B.aabb("stoneHotel", t.x - 17, 0, t.z - 15, t.x + 17, 43.2, t.z + 15, 0xf0e8d8);
-    B.aabb("stoneHotel", t.x - 11, 43.2, t.z - 11, t.x + 11, 104, t.z + 11, 0xf6efe0);
-    B.aabb("paint", t.x - 13.5, 104, t.z - 13.5, t.x + 13.5, 122, t.z + 13.5, 0xe3d6b4);
+    towerWalls(B, t);
+    towerTrim(B, t);
+    P.Env.put(B, "clock_crown", t.x, 102.2, t.z, 0);
+    const dial = new THREE.CircleGeometry(8.6, 48);
     [
       [0, 13.6, 0],
       [0, -13.6, Math.PI],
       [13.6, 0, Math.PI / 2],
       [-13.6, 0, -Math.PI / 2],
-    ].forEach((f) => B.plane("clock", t.x + f[0], 113, t.z + f[1], 17, 17, f[2], null, 0xffffff));
-    B.aabb("gold", t.x - 14.2, 122, t.z - 14.2, t.x + 14.2, 123.6, t.z + 14.2, 0xd9b04a);
-    K().dome(B, {
-      key: "gold",
-      x: t.x,
-      y: 123.6,
-      z: t.z,
-      r: 9,
-      k: 1.1,
-      color: 0xe2bd62,
-      bulge: 1.1,
-    });
-    B.cyl("gold", t.x, 142, t.z, 0.5, 14, 8, 0xe2bd62);
+    ].forEach((f) =>
+      B.geo("clock", dial, P.compose(t.x + f[0], 113, t.z + f[1], f[2], 1, 1, 1), 0xffffff),
+    );
     K().solid(c.colliders, t.x - 17, t.z - 15, t.x + 17, t.z + 15, "tower");
+    P.HolyFronts.along(c, { x0: t.x - 17, x1: t.x + 17, z: t.z + 15, rot: 0, seed: 3 });
+  }
+
+  /** The clock tower's walls: a hotel block on an arcade, the slim tower rising from it. */
+  function towerWalls(B, t) {
+    const F = P.Facade;
+    const r = P.rng(606);
+    const s = F.skins();
+    const { I } = P.HolyCity;
+    const base = { x0: t.x - 17, z0: t.z - 15, x1: t.x + 17, z1: t.z + 15 };
+    const slim = { x0: t.x - 11, z0: t.z - 11, x1: t.x + 11, z1: t.z + 11 };
+    const look = { style: "stoneHotel", seed: 604, fronts: [0] };
+    for (let side = 0; side < 4; side += 1) {
+      P.HolyWalls.street(F.wall(s, base, side), 43.2, look, r);
+      P.HolyWalls.tower(F.wall(s, slim, side), 43.2, 100.8, look, r);
+    }
+    F.roof(s, base, 43.2, 1.1, 0.8, I);
+    F.commit(B, s, [0xf3ead6, 0xfbf5e6, 0x5a5148, 0x1f5f4a, 0x4f2f1c, 0xcfc3aa], base);
+    B.aabb("cladding", t.x - 11, 100.8, t.z - 11, t.x + 11, 103, t.z + 11, 0xf6efe0);
+  }
+
+  /** Stone piers up the tower's corners and faces, and string courses, so the tall walls are not flat. */
+  function towerTrim(B, t) {
+    const pier = (x, z, w, d, y0, y1) =>
+      B.aabb("plaster", t.x + x - w, y0, t.z + z - d, t.x + x + w, y1, t.z + z + d, 0xf7efdc);
+    [-1, 1].forEach((a) => {
+      [-1, 1].forEach((b) => {
+        pier(a * 17, b * 15, 0.7, 0.7, 7.2, 45);
+        pier(a * 11, b * 11, 0.9, 0.9, 43, 102);
+      });
+      [-3.6, 3.6].forEach((q) => {
+        pier(q, a * 11.1, 0.35, 0.35, 43.2, 102);
+        pier(a * 11.1, q, 0.35, 0.35, 43.2, 102);
+      });
+    });
+    [43.2, 61, 79, 97].forEach((y) => {
+      const w = y < 50 ? [17.8, 15.8] : [11.7, 11.7];
+      B.aabb("plaster", t.x - w[0], y, t.z - w[1], t.x + w[0], y + 0.9, t.z + w[1], 0xeadfc4);
+    });
   }
 
   /** Hotel blocks: [x0, z0, x1, z1, height]; each becomes a podium plus a slimmer tower. */
@@ -92,6 +121,9 @@
     [96, 14, 124, 72, 78],
   ];
 
+  /** The sides of the listed blocks that carry the modelled street fronts (0 south, 2 north, 3 west). */
+  const FRONTS = { 1: [0], 2: [0], 7: [2], 8: [2], 9: [2], 11: [3], 12: [3] };
+
   /** The hotel skyline: every listed block becomes a podium and a tower (glass and stone alternate). */
   function hotels(c, free) {
     HOTELS.forEach((h, i) => {
@@ -102,11 +134,22 @@
         z1: h[3],
         h: P.HolyCity.floors(h[4]),
         style: i % 3 === 1 ? "stoneHotel" : "hotel",
-        seed: 100 + i,
+        seed: 100 + i * 9,
+        fronts: FRONTS[i],
         solid: true,
       });
       free.addBuilt(h[0] - 3, h[1] - 3, h[2] + 3, h[3] + 3);
     });
+    // street fronts on the sides the player walks past: the plaza row and the two blocks east of the Haram
+    [HOTELS[1], HOTELS[2]].forEach((h, i) =>
+      P.HolyFronts.along(c, { x0: h[0], x1: h[2], z: h[3], rot: 0, seed: 11 + i }),
+    );
+    [HOTELS[11], HOTELS[12]].forEach((h, i) =>
+      P.HolyFronts.along(c, { z0: h[1], z1: h[3], x: h[0], rot: -Math.PI / 2, seed: 21 + i }),
+    );
+    [HOTELS[7], HOTELS[8], HOTELS[9]].forEach((h, i) =>
+      P.HolyFronts.along(c, { x0: h[0], x1: h[2], z: h[1], rot: Math.PI, seed: 31 + i }),
+    );
   }
 
   /** Palm spots: rows in the plaza and forecourt, along the main streets. */
@@ -129,10 +172,9 @@
   function busStop(c) {
     const B = c.B;
     const m = KQ.HOLY.makkah.miqat;
-    B.aabb("whitePlaster", m.x - 3, 0, m.z - 1, m.x + 3, 0.12, m.z + 1.4, 0xf4efe2);
-    [-2.6, 2.6].forEach((dx) => B.cyl("metal", m.x + dx, 1.4, m.z + 1, 0.07, 2.8, 6, 0x8e959b));
-    B.aabb("paint", m.x - 3.2, 2.8, m.z - 1.2, m.x + 3.2, 3, m.z + 1.6, 0x1f7a4d);
-    K().bench(B, m.x - 2.2, m.z + 0.5, m.x + 2.2, m.z + 1.1, 0.55, 0.12);
+    B.aabb("whitePlaster", m.x - 1.9, 0, m.z - 1, m.x + 4.9, 0.12, m.z + 1.4, 0xf4efe2);
+    P.Env.put(B, "shuttle_stop", m.x + 1.5, 0.12, m.z, Math.PI);
+    K().bench(B, m.x - 1.4, m.z + 0.4, m.x + 2.2, m.z + 0.94, 0.55, 0.12);
     B.aabb("whitePlaster", m.x - 5.2, 0.4, m.z - 5.8, m.x - 2.2, 3.4, m.z + 5.2, 0xf6f4ee);
     B.aabb("paint", m.x - 5.25, 1.3, m.z - 5.8, m.x - 2.15, 1.8, m.z + 5.2, 0x1f7a4d);
     B.aabb("glass", m.x - 5.3, 1.9, m.z - 5.4, m.x - 2.1, 3, m.z + 4.8, 0xffffff);
@@ -196,9 +238,9 @@
     B.aabb("whitePlaster", cx - 0.7, 2.5, z0, cx + 0.7, 3.6, z0 + HOME.depth, 0xf1e8d4);
     B.aabb("gold", cx - 1.95, 3.3, z0 - 0.05, cx + 1.95, 3.45, z0 + 0.05, 0xd9b04a);
     [-4.2, 4.0].forEach((dx) =>
-      B.aabb("stoneHotel", cx + dx, 0.06, 97.8, cx + dx + 0.2, 3.6, z0, 0xe8dcc4),
+      B.aabb("cladding", cx + dx, 0.06, 97.8, cx + dx + 0.2, 3.6, z0, 0xe8dcc4),
     );
-    B.aabb("stoneHotel", cx - 4.2, 3.6, 97.8, cx + 4.2, 3.9, z1, 0xdcccaa);
+    B.aabb("cladding", cx - 4.2, 3.6, 97.8, cx + 4.2, 3.9, z1, 0xdcccaa);
     B.aabb("gold", cx - 4.2, 3.9, 97.8, cx + 4.2, 4.0, z1, 0xd9b04a);
     [-3.2, 3.2].forEach((dx) => B.cyl("gold", cx + dx, 0.5, 98.6, 0.18, 1, 8, 0xd9b04a));
     const K = P.HolyKit;
@@ -277,6 +319,9 @@
     P.HolyHajj.hillRing().forEach((h) => hills.push(h));
     const outskirts = P.HolyOutskirts.build(c);
     P.HolyShuttle.build(c);
+    const quarter = P.HolyHijaz.build(c, free);
+    P.HolyRail.station(c, P.RAIL.makkah);
+    P.HolyRail.desert(c);
     P.HolyWater.basins(c);
     P.HolyCamels.yard(c);
     P.HolyCamels.AREAS.forEach((a) => free.addBuilt(a[0], a[1], a[2], a[3]));
@@ -285,7 +330,7 @@
     for (let x = -100; x <= 110; x += 30) K().lamp(c.B, c, x, -96, 8);
     const palms = palmSpots().concat(oasisPalms());
     return {
-      palms: palms.concat(araf.palms, outskirts.palms),
+      palms: palms.concat(araf.palms, outskirts.palms, quarter.palms),
       hills,
       free,
       tents: mina.tents.concat(araf.tents),

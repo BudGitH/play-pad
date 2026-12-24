@@ -91,6 +91,56 @@
     );
   }
 
+  /** What the hero bought in the shops of this region: a picture each, and how many there are to find. */
+  function keepsakeShelf(sim) {
+    const all = KQ.Sim.Goods.keepsakes(KQ.region);
+    const mine = all.filter((g) => sim.keepsakes.has(g.id));
+    const shelf = U.el("div", { cls: "kq-stickers" });
+    mine.forEach((g) =>
+      shelf.appendChild(
+        U.el(
+          "span",
+          { cls: "kq-sticker is-owned", title: g.name, "aria-label": g.name },
+          G.Pictures.dish(g.id, 44),
+          U.el("span", { cls: "kq-small", text: g.name }),
+        ),
+      ),
+    );
+    const where = KQ.region === "haramain" ? "the Hijaz lane" : "the Town and Gelam Bay";
+    return [
+      U.el("h3", { cls: "kq-h3", text: "Keepsakes " + mine.length + " of " + all.length }),
+      mine.length
+        ? shelf
+        : U.el("p", {
+            cls: "kq-small",
+            text: "Look into the shops of " + where + " to find some.",
+          }),
+    ];
+  }
+
+  /** The shops of this region the hero has explored (shop-visit.js): a stamp each, and how many there are. */
+  function shopStamps(sim) {
+    const all = KQ.Sim.Visit.all(KQ.region);
+    const mine = all.filter((s) => sim.visits.has(s.id));
+    const row = U.el("div", { cls: "kq-stickers kq-stamps" });
+    mine.forEach((s) =>
+      row.appendChild(
+        U.el(
+          "span",
+          { cls: "kq-sticker is-owned", title: G.ShopVisit.nice(s.sign) },
+          U.el("span", { cls: "kq-stamp", "aria-hidden": "true", text: s.emoji }),
+          U.el("span", { cls: "kq-small", text: G.ShopVisit.nice(s.sign) }),
+        ),
+      ),
+    );
+    return [
+      U.el("h3", { cls: "kq-h3", text: "Places explored " + mine.length + " of " + all.length }),
+      mine.length
+        ? row
+        : U.el("p", { cls: "kq-small", text: "Tap Explore inside a shop to look round and make something. The clinic counts too." }), // prettier-ignore
+    ];
+  }
+
   /** Bag. ctx: { sim, carrying: string|null, outfitName } */
   function bag(ctx) {
     const have = ctx.sim.missions.stickers();
@@ -113,6 +163,8 @@
         text: "Stickers " + have.length + " of " + KQ.Sim.STICKERS.length,
       }),
       grid,
+      ...keepsakeShelf(ctx.sim),
+      ...shopStamps(ctx.sim),
       G.UI.btn("My prayer mat", {
         cls: "kq-bag-mat",
         icon: "mat",

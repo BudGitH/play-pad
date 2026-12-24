@@ -14,16 +14,40 @@
   const L = P.LAYOUT;
 
   /** One station: the open concourse under the platform, the gate line, the covered walkway to the road. */
-  function station(id, name, cx) {
+  function station(id, name, cx, look, towards) {
     return {
       id,
       name,
+      look, // the roof model and the station's own colours (centre-mrt.js, centre-mrt-hall.js)
+      towards, // the last stops of the line, on the platform board
       platform: { x0: cx - 18, x1: cx + 18, z0: -49, z1: -37 },
       hall: { x0: cx - 12, x1: cx + 12, z0: -48, z1: -37 },
       gate: { x: cx, z: -43, stand: { x: cx, z: -40.8 } },
       walkway: { x0: cx - 3, x1: cx + 3, z0: -37, z1: -6 },
     };
   }
+
+  /** Each station has its own architecture: a terracotta gable, a steel barrel, a white wave. */
+  const LOOK = {
+    kampung: {
+      roof: "gable",
+      seat: 0xb5562f,
+      c: { roof: 0xc8683a, post: 0x7a3a22, stone: 0xa9705c, panel: 0xf6eedb, trim: 0x7a3a22 },
+    },
+    town: {
+      roof: "barrel",
+      seat: 0x2a63b0,
+      c: { roof: 0xdfe6e9, post: 0x5f6b75, stone: 0x7e8a94, panel: 0xeef2f3, trim: 0x1f6fae },
+    },
+    bay: {
+      roof: "wave",
+      seat: 0x1a8c7a,
+      c: { roof: 0xf6f7f4, post: 0xdfe3e4, stone: 0x6f8f8a, panel: 0xf4f6f2, trim: 0x1a8c7a },
+    },
+  };
+
+  P.station = station; // layout-gelam.js adds the third station
+  P.STATION_LOOK = LOOK;
 
   L.centre = {
     zone: { x0: 72, x1: 222, z0: -72, z1: 72 },
@@ -44,7 +68,10 @@
       z1: -49, // the viaduct deck
       x0: 72, // the buffer stop
       x1: 330, // the line runs on out of town
-      stations: [station("mrt_kampung", "KAMPUNG", 98), station("mrt_town", "TOWN CENTRE", 176)],
+      stations: [
+        station("mrt_kampung", "KAMPUNG", 98, LOOK.kampung, "TOWN CENTRE"),
+        station("mrt_town", "TOWN CENTRE", 176, LOOK.town, "KAMPUNG"),
+      ],
     },
     mall: { x0: 112, x1: 144, z0: -34, z1: -12, h: 9, door: { x0: 123, x1: 133 } },
     library: { x0: 196, x1: 220, z0: -34, z1: -12, h: 6.4 },

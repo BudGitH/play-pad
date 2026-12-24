@@ -37,11 +37,16 @@
   const psdZ = () => KQ.WorldParts.CentreMrt.psdZ(M());
   const lane = (st, which) => G.EscalatorRide.laneOf(st.id, which);
 
-  /** The two stations of the line: [{ id, name, gate, hall, ... }] and the pair for a tapped gate id. */
-  function ends(gateId) {
-    const from = M().stations.find((s) => "mrt_gate_" + s.id.replace("mrt_", "") === gateId);
-    const to = M().stations.find((s) => s !== from);
-    return from && to ? { from, to } : null;
+  /**
+   * The two ends of a ride for a tapped id: "mrt_gate_town" rides to the next station (toward the kampung, or from
+   * its first station to the second), "mrt_to_kampung_bay" names both.
+   */
+  function ends(id) {
+    const list = M().stations;
+    const [, kind, a, b] = String(id).split("_");
+    const i = list.findIndex((s) => s.id === "mrt_" + a);
+    const to = kind === "to" ? list.find((s) => s.id === "mrt_" + b) : list[i > 0 ? i - 1 : 1];
+    return i >= 0 && to && to !== list[i] ? { from: list[i], to } : null;
   }
 
   /** A walk along 3D points {x, y, z} at `speed` m/s (the hero is held; y follows the points). */
@@ -122,6 +127,20 @@
     ];
   }
 
+  /**
+   * Point the scene's camera (and let it see the floor the hero is on: the hall's walls must not stop it up on the
+   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance.
+   */
+  function look(yaw, pitch, dist) {
+    return {
+      dur: 0.01,
+      start() {
+        G.EscalatorRide.updateLevel(S().player);
+        G.Camera.shot({ target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4 });
+      },
+    };
+  }
+
   /** The inside shot: a camera in the carriage looking down its length. */
   function insideShot() {
     G.Camera.shot({
@@ -147,6 +166,7 @@
     const f = e.from.gate.x;
     const up = lane(e.from, "up");
     return [
+      look(PI + 0.3, 0.16, 4.2),
       { dur: 0.5, start: () => G.Audio.play("ding") },
       path(
         [
@@ -159,6 +179,7 @@
         ],
         WALK,
       ),
+      look(PI / 2 + 0.12, 0.02, 3.4),
       G.EscalatorRide.rideStep(up),
     ];
   }
@@ -172,7 +193,7 @@
     const via = from ? [from, pt(f + 12.3, py, from.z), north(f + 12.3)] : [here()];
     if (!from && hx - f < 2.5) via.push(north(hx));
     else if (!from) via.push(pt(f + 12.3, py, S().player.pos.z), north(f + 12.3));
-    return [path(via.concat([north(f + 3.4)]), WALK), face(PI)];
+    return [look(-PI / 2 - 0.08, 0.1, 3.6), path(via.concat([north(f + 3.4)]), WALK), face(PI)];
   }
 
   /** The steps from the gate stand (or the deck) to standing in the carriage with the doors closed. */
@@ -198,6 +219,7 @@
           ],
           WALK,
         ),
+        { dur: 0.01, start: () => ((info.aboard = true), insideShot()) },
         face(-PI / 2),
       ]);
   }
@@ -255,7 +277,9 @@
     const t = e.to.gate.x;
     const dn = lane(e.to, "down");
     return [
+      look(-PI / 2 - 0.12, 0.2, 3.4),
       G.EscalatorRide.rideStep(dn),
+      look(0.35, 0.14, 4),
       path(
         [
           pt(t - 1.5, G0 + 0.02, dn.z),
@@ -285,8 +309,9 @@
       pt(t + 3.4, py, STAND_Z),
     ];
     const top = [pt(t + 12.0, py, STAND_Z), pt(t + 12.0, py, dn.z), pt(t + dn.g.xt, py, dn.z)];
-    const off = { dur: 0.01, start: () => ((info.aboard = false), G.Camera.clearShot()) };
-    return [path(door, WALK), off, path([door[4]].concat(top), WALK)].concat(downAndOut(e));
+    const off = { dur: 0.01, start: () => (info.aboard = false) };
+    const deck = look(PI / 2 + 0.08, 0.1, 3.6);
+    return [path(door, WALK), off, deck, path([door[4]].concat(top), WALK)].concat(downAndOut(e));
   }
 
   /** Hand the hero back on the ground at the gate stand, and the train back to its shuttle. */
@@ -340,6 +365,8 @@
   }
 
   G.Mrt = {
+    path,
+    ends,
     aboard: () => riding && info.aboard,
     ride,
     train: () => (train() ? train().state() : null),

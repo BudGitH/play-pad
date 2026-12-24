@@ -21,6 +21,8 @@
   const LANE = 0.5;
   /** A lane-shifted waypoint must leave this much room (a person's radius) around it. */
   const LANE_CLEAR = 0.3;
+  /** A stroller's short list of solid things: good for `time` s or `moved` m, `reach` m wide (no vehicle covers that in the time). */
+  const NEAR = { time: 0.5, moved: 3, reach: 14 };
   /** Places a stroller may head for (the mosque hall and wudu area are left to the cast). */
   const SKIP = ["mosque_hall", "mosque_hall_women", "mosque_wudu"];
 
@@ -218,12 +220,22 @@
     }
   }
 
+  /** The colliders round a stroller, looked up twice a second instead of the whole town for dozens of people each frame. */
+  function solidNear(C, m, dt) {
+    const n = m.near;
+    if (n) n.left -= dt;
+    if (n && n.left > 0 && U.dist(m.x, m.z, n.x, n.z) < NEAR.moved) return n.list;
+    const list = G.Collide.around(C.world.colliders, m.x, m.z, NEAR.reach);
+    m.near = { x: m.x, z: m.z, left: NEAR.time, list };
+    return list;
+  }
+
   /**
    * Something parked on the way (a bicycle on the footway): do not walk into it. Wait where we were, and
    * once nobody can see it happen, leave and let someone else take the walk.
    */
   function holdIfBlocked(C, m, from, dt) {
-    if (G.CrowdZones.clear(C.world, m.x, m.z, 0.25)) {
+    if (G.CrowdZones.clear(C.world, m.x, m.z, 0.25, solidNear(C, m, dt))) {
       m.stuck = 0;
       return;
     }

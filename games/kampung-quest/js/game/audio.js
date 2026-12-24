@@ -192,6 +192,17 @@
     return voice(SOUNDS[name]);
   }
 
+  /** Half a second or so of oil frying: a high hiss and three pops. */
+  function frying(c, t, g) {
+    noise(c, t, { type: "bandpass", f: 5200, d: 0.75, g });
+    [0.08, 0.27, 0.49].forEach((at) =>
+      noise(c, t + at + Math.random() * 0.06, { type: "bandpass", f: 2600, d: 0.03, g: g * 1.2 }),
+    );
+  }
+
+  /** The kitchen one stands near (0..1 = how near), through the ambience's gate. */
+  const sizzle = (near) => ambient((c, t) => frying(c, t, 0.006 + 0.03 * near * near));
+
   const SOUNDS = {
     tap: (c, t) => tone(c, t, { f: 660, to: 520, d: 0.08, g: 0.1 }),
     good: (c, t) => {
@@ -224,6 +235,11 @@
     },
     pose: (c, t) => noise(c, t, { type: "bandpass", f: 500, d: 0.18, g: 0.04 }),
     // sitting down: a soft low "fwump" with a tiny wooden creak; eating: a quiet clink, a slurp for a drink
+    /** A child's "whee" on the slide or at the top of a swing. */
+    whee: (c, t) => {
+      tone(c, t, { f: 520, to: 1180, d: 0.38, g: 0.06 });
+      tone(c, t + 0.34, { f: 1180, to: 760, d: 0.4, g: 0.05 });
+    },
     sit: (c, t) => {
       noise(c, t, { type: "lowpass", f: 380, d: 0.16, g: 0.07 });
       tone(c, t + 0.05, { f: 210, to: 170, d: 0.14, g: 0.018, type: "triangle" });
@@ -231,6 +247,39 @@
     bite: (c, t) => {
       tone(c, t, { f: 1500, to: 1200, d: 0.05, g: 0.025 });
       noise(c, t + 0.02, { type: "bandpass", f: 900, d: 0.06, g: 0.02 });
+    },
+    // a kitchen: oil in a hot pan with a few pops, tea poured from high up, a scoop on a plate
+    sizzle: (c, t) => {
+      frying(c, t, 0.05);
+      frying(c, t + 0.5, 0.045);
+    },
+    pour: (c, t) => {
+      noise(c, t, { type: "bandpass", f: 1500, d: 0.8, g: 0.045 });
+      tone(c, t, { f: 420, to: 900, d: 0.7, g: 0.012 });
+    },
+    scoop: (c, t) => {
+      noise(c, t, { type: "bandpass", f: 1100, d: 0.12, g: 0.04 });
+      tone(c, t + 0.16, { f: 1700, to: 1500, d: 0.07, g: 0.03 });
+    },
+    // the barber: two quick blades, a puff of water
+    snip: (c, t) =>
+      [0, 0.11].forEach((d) => {
+        noise(c, t + d, { type: "highpass", f: 4200, d: 0.035, g: 0.05 });
+        tone(c, t + d, { f: 2900, to: 2300, d: 0.03, g: 0.012 });
+      }),
+    spray: (c, t) => noise(c, t, { type: "highpass", f: 3000, d: 0.22, g: 0.03 }),
+    // the clinic: a heartbeat (lub-dub), a slow breath in and out, a long "aaah"
+    heart: (c, t) => {
+      tone(c, t, { f: 78, to: 52, d: 0.16, g: 0.2 });
+      tone(c, t + 0.2, { f: 98, to: 64, d: 0.12, g: 0.13 });
+    },
+    breath: (c, t) => {
+      noise(c, t, { type: "bandpass", f: 900, d: 0.5, g: 0.03 });
+      noise(c, t + 0.55, { type: "bandpass", f: 520, d: 0.7, g: 0.035 });
+    },
+    aaah: (c, t) => {
+      tone(c, t, { f: 392, to: 370, d: 0.7, g: 0.05, type: "triangle" });
+      tone(c, t, { f: 1108, to: 1040, d: 0.6, g: 0.014 });
     },
     sip: (c, t) => noise(c, t, { type: "bandpass", f: 1800, d: 0.22, g: 0.03 }),
     step: (c, t) => footfall(c, t, "walk"),
@@ -384,6 +433,7 @@
     unlock,
     play,
     footstep,
+    sizzle,
     ambient,
     vehicle,
     synth: { tone, noise },

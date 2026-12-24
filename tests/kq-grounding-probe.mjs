@@ -371,7 +371,20 @@ export function installGroundingProbe() {
     return best;
   }
 
-  /** How close (m, capped at 1) is any point of the prop to a solid that is not part of it nor painted ground? */
+  /** Is triangle t farther than `d` from a point on some axis (a quick no before the exact distance)? */
+  function beyond(t, x, y, z, d) {
+    const o = t * 9;
+    const off = (a, v) => {
+      const [p, q, r] = [buf[o + a], buf[o + 3 + a], buf[o + 6 + a]];
+      return Math.min(p, q, r) > v + d || Math.max(p, q, r) < v - d;
+    };
+    return off(0, x) || off(1, y) || off(2, z);
+  }
+
+  /**
+   * How close (m, capped at 1) is any point of the prop to a solid that is not part of it nor painted ground? Stops at
+   * the first one that is near enough to hold it.
+   */
   function nearestSolid(pr, own, ground) {
     let best = 1;
     const step = Math.max(1, Math.floor(pr.tris.length / 60));
@@ -382,9 +395,10 @@ export function installGroundingProbe() {
         const y = buf[o + k * 3 + 1];
         const z = buf[o + k * 3 + 2];
         for (const t of near(x, z)) {
-          if (own.has(t) || ground.has(t)) continue;
+          if (beyond(t, x, y, z, best) || own.has(t) || ground.has(t)) continue;
           const d = dist(t, x, y, z);
           if (d < best) best = d; // a degenerate triangle gives NaN: ignored
+          if (best < NEAR) return best;
         }
       }
     }
@@ -453,11 +467,12 @@ export function installGroundingProbe() {
       };
       if (gap <= GAP) out.grounded += 1;
       else {
-        rec.link = +nearestSolid(pr, own, ground).toFixed(3);
-        if (pierced(pr, own, ground)) rec.link = 0; // another solid runs through it: it is fixed to that
+        let link = nearestSolid(pr, own, ground);
+        if (link >= NEAR && pierced(pr, own, ground)) link = 0; // another solid runs through it: it is fixed to that
+        rec.link = +link.toFixed(3);
         // a flat sign board (one quad) within 30 cm of its wall or frame is fixed to it by design
-        const board = pr.tris.length <= 4 && Math.min(...size) < 0.005 && rec.link <= 0.3;
-        (rec.link < NEAR || board ? out.mounted : out.floating).push(rec);
+        const board = pr.tris.length <= 4 && Math.min(...size) < 0.005 && link <= 0.3;
+        (link < NEAR || board ? out.mounted : out.floating).push(rec);
       }
     });
     return out;
@@ -490,6 +505,13 @@ export function installGroundingProbe() {
   window.__gp = { scan };
 }
 
+/** Page side: show the cells of small parts that the world hides away from the hero (env-kit.js updateNear); no frame runs after. */
+function showAllCells() {
+  window.KQ.Game.S.world.group.children.forEach((m) => {
+    if (/^batch:/.test(m.name)) m.visible = true;
+  });
+}
+
 /** Boot a game url to the playing state and install the probe. */
 export async function bootGrounding(page, url) {
   await page.goto(url, { timeout: 120_000 });
@@ -497,5 +519,6 @@ export async function bootGrounding(page, url) {
   await page.locator("#kqStart").click({ timeout: 120_000 });
   await page.waitForFunction(() => window.__kq.ready, null, { timeout: 60_000 });
   await page.evaluate(() => window.__kq.step(200));
+  await page.evaluate(showAllCells);
   await page.evaluate(installGroundingProbe);
 }

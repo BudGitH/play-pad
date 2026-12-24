@@ -40,7 +40,6 @@
     home_majlis: ["Sit together", "Sit down with your family"],
     home_cook: ["Cook", "Ask your mother to cook"],
     recycling_bins: ["Recycle", "Recycle"],
-    playground: ["Play", "Play"],
     bus_stop_bench: ["Sit", "Sit and wait"],
     shuttle_: ["Shuttle", "Take the pilgrims' shuttle"],
   };
@@ -163,7 +162,7 @@
     let best = null;
     const other = G.Hero.isGirl() ? "prayer_spot" : "prayer_spot_women"; // each hero has one row
     S().world.interactables.forEach(function (it) {
-      if (it.id === other || idleWater(it) || SIT_IDS.indexOf(it.id) >= 0) return;
+      if (it.id === other || it.beside || idleWater(it) || SIT_IDS.indexOf(it.id) >= 0) return;
       const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
       const t = d <= (it.range || OBJ_RANGE) && (!best || d < best.dist) ? objectOf(it, d) : null;
       if (t) best = t;
@@ -181,6 +180,12 @@
       }
     });
     return t;
+  }
+
+  /** The second choice at the object the hero stands at (the other train at an MRT gate), as the next tile, or null. */
+  function besideTarget(hero, obj) {
+    const it = obj && S().world.interactables.find((i) => i.beside === obj.id);
+    return it ? objectOf(it, U.dist(hero.x, hero.z, it.pos.x, it.pos.z)) : null;
   }
 
   /** The nearest pick-up (can, litter) within reach as a target, or null. */
@@ -300,6 +305,7 @@
     const obj = nearestObject(hero) || mosqueTarget(hero);
     return [
       rankPrayer(obj),
+      besideTarget(hero, obj),
       sitTarget(hero),
       nearestItem(hero),
       G.Vehicles.target(hero),
@@ -331,6 +337,7 @@
   function find() {
     const P = S().player;
     farOne = null;
+    if (G.PlayRide.riding() && !G.UI.modalOpen() && !S().paused) return G.PlayRide.targets(); // push, or get off
     if (P.locked || G.UI.modalOpen() || S().paused) return [];
     const hero = P.pos;
     if (G.Vehicles.mounted()) return [G.Vehicles.target(hero)].filter(Boolean); // in a vehicle the only prompt is Get off
@@ -389,7 +396,7 @@
       minimart_till: V.minimart,
       barber_chair: V.barber,
       wardrobe_stall: G.Wardrobe.open,
-      clinic_desk: V.clinic,
+      clinic_desk: () => G.ShopVisit.start("clinic"),
       library_desk: V.library,
       home_door: G.HomeTrip.up,
       home_lift_down: G.HomeTrip.down,
@@ -407,5 +414,5 @@
     if (table[id]) table[id]();
   }
 
-  G.Interact = { find, far, activate };
+  G.Interact = { find, far, activate, open: dispatchObject };
 })((window.KQ = window.KQ || {}));

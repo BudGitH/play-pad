@@ -90,15 +90,7 @@
   function debug() {
     const s = G.S;
     if (!s || !s.world) return null;
-    const names = [
-      "holyPalmTrunk",
-      "holyPalmCrown",
-      "holyUmbrellaPole",
-      "holyUmbrellaTop",
-      "holyHills1",
-      "holyHalos",
-      "holyPigeons",
-    ];
+    const names = ["holyPalmTrunk", "holyPalmCrown", "holyHills1", "holyHalos", "holyPigeons"];
     const meshes = {};
     names.forEach((n) => (meshes[n] = Boolean(s.world.group.getObjectByName(n))));
     return {
@@ -106,6 +98,7 @@
       city: s.world.city ? s.world.city() : null,
       sites: s.world.sites || [],
       meshes,
+      umbrellas: KQ.WorldParts.Env.count("nabawi_umbrella"),
       batches: s.world.group.children.filter((c) => c.name.indexOf("batch:") === 0).length,
       colliders: s.world.colliders.length,
       pigeons: s.world.pigeons || 0,

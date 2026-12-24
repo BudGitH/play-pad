@@ -10,7 +10,7 @@
   const F = (KQ.Figures = KQ.Figures || {});
   /** Poses that cycle fast enough to need more phase buckets for a smooth stride. */
   const FAST =
-    /^(walk|run|jog|walkbag|pedal|hop|walk_stoop|push|walk_hold|walk_hold_kid|carry|guide)$/;
+    /^(walk|run|jog|walkbag|walkplate|pedal|hop|walk_stoop|push|walk_hold|walk_hold_kid|carry|guide)$/;
   const bank = new Map();
   /** New postures worked out per frame: arriving at a busy place asks for hundreds within a few seconds. */
   const NEW_PER_FRAME = 1;
@@ -81,6 +81,18 @@
     g[12] = x;
     g[13] = y;
     g[14] = z;
+  }
+
+  /** Lean a placement forward (+) or back by `a` radians about its own left-right axis (a child on a swing). */
+  function leanOver(g, a) {
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    for (let i = 0; i < 3; i += 1) {
+      const y = g[4 + i];
+      const z = g[8 + i];
+      g[4 + i] = c * y + s * z;
+      g[8 + i] = c * z - s * y;
+    }
   }
 
   /** Linear [r, g, b] of a hex colour (instance colours multiply the white parts; sRGB like the cast). */
@@ -286,7 +298,8 @@
   /** The soft ground shadow under a figure. */
   function addBlob(kit, p) {
     const r = 0.34 * p.scale * (p.kid ? 0.85 : 1);
-    placement(kit.g, p.x, p.y + 0.03, p.z, 0, 2 * r);
+    const y = p.floor === undefined ? p.y : p.floor; // a child up on a swing leaves the shadow on the ground
+    placement(kit.g, p.x, y + 0.03, p.z, 0, 2 * r);
     push(kit.meshes.blobs, kit.g, IDENT, 0, ID);
   }
 
@@ -360,7 +373,7 @@
 
     /**
      * Add one figure to this frame.
-     * @param {object} p { x, y, z, heading, scale, pose, phase, kid, outfit, prop }
+     * @param {object} p { x, y, z, heading, scale, pose, phase, kid, outfit, prop, tilt, floor }
      */
     add(kit, p) {
       if (kit.drawn >= kit.people) return false;
@@ -368,6 +381,7 @@
       const g = kit.g;
       const girth = p.girth || 1;
       placement(g, p.x, p.y, p.z, p.heading, p.scale, girth);
+      if (p.tilt) leanOver(g, p.tilt);
       const hat = hatIn(w, p.pose);
       const m = bankFor(w.body, p.pose, p.phase, hat);
       const row = kit.drawn;

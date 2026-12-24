@@ -16,9 +16,7 @@
   const UV = {
     redCarpet: 3.2,
     greenCarpet: 3.2,
-    hotel: 28.8,
-    stoneHotel: 28.8,
-    apartment: 28.8,
+    cladding: 4,
     rockFace: 6,
     sand: 5,
     dirt: 3.4,
@@ -52,32 +50,33 @@
     return C().tex(c, true, true);
   }
 
-  /** A round clock face (white dial, black ticks, hands at 10:10) for the tower's four faces. */
+  /** The clock tower's dial: a white face with green hour bars, minute dots, broad green hands at ten past ten. */
   function clockFace() {
-    const c = C().canvas(256, 256);
+    const c = C().canvas(512, 512);
     const g = c.getContext("2d");
-    g.fillStyle = "#16603f";
-    g.fillRect(0, 0, 256, 256);
-    g.fillStyle = "#f6f3ea";
-    g.beginPath();
-    g.arc(128, 128, 112, 0, TAU);
-    g.fill();
-    g.strokeStyle = "#1b1b1b";
-    g.lineWidth = 5;
-    for (let i = 0; i < 12; i += 1) {
-      const a = (i / 12) * TAU;
+    const ray = (deg, r0, r1, w, col) => {
+      const a = (deg * Math.PI) / 180;
+      g.strokeStyle = col;
+      g.lineWidth = w;
       g.beginPath();
-      g.moveTo(128 + Math.sin(a) * 92, 128 - Math.cos(a) * 92);
-      g.lineTo(128 + Math.sin(a) * 106, 128 - Math.cos(a) * 106);
+      g.moveTo(256 + Math.sin(a) * r0, 256 - Math.cos(a) * r0);
+      g.lineTo(256 + Math.sin(a) * r1, 256 - Math.cos(a) * r1);
       g.stroke();
-    }
-    g.lineWidth = 9;
+    };
+    g.fillStyle = "#17613f";
+    g.fillRect(0, 0, 512, 512);
+    g.fillStyle = "#fbf9f1";
     g.beginPath();
-    g.moveTo(128, 128);
-    g.lineTo(128 - 50, 128 - 38);
-    g.moveTo(128, 128);
-    g.lineTo(128 + 30, 128 - 72);
-    g.stroke();
+    g.arc(256, 256, 236, 0, TAU);
+    g.fill();
+    for (let i = 0; i < 60; i += 1) ray(i * 6, 212, 224, 4, "#b98e34");
+    for (let i = 0; i < 12; i += 1) ray(i * 30, i % 3 ? 176 : 158, 206, i % 3 ? 14 : 22, "#17613f");
+    ray(304, -34, 118, 24, "#124a31");
+    ray(60, -40, 182, 16, "#124a31");
+    g.fillStyle = "#d9ab45";
+    g.beginPath();
+    g.arc(256, 256, 18, 0, TAU);
+    g.fill();
     return C().tex(c, true);
   }
 
@@ -139,7 +138,8 @@
       emissive: 0x2a2a34,
       emissiveIntensity: 0,
     });
-    Object.assign(mats, P.HolyFacade.materials(), terrainMats());
+    Object.assign(mats, terrainMats());
+    Object.assign(mats, P.FacadeArt.materials("haramain"));
     mats.clock = std({ map: clockFace(), emissive: 0xffffff, emissiveIntensity: 0.15 });
     mats.clock.emissiveMap = mats.clock.map;
     mats.chandelier = std({ color: 0xfff1d0, emissive: 0xffd58a, emissiveIntensity: 1.6 });
@@ -154,11 +154,8 @@
   /** The glow table for the Haramain world: the shared one plus the hotel windows and clock. */
   function glowTable() {
     return Object.assign({}, P.Materials.GLOW, {
-      hotel: 1.1,
-      stoneHotel: 1.0,
-      apartment: 0.9,
       clock: 0.9,
-      kiswah: 1,
+      kiswah: 0.3,
     });
   }
 
@@ -209,63 +206,28 @@
     });
   }
 
-  /** A lathe (revolved) dome profile: radius r, height scale k, `bulge` > 1 makes an onion. */
-  function domeGeo(r, k, bulge) {
-    return P.cached(`holyDome:${r}:${k}:${bulge}`, () => {
-      const pts = [];
-      for (let i = 0; i <= 14; i += 1) {
-        const t = i / 14;
-        const x =
-          r * (Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.5) * (1 + (bulge - 1) * (1 - t)));
-        pts.push(new THREE.Vector2(Math.max(0.02, x * (1 - Math.pow(t, 3) * 0.98)), t * r * k));
-      }
-      return new THREE.LatheGeometry(pts, 28);
-    });
-  }
-
-  /** A dome on a drum with a gold finial; `key` picks the material (paint / metal / dome). */
+  /**
+   * A dome on a low drum with a gold finial and crescent (Blender models dome_paint / dome_gold; rows of
+   * small ones use dome_small). o = { key, x, y, z, r, k: height scale, color }.
+   */
   function dome(B, o) {
-    const g = domeGeo(o.r, o.k || 1, o.bulge || 1);
-    B.cyl(
-      o.drumKey || "whitePlaster",
-      o.x,
-      o.y + o.r * 0.12,
-      o.z,
-      o.r * 1.02,
-      o.r * 0.24,
-      24,
-      0xf4efe4,
-    );
-    B.geo(o.key, g, P.compose(o.x, o.y + o.r * 0.24, o.z, 0, 1, 1, 1), o.color);
-    if (o.finial === false) return;
-    P.Mosque.finial(B, o.x, o.y + o.r * 0.24 + o.r * (o.k || 1), o.z, o.r * 0.7);
+    const name = o.r < 1.6 ? "dome_small" : o.key === "gold" ? "dome_gold" : "dome_paint";
+    const s = [o.r, o.r * (o.k || 1), o.r];
+    P.Env.put(B, name, o.x, o.y, o.z, 0, { c: { dome: o.color }, s });
   }
 
-  /** One merged minaret: square base, tapering shaft, two balconies, a cap and a crescent. */
-  function minaretParts(B, x, z, h, ctx) {
-    const w = 2.6;
-    B.aabb("whitePlaster", x - w, 0, z - w, x + w, h * 0.34, z + w, 0xf2ece0);
-    const cap = h * 0.34 + 0.5; // the plinth sits on the base (its underside is the base top) and carries the shaft
-    B.box("whitePlaster", x, h * 0.34 + 0.25, z, w * 1.8, 0.5, w * 1.8, 0xe7dfce);
-    const shaft = new THREE.CylinderGeometry(w * 0.62, w * 0.78, h * 0.87 - cap, 14);
-    B.geo("whitePlaster", shaft, P.compose(x, (cap + h * 0.87) / 2, z, 0, 1, 1, 1), 0xf4efe4);
-    [0.5, 0.8].forEach((k) => {
-      B.cyl("gold", x, h * k, z, w * 0.98, 0.5, 16, 0xcfa64a);
-      B.cyl("whitePlaster", x, h * k + 0.5, z, w * 0.78, 0.5, 16, 0xf3eddf);
+  /** The two minaret models and their full heights. */
+  const MINARET = { haram_minaret: 71.05, nabawi_minaret: 67.35 };
+
+  /** Minarets from { x, z, h }: `style` names the model (Makkah's by default); short ones are slimmer too. */
+  function minarets(B, list, ctx, style) {
+    const name = style || "haram_minaret";
+    list.forEach((m) => {
+      const w = Math.min(1, Math.max(0.52, m.h / 58));
+      P.Env.put(B, name, m.x, 0, m.z, 0, { s: [w, m.h / MINARET[name], w] });
+      const r = 2.6 * w;
+      solid(ctx.colliders, m.x - r, m.z - r, m.x + r, m.z + r, "minaret");
     });
-    B.geo(
-      "metal",
-      new THREE.ConeGeometry(w * 0.7, h * 0.14, 14),
-      P.compose(x, h * 0.9, z, 0, 1, 1, 1),
-      0x2f8f5a,
-    );
-    P.Mosque.finial(B, x, h * 0.97, z, 2.4);
-    solid(ctx.colliders, x - w, z - w, x + w, z + w, "minaret");
-  }
-
-  /** The minaret list as instancing would be heavy for 14 tall towers; merge each into the batch. */
-  function minarets(B, list, ctx) {
-    list.forEach((m) => minaretParts(B, m.x, m.z, m.h, ctx));
   }
 
   /** Paint a whole geometry one colour (vertex colours), so instanced materials with vertexColors work. */
@@ -297,11 +259,10 @@
     if (!o.free) solid(ctx.colliders, x0, z0, x1, z1, o.kind || "mosque-wall");
   }
 
-  /** A street lamp (instanced via ctx.lamps list for halos; geometry in the batch). */
-  function lamp(B, ctx, x, z, h) {
-    B.cyl("metal", x, h / 2, z, 0.09, h, 6, 0xaab0b6);
-    B.cyl("lamp", x, h + 0.1, z, 0.28, 0.2, 8, 0xfff4dc);
-    ctx.lamps.push({ x, y: h, z });
+  /** A street lamp with two lanterns, `h` metres high (its halo joins ctx.lamps). `rot` turns the arms. */
+  function lamp(B, ctx, x, z, h, rot) {
+    P.Env.put(B, "holy_lamp", x, 0, z, rot || 0, { s: h / 8 });
+    ctx.lamps.push({ x, y: h * 0.86, z });
   }
 
   P.HolyKit = {
@@ -311,7 +272,6 @@
     archSlab,
     solid,
     bench,
-    domeGeo,
     dome,
     minarets,
     wall,

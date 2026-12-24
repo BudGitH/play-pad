@@ -1,8 +1,8 @@
 /* Kampung Quest — world geometry helpers (KQ.WorldParts.Batch).
    Static scenery is merged per material into a few big meshes so the whole town draws in a
-   handful of calls. Geometry pushed into a Batch is transformed to world space, flattened
-   (non-indexed) and, for "world UV" materials, re-projected so texel density is the same on
-   every wall/floor (box projection by face normal). Classic script: attaches to window.KQ. */
+   handful of calls. Geometry pushed into a Batch is transformed to world space and, for "world UV"
+   materials, re-projected so texel density is the same on every wall/floor (box projection by face
+   normal). batch-build.js turns the buckets into meshes. Classic script: attaches to window.KQ. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
@@ -41,7 +41,10 @@
     return tmpM.compose(tmpV.set(x, y, z), tmpQ, new THREE.Vector3(sx, sy, sz));
   }
 
-  /** Per-material vertex buckets (`prims` remembers each primitive's slice and XZ footprint). */
+  /**
+   * Per-material vertex buckets (`prims` remembers each primitive's slice and XZ footprint). A prim with a `part` is a
+   * modelled asset's piece (env-kit.js): only its matrix is kept until `build`, so big models never sit in JS arrays.
+   */
   function Bucket() {
     this.pos = [];
     this.nor = [];
@@ -50,8 +53,11 @@
     this.prims = [];
   }
 
-  /** Record where a primitive's vertices start and its XZ centre / longest side (for chunking). */
-  function noteFootprint(bucket, p, first) {
+  /**
+   * Record where a primitive's vertices start, its triangles (`ix`, null = corners in order) and its XZ centre / longest
+   * side (for chunking).
+   */
+  function noteFootprint(bucket, p, first, ix) {
     let x0 = Infinity;
     let x1 = -Infinity;
     let z0 = Infinity;
@@ -65,22 +71,11 @@
     bucket.prims.push({
       first,
       count: p.length / 3,
+      ix,
       cx: (x0 + x1) / 2,
       cz: (z0 + z1) / 2,
       ext: Math.max(x1 - x0, z1 - z0),
     });
-  }
-
-  /** Non-indexed copies of the shared primitives (unit box / plane / cylinders), made once each. */
-  const flatShared = new Map();
-  /** The geometry as plain triangles: shared primitives from the cache, anything else freshly. */
-  function flatOf(geo) {
-    if (!geo.index) return { g: geo, temp: false };
-    if (geo.userData.kqShared) {
-      if (!flatShared.has(geo)) flatShared.set(geo, geo.toNonIndexed());
-      return { g: flatShared.get(geo), temp: false };
-    }
-    return { g: geo.toNonIndexed(), temp: true };
   }
 
   const tmpN = new THREE.Matrix3();
@@ -120,22 +115,22 @@
 
   /** Append a transformed geometry's triangles into a bucket. */
   function appendGeo(bucket, geo, matrix, color, uvScale) {
-    const flat = flatOf(geo);
-    const { p, n } = transformed(flat.g, matrix);
-    const uv = flat.g.attributes.uv ? flat.g.attributes.uv.array : null;
+    const { p, n } = transformed(geo, matrix);
+    const uv = geo.attributes.uv ? geo.attributes.uv.array : null;
     const c = tmpC.set(color === undefined ? 0xffffff : color);
+    const own = geo.attributes.color ? geo.attributes.color.array : null; // baked light: tints the colour
     const out = [0, 0];
     const first = bucket.pos.length / 3;
-    noteFootprint(bucket, p, first);
+    noteFootprint(bucket, p, first, geo.index ? geo.index.array : null);
     for (let i = 0, v = 0; i < p.length; i += 3, v += 2) {
       bucket.pos.push(p[i], p[i + 1], p[i + 2]);
       bucket.nor.push(n[i], n[i + 1], n[i + 2]);
       if (uvScale) worldUV(p[i], p[i + 1], p[i + 2], n[i], n[i + 1], n[i + 2], uvScale, out);
       else if (uv) (out[0] = uv[v]), (out[1] = uv[v + 1]);
       bucket.uv.push(out[0], out[1]);
-      bucket.col.push(c.r, c.g, c.b);
+      if (own) bucket.col.push(c.r * own[i], c.g * own[i + 1], c.b * own[i + 2]);
+      else bucket.col.push(c.r, c.g, c.b);
     }
-    if (flat.temp) flat.g.dispose();
   }
 
   /** Geometry cache so repeated primitives are only built once. */
@@ -143,11 +138,7 @@
   /** Build a primitive geometry once per key and reuse it everywhere it is needed. */
   function cached(key, make) {
     if (!geoCache.has(key)) {
-      const g = make();
-      // A cached geometry never changes after creation, so appendGeo may cache its triangles
-      // (P.cached also holds materials and other shared things: only geometries are marked).
-      if (g && g.isBufferGeometry) g.userData.kqShared = true;
-      geoCache.set(key, g);
+      geoCache.set(key, make());
     }
     return geoCache.get(key);
   }
@@ -233,124 +224,6 @@
     }
     return g;
   }
-
-  /** Group a heavy bucket's primitives into square ground cells (big slabs share one "L" cell). */
-  function chunkPrims(bucket, chunk, cell) {
-    const cells = new Map();
-    bucket.prims.forEach((pr) => {
-      const key =
-        pr.ext > chunk.cell * 0.9 ? "L" : Math.floor(pr.cx / cell) + "," + Math.floor(pr.cz / cell);
-      if (!cells.has(key)) cells.set(key, []);
-      cells.get(key).push(pr);
-    });
-    return cells;
-  }
-
-  /** Copy `src[from .. from + n)` into the typed array `dst` at `at`. */
-  function copyInto(dst, at, src, from, n) {
-    for (let i = 0; i < n; i++) dst[at + i] = src[from + i];
-  }
-
-  /**
-   * The bucket's vertex arrays restricted to the given primitives, as typed arrays sized once.
-   * (It used to `concat` per primitive, which is quadratic: about 3 s of a 14 s boot, 12 s at a
-   * 4x CPU throttle; features/kampung-quest-playability/notes-ipad.md.)
-   */
-  function slice(bucket, prims) {
-    const verts = prims.reduce((n, pr) => n + pr.count, 0);
-    const out = {
-      pos: new Float32Array(verts * 3),
-      nor: new Float32Array(verts * 3),
-      col: new Float32Array(verts * 3),
-      uv: new Float32Array(verts * 2),
-    };
-    let at = 0;
-    prims.forEach((pr) => {
-      ["pos", "nor", "col"].forEach((k) =>
-        copyInto(out[k], at * 3, bucket[k], pr.first * 3, pr.count * 3),
-      );
-      copyInto(out.uv, at * 2, bucket.uv, pr.first * 2, pr.count * 2);
-      at += pr.count;
-    });
-    return out;
-  }
-
-  /**
-   * Bucket keys whose meshes never cast a shadow. Small store props: the shadow pass re-drew every
-   * shelf, cup and mannequin in the shadow frustum, about 2-4 ms a frame at a 4x CPU throttle, AC-14.
-   * Then the thin and flat buckets (floors, decals, window panes, rails, signs, tiny trim): each is
-   * one more shadow-pass draw call (about 0.1 ms at that throttle) for a shadow nobody can see.
-   * The key shares its material with the plain one, so only the shadow flag differs.
-   */
-  const NO_SHADOW_KEYS = new Set([
-    "storePlastic",
-    "paving",
-    "decal",
-    "tiles",
-    "wallTile",
-    "tilework",
-    "terrazzo",
-    "wetTiles",
-    "marble",
-    "soil",
-    "rubber",
-    "window",
-    "windowLit",
-    "railing",
-    "lattice",
-    "frieze",
-    "sign",
-    "csign",
-    "leaf",
-    "books",
-  ]);
-
-  /** One Mesh from a bucket's arrays. */
-  function meshFrom(b, mat, name, noShadow) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(b.col, 3));
-    g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, mat);
-    mesh.name = name;
-    mesh.castShadow = mat.userData.cast !== false && !noShadow;
-    mesh.receiveShadow = mat.userData.receive !== false;
-    mesh.matrixAutoUpdate = false;
-    return mesh;
-  }
-
-  /**
-   * Turn every bucket into a Mesh using `materials[key]`; returns the meshes. With a `chunk`
-   * ({ cell, minTris, fine }) a bucket heavier than `minTris` triangles is split into cell-sized
-   * meshes so frustum and shadow culling can reject the parts that are off screen; light buckets
-   * stay one draw call. `fine[key]` = a smaller cell (metres) for a bucket the crowded town piles
-   * tens of thousands of triangles into (a 72 m cell drew the whole street's shop fronts and
-   * shelves to show one corner of it; AC-14 at 4x CPU throttle).
-   */
-  Batch.prototype.build = function (materials, group) {
-    const meshes = [];
-    this.buckets.forEach((b, key) => {
-      const mat = materials[key];
-      if (!mat || !b.pos.length) return;
-      const fine = this.chunk && this.chunk.fine && this.chunk.fine[key];
-      const heavy = this.chunk && (fine || b.pos.length / 9 > this.chunk.minTris);
-      const parts = heavy
-        ? Array.from(chunkPrims(b, this.chunk, fine || this.chunk.cell), ([cell, prims]) => [
-            cell,
-            slice(b, prims),
-          ])
-        : [[null, b]];
-      parts.forEach(([cell, part]) => {
-        const name = "batch:" + key + (cell === null ? "" : "@" + cell);
-        meshes.push(meshFrom(part, mat, name, NO_SHADOW_KEYS.has(key)));
-      });
-    });
-    if (group) meshes.forEach((m) => group.add(m));
-    this.buckets.clear();
-    return meshes;
-  };
 
   /** Seeded PRNG (mulberry32) so the town is identical on every load. */
   function rng(seed) {

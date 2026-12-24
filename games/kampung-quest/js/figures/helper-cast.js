@@ -58,6 +58,22 @@
       "Puan Zainab",
       Object.assign(dressed("#2f7466", "#25594f"), { head: tudung("#e8f1ee") }),
     ),
+    pakcik_salleh: like("pakcik_rahman", "pakcik_salleh", "Pakcik Salleh", {
+      torso: "#1f6f8f",
+      arms: "#1f6f8f",
+      legs: "#3a3f4a",
+    }),
+    cik_melati: like(
+      "librarian_farah",
+      "cik_melati",
+      "Cik Melati",
+      Object.assign(dressed("#d9a22b", "#b5831d"), { head: tudung("#5a3a1a") }),
+    ),
+    abang_faris: like("hawker_ali", "abang_faris", "Abang Faris", {
+      torso: "#e2683a",
+      arms: "#e2683a",
+      legs: "#2f4a6a",
+    }),
     pakcik_hamzah: like("imam_hakim", "pakcik_hamzah", "Pakcik Hamzah", {
       torso: "#f3f1ea",
       arms: "#f3f1ea",
@@ -80,6 +96,24 @@
       torso: "#3f74e8",
       arms: "#3f74e8",
       legs: "#f3f1ea",
+    }),
+    uncle_idris: like("imam_hakim", "uncle_idris", "Uncle Idris", {
+      torso: "#a9784a",
+      arms: "#a9784a",
+      legs: "#a9784a",
+      skirt: { top: "#a9784a", upper: "#a9784a", lower: "#a9784a" },
+      head: { type: "kopiah", colour: "#f7f2e2", accent: "#7a4a1f" },
+    }),
+    khalah_maryam: like(
+      "dr_nurul",
+      "khalah_maryam",
+      "Khalah Maryam",
+      Object.assign(dressed("#1f5f52", "#184a40"), { head: tudung("#e9d9b0") }),
+    ),
+    brother_tariq: like("pakcik_rahman", "brother_tariq", "Brother Tariq", {
+      torso: "#1f6f52",
+      arms: "#f3f1ea",
+      legs: "#2c3138",
     }),
     pakcik_anwar: like("imam_hakim", "pakcik_anwar", "Pakcik Anwar", {
       torso: "#d9cfae",

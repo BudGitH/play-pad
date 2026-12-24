@@ -1,5 +1,5 @@
-/* Kampung Quest — street clutter (KQ.WorldParts.Clutter): potted plants, bollards, clipped hedges, and hawker
-   steam sprites. (The parked bicycles, scooters and cars are drivable vehicles now: game/vehicle-spots.js.) */
+/* Kampung Quest — street clutter (KQ.WorldParts.Clutter): potted plants, bollards and clipped hedges.
+   (The parked bicycles, scooters and cars are drivable vehicles now: game/vehicle-spots.js.) */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
@@ -55,8 +55,7 @@
         spots.push([x, -6.35]);
     for (let z = 29; z <= 43; z += 2.5) spots.push([-7.6, z]);
     spots.forEach(([x, z]) => {
-      B.cyl("paint", x, 0.5, z, 0.09, 1.0, 12, 0x3d4247); // from the ground (0) up: the carpark ones stood 0.1 m off it
-      B.cyl("paint", x, 0.82, z, 0.095, 0.08, 12, 0xe8b818);
+      P.Env.put(B, "bollard", x, 0, z); // from the ground (0) up: the carpark ones stood 0.1 m off it
       col(colliders, x, z, 0.12, 0.12, "bollard");
     });
   }
@@ -78,39 +77,5 @@
     });
   }
 
-  /** Steam sprites over the soup pots, kettles and satay grill (animated by the runtime). */
-  function steam(group, spots) {
-    const mat = new THREE.SpriteMaterial({
-      map: P.Patterns2.puff(),
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.5,
-    });
-    const list = [];
-    spots.forEach((p, i) => {
-      for (let k = 0; k < 3; k++) {
-        const s = new THREE.Sprite(mat);
-        s.userData = { base: p, phase: (k / 3 + i * 0.17) % 1 };
-        s.name = "steam";
-        group.add(s);
-        list.push(s);
-      }
-    });
-    return list;
-  }
-  /**
-   * Drift each steam sprite upward in a looping rise, growing as it goes (cheap, no per-frame
-   * allocation).
-   */
-  function animateSteam(list, t) {
-    list.forEach((s) => {
-      const u = (t * 0.35 + s.userData.phase) % 1;
-      const b = s.userData.base;
-      s.position.set(b.x + Math.sin(u * 6 + b.x) * 0.12, b.y + u * 1.3, b.z);
-      s.scale.setScalar(0.35 + u * 0.8);
-      s.material.opacity = 0.45;
-    });
-  }
-
-  P.Clutter = { pots, bollards, hedges, steam, animateSteam, POTS };
+  P.Clutter = { pots, bollards, hedges, POTS };
 })((window.KQ = window.KQ || {}));

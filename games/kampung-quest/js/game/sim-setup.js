@@ -28,6 +28,8 @@
       needs: S.Needs.create(),
       hints: S.Hints.create(),
       economy: S.Economy.create(),
+      keepsakes: S.Goods.create(),
+      visits: S.Visit.create(),
       missions: S.Missions.create({
         isPaused: () => prayer.isBlockingMissions(),
         today: () => (G.S && G.S.sim && G.S.sim.clock ? G.S.sim.clock.day : 1),

@@ -82,6 +82,7 @@
     clerk: ["#e23b3b", "#2f3540"],
     barber: ["#1d2330", "#2f3540"],
     clinic: ["#1a8c7a", "#f4f1e8"],
+    doctor: ["#f6f8f8", "#35606a"],
     tailor: ["#7a4fc2", "#3b3f4a"],
   };
 
@@ -107,7 +108,18 @@
     });
     if (!o.female && s.role === "cook") Object.assign(o, { head: "cap", headColour: u[0] });
     if (o.female) o.legs = u[1];
+    // a white scarf over a white coat looks like a head without a face from behind
+    if (o.head === "tudung" && s.role === "doctor") o.headColour = u[1];
     return o;
+  }
+
+  /** The clothes of somebody who cooks or sells: the stall's colour and a cap; in the holy cities a white thobe. */
+  function workwear(seed, colour) {
+    if (region() === "haramain") return thobe(SC().outfit(seed, "adult", false));
+    const o = SC().outfit(seed, "adult");
+    const more = { top: colour, legs: "#3b3f4a", skirt: false, shorts: false, long: false };
+    if (!o.female) Object.assign(more, { head: "cap", headColour: colour });
+    return Object.assign(o, more);
   }
 
   /** A shopkeeper of the holy cities: a long white thobe and a white cap or head cloth. */
@@ -150,17 +162,34 @@
     Object.keys(byHours).forEach((k) => state.groups.push(makeGroup(world, byHours[k], mat)));
   }
 
+  /**
+   * One rolled-down shutter: { x0, x1, z, y1 } or { z0, z1, x, y1 }, its slats on the side `out` (+1 or -1 along the
+   * other axis). Returns its collider box.
+   */
+  function slats(B, world, s) {
+    const alongX = s.x === undefined;
+    const [a0, a1, at] = alongX ? [s.x0, s.x1, s.z] : [s.z0, s.z1, s.x];
+    const o = s.out || 1;
+    const bar = (y0, y1, d0, d1, c) => {
+      const [n0, n1] = [at + Math.min(d0 * o, d1 * o), at + Math.max(d0 * o, d1 * o)];
+      if (alongX) B.aabb("m", a0, y0, n0, a1, y1, n1, c);
+      else B.aabb("m", n0, y0, a0, n1, y1, a1, c);
+    };
+    const m = (a0 + a1) / 2;
+    const y0 = s.y0 || (alongX ? world.heightAt(m, at) : world.heightAt(at, m)) || 0.1;
+    bar(y0, s.y1, -0.04, 0.04, 0xaeb4ba);
+    for (let y = y0 + 0.2; y < s.y1; y += 0.22) bar(y, y + 0.05, 0.04, 0.07, 0x959ca3);
+    bar(s.y1 - 0.1, s.y1, -0.07, 0.1, 0x7d848b);
+    const box = { minX: a0, maxX: a1, minZ: at - 0.1, maxZ: at + 0.12, kind: "shutter" };
+    if (!alongX) Object.assign(box, { minX: at - 0.1, maxX: at + 0.12, minZ: a0, maxZ: a1 });
+    return box;
+  }
+
   /** The shutter mesh and colliders of the stores that share one set of hours. */
   function makeGroup(world, stores, mat) {
     const B = new KQ.WorldParts.Batch({}, null);
     const colliders = stores.map(function (r) {
-      const s = r.shutter;
-      const y0 = world.heightAt((s.x0 + s.x1) / 2, s.z) || 0.1;
-      B.aabb("m", s.x0, y0, s.z - 0.04, s.x1, s.y1, s.z + 0.04, 0xaeb4ba);
-      for (let y = y0 + 0.2; y < s.y1; y += 0.22)
-        B.aabb("m", s.x0, y, s.z + 0.04, s.x1, y + 0.05, s.z + 0.07, 0x959ca3);
-      B.aabb("m", s.x0, s.y1 - 0.1, s.z - 0.07, s.x1, s.y1, s.z + 0.1, 0x7d848b);
-      const box = { minX: s.x0, maxX: s.x1, minZ: s.z - 0.1, maxZ: s.z + 0.12, kind: "shutter" };
+      const box = slats(B, world, r.shutter);
       const c = Object.assign({}, box);
       world.colliders.push(c);
       return { c, box };
@@ -195,5 +224,5 @@
     });
   }
 
-  G.CrowdStores = { build, active, pose, outfit, init, tick };
+  G.CrowdStores = { build, active, pose, outfit, workwear, init, tick };
 })((window.KQ = window.KQ || {}));

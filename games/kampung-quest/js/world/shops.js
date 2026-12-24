@@ -1,12 +1,11 @@
-/* Kampung Quest — neighbourhood centre (KQ.WorldParts.Shops): a two-storey shop row with a
-   five-foot-way arcade housing the mini-mart (till), barber (spinning pole, chairs, mirror)
-   and family clinic (reception desk); the public library; and the bus stop shelter. */
+/* Kampung Quest — neighbourhood centre (KQ.WorldParts.Shops): a shop row with a
+   five-foot-way arcade. The insides of its three shops are corner-shops.js (mini-mart, barber) and clinic.js. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const WALL = 0xf2ece0;
 
-  /** Shell: floor, walls, arcade columns, upper floors with windows, roof parapet. */
+  /** Shell: floor, walls, arcade columns; the two floors of flats and the tiled roof above are town-fronts.js. */
   function row(B, S, ctx) {
     const zf = S.z1 - S.arcade;
     B.aabb("tiles", S.x0 - 0.5, 0, S.z0, S.x1 + 0.5, 0.14, S.z1 + 0.4, 0xf4ede0);
@@ -22,38 +21,7 @@
       P.collide(ctx.colliders, x - 0.3, x + 0.3, S.z1 - 0.55, S.z1 + 0.05, "arcade-col");
     }
     B.aabb("paint", S.x0, S.h - 0.12, S.z0, S.x1, S.h, S.z1, 0xf6f3ec);
-    B.aabb("plaster", S.x0 - 0.3, S.h, S.z0 - 0.3, S.x1 + 0.3, S.h + 6.2, S.z1 + 0.1, 0xe7d3b8);
-    B.aabb(
-      "plaster",
-      S.x0 - 0.4,
-      S.h + 6.2,
-      S.z0 - 0.4,
-      S.x1 + 0.4,
-      S.h + 6.9,
-      S.z1 + 0.2,
-      0x8a5a3a,
-    );
-    upperWindows(B, S, ctx);
-  }
-  /** Add two floors of windows above the shop row, some of them lit, in a fixed random pattern. */
-  function upperWindows(B, S, ctx) {
-    const rnd = P.rng(4242);
-    for (let f = 0; f < 2; f++) {
-      for (let x = S.x0 + 1.5; x < S.x1 - 1; x += 3) {
-        const key = rnd() < 0.45 ? "windowLit" : "window";
-        B.plane(
-          key,
-          x,
-          S.h + 1.6 + f * 3,
-          S.z1 + 0.12,
-          1.5,
-          1.3,
-          0,
-          ctx.win.uv(Math.floor(rnd() * 8)),
-        );
-        B.box("concrete", x, S.h + 0.85 + f * 3, S.z1 + 0.2, 1.7, 0.08, 0.2, 0xe0dbd2);
-      }
-    }
+    P.TownFronts.shophouses(B, S);
   }
 
   /** Each unit's signboard on the arcade fascia + roller-shutter box over the shopfront. */
@@ -98,46 +66,5 @@
     });
   }
 
-  /** Mini-mart: product shelves, fridge, till counter, fruit crates outside. */
-  function minimart(B, u, S, ctx) {
-    const zf = S.z1 - S.arcade;
-    [S.z0 + 0.6, S.z0 + 3.4].forEach((z) => {
-      B.aabb("metal", u.x0 + 3, 0.14, z - 0.35, u.x1 - 0.6, 1.8, z + 0.35, 0xdfe3e6);
-      B.aabb("books", u.x0 + 3.05, 0.25, z + 0.36, u.x1 - 0.65, 1.75, z + 0.37, 0xffffff);
-      P.collide(ctx.colliders, u.x0 + 2.9, u.x1 - 0.5, z - 0.45, z + 0.45, "shelf");
-    });
-    B.aabb("paint", u.x0 + 0.3, 0.14, S.z0 + 0.4, u.x0 + 1.2, 2.1, S.z0 + 3.5, 0xeef2f5);
-    B.aabb("lamp", u.x0 + 1.21, 0.4, S.z0 + 0.6, u.x0 + 1.23, 1.9, S.z0 + 3.3, 0xdff0ff);
-    B.aabb("wood", u.x0 + 0.4, 0.14, zf - 1.8, u.x0 + 2.4, 1.0, zf - 1.0, 0x8a5a3a);
-    B.aabb("dark", u.x0 + 1.2, 1.0, zf - 1.7, u.x0 + 1.7, 1.3, zf - 1.3, 0x22262a);
-    P.collide(ctx.colliders, u.x0 + 0.2, u.x0 + 2.5, zf - 1.9, zf - 0.9, "till");
-    P.collide(ctx.colliders, u.x0 + 0.2, u.x0 + 1.3, S.z0 + 0.3, S.z0 + 3.6, "fridge");
-    fruitCrates(B, u.x0 + 4.4, zf, ctx);
-    return { till: { x: u.x0 + 1.4, z: zf - 0.3, facing: Math.PI } };
-  }
-  const FRUIT = [0xf2a33a, 0xd9392b, 0x7fbf3f, 0xf5d547];
-  /** Four crates of fruit out on the five-foot way. */
-  function fruitCrates(B, x0, zf, ctx) {
-    for (let i = 0; i < 4; i++) {
-      const x = x0 + i * 0.95;
-      B.aabb("wood", x - 0.42, 0.14, zf + 0.3, x + 0.42, 0.6, zf + 0.9, 0xb98a55);
-      for (let k = 0; k < 6; k++) {
-        const m = P.compose(
-          x - 0.25 + (k % 3) * 0.25,
-          0.68,
-          zf + 0.45 + Math.floor(k / 3) * 0.28,
-          0,
-          1,
-          1,
-          1,
-        );
-        B.geo("paint", sph(), m, FRUIT[i]);
-      }
-    }
-    P.collide(ctx.colliders, x0 - 0.5, x0 + 3.4, zf + 0.2, zf + 1.0, "fruit");
-  }
-
-  const sph = () => P.cached("fruit", () => new THREE.SphereGeometry(0.12, 10, 8));
-
-  P.Shops = { row, fronts, minimart, WALL };
+  P.Shops = { row, fronts };
 })((window.KQ = window.KQ || {}));

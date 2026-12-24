@@ -149,10 +149,10 @@
 
   /** Per-frame: run the scene, bob the beacon. Called from the loop. */
   function update(dt) {
-    if (!available()) return;
+    // Before the home check: the train and the shuttle use the scene runner in Madinah too, where the hero has no home.
     G.HomeSeq.update(dt);
-    if (G.Shuttle) G.Shuttle.update(dt); // the shuttle trip rides on the same scene runner
-    if (!H.inside) return;
+    if (G.Shuttle) G.Shuttle.update(dt);
+    if (!H.inside || !available()) return;
     H.t += dt;
     G.HomeFamily.update(dt);
     G.HomeTv.update(dt);

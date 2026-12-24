@@ -21,7 +21,6 @@
   const SKIP = ["604,27", "598,27", "616,21"];
   /** The four ornate white-and-gold columns around the Rawdah. */
   const RAWDAH_COLS = ["604,15", "610,15", "604,21", "610,21"];
-  const sphere = () => P.cached("holySph", () => new THREE.SphereGeometry(1, 12, 8));
 
   /** Grid point (i, k) as a world position, or null when that column is left out. */
   function colAt(i, k) {
@@ -32,43 +31,25 @@
       : null;
   }
 
-  /** One plain column with base and gilt capital (a low collider). */
+  /** One column: a marble plinth with a brass grille, a white shaft, a carved brass capital (the Rawdah's are gilded and wider). */
   function column(c, p) {
-    const r = p.ornate ? 0.72 : 0.5;
-    const B = c.B;
-    B.box("marble", p.x, 0.3, p.z, r * 2.3, 0.4, r * 2.3, 0xf4efe4);
-    B.cyl("whitePlaster", p.x, COL_H / 2, p.z, r, COL_H, 14, 0xf8f4ea);
-    B.box("gold", p.x, COL_H - 0.2, p.z, r * 2.6, 0.45, r * 2.6, p.ornate ? 0xe2bd62 : 0xd9c48a);
-    if (p.ornate) {
-      [1.2, 2.6].forEach((y) => B.cyl("gold", p.x, y, p.z, r * 1.06, 0.12, 14, 0xe2bd62));
-    }
+    const w = p.ornate ? 1.25 : 1;
+    P.Env.put(c.B, "nabawi_column", p.x, 0.08, p.z, 0, { s: [w, (COL_H - 0.08) / 4.4, w] });
+    if (p.ornate) [1.5, 2.6].forEach((y) => c.B.cyl("gold", p.x, y, p.z, 0.54, 0.14, 14, 0xdca845));
+    const r = p.ornate ? 0.76 : 0.6;
     K().solid(c.colliders, p.x - r, p.z - r, p.x + r, p.z + r, "holy-col");
   }
 
-  /** The column grid and the pointed arches that join neighbours (instanced geometry, batched). */
+  /** The column grid and the two-coloured pointed arches that join neighbours. */
   function colonnade(c) {
-    const g = K().archSlab(GRID.step, COL_H, 2.5, 0.2, 0.7);
+    const arch = (x, z, rot) => P.Env.put(c.B, "nabawi_arch", x, COL_H, z, rot);
     for (let k = 0; k < GRID.nz; k += 1) {
       for (let i = 0; i < GRID.nx; i += 1) {
         const a = colAt(i, k);
         if (!a) continue;
         column(c, a);
-        const e = colAt(i + 1, k);
-        const s = colAt(i, k + 1);
-        if (e && i + 1 < GRID.nx)
-          c.B.geo(
-            "whitePlaster",
-            g,
-            P.compose(a.x + GRID.step / 2, COL_H, a.z, 0, 1, 1, 1),
-            0xf6f1e6,
-          );
-        if (s && k + 1 < GRID.nz)
-          c.B.geo(
-            "whitePlaster",
-            g,
-            P.compose(a.x, COL_H, a.z + GRID.step / 2, Math.PI / 2, 1, 1, 1),
-            0xf6f1e6,
-          );
+        if (i + 1 < GRID.nx && colAt(i + 1, k)) arch(a.x + GRID.step / 2, a.z, 0);
+        if (k + 1 < GRID.nz && colAt(i, k + 1)) arch(a.x, a.z + GRID.step / 2, Math.PI / 2);
       }
     }
   }
@@ -84,54 +65,29 @@
     B.aabb("tiles", 599.5, 0.1, -29, 601.5, 0.145, 12.8, 0xf2eee4);
   }
 
-  /** Hanging chandeliers on every other bay (chain, ring and a glowing lamp body). */
+  /** Hanging chandeliers on every other bay (a brass hoop of lamps round a glass bowl). */
   function chandeliers(c) {
     for (let k = 0; k < GRID.nz - 1; k += 1) {
       for (let i = 0; i < GRID.nx - 1; i += 1) {
         if ((i + k) % 2) continue;
         const x = GRID.x0 + (i + 0.5) * GRID.step;
         const z = GRID.z0 + (k + 0.5) * GRID.step;
-        c.B.cyl("gold", x, 8.1, z, 0.03, 1.8, 4, 0xe2bd62);
-        c.B.cyl("gold", x, 7.1, z, 0.75, 0.08, 16, 0xe2bd62);
-        c.B.geo("chandelier", sphere(), P.compose(x, 7.0, z, 0, 0.5, 0.45, 0.5), 0xfff1d0);
+        P.Env.put(c.B, "nabawi_chandelier", x, 9, z, 0);
       }
     }
   }
 
-  /** The qibla wall: green backing with white blind arches, and the mihrab in the 6th bay. */
+  /** The qibla wall: a green tile dado under blind arches of two-coloured stone, and the mihrab in the 6th bay. */
   function qiblaWall(c) {
-    const B = c.B;
-    B.aabb("paint", 565.6, 0, 29.2, 634.4, 9, 29.4, 0x2f6e5a);
-    const g = K().archSlab(7, 9, 2.6, 3.2, 0.4);
-    for (let k = 0; k < 10; k += 1) {
-      if (k === 5) continue;
-      B.geo("whitePlaster", g, P.compose(568.5 + k * 7, 0, 29.0, 0, 1, 1, 1), 0xf4efe4);
-    }
-    B.geo(
-      "marble",
-      K().archSlab(7, 9.2, 2.1, 3.4, 0.8),
-      P.compose(603.5, 0, 28.9, 0, 1, 1, 1),
-      0xffffff,
-    );
-    B.box("dark", 603.5, 3.2, 29.35, 4.3, 6.2, 0.3, 0x141a17);
-    B.cyl("gold", 603.5, 6.9, 28.9, 0.04, 2.2, 4, 0xe2bd62);
-    B.geo("chandelier", sphere(), P.compose(603.5, 5.6, 28.8, 0, 0.3, 0.35, 0.3), 0xfff1d0);
-    B.aabb("gold", 600.3, 0.1, 28.6, 600.5, 9.2, 29.4, 0xe2bd62);
-    B.aabb("gold", 606.5, 0.1, 28.6, 606.7, 9.2, 29.4, 0xe2bd62);
+    for (let k = 0; k < 10; k += 1)
+      P.Env.put(c.B, k === 5 ? "mihrab" : "qibla_bay", 568.5 + k * 7, 0.1, 29.1, Math.PI);
+    P.Env.put(c.B, "nabawi_chandelier", 603.5, 9, 27.6, 0, { s: 0.8 });
     K().solid(c.colliders, 565, 28.6, 635, 30, "mihrab");
   }
 
-  /** The minbar: white marble steps up to a small canopy on four posts (it faces north). */
+  /** The minbar: white marble steps between carved parapets up to a small gold canopy (it climbs to the qibla). */
   function minbar(c) {
-    const B = c.B;
-    for (let i = 0; i < 7; i += 1) {
-      B.aabb("marble", 596.9, 0.1, 23.4 + 0.6 * i, 599.1, 0.7 + 0.5 * i, 24.2 + 0.6 * i, 0xffffff);
-    }
-    B.aabb("marble", 596.9, 0.1, 27.4, 599.1, 3.7, 28.4, 0xf4efe4);
-    [596.9, 599.0].forEach((x) =>
-      [27.5, 28.3].forEach((z) => B.cyl("gold", x + 0.05, 5.4, z, 0.07, 3.4, 6, 0xe2bd62)),
-    );
-    K().dome(B, { key: "gold", x: 598, y: 7.1, z: 27.9, r: 1.0, k: 1, color: 0xe2bd62 });
+    P.Env.put(c.B, "minbar", 598, 0.1, 25.9, Math.PI);
     K().solid(c.colliders, 596.8, 23.2, 599.2, 28.5, "minbar");
   }
 

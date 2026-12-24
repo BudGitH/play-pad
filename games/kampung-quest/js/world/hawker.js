@@ -37,7 +37,8 @@
     B.aabb("wallTile", H.x0 - 1.5, 0.14, H.z0 - 1.5, H.x1 + 1.5, 0.147, H.z1 + 1.5, 0xf0d6b4);
     for (let x = H.x0; x <= H.x1; x += 6) {
       [H.z0, (H.z0 + H.z1) / 2, H.z1].forEach((z, i) => {
-        if (x === 26 || (i === 1 && (x === H.x0 || x === H.x1))) return;
+        const inStall = i === 0 && x > H.x0 && x < H.x1; // the stalls' own walls carry the roof there
+        if (x === 26 || inStall || (i === 1 && (x === H.x0 || x === H.x1))) return;
         B.box("plaster", x, h / 2, z, 0.45, h, 0.45, 0xf1ead8);
         B.box("plaster", x, 0.5, z, 0.5, 1.0, 0.5, 0x2f6b4a);
         P.collide(ctx.colliders, x - 0.3, x + 0.3, z - 0.3, z + 0.3, "column");
@@ -102,7 +103,7 @@
         list.push({ x, y: H.h - 0.6, z, ry: (x * 13) % 6 });
         B.box("lamp", x + 3, H.h - 0.35, z, 1.2, 0.06, 0.1, 0xffffff);
         B.box("metal", x + 3, H.h - 0.16, z, 0.03, 0.32, 0.03, 0x6f757a); // hung from the tie beam above it
-        ctx.pools.push({ x: x + 3, z, s: 0.9, y: H.h - 0.5 });
+        ctx.pools.push({ x: x + 3, z, s: 0.001, y: H.h - 0.5 }); // a lamp's place, no painted pool: the tiles are pale
       });
     }
     const blade = new THREE.BoxGeometry(0.95, 0.02, 0.13);
@@ -130,7 +131,6 @@
     B.aabb("paint", x0, 2.9, z0, x1, 3.0, z1, 0xf4f1e8);
     B.aabb("metal", x0 + 0.15, 0.14, z1 - 0.7, x1 - 0.15, 0.95, z1 - 0.05, 0xc8ccd0);
     B.aabb("metal", x0 + 0.1, 0.95, z1 - 0.75, x1 - 0.1, 1.0, z1, 0xe0e3e6);
-    B.box("glass", xc - 0.6, 1.075, z1 - 0.35, 1.8, 0.15, 0.55);
     B.box("lamp", xc, 2.85, z0 + 1.6, 2.4, 0.05, 0.12, 0xffffff);
     B.aabb("paint", x0, 3.0, z1 - 0.1, x1, 3.9, z1, 0xf1ead8);
     if (P.HawkerDress) P.HawkerDress.stallFront(B, x0, x1, z0, z1, st, idx, ctx);
@@ -152,45 +152,6 @@
     B.plane("decal", x0 + 0.55, 2.6, z1 + 0.01, 0.6, 0.26, 0, plate);
   }
 
-  /** Little props that say what each stall sells. */
-  const PROPS = {
-    stall_prata: (B, x, z) => {
-      B.cyl("dark", x + 0.7, 1.02, z - 0.4, 0.45, 0.04, 20, 0x2a2a2a);
-      for (let i = 0; i < 6; i++)
-        B.geo(
-          "paint",
-          sph(),
-          P.compose(x - 0.9 + i * 0.12, 1.045, z - 0.35, 0, 0.6, 0.45, 0.6), // resting on the counter top (1.0 m)
-          0xf3dfb0,
-        );
-    },
-    stall_nasi_lemak: (B, x, z) => {
-      B.cyl("metal", x + 0.9, 1.15, z - 0.4, 0.28, 0.4, 14, 0xd8d8d8);
-      [0x4f9d4f, 0xc8402e, 0xe8c070, 0x8a5a2b].forEach((c, i) =>
-        B.box("paint", x - 1.1 + i * 0.32, 1.06, z - 0.32, 0.28, 0.08, 0.3, c),
-      );
-    },
-    stall_mee_soto: (B, x, z) => {
-      B.cyl("metal", x + 0.8, 1.3, z - 1.0, 0.38, 0.7, 16, 0xbfc3c7);
-      B.cyl("metal", x - 0.9, 1.15, z - 1.0, 0.3, 0.4, 16, 0xbfc3c7);
-      B.box("paint", x - 0.2, 1.06, z - 0.35, 0.6, 0.1, 0.3, 0xf0d060);
-    },
-    stall_drinks: (B, x, z) => {
-      B.aabb("paint", x + 0.6, 0.14, z - 3.1, x + 1.9, 2.1, z - 2.4, 0xe9ecef);
-      B.box("lamp", x + 1.25, 1.2, z - 2.38, 1.1, 1.6, 0.02, 0xdfefff);
-      [0xb07a4a, 0x7a4a2a, 0xd9a066].forEach((c, i) =>
-        B.cyl("paint", x - 1.1 + i * 0.25, 1.1, z - 0.35, 0.07, 0.16, 10, c),
-      );
-    },
-    stall_satay: (B, x, z) => {
-      B.aabb("dark", x - 1.6, 0.9, z - 0.65, x + 1.6, 1.05, z - 0.2, 0x2b2b2b);
-      B.aabb("beacon", x - 1.5, 1.05, z - 0.6, x + 1.5, 1.08, z - 0.25, 0xff6a2a);
-      for (let i = 0; i < 14; i++)
-        B.box("wood", x - 1.4 + i * 0.21, 1.12, z - 0.42, 0.03, 0.03, 0.6, 0xa0582a);
-    },
-  };
-  const sph = () => P.cached("sph8", () => new THREE.SphereGeometry(0.1, 10, 8));
-
   /** The five stalls along the north side; returns counter spots by stall id. */
   function stalls(B, H, L, ctx) {
     const w = (H.x1 - H.x0) / L.stalls.length;
@@ -198,12 +159,10 @@
     L.stalls.forEach((st, i) => {
       const x0 = H.x0 + i * w;
       const s = stall(B, x0, x0 + w, H.z0, st, i, ctx);
-      PROPS[st.id](B, s.x, s.counterZ);
       spots[st.id] = s;
     });
     stallSolids(H, L, w, ctx);
-    if (P.StoreStalls) P.StoreStalls.hawker(B, L.stalls, H.x0, w, H.z0);
-    steamSpots(B, spots, ctx);
+    P.StoreStalls.hawker(B, ctx, L.stalls, H.x0, w, H.z0);
     trayReturn(B, H, ctx);
     return spots;
   }
@@ -217,19 +176,6 @@
     P.collide(C, H.x0, H.x1, H.z0 + STALL_D - 0.8, H.z0 + STALL_D, "stalls");
     for (let i = 0; i <= L.stalls.length; i += 1)
       P.collide(C, H.x0 + i * w - 0.12, H.x0 + i * w + 0.12, H.z0, H.z0 + STALL_D, "stalls");
-  }
-  /** Where steam rises: soup pots, the teh-tarik kettle, the satay grill. */
-  function steamSpots(B, spots, ctx) {
-    const m = spots.stall_mee_soto;
-    const d = spots.stall_drinks;
-    const sa = spots.stall_satay;
-    B.cyl("chrome", d.x - 0.2, 1.12, d.counterZ - 0.4, 0.12, 0.22, 12, 0xffffff);
-    ctx.steam = [
-      { x: m.x + 0.8, y: 1.75, z: m.counterZ - 1.0 },
-      { x: m.x - 0.9, y: 1.45, z: m.counterZ - 1.0 },
-      { x: d.x - 0.2, y: 1.3, z: d.counterZ - 0.4 },
-      { x: sa.x, y: 1.2, z: sa.counterZ - 0.4 },
-    ];
   }
   /** Tray-return station: cabinet, rack and stacks of coloured trays. */
   function trayReturn(B, H, ctx) {

@@ -455,17 +455,55 @@ export function installSeatProbe() {
   /** One seat of each of the main world kinds (stool at a hawker table, park bench, bus-stop bench). */
   function worldPicks() {
     const sets = worldSeats();
-    const pick = (kind, n) => sets.filter((s) => s.kind === kind)[n || 0];
+    const pick = (kind) => sets.find((s) => s.kind === kind && s.seats.length > 0);
     const out = [];
-    const t = pick("table", 0);
+    const t = pick("table");
     if (t) t.seats.forEach((s, i) => out.push({ label: "stool" + i, seat: s, group: "stool" }));
-    const t2 = sets.filter((s) => s.kind === "table")[3];
+    const t2 = sets.filter((s) => s.kind === "table" && s.seats.length > 1)[3];
     if (t2) out.push({ label: "stool-b", seat: t2.seats[1], group: "stool" });
-    const b = pick("bench", 0);
+    const b = pick("bench");
     if (b) b.seats.forEach((s, i) => out.push({ label: "bench" + i, seat: s, group: "bench" }));
-    const bb = pick("bus-bench", 0);
+    const bb = pick("bus-bench");
     if (bb) bb.seats.forEach((s, i) => out.push({ label: "bus" + i, seat: s, group: "busbench" }));
-    return out;
+    return out.concat(modelledPicks());
+  }
+
+  /** One seat of each kind the modelled world adds: kopi chair, shop sofa, umbrella-table chair, hut bench, the
+   * clinic, the barber's chair (PLAY-033). */
+  function modelledPicks() {
+    // The world hides the small parts of far cells; the furniture has to be there to be measured.
+    S().world.group.children.forEach((m) => {
+      if (/^batch:/.test(m.name)) m.visible = true;
+    });
+    const spots = S().npcs.seats;
+    const pick = (label, group, ok) => {
+      const seat = spots.find(ok);
+      return seat ? [{ label, group, seat }] : [];
+    };
+    return [].concat(
+      pick("kopi", "chair", (s) => s.back === 0.17 && s.table),
+      pick("shopsofa", "sofa", (s) => s.front === 0.29 && s.back === 0.24),
+      pick("umbrella", "chair", (s) => /^cafe:/.test(s.group || "")),
+      pick("hut", "bench", (s) => s.kind === "bench" && s.y > 0.6 && s.front === 0.2),
+      clinicPicks(),
+      barberPicks(),
+    );
+  }
+
+  /** The free chair at the barber's, where one sits for a trim. */
+  function barberPicks() {
+    const rec = window.KQ.ShopSpots && window.KQ.ShopSpots.get("barber");
+    return rec ? [{ label: "barberchair", group: "chair", seat: rec.spots.chair.seats[0] }] : [];
+  }
+
+  /** The seats of a visit to the doctor: a chair of the waiting room and the couch. */
+  function clinicPicks() {
+    const rec = window.KQ.ShopSpots && window.KQ.ShopSpots.get("clinic");
+    if (!rec) return [];
+    return [
+      { label: "clinicchair", group: "bench", seat: rec.spots.wait.seats[0] },
+      { label: "couch", group: "bench", seat: rec.spots.couch.seats[0] },
+    ];
   }
 
   /** The seats inside the home (needs the home built): chairs, sofa, cushions, sufra places, desk chair. */
@@ -800,6 +838,8 @@ export function installSeatProbe() {
     stool: ["sit", "eat", "sittalk", "sitphone"],
     bench: ["sit", "sitphone", "sittalk"],
     busbench: ["sit", "sitphone"],
+    chair: ["sit", "eat"],
+    sofa: ["sit"],
     floor: ["sit_legs", "julus", "doa"],
   };
 

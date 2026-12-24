@@ -35,10 +35,8 @@
       foods: st.foods,
     });
     B.plane("sign", xc, 3.45, z1 + 0.02, x1 - x0 - 0.3, 1.0, 0, sign);
-    const big = st.id === "stall_drinks";
     const menu = A.menuBoard({ bg: st.bg, items: st.menu, foods: st.foods });
-    const mw = big ? 3.4 : 2.3;
-    B.plane("decal", xc + 0.2, big ? 2.05 : 2.2, z0 + 0.21, mw, mw / 2.47, 0, menu);
+    B.plane("decal", xc + 0.85, 2.38, z0 + 0.21, 2.3, 2.3 / 2.47, 0, menu);
     lightbox(B, x0 + 0.32, z1, A.lightbox({ bg: st.bg, foods: st.foods }));
     shutter(B, x0, x1, z1);
     const grade = (ctx.gradeUV = ctx.gradeUV || A.gradeCard());
@@ -59,7 +57,7 @@
 
   /** The steel frame of a hawker table set: a stem under each seat and an arm to the table leg. */
   function stoolFrame(B, t) {
-    const STOOL_R = 1.05; // the same as the stools themselves (world/trees.js)
+    const { STOOL_R } = P; // the same as the stools themselves (world/trees.js)
     B.cyl("metal", t.x, 0.17, t.z, 0.32, 0.06, 12, 0x9aa0a6);
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
@@ -150,13 +148,12 @@
     );
   }
 
-  /** Green litter bins on the forecourt. */
+  /** The twin bins (general and recycling) on the forecourt. */
   function bins(B, ctx) {
     [22, 30].forEach((x) => {
       const z = -11.3;
-      B.box("plastic", x, 0.55, z, 0.5, 0.85, 0.5, 0x2e8b57);
-      B.box("plastic", x, 1.0, z, 0.56, 0.08, 0.56, 0x1f5f3c);
-      P.collide(ctx.colliders, x - 0.3, x + 0.3, z - 0.3, z + 0.3, "bin");
+      P.Env.put(B, "bin_twin", x, 0.1, z, Math.PI);
+      P.collide(ctx.colliders, x - 0.62, x + 0.62, z - 0.3, z + 0.3, "bin");
     });
   }
 

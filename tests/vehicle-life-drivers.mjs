@@ -39,7 +39,8 @@ export function installHelpers() {
     G.Camera.state.yaw = h;
     window.__kq.step(150, true);
   };
-  window.__vl = { frames, veh, car, tcar, stubRig, stand };
+  const BUS_ROUND = 30 * 260; // steps: more than its whole round, from the kampung to Gelam Bay and back
+  window.__vl = { frames, veh, car, tcar, stubRig, stand, BUS_ROUND };
 }
 
 /** Install the watchers that need the helpers above: parking cycle and camera views (window.__vl). */
@@ -93,7 +94,11 @@ export function installViews() {
       return;
     }
     stand(30, 8, -Math.PI / 2);
-    for (let i = 0; i < 4000 && !(veh().bus.state === "stop" && veh().bus.doors > 0.9); i += 1)
+    for (
+      let i = 0;
+      i < window.__vl.BUS_ROUND && !(veh().bus.state === "stop" && veh().bus.doors > 0.9);
+      i += 1
+    )
       G.Loop.frame(1 / 30, true);
     const b = veh().bus;
     window.__kq.place(b.x - 7.6, 4.4, Math.PI / 2, true);
@@ -492,14 +497,16 @@ export function busStop() {
   window.__kq.setMinute(450);
   T.stand(30, 8, -Math.PI / 2);
   window.__kq.step(1500, true);
-  const s0 = T.veh().bus;
+  let s0 = T.veh().bus; // the counts on the way to the kampung stop: other stops come first
   const out = { seated: 0, door: 0 };
   let visited = false;
-  T.frames(30 * 120, function () {
+  T.frames(T.BUS_ROUND, function () {
     const b = T.veh().bus;
     if (b.state !== "away") out.seated = Math.max(out.seated, b.riders);
     if (b.state === "stop") out.door = Math.max(out.door, b.doors);
-    if (b.at === "bus_stop") visited = true; // the kampung stop by the hero, not the town centre's or the north one
+    if (b.at === "bus_stop")
+      visited = true; // the kampung stop by the hero, not the bay's, the town centre's or the north one
+    else if (!visited) s0 = b;
     const done =
       visited && b.state === "drive" && b.boarded + b.alighted > s0.boarded + s0.alighted;
     return !done;
@@ -519,7 +526,7 @@ export function busLights() {
   const seen = { L: false, R: false, brake: false };
   T.stand(30, 8, -Math.PI / 2);
   window.__kq.step(1500, true);
-  T.frames(30 * 120, () => {
+  T.frames(T.BUS_ROUND, () => {
     const b = T.veh().bus;
     if (b.state === "away") return true;
     if (b.lights.indicator) seen[b.lights.indicator] = true;

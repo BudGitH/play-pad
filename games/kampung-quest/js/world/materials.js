@@ -30,6 +30,7 @@
     paint: 3.2,
     wood: 1.4,
     soil: 1.6,
+    cladding: 4,
   };
 
   /**
@@ -288,6 +289,10 @@
     dome: 0.55,
     skyline: 0.55,
     hallGlass: 0.9,
+    pane: 0.62,
+    neon: 1.1,
+    shop: 0.34,
+    facade: 1.0,
   };
 
   /** Surface-patch strengths per key: [macro variation, rain streaks, wet patches, dirt]. */
@@ -347,6 +352,8 @@
       m.skyline.userData.far = true;
     }
     m.grass.userData.cast = false;
+    // One lawn lies under the whole town: it yields to the roads and paths lying 1 cm on top of it.
+    Object.assign(m.grass, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
     m.asphalt.userData.cast = false;
     m.storePlastic = m.plastic; // store props: the same look under their own key (geo.js NO_SHADOW_KEYS)
     m.glowKeys = GLOW;

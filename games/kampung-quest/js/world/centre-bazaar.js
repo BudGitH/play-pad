@@ -26,107 +26,49 @@
     { id: "kacang", row: "S", i: 13, text: "AIS KACANG", sub: "Shaved ice" },
   ];
 
-  /** Trays of food and a pot on the counter. */
-  function foodGoods(B, cx, z, s, k) {
-    const cols = [0xf2a33a, 0xc9762b, 0xe9d3a0, 0x7fbf3f];
-    for (let j = 0; j < 4; j++)
-      B.box("plastic", cx - 1.2 + j * 0.8, 1.15, z, 0.55, 0.2, 0.45, cols[(j + k) % 4]);
-    B.cyl("metal", cx, 1.2, z - s * 0.2, 0.28, 0.3, 14, 0x9aa0a6);
-  }
+  /** The modelled goods on the counter of a stall that does not cook, by type. */
+  const GOODS = { dates: "goods_dates", clothes: "goods_cloth", toys: "goods_toys" };
+  /** What the cooking stalls do (cook.js TRADES), by stall type (a named food stall has its own). */
+  const COOKS = {
+    food: ["t_steam", "t_griddle", "t_wok", "t_fry"],
+    drinks: ["t_drinks", "drinks_cold"],
+    murtabak: ["t_griddle"],
+    kuih: ["t_kuih"],
+    tebu: ["drinks_cold"],
+    percik: ["t_satay"],
+    pisang: ["t_fry"],
+    kacang: ["drinks_cold"],
+  };
 
-  /** A rail of hanging clothes. */
-  function clothesGoods(B, cx, front, s, k) {
-    B.box("metal", cx, 1.9, front - s * 1.8, W - 0.5, 0.05, 0.05, 0x6d7277);
-    for (let j = 0; j < 6; j++) {
-      B.box(
-        "plastic",
-        cx - 1.3 + j * 0.52,
-        1.35,
-        front - s * 1.8,
-        0.4,
-        1.0,
-        0.06,
-        COLS[(j + k) % 6],
-      );
-    }
-  }
-
-  /** A bunch of balloons. */
-  function toyGoods(B, cx, front, s, k) {
-    const ball = P.cached("balloon", () => new THREE.SphereGeometry(0.28, 12, 8));
-    for (let j = 0; j < 5; j++) {
-      const m = P.compose(cx - 1.2 + j * 0.6, 2.0 + (j % 2) * 0.25, front - s * 1.6, 0, 1, 1.2, 1);
-      B.geo("plastic", ball, m, COLS[(k + j) % 6]);
-    }
-  }
-
-  /** The stalls whose pot or grill steams (a rising puff above the counter). */
-  const FOOD_STEAM = ["murtabak", "percik", "pisang"];
-
-  /** The goods of one stall on its counter / back wall, by type. */
-  function goods(B, type, cx, front, s, k) {
-    const z = front - s * 0.45;
-    if (type === "food" || type === "dates") foodGoods(B, cx, z, s, k);
-    else if (type === "clothes") clothesGoods(B, cx, front, s, k);
-    else if (type === "toys") toyGoods(B, cx, front, s, k);
-    else
-      [-0.9, 0, 0.9].forEach((o, j) =>
-        B.cyl("plastic", cx + o, 1.3, z, 0.22, 0.5, 12, [0xf27d2e, 0xe23b3b, 0xf2c230][j]),
-      );
-  }
-
-  /** One stall: posts, back panel, counter, canopy, valance, sign, goods, lamp, and the colliders. */
+  /** One stall: the modelled tent and its goods, the banner over its front bar, a light pool and the colliders. */
   function stall(B, ctx, o) {
-    const { cx, s, front, back, type, k } = o;
-    const zc = front - s * 1.0;
-    stallFrame(B, o, zc);
-    K().sign(B, ctx, {
+    const { cx, s, front, k } = o;
+    const rot = s > 0 ? 0 : Math.PI;
+    P.Env.put(B, "stall_tent", cx, 0.1, front, rot, {
+      c: { a: o.col, skirt: COLS[(k + 2) % 6], drape: k % 3 ? 0xf0e2c4 : 0xf6d9b0 },
+    });
+    if (GOODS[o.goods]) P.Env.put(B, GOODS[o.goods], cx, 0.1, front, rot);
+    else cook(B, ctx, o);
+    P.Env.board(B, {
       x: cx,
-      y: 2.1,
-      z: front + s * 0.5,
-      w: 2.6,
-      h: 0.5,
-      rot: s > 0 ? 0 : Math.PI,
+      y: 2.93,
+      z: front + s * 0.68,
+      w: 2.9,
+      h: 0.52,
+      rot,
       text: o.text,
       sub: o.sub,
       bg: o.bg,
     });
-    goods(B, type, cx, front, s, k);
-    B.box("lamp", cx, 2.55, front + s * 0.6, 1.6, 0.05, 0.1, 0xffffff);
     if (k % 2 === 0) ctx.pools.push({ x: cx, z: front + s * 1.4, s: 0.9, y: 2.5, warm: true });
-    stallColliders(ctx, o, zc);
+    stallColliders(ctx, o, front - s * 1.0);
   }
 
-  /** The stall's counter, back panel, posts, canopy and valance. */
-  function stallFrame(B, o, zc) {
-    const { cx, s, front, back, k, col } = o;
-    B.aabb("wood", cx - W / 2 + 0.1, 0.12, zc - 0.45, cx + W / 2 - 0.1, 1.0, zc + 0.45, 0xb98a55);
-    B.aabb(
-      "paint",
-      cx - W / 2 + 0.1,
-      1.0,
-      zc - 0.5,
-      cx + W / 2 - 0.1,
-      1.06,
-      zc + 0.5,
-      COLS[(k + 2) % 6],
-    );
-    B.aabb("paint", cx - W / 2, 0.12, back - s * 0.1, cx + W / 2, 2.9, back + s * 0.1, 0xf2ede2);
-    [-1, 1].forEach((d) =>
-      B.cyl("metal", cx + d * (W / 2 - 0.05), 1.4, front + s * 0.55, 0.05, 2.8, 8, 0x8a9096),
-    );
-    B.box(
-      "paint",
-      cx,
-      2.75,
-      (front + back) / 2 + s * 0.4,
-      W + 0.1,
-      0.1,
-      Math.abs(front - back) + 1.0,
-      col,
-      [0.12 * s, 0, 0],
-    );
-    B.box("paint", cx, 2.45, front + s * 0.9, W + 0.1, 0.32, 0.06, 0xf6f3ec);
+  /** A stall that cooks: its stations with their fire and steam, and its place in the register of counters. */
+  function cook(B, ctx, o) {
+    const set = COOKS[o.goods];
+    const at = { id: o.id, region: "kampung", trade: set[o.k % set.length], text: o.text };
+    P.Cook.tent(B, ctx, { ...at, x: o.cx, z: o.front, s: o.s, floor: 0.1, uniform: o.bg });
   }
 
   /** The solid bits of a stall: one side post line, the counter and the back panel. */
@@ -151,6 +93,15 @@
     bg: ["#d9822b", "#2f7d4f", "#7b3f9e", "#2a63b0"][n % 4],
   });
 
+  /** The named food stall at place i of a row ("N" or "S"), if any, and what an ordinary one there sells. */
+  const foodAt = (row, i) => FOOD.find((f) => f.row === row && f.i === i);
+  const typeAt = (row, i) => TYPES[(i * 3 + (row === "N" ? 1 : 2)) % TYPES.length];
+  /** Does the stall at place i of row 0 (north) or 1 (south) cook, with people of its own? */
+  function cooks(row, i) {
+    const r = row ? "S" : "N";
+    return Boolean(foodAt(r, i) || COOKS[typeAt(r, i)]);
+  }
+
   /** Both rows of stalls. */
   function rows(B, ctx, Z) {
     const x0 = Z.x0 + 2;
@@ -161,21 +112,20 @@
     ].forEach((r) => {
       for (let i = 0; i < n; i++) {
         const cx = x0 + W * (i + 0.5);
-        const food = FOOD.find((f) => f.row === r.row && f.i === i);
-        const type = food ? "food" : TYPES[(i * 3 + (r.s > 0 ? 0 : 2)) % TYPES.length];
+        const food = foodAt(r.row, i);
+        const type = food ? "food" : typeAt(r.row, i);
         const look = food ? { text: food.text, sub: food.sub, bg: "#c43b2f" } : dress(type, i);
         stall(B, ctx, {
           cx,
           s: r.s,
           front: r.front,
           back: r.back,
-          type,
+          id: food ? "bazaar_" + food.id : "bazaar_" + r.row + i,
+          goods: food ? food.id : type,
           k: i + (r.s > 0 ? 0 : 7),
           col: COLS[(i + (r.s > 0 ? 0 : 3)) % 6],
           ...look,
         });
-        if (food && FOOD_STEAM.indexOf(food.id) >= 0)
-          (ctx.steam = ctx.steam || []).push({ x: cx, y: 1.45, z: r.front + r.s * 0.55 });
         if (food)
           ctx.bazaarStalls.push({
             id: "bazaar_" + food.id,
@@ -188,40 +138,39 @@
     });
   }
 
-  /** The arch at one end of the street: two posts and a lit sign. */
-  function arch(B, ctx, x, Z, label) {
+  /** The modelled gateway at one end of the street, its name on both faces. */
+  function arch(B, ctx, x, Z, sub) {
     const zc = (Z.laneZ0 + Z.laneZ1) / 2;
-    [Z.laneZ0 + 0.4, Z.laneZ1 - 0.4].forEach((z) => {
-      B.box("paint", x, 2.4, z, 0.5, 4.8, 0.5, 0xc43b2f);
-      K().col(ctx, x - 0.3, x + 0.3, z - 0.3, z + 0.3, "column");
-    });
-    B.aabb("paint", x - 0.3, 4.6, Z.laneZ0 + 0.1, x + 0.3, 5.0, Z.laneZ1 - 0.1, 0xc43b2f);
-    const rot = label.rot;
-    K().sign(B, ctx, {
-      x: x + (rot ? -0.32 : 0.32),
-      y: 5.6,
-      z: zc,
-      w: 9,
-      h: 1.3,
-      rot: rot ? -Math.PI / 2 : Math.PI / 2,
-      text: "PASAR RAMADAN",
-      sub: label.sub,
-      bg: "#1f6f4a",
-      bg2: "#14503a",
-    });
-    K().lampStrip(B, ctx, x, 4.5, zc, 0.2, 5, 1.2);
+    P.Env.put(B, "bazaar_gate", x, 0.1, zc, Math.PI / 2);
+    [zc - 5.4, zc + 5.4].forEach((z) => K().col(ctx, x - 0.5, x + 0.5, z - 0.5, z + 0.5, "column"));
+    [-1, 1].forEach((s) =>
+      P.Env.board(B, {
+        x: x + s * 0.34,
+        y: 5.55,
+        z: zc,
+        w: 6.4,
+        h: 0.9,
+        rot: (s * Math.PI) / 2,
+        text: "PASAR RAMADAN",
+        sub: s < 0 ? sub[0] : sub[1],
+        bg: "#14503a",
+        fg: "#ffe7a0",
+      }),
+    );
+    ctx.pools.push({ x, z: zc, s: 1.2, y: 4.4, warm: true });
   }
 
-  /** Strings of fairy lights down the street, the tables in the middle and the paved floor. */
+  /** Festoons of bulbs and lanterns down the street on their posts, the tables in the middle and the paved floor. */
   function street(B, ctx, Z) {
     const zc = (Z.laneZ0 + Z.laneZ1) / 2;
     B.aabb("paving", Z.x0 - 0.5, 0, Z.z0, Z.x1 + 0.5, 0.12, Z.z1, 0xece6da);
     for (const dz of [-3, 3]) {
-      B.box("lamp", (Z.x0 + Z.x1) / 2, 3.6, zc + dz, Z.x1 - Z.x0 - 4, 0.05, 0.05, 0xffffff);
+      for (let x = Z.x0 + 3; x < Z.x1 - 3; x += 8) {
+        B.cyl("metal", x, 2.1, zc + dz, 0.035, 4.2, 8, 0x8a9096);
+        if (x + 8 < Z.x1 - 3) P.Env.put(B, "lantern_line", x + 4, 4.18, zc + dz, 0);
+      }
       for (let x = Z.x0 + 8; x < Z.x1 - 6; x += 12)
         ctx.pools.push({ x, z: zc + dz, s: 1.0, y: 3.5, warm: true });
-      for (let x = Z.x0 + 3; x < Z.x1 - 3; x += 8)
-        B.box("metal", x, 1.8, zc + dz, 0.05, 3.6, 0.05, 0x8a9096);
     }
     for (let x = Z.x0 + 10; x < Z.x1 - 6; x += 9) {
       const t = { x, z: zc };
@@ -236,9 +185,9 @@
     ctx.bazaarStalls = [];
     street(B, ctx, Z);
     rows(B, ctx, Z);
-    arch(B, ctx, Z.arch[0], Z, { rot: false, sub: "Selamat berbuka · Welcome" });
-    arch(B, ctx, Z.arch[1], Z, { rot: true, sub: "Terima kasih · See you again" });
+    arch(B, ctx, Z.arch[0], Z, ["Selamat datang · Welcome", "Selamat berbuka"]);
+    arch(B, ctx, Z.arch[1], Z, ["Selamat berbuka", "Terima kasih · See you again"]);
   }
 
-  P.CentreBazaar = { build, FOOD, W };
+  P.CentreBazaar = { build, cooks, FOOD, W };
 })((window.KQ = window.KQ || {}));

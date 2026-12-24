@@ -53,14 +53,17 @@
     mesh,
   });
 
-  /** Grow an AABB so it contains the point v. */
-  function growBox(box, v) {
-    box.minX = Math.min(box.minX, v.x);
-    box.minY = Math.min(box.minY, v.y);
-    box.minZ = Math.min(box.minZ, v.z);
-    box.maxX = Math.max(box.maxX, v.x);
-    box.maxY = Math.max(box.maxY, v.y);
-    box.maxZ = Math.max(box.maxZ, v.z);
+  /** Grow a box so it contains the point at place `i` of a list of numbers. */
+  function growBox(box, at, i) {
+    const x = at[i];
+    const y = at[i + 1];
+    const z = at[i + 2];
+    if (x < box.minX) box.minX = x;
+    if (y < box.minY) box.minY = y;
+    if (z < box.minZ) box.minZ = z;
+    if (x > box.maxX) box.maxX = x;
+    if (y > box.maxY) box.maxY = y;
+    if (z > box.maxZ) box.maxZ = z;
   }
 
   /** Add a box to every grid cell it overlaps. */
@@ -84,33 +87,52 @@
     return o.isInstancedMesh ? Boolean(o.userData.occluder) : true;
   }
 
+  /** The corners of a geometry as the matrix `m` places them, three numbers each. */
+  function placedCorners(geo, m) {
+    const pos = geo.attributes.position;
+    const plain =
+      pos.array && pos.itemSize === 3 && !pos.normalized && !pos.isInterleavedBufferAttribute;
+    const e = m.elements;
+    const out = new Float64Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = plain ? pos.array[i * 3] : pos.getX(i);
+      const y = plain ? pos.array[i * 3 + 1] : pos.getY(i);
+      const z = plain ? pos.array[i * 3 + 2] : pos.getZ(i);
+      out[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      out[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      out[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
+    return out;
+  }
+
   /**
    * Bucket the triangles of `mesh.geometry`, placed by matrix `m`, into per-cell boxes. Ground triangles
-   * (top below LOW_Y) are skipped.
+   * (top below LOW_Y) are skipped. Plain numbers, no vectors: a town has over a million triangles.
    */
   function addTriangles(idx, mesh, m) {
-    const geo = mesh.geometry;
-    const pos = geo.attributes.position;
-    const index = geo.index;
-    const triCount = Math.floor((index ? index.count : pos.count) / 3);
+    const at = placedCorners(mesh.geometry, m);
+    const index = mesh.geometry.index;
+    const count = index ? index.count : at.length / 3;
     const cells = new Map();
-    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-    const ids = [0, 0, 0];
-    for (let t = 0; t < triCount; t += 1) {
-      for (let k = 0; k < 3; k += 1) ids[k] = index ? index.getX(t * 3 + k) : t * 3 + k;
-      for (let k = 0; k < 3; k += 1) v[k].fromBufferAttribute(pos, ids[k]).applyMatrix4(m);
-      if (Math.max(v[0].y, v[1].y, v[2].y) <= LOW_Y) continue;
-      const cellKey = keyOf(
-        cellOf((v[0].x + v[1].x + v[2].x) / 3),
-        cellOf((v[0].z + v[1].z + v[2].z) / 3),
-      );
-      const band = Math.floor((v[0].y + v[1].y + v[2].y) / 3 / BAND_H);
-      const k = cellKey + ":" + band;
-      let box = cells.get(k);
-      if (!box) cells.set(k, (box = newBox(mesh)));
-      v.forEach((p) => growBox(box, p));
+    let box = null;
+    let last = NaN; // neighbours in the list mostly share a cell
+    for (let t = 0; t + 2 < count; t += 3) {
+      const a = 3 * (index ? index.array[t] : t);
+      const b = 3 * (index ? index.array[t + 1] : t + 1);
+      const c = 3 * (index ? index.array[t + 2] : t + 2);
+      if (Math.max(at[a + 1], at[b + 1], at[c + 1]) <= LOW_Y) continue;
+      const cell = keyOf(cellOf((at[a] + at[b] + at[c]) / 3), cellOf((at[a + 2] + at[b + 2] + at[c + 2]) / 3)); // prettier-ignore
+      const k = cell * 1024 + Math.floor((at[a + 1] + at[b + 1] + at[c + 1]) / 3 / BAND_H);
+      if (k !== last) {
+        box = cells.get(k);
+        if (!box) cells.set(k, (box = newBox(mesh)));
+        last = k;
+      }
+      growBox(box, at, a);
+      growBox(box, at, b);
+      growBox(box, at, c);
     }
-    cells.forEach((box) => pushBox(idx, box));
+    cells.forEach((it) => pushBox(idx, it));
   }
 
   /** Index one static mesh: its triangles once, or each instance's triangles for instanced scenery. */

@@ -88,7 +88,8 @@
     if (!g) return "idle";
     if (g.kind === "sit") return g.activity === "eat" ? "eat" : "sit";
     if (g.kind === "pray") return prayPose();
-    return "idle";
+    if (g.pose) return g.pose; // a scene has given this person something to do (visit-staff.js)
+    return A.cook ? G.CrowdService.castPose(g.stall) : "idle";
   }
 
   /**

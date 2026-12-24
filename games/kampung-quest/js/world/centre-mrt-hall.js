@@ -1,218 +1,261 @@
 /* Kampung Quest — the concourse of an MRT station (KQ.WorldParts.CentreMrtHall.build): the ground-floor hall under the
-   platform slab, as in a Singapore elevated station. Free area (south) with ticket machines, a passenger service
-   centre and the station name over the glass front; a line of fare gates (eight pedestals, seven aisles, one wide
-   accessible aisle that stays open); the paid area (north) with the escalators' lower landing. Every collider built
-   here is tagged "low" by the caller (centre-mrt.js): they stop working while the hero is up on the platform.
+   platform slab, as in a Singapore elevated station. Free area (south) with ticket machines and kiosks, the passenger
+   service booth and the entrance portal; a row of steel fare gates with red flaps (seven aisles and one wide accessible
+   aisle that stays open); the paid area (north) with the escalators' lower landing. The objects are Blender models
+   (mrt_set / station_set in features/kampung-quest-environment) placed through env-kit.js. Every collider built here
+   is tagged "low" by the caller (centre-mrt.js): they stop working while the hero is up on the platform.
    Generic, unbranded. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.CentreKit;
   const E = () => P.Escalator;
-  const BLUE_HEX = 0x1f5fa8;
+  const put = (...a) => P.Env.put(...a);
   const BLUE = "#1f5fa8";
-  const STEEL = 0xb9bec3;
+  const EAST = Math.PI / 2; // turn a model's front from +Z to +X
+  /** Wall thickness, ceiling height, and how deep the wall lining is. */
+  const T = 0.35;
+  const CEIL = 4.2;
+  const LINING = 0.05;
 
-  /** The concourse floor: marble everywhere except the pit under the escalators' lower landing; a yellow guide strip. */
+  /** The concourse floor: polished stone everywhere except the pit under the escalators' lower landing. */
   function floor(B, M, S) {
     const h = S.hall;
     const pit = E().pitRect(S, M);
     const z1 = h.z1 + 0.4;
-    const c = 0xeeeae2;
+    const c = 0xf3ede2;
     B.aabb("marble", h.x0, 0, h.z0, pit.x0, 0.12, z1, c);
     B.aabb("marble", pit.x1, 0, h.z0, h.x1, 0.12, z1, c);
     B.aabb("marble", pit.x0, 0, h.z0, pit.x1, 0.12, pit.z0, c);
     B.aabb("marble", pit.x0, 0, pit.z1, pit.x1, 0.12, z1, c);
-    B.aabb(
-      "marking",
-      S.gate.x - 0.15,
-      0.12,
-      S.gate.z + 0.6,
-      S.gate.x + 0.15,
-      0.125,
-      h.z1,
-      0xe8c020,
-    );
+    inlay(B, S);
   }
 
-  /** Side and back walls (tiled to shoulder height at the back), the glass front, the ceiling lights, the front columns. */
-  function shell(B, ctx, M, S) {
+  /** The brown granite inlay of the free area (a stepped border and scattered fields) and the yellow guide strip. */
+  function inlay(B, S) {
     const h = S.hall;
     const cx = S.gate.x;
-    const wallH = M.deckY - 0.7;
-    [h.x0, h.x1].forEach((x) =>
-      K().wall(B, ctx, { axis: "z", at: x, a: h.z0, b: h.z1, t: 0.35, h: wallH, color: 0xe6e0d4 }),
-    );
-    K().wall(B, ctx, { axis: "x", at: h.z0, a: h.x0, b: h.x1, t: 0.35, h: wallH, color: 0xdcd6c8 });
-    B.aabb("wallTile", h.x0 + 0.2, 0.12, h.z0 + 0.18, h.x1 - 0.2, 1.6, h.z0 + 0.2, 0xffffff);
-    front(B, ctx, S, wallH);
-    for (let x = h.x0 + 3; x < h.x1 - 2; x += 5) {
-      K().lampStrip(B, ctx, x, wallH - 0.1, (h.z0 + h.z1) / 2, 0.25, 6, 0.9);
+    const tile = (x, z, w, d) =>
+      B.aabb("terrazzo", x, 0.12, z, x + w, 0.1235, z + d, S.look.c.stone || 0xa9705c);
+    for (let i = 0; i < 40; i += 1) {
+      const x = h.x0 + 0.6 * i;
+      tile(x, S.gate.z + 1.2, 0.59, 0.3);
+      if (i % 5 < 3 && Math.abs(x - cx + 0.3) > 1.2) tile(x, -39.6 + (i % 3) * 0.6, 0.59, 0.59);
     }
-    [-15, -9, -3, 3, 9, 15].forEach((o) => {
-      B.box("concrete", cx + o, wallH / 2, h.z1 + 0.15, 0.5, wallH, 0.5, 0xe0dcd3);
-      K().col(ctx, cx + o - 0.3, cx + o + 0.3, h.z1 - 0.1, h.z1 + 0.4, "column");
-    });
+    B.aabb("marking", cx - 0.15, 0.12, S.gate.z + 1.5, cx + 0.15, 0.125, h.z1, 0xe8c020);
+    for (let i = 0; i < 3; i += 1)
+      B.aabb(
+        "marking",
+        cx - 0.1 + i * 0.08,
+        0.125,
+        S.gate.z + 1.5,
+        cx - 0.06 + i * 0.08,
+        0.13,
+        h.z1,
+        0xb8960f,
+      );
   }
 
-  /** The glass front with a 5 m door gap, its frame, the blue header band and the station name over the door. */
+  /** The solid walls, lined inside with granite and enamel panels in 3 m modules. */
+  function walls(B, ctx, S, wallH) {
+    const h = S.hall;
+    const o = { t: T, h: wallH, color: S.look.wall || 0xe6e0d4 };
+    [h.x0, h.x1].forEach((x) =>
+      K().wall(B, ctx, Object.assign({ axis: "z", at: x, a: h.z0, b: h.z1 }, o)),
+    );
+    K().wall(B, ctx, Object.assign({ axis: "x", at: h.z0, a: h.x0, b: h.x1 }, o));
+    const c = { c: S.look.c };
+    const inset = T / 2 + LINING;
+    for (let x = h.x0 + 1.5; x < h.x1; x += 3) put(B, "station_wall", x, 0.02, h.z0 + inset, 0, c);
+    const n = 4;
+    const d = (h.z1 - h.z0) / n;
+    for (let i = 0; i < n; i += 1) {
+      const z = h.z0 + d * (i + 0.5);
+      const side = Object.assign({ s: [d / 3, 1, 1] }, c);
+      put(B, "station_wall", h.x0 + inset, 0.02, z, EAST, side);
+      put(B, "station_wall", h.x1 - inset, 0.02, z, -EAST, side);
+    }
+  }
+
+  /** The panelled ceiling with its light troughs, left out where the escalators rise through the slab. */
+  function ceiling(B, ctx, M, S) {
+    const h = S.hall;
+    const hole = E().holeRect(S, M);
+    const n = 4;
+    const d = (h.z1 - h.z0) / n;
+    for (let x = h.x0 + 1.5; x < h.x1; x += 3)
+      for (let i = 0; i < n; i += 1) {
+        const z = h.z0 + d * (i + 0.5);
+        const open =
+          x + 1.4 > hole.x0 &&
+          x - 1.4 < hole.x1 &&
+          z + d / 2 - 0.1 > hole.z0 &&
+          z - d / 2 + 0.1 < hole.z1;
+        if (!open) put(B, "station_ceiling", x, CEIL, z, 0, { s: [1, 1, d / 3] });
+      }
+    for (let x = h.x0 + 3; x < h.x1 - 2; x += 5)
+      ctx.pools.push({ x, z: (h.z0 + h.z1) / 2, s: 0.9, y: CEIL - 0.2, warm: true });
+  }
+
+  /** The glazed front with its door gap, the entrance portal, the front columns and the planters outside. */
   function front(B, ctx, S, wallH) {
     const h = S.hall;
     const cx = S.gate.x;
     const z = h.z1 + 0.1;
-    [
-      [h.x0, cx - 2.5],
-      [cx + 2.5, h.x1],
-    ].forEach(([a, b]) => {
-      B.plane("glass", (a + b) / 2, wallH / 2 + 0.3, z, b - a, wallH - 0.6, 0);
-      B.aabb("metal", a, 0.1, z - 0.05, b, 0.5, z + 0.05, 0x6d7277);
+    [-1, 1].forEach((s) => {
+      put(B, "station_front", cx, 0.02, z, 0, { c: S.look.c, s: [s, 1, 1] });
+      const [a, b] = s < 0 ? [h.x0, cx - 2.55] : [cx + 2.55, h.x1];
       K().col(ctx, a, b, z - 0.2, z + 0.2, "lib-glass");
+      K().col(ctx, cx + s * 3.75 - 0.3, cx + s * 3.75 + 0.3, z + 2.05, z + 2.65, "column");
+      put(B, "mrt_planter", cx + s * 7.4, 0, z + 1.1);
+      K().col(ctx, cx + s * 7.4 - 1.65, cx + s * 7.4 + 1.65, z + 0.65, z + 1.55, "planter");
     });
-    B.aabb("metal", cx - 2.55, 0.12, z - 0.06, cx - 2.45, wallH - 0.3, z + 0.06, 0x6d7277);
-    B.aabb("metal", cx + 2.45, 0.12, z - 0.06, cx + 2.55, wallH - 0.3, z + 0.06, 0x6d7277);
-    B.aabb("paint", cx - 2.6, wallH - 0.75, z - 0.1, cx + 2.6, wallH - 0.3, z + 0.1, BLUE_HEX);
-    K().sign(B, ctx, {
-      x: cx,
-      y: wallH - 0.525,
-      z: z + 0.11,
-      w: 4.8,
-      h: 0.4,
-      text: S.name + " MRT",
-      bg: BLUE,
-      bg2: "#164a85",
+    const name = `label|${S.name} MRT||${BLUE}|#ffffff|512|40`;
+    put(B, "station_portal", cx, 0.0, z + 0.05, 0, { art: { name }, c: S.look.c });
+    [-15, -9, -3, 3, 9, 15].forEach((o) => {
+      B.box("concrete", cx + o, wallH / 2, h.z1 + 0.15, 0.5, wallH, 0.5, 0xe0dcd3);
+      B.box("terrazzo", cx + o, 0.6, h.z1 + 0.15, 0.54, 1.2, 0.54, S.look.c.stone || 0xa98672);
+      K().col(ctx, cx + o - 0.3, cx + o + 0.3, h.z1 - 0.1, h.z1 + 0.4, "column");
     });
+    put(B, "mrt_totem", cx + 5.2, 0, z + 4.4, 0);
+    K().col(ctx, cx + 4.6, cx + 5.8, z + 4.05, z + 4.75, "column");
   }
 
-  /** One fare-gate pedestal: steel body, dark reader top, a green arrow lamp. */
-  function pedestal(B, x, z) {
-    B.aabb("metal", x - 0.15, 0.12, z - 0.55, x + 0.15, 1.02, z + 0.55, STEEL);
-    B.aabb("dark", x - 0.15, 1.02, z - 0.55, x + 0.15, 1.06, z + 0.55, 0x2f3338);
-    B.aabb("dark", x - 0.12, 1.06, z - 0.3, x + 0.12, 1.12, z - 0.05, 0x20262b);
-    B.aabb("lamp", x - 0.06, 1.12, z - 0.22, x + 0.06, 1.125, z - 0.1, 0x39d98a);
-    B.aabb("lamp", x - 0.06, 0.8, z + 0.52, x + 0.06, 0.86, z + 0.551, 0x39d98a);
-  }
-
-  /** The fare-gate line: eight pedestals, steel barriers out to the walls, one wide aisle left open. */
+  /** The fare-gate row: eight pods, the wide accessible aisle, glass barriers out to the walls. */
   function gates(B, ctx, S) {
     const h = S.hall;
     const z = S.gate.z;
     const cx = S.gate.x;
-    for (let i = 0; i < 8; i += 1) pedestal(B, cx + (i - 3.5) * 1.4, z);
-    [-8.05, -6.35].forEach((o) => pedestal(B, cx + o, z));
+    const y = 0.12;
+    for (let i = 0; i < 8; i += 1) {
+      const end = i === 0 || i === 7;
+      put(B, end ? "mrt_gate_end" : "mrt_gate", cx + (i - 3.5) * 1.4, y, z, 0, {
+        s: [i === 7 ? -1 : 1, 1, 1],
+      });
+    }
+    put(B, "mrt_gate_wide", cx - 7.2, y, z);
     [
-      [h.x0 + 0.18, cx - 8.2],
+      [h.x0 + 0.25, cx - 8.2],
       [cx - 6.2, cx - 5.05],
-      [cx + 5.05, h.x1 - 0.18],
-    ].forEach(([a, b]) => {
-      B.aabb("metal", a, 0.12, z - 0.05, b, 1.05, z + 0.05, STEEL);
-      B.aabb("dark", a, 1.05, z - 0.06, b, 1.09, z + 0.06, 0x2f3338);
-    });
-    K().col(ctx, h.x0, cx - 7.9, z - 0.6, z + 0.6, "gate");
-    K().col(ctx, cx - 6.5, h.x1, z - 0.6, z + 0.6, "gate");
+      [cx + 5.05, h.x1 - 0.25],
+    ].forEach(([a, b]) => put(B, "mrt_gate_wing", (a + b) / 2, y, z, 0, { s: [b - a, 1, 1] }));
+    K().col(ctx, h.x0, cx - 7.9, z - 0.9, z + 0.9, "gate");
+    K().col(ctx, cx - 6.5, h.x1, z - 0.9, z + 0.9, "gate");
     gateSigns(B, ctx, S);
   }
 
   /** Two rods hold a hung board up to the ceiling. */
-  function hang(B, x, z, y, w) {
-    [-1, 1].forEach((s) =>
+  function hang(B, o) {
+    [-1, 1].forEach((s) => {
+      const x = o.x + s * (o.w / 2 - 0.3);
       B.aabb(
         "metal",
-        x + s * (w / 2 - 0.3) - 0.02,
-        y,
-        z - 0.02,
-        x + s * (w / 2 - 0.3) + 0.02,
-        4.3,
-        z + 0.02,
+        x - 0.02,
+        o.y + o.h / 2,
+        o.z - 0.02,
+        x + 0.02,
+        CEIL + 0.1,
+        o.z + 0.02,
         0x6d7277,
-      ),
+      );
+    });
+    B.aabb(
+      "plastic",
+      o.x - o.w / 2 - 0.05,
+      o.y - o.h / 2 - 0.05,
+      o.z - 0.09,
+      o.x + o.w / 2 + 0.05,
+      o.y + o.h / 2 + 0.05,
+      o.z - 0.01,
+      0x1b2a38,
     );
   }
 
-  /** The "tap in here" board hung from the ceiling on two rods, the route board and the platform board. */
+  /** The "tap in here" board and the platform board hung from the ceiling, next-train displays, the maps. */
   function gateSigns(B, ctx, S) {
     const cx = S.gate.x;
-    const other = S.id === "mrt_town" ? "KAMPUNG" : "TOWN CENTRE";
-    const tap = { x: cx, y: 3.4, z: S.gate.z + 0.7, w: 7, h: 0.8, rot: 0 };
-    K().sign(
-      B,
-      ctx,
-      Object.assign(tap, { text: "TAP IN HERE", sub: "Masuk · Fare gates", bg: "#164a85" }),
-    );
-    hang(B, tap.x, tap.z, tap.y + tap.h / 2, tap.w);
-    const plat = { x: cx - 3.6, y: 3.45, z: S.gate.z - 2.4, w: 2.8, h: 0.55, rot: 0 };
-    K().sign(
-      B,
-      ctx,
-      Object.assign(plat, { text: "PLATFORM 1", sub: "Train to " + other, bg: BLUE }),
-    );
-    hang(B, plat.x, plat.z, plat.y + plat.h / 2, plat.w);
-    routeBoard(B, ctx, S, other);
-  }
-
-  /** The line diagram board on the back wall. */
-  function routeBoard(B, ctx, S, other) {
-    const line = { x: S.gate.x - 8, y: 2.3, z: S.hall.z0 + 0.36, w: 3.4, h: 1.6, rot: 0 };
-    const text = {
-      text: "MRT LINE",
-      sub: S.name + " - " + other,
-      bg: "#f4f1e8",
-      bg2: "#e4e0d4",
-      fg: BLUE,
-    };
-    K().sign(B, ctx, Object.assign(line, text));
-  }
-
-  /** A ticket machine against the west wall, facing east: blue cabinet, lit screen, keypad ledge, card slot. */
-  function ticketMachine(B, ctx, S, z) {
-    const x0 = S.hall.x0 + 0.18;
-    B.aabb("paint", x0, 0.12, z - 0.45, x0 + 0.55, 1.85, z + 0.45, BLUE_HEX);
-    B.aabb("lamp", x0 + 0.55, 1.2, z - 0.3, x0 + 0.57, 1.62, z + 0.3, 0xcfe8ff);
-    B.aabb("dark", x0 + 0.55, 1.0, z - 0.3, x0 + 0.68, 1.08, z + 0.3, 0x20262b);
-    B.aabb("dark", x0 + 0.55, 0.7, z - 0.2, x0 + 0.58, 0.8, z + 0.2, 0x111316);
-    B.aabb("paint", x0 + 0.55, 1.65, z - 0.45, x0 + 0.58, 1.85, z + 0.45, 0xf4f1e8);
-    K().col(ctx, x0 - 0.05, x0 + 0.7, z - 0.5, z + 0.5, "till");
-  }
-
-  /** The passenger service centre: a glass-fronted booth against the east wall with a counter and its sign. */
-  function serviceCentre(B, ctx, S) {
-    const h = S.hall;
-    const x0 = S.gate.x + 8.6;
-    const z0 = -42.7;
-    const z1 = -39.7;
-    B.aabb("paint", x0, 0.12, z0, x0 + 0.5, 1.05, z1, 0xf4f1e8);
-    B.aabb("wood", x0 - 0.1, 1.05, z0, x0 + 0.6, 1.1, z1, 0xa0714a);
-    B.plane("glass", x0 + 0.3, 1.8, (z0 + z1) / 2, z1 - z0, 1.4, Math.PI / 2);
-    B.aabb("metal", x0 + 0.28, 1.1, z0, x0 + 0.32, 2.5, z0 + 0.06, 0x6d7277);
-    B.aabb("metal", x0 + 0.28, 1.1, z1 - 0.06, x0 + 0.32, 2.5, z1, 0x6d7277);
-    B.aabb("paint", x0, 2.5, z0, x0 + 0.1, 3.3, z1, BLUE_HEX);
-    B.aabb("paint", x0, 2.5, z0, h.x1 - 0.18, 2.6, z1, 0xf4f1e8);
-    [z0, z1].forEach((z) =>
-      B.aabb("paint", x0 + 0.3, 1.1, z - 0.05, h.x1 - 0.18, 2.5, z + 0.05, 0xe8e4da),
-    );
-    B.aabb("wood", h.x1 - 1.4, 0.12, z0 + 0.4, h.x1 - 0.18, 0.8, z1 - 0.4, 0x8a6a4a);
-    K().sign(B, ctx, {
-      x: x0 - 0.01,
-      y: 2.9,
-      z: (z0 + z1) / 2,
-      w: 2.7,
+    const board = (o) => (K().sign(B, ctx, o), hang(B, o));
+    board({
+      x: cx,
+      y: 3.62,
+      z: S.gate.z + 1.0,
+      w: 6,
+      h: 0.62,
+      rot: 0,
+      text: "TAP IN HERE",
+      sub: "Masuk · Fare gates",
+      bg: "#1b2a38",
+    });
+    board({
+      x: cx - 3.6,
+      y: 3.45,
+      z: S.gate.z - 2.0,
+      w: 2.8,
       h: 0.55,
-      rot: -Math.PI / 2,
-      text: "PASSENGER SERVICE",
-      sub: "Pusat Perkhidmatan",
+      rot: 0,
+      text: "PLATFORM 1",
+      sub: "Trains to " + S.towards,
       bg: BLUE,
     });
-    K().col(ctx, x0 - 0.1, h.x1, z0, z1, "till");
+    [-7.2, 5.6].forEach((o) => put(B, "mrt_display", cx + o, CEIL, S.gate.z + 0.2, EAST));
+    put(B, "mrt_mapstand", cx - 8.4, 0.12, S.hall.z0 + T / 2 + LINING + 0.02);
+  }
+
+  /** Ticket machines and the self-service kiosk against the west wall, facing east, under a "Tickets" fascia. */
+  function tickets(B, ctx, S) {
+    const x = S.hall.x0 + T / 2 + LINING + 0.33;
+    [-40.9, -39.85].forEach((z) => put(B, "mrt_ticket", x, 0.12, z, EAST));
+    put(B, "mrt_kiosk", x - 0.02, 0.12, -38.7, EAST);
+    put(B, "mrt_kiosk", x - 0.02, 0.12, -37.85, EAST);
+    K().col(ctx, S.hall.x0, x + 0.45, -41.45, -37.45, "till");
+    const o = {
+      x: S.hall.x0 + T / 2 + LINING + 0.1,
+      y: 2.75,
+      z: -39.6,
+      w: 3.6,
+      h: 0.42,
+      rot: EAST,
+    };
+    B.aabb(
+      "plastic",
+      o.x - 0.1,
+      o.y - 0.24,
+      o.z - 1.85,
+      o.x - 0.01,
+      o.y + 0.24,
+      o.z + 1.85,
+      0x1f6f7c,
+    );
+    K().sign(B, ctx, Object.assign(o, { text: "TICKETS · TOP UP", bg: "#1f6f7c", bg2: "#1a5e69" }));
+  }
+
+  /** The passenger service booth at the east end of the gate row, its counter facing the free area. */
+  function booth(B, ctx, S) {
+    const cx = S.gate.x + 10.3;
+    put(B, "mrt_booth", cx, 0.12, -41.0, -EAST);
+    K().col(ctx, cx - 1.6, S.hall.x1, -42.6, -39.4, "till");
+  }
+
+  /** The glass lift (a steel frame, sliding doors, a call panel) on floor level y; both levels have it. */
+  function lift(B, ctx, S, y, tall) {
+    const x = S.gate.x - 10.3;
+    const z = -46.38;
+    put(B, "mrt_lift", x, y, z, 0, { s: [1, tall || 1, 1] });
+    K().col(ctx, x - 1.12, x + 1.12, z - 1.12, z + 1.12, "lib-glass");
   }
 
   /** The whole concourse. Colliders added here are tagged "low" by the caller. */
   function build(B, ctx, M, S) {
+    const wallH = M.deckY - 0.7;
     floor(B, M, S);
-    shell(B, ctx, M, S);
+    walls(B, ctx, S, wallH);
+    ceiling(B, ctx, M, S);
+    front(B, ctx, S, wallH);
     gates(B, ctx, S);
-    ticketMachine(B, ctx, S, S.hall.z1 - 4.2);
-    ticketMachine(B, ctx, S, S.hall.z1 - 2.6);
-    serviceCentre(B, ctx, S);
+    tickets(B, ctx, S);
+    booth(B, ctx, S);
+    lift(B, ctx, S, 0.12, 0.97);
   }
 
-  P.CentreMrtHall = { build };
+  P.CentreMrtHall = { build, lift };
 })((window.KQ = window.KQ || {}));

@@ -82,6 +82,19 @@
     ctx.setLineDash([]);
   }
 
+  /** The stilt house and its path, and the lotus pond in the park. */
+  function paintCorner(ctx) {
+    const K = KQ.WorldParts.KampungCorner;
+    if (!K) return;
+    const { HOUSE: h, POND: p } = K;
+    rect(ctx, { x0: h.x - 0.9, x1: h.x + 0.9, z0: 32, z1: h.z - 5 }, PAL.walk);
+    rect(ctx, { x0: h.x - 4.6, x1: h.x + 4.6, z0: h.z - 3.6, z1: h.z + 3.6 }, "#a8703f");
+    ctx.fillStyle = "#4f9fb8";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.z, p.a, p.b, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   /** Paint the whole Kampung once per frame, in world units (x east, z south). */
   function paintTown(ctx) {
     const lay = L();
@@ -90,6 +103,7 @@
     ctx.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
     rect(ctx, lay.park, PAL.park);
     rect(ctx, lay.playground, PAL.play);
+    paintCorner(ctx);
     lay.linkways.forEach((r) => rect(ctx, r, PAL.walk));
     paintRoads(ctx, lay);
     if (G.MinimapCentre) G.MinimapCentre.paint(ctx, lay, PAL, rect);
@@ -155,6 +169,7 @@
   /** Paint the Haramain world: sand, the marble mataf, the sa'i lane, the sites and the Prophet's Mosque. */
   function paintHoly(ctx) {
     paintHolySand(ctx);
+    if (G.MinimapHijaz) G.MinimapHijaz.paint(ctx, PAL, rect, disc);
     paintHolySites(ctx);
   }
 

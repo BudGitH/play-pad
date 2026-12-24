@@ -3,21 +3,73 @@
  * PURPOSE: The town centre's actions in one registry (G.CentreActions): for an interactable id prefix, its
  *          [button word, spoken line], its Action-control key and what it runs. interact.js and action-words.js
  *          each consult it with one line, so the district adds no rows to their tables.
- * BUSINESS CONTEXT: PLAY-018 (MRT gates, the mall kiosk, the town library desk, the town bus bench).
+ * BUSINESS CONTEXT: PLAY-018 (MRT gates, the mall kiosk, the town library desk, the town bus bench) and
+ *   PLAY-033 (one train choice per other station, the bumboat, the fast train of the holy cities).
  *   `counter_bazaar_*` / `counter_mall_*` are ordinary stall counters (Services.stall).
- * DEPENDENCIES: mrt.js, services.js.
+ * DEPENDENCIES: mrt.js, services.js, shop-buy.js, shop-visit.js, boat-ride.js, rail-ride.js, bus-ride.js, play-ride.js, kampung-life.js.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
 
+  /** A train choice at a fare gate: its button word, Action key and where it goes. */
+  function train(word, key, place) {
+    return {
+      label: [word, "Take the train to " + place],
+      key,
+      run: (id) => G.Mrt.ride(id),
+    };
+  }
+
+  /** The high-speed train at a station of the holy cities: its button word (the other city) and Action key. */
+  function railway(city, key) {
+    return { label: [city, "Take the fast train to " + city], key, run: () => G.RailRide.ride() };
+  }
+
+  /** Something to play on at a playground (play-ride.js): its button word, spoken line and Action key. */
+  const fun = (word, line, key) => ({
+    label: [word, line],
+    key,
+    run: (id) => G.PlayRide.press(id),
+  });
+
   /** prefix -> { label: [word, aria], key: Action table key, run: () => void }. */
   const ROWS = {
-    mrt_gate_: {
-      label: ["MRT", "Tap in and take the train"],
-      key: "mrt",
-      run: (id) => G.Mrt.ride(id),
+    mrt_gate_kampung: train("Town", "mrt-town", "the Town Centre"),
+    mrt_gate_town: train("Kampung", "mrt-kampung", "the kampung"),
+    mrt_gate_bay: train("Town", "mrt-town", "the Town Centre"),
+    mrt_to_kampung_bay: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
+    mrt_to_town_bay: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
+    mrt_to_bay_kampung: train("Kampung", "mrt-kampung", "the kampung"),
+    bay_boat: {
+      label: ["Boat ride", "Take a boat ride round the bay"],
+      key: "boat",
+      run: () => G.BoatRide.ride(),
     },
+    rail_makkah: railway("Madinah", "rail-madinah"),
+    rail_madinah: railway("Makkah", "rail-makkah"),
+    play_slide: fun("Slide", "Climb up and slide down", "slide"),
+    play_swing: fun("Swing", "Sit on the swing", "swing"),
+    play_seesaw: fun("See-saw", "Rock on the see-saw", "seesaw"),
+    play_wheel: fun("Spin", "Ride the merry-go-round", "spin"),
+    play_dome: fun("Climb", "Climb the dome", "climb"),
+    play_duck: fun("Ride", "Bounce on the duck", "bounce"),
+    play_boat: fun("Ride", "Bounce on the little boat", "bounce"),
+    play_push: fun("Higher", "Push", "push-play"),
+    play_off: fun("Get off", "Get off", "exit"),
+    shop_: {
+      label: ["Shop", "See what the shop sells"],
+      key: "shop",
+      run: (id) => G.ShopBuy.open(id),
+    },
+    look_: {
+      label: ["Explore", "Explore the shop"],
+      key: "explore",
+      run: (id) => G.ShopVisit.start(id),
+    },
+    cafe_: { label: ["Eat", "Order food"], key: "eat", run: (id) => G.ShopBuy.open(id) },
+    hens_feed: { label: ["Feed", "Feed the hens"], key: "hens", run: () => G.KampungLife.hens() },
+    pond_fish: { label: ["Feed", "Feed the fish"], key: "fish", run: () => G.KampungLife.fish() },
     bus_board_: {
       label: ["Bus", "Take bus 21"],
       key: "bus",

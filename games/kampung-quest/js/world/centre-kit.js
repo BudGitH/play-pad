@@ -42,39 +42,23 @@
     ctx.pools.push({ x, z, s: s || 0.7, y: y - 0.2, warm: true });
   }
 
-  /** A wooden park bench (0.5 m high seat, solid for walkers). */
+  /** A slatted park bench (0.5 m high seat, solid for walkers). */
   function bench(B, ctx, x, z, rot) {
     const along = Math.abs(Math.sin(rot || 0)) < 0.5;
-    const hx = along ? 0.9 : 0.25;
-    const hz = along ? 0.25 : 0.9;
-    B.box("wood", x, 0.46, z, hx * 2, 0.08, hz * 2, 0xa0714a);
-    B.box(
-      "concrete",
-      x - (along ? 0.7 : 0),
-      0.22,
-      z - (along ? 0 : 0.7),
-      0.16,
-      0.44,
-      0.16,
-      0xbab6ae,
-    );
-    B.box(
-      "concrete",
-      x + (along ? 0.7 : 0),
-      0.22,
-      z + (along ? 0 : 0.7),
-      0.16,
-      0.44,
-      0.16,
-      0xbab6ae,
-    );
-    col(ctx, x - hx - 0.05, x + hx + 0.05, z - hz - 0.05, z + hz + 0.05, "bench");
+    const hx = along ? 0.95 : 0.3;
+    const hz = along ? 0.3 : 0.95;
+    P.Env.put(B, "bench_park", x, 0, z, rot || 0);
+    col(ctx, x - hx, x + hx, z - hz, z + hz, "bench");
   }
 
-  /** A raised planter with a hedge top. */
-  function planter(B, ctx, x0, z0, x1, z1) {
-    B.aabb("concrete", x0, 0, z0, x1, 0.55, z1, 0xd2cec4);
-    B.aabb("hedge", x0 + 0.1, 0.5, z0 + 0.1, x1 - 0.1, 0.95, z1 - 0.1, 0xffffff);
+  /** A stone planter of shrubs, ferns and flowers filling the rectangle; `flower` is the bloom colour. */
+  function planter(B, ctx, x0, z0, x1, z1, flower) {
+    const long = x1 - x0 >= z1 - z0;
+    const [a, b] = long ? [x1 - x0, z1 - z0] : [z1 - z0, x1 - x0];
+    P.Env.put(B, "planter_long", (x0 + x1) / 2, 0, (z0 + z1) / 2, long ? 0 : Math.PI / 2, {
+      s: [a / 4.12, Math.min(1, 0.6 + b / 3), b / 1.5],
+      c: { flower: flower || 0xe24f7a },
+    });
     col(ctx, x0, x1, z0, z1, "planter");
   }
 

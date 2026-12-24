@@ -165,6 +165,13 @@
     return null;
   }
 
+  /** Is this spot in front of a counter, where its customers queue (crowd-service-plan.js)? */
+  const atCounter = (p) =>
+    KQ.Counters.list("kampung").some((c) => {
+      const out = (p.z - c.z) * c.s;
+      return Math.abs(p.x - c.x) < 2.6 && out > -0.5 && out < 2.8;
+    });
+
   /** People standing about beside the walk graph, spread out, each facing a stable random way. */
   function loiterSlots(world, pathP) {
     const out = [];
@@ -176,7 +183,12 @@
       .forEach(function (e) {
         if (out.length >= LOITER_MAX) return;
         const spot = besideNode(world, e.n, rnd);
-        if (!spot || out.some((s) => U.dist(s.x, s.z, spot.x, spot.z) < LOITER_APART)) return;
+        if (
+          !spot ||
+          atCounter(spot) ||
+          out.some((s) => U.dist(s.x, s.z, spot.x, spot.z) < LOITER_APART)
+        )
+          return;
         out.push({
           id: "loiter:" + out.length,
           kind: "loiter",

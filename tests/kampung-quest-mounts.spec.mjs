@@ -375,8 +375,8 @@ test("greet and ride a pony, faster than running, and get down on free ground", 
   expect((await mounts(page)).hi).toBe(1);
   await kq(page, () => window.__kq.mountAct("mount:ride:pony_kiwi"));
   await step(page, 200);
-  // Out through the gate (west) and along the open lawn toward the playground.
-  const r = await rideFrom(page, "pony_kiwi", [54, 36, -Math.PI / 2], 3000);
+  // Out through the gate (west), between two posts of the covered walk, and along the lawn toward the playground.
+  const r = await rideFrom(page, "pony_kiwi", [54, 38, -Math.PI / 2], 3000);
   expect(r.speed).toBeGreaterThan(RUN * 1.3);
   expect(r.legSpread).toBeGreaterThan(0.3);
   expect((await getDown(page)).free).toBe(true);

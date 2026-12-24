@@ -192,8 +192,8 @@
     return im;
   }
 
-  /** How far a stool's centre is from its table's centre (game/seats.js and hawker-dress.js use the same). */
-  const STOOL_R = 1.05;
+  /** How far a stool's centre is from its table's centre (game/seats.js, hawker-dress.js and hdb-deck.js use it too). */
+  const STOOL_R = (P.STOOL_R = 1.12);
 
   /**
    * One stool of a table set: a stone drum (void deck), or the thin plastic seat of a hawker
@@ -218,6 +218,7 @@
       legs.push({ x: t.x, y: 0.5, z: t.z, color: t.stone ? 0x8d9396 : 0x6f757a });
       for (let k = 0; k < 4; k++) stools.push(stool(t, k));
       P.collide(colliders, t.x - 0.75, t.x + 0.75, t.z - 0.75, t.z + 0.75, "table");
+      colliders[colliders.length - 1].stool = t.stone ? 0.2 : 0.23; // how far its round seats reach (game/seats.js)
     });
     const mat = mats.paint;
     const g1 = P.cached("ttop", () => new THREE.CylinderGeometry(0.62, 0.62, 0.07, 24));

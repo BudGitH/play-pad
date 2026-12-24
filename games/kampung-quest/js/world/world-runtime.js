@@ -30,10 +30,12 @@
     });
     fans.mesh.instanceMatrix.needsUpdate = true;
     s.time = (s.time || 0) + dt;
-    s.areas.centre.train.update(dt);
+    s.areas.centre.train.update(dt, s.rig.target);
     s.areas.centre.fountain.update(dt);
-    P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
-    if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
+    s.areas.centre.bay.update(dt);
+    s.ctx.cooking.update(dt, s);
+    P.KampungCorner.animate(s.ctx.hens, s.time, s.rig.target);
+    P.Env.updateNear(s.near, s.rig.target.x, s.rig.target.z, s.tier);
     const pole = s.areas.barber.pole.material.map;
     pole.offset.y = (pole.offset.y + dt * 0.35) % 1;
   }
@@ -92,7 +94,7 @@
     if (s.indoor) P.Lighting.indoor(s.rig);
     const n = s.rig.night;
     s.pools.material.opacity = 0.8 * n;
-    s.pl.hawker.intensity = 1.0 * n;
+    s.pl.hawker.intensity = 0.4 * n;
     s.pl.hall.intensity = 0.9 + 0.9 * n;
     if (s.pl.wudu) s.pl.wudu.intensity = 0.7 * n;
     if (s.halos) s.halos.material.opacity = 0.85 * n;
@@ -148,11 +150,15 @@
     };
   }
 
-  /** The home-related members: the floors, the hero's flat and the indoor light switch (a home is lit by Lighting.indoor). */
+  /**
+   * The home-related members: the floors, the hero's flat and the indoor light switch (a home is lit by
+   * Lighting.indoor); and, for tests, what burns in the kitchens.
+   */
   function homeApi(s) {
     return {
       floors: s.B.floors,
       home: s.areas.home,
+      cooking: () => s.ctx.cooking.debug(),
       setIndoor(on) {
         s.indoor = Boolean(on);
         applyTime(s, s.minute);
@@ -178,6 +184,8 @@
     const s = Object.assign(st, { fanAngle: 0, minute: 420 });
     [s.pools, s.halos] = ["lampPools", "lampHalos"].map((n) => s.group.getObjectByName(n));
     s.roam = makeRoam(s.group, s.ctx);
+    s.near = P.Env.nearSet(s.group);
+    P.Env.release();
     const api = {
       group: s.group,
       pois: W.helpers.finishPois(st.nav.pois, st.nav.graph),
@@ -203,7 +211,10 @@
     };
     Object.assign(api, sunApi(s), homeApi(s), {
       train: s.areas.centre.train,
+      bay: s.areas.centre.bay,
       seatSpots: s.ctx.seatSpots || [],
+      play: s.ctx.play || null,
+      hens: s.ctx.hens || null,
     });
     applyTime(s, s.minute);
     setQuality(s, s.tier);

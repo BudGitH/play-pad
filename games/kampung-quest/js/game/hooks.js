@@ -161,13 +161,14 @@
    * follows the tracker's own rebuild counter, not a clock comparison: the free-running loop may
    * already have moved the clock a few seconds past the target, and a jump within the tracker's
    * one-minute slack is not a rebuild, so the azan card must survive it (ACC2-01).
+   * `quiet` skips the frame draw (see Loop.step).
    */
-  function setMinute(minute) {
+  function setMinute(minute, quiet) {
     const prayer = S().sim.prayer;
     const rebuilds = prayer.rebuilds();
     G.Loop.setMinute(minute);
     if (prayer.rebuilds() !== rebuilds) G.PrayerFlow.reset();
-    G.Loop.step(100);
+    G.Loop.step(100, quiet);
   }
 
   /**
@@ -271,7 +272,7 @@
     actors: () => ({ onStage: G.Actors.count(), built: G.Actors.built() }),
     crowdPeople: () => (S() && S().crowd ? G.Crowd.positions(S().crowd) : []),
     step: (ms, quiet) => (started() ? G.Loop.step(ms, quiet) : 0),
-    setMinute: (m) => (started() ? setMinute(m) : undefined),
+    setMinute: (m, quiet) => (started() ? setMinute(m, quiet) : undefined),
     teleport,
     /** The MRT: train, scene phase, whether the hero is in the carriage. */
     mrt: () => G.Mrt.debug(),
@@ -295,6 +296,8 @@
     forcePrayer,
     ritual: () => G.RitualFlow.debug(),
     card: () => G.RitualUI.debug(),
+    /** The visit to a shop that is on (PLAY-033): where the hero stands, the card, what is in the hands. */
+    visit: () => G.ShopVisit.debug(),
     openRite: (rite) => G.RitualFlow.open(rite),
     home: () => G.Home.debug(),
     goHome,

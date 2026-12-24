@@ -1078,6 +1078,7 @@ kbd {
 /* the barber: two columns of larger style previews, a comfortable width on any screen */
 .kq-menu-looks {
   width: min(560px, calc(100vw - 48px));
+  max-width: 100%; /* the panel at the side of a wide screen is narrower */
 }
 .kq-grid.kq-grid-looks {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2382,6 +2383,54 @@ kbd {
   margin: 0;
   font-size: 15px;
 }
+/* pictures to choose from on a card (a visit to a shop or the clinic) */
+.kq-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 8px;
+}
+.kq-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 88px;
+  padding: 8px 4px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: var(--md-sys-color-surface-container-high);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kq-choice:hover {
+  border-color: var(--md-sys-color-outline);
+}
+.kq-choice.is-on {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-highest);
+}
+.kq-choice-pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+}
+.kq-choice-name {
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+}
+.kq-stamp {
+  font-size: 26px;
+  line-height: 1.2;
+}
 .kq-stepbar {
   display: flex;
   flex-wrap: wrap;
@@ -2641,6 +2690,25 @@ kbd {
 .kq-step-art:has(.kq-posture) {
   min-height: 78px;
 }
+/* a visit has pictures to choose from as well as words: on a low screen the big picture gives way to them */
+@media (max-height: 660px) {
+  .kq-visit .kq-step-art {
+    min-height: 0;
+    font-size: 30px;
+  }
+  .kq-visit .kq-stepper-body {
+    gap: 5px;
+  }
+  .kq-visit .kq-choice {
+    min-height: 76px;
+    padding: 5px 3px;
+  }
+  .kq-visit .kq-choice-pic {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+}
 /* a phone held sideways is short: keep the words and the big Next on screen */
 @media (max-height: 520px) {
   .kq-stepper .kq-step-art {
@@ -2660,6 +2728,28 @@ kbd {
   }
   .kq-stepper .kq-step-count {
     font-size: 15px;
+  }
+  .kq-choices {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 6px;
+  }
+  .kq-choice {
+    min-height: 68px;
+    padding: 5px 2px;
+  }
+  .kq-choice-pic {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  /* the big button and Back side by side: the pictures need the height */
+  .kq-visit .kq-step-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kq-visit .kq-step-foot > .kq-step-counter,
+  .kq-visit .kq-step-foot > .kq-note {
+    grid-column: 1 / -1;
   }
 }
 /* short / narrow screens: compact region cards so Start stays in view */

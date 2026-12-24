@@ -130,5 +130,13 @@
     return { onLane, level, lanes: allLanes().map((l) => l.id) };
   }
 
-  G.EscalatorRide = { carry, ground, rideStep, laneOf, debug, level: () => level };
+  G.EscalatorRide = {
+    updateLevel,
+    carry,
+    ground,
+    rideStep,
+    laneOf,
+    debug,
+    level: () => level,
+  };
 })((window.KQ = window.KQ || {}));

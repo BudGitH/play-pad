@@ -79,6 +79,7 @@
     renderer.toneMappingExposure = 1.0; // AC-P20: a touch brighter (no clipped white, measured)
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    KQ.WorldParts.ShadowCast.attach(renderer);
     s.renderer = renderer;
     s.scene = new THREE.Scene();
     // The root never moves. three.js recomputes it every frame otherwise, and then every joint of every figure under
@@ -157,6 +158,18 @@
   }
 
   /**
+   * Put on the scene what only Start would bring: the picked hero in his or her clothes (Dani is a body of his own) and
+   * a mission star. Their shaders are half a second of work, which else falls into the first frame of play (AC-P23).
+   */
+  function rehearse(s) {
+    const own = { ihram: false, cut: "none" };
+    const gender = G.Hero.choice();
+    const wardrobe = KQ.Sim.Hero.wardrobeFor(gender).DEFAULT; // each hero has a default of their own
+    G.Player.applyOutfit(s.player, KQ.Sim.Save.defaultState().outfit, own, wardrobe, { gender });
+    G.Markers.starFor(s.markers, s.npcs.agents[0]);
+  }
+
+  /**
    * Compile the shader programs the auto-downgrade can reach behind the loading screen: the start
    * tier and every tier BELOW it (Loop.monitor only ever drops tiers), so Start, the first walk to
    * a new area and a downgrade never freeze on a compile (PERF-08, R2-PERF-01, R2-PERF-04). Higher
@@ -172,6 +185,7 @@
     const start = s.quality;
     const heroShown = s.player.group.visible;
     s.player.group.visible = true;
+    rehearse(s);
     s.renderer.setSize(2, 2, false);
     const order = TIERS.slice(0, TIERS.indexOf(start)).concat(start);
     for (const tier of order) {

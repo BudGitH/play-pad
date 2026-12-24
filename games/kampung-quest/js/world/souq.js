@@ -314,8 +314,8 @@
     },
     zamzam: {
       fit: zamzam,
-      title: "ZAMZAM",
-      sub: "Water bottles",
+      title: "AIR MINUM",
+      sub: "Drinking water",
       bg: "#2a7fc4",
       band: 0x2a7fc4,
       stripe: 0xf6f3ec,

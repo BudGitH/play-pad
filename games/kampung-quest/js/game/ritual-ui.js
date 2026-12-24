@@ -225,10 +225,40 @@
     return row;
   }
 
-  /** The body of a card: art, title, lines, recitation, counter, note. */
-  function bodyOf(card, rs) {
+  /**
+   * The pictures to choose from on a card ({ id, emoji, name, hex, on }): each on a patch of its own colour.
+   * The big button waits until one is chosen (card.next.disabled), and a tap can always be changed.
+   */
+  function choicesOf(card, onPick) {
+    const row = el("div", { cls: "kq-choices", role: "group", "aria-label": card.title });
+    card.choices.forEach(function (o) {
+      const pic = el("span", { cls: "kq-choice-pic", "aria-hidden": "true", text: o.emoji });
+      pic.style.background = o.hex;
+      const b = el(
+        "button",
+        {
+          type: "button",
+          cls: "kq-choice" + (o.on ? " is-on" : ""),
+          "data-id": o.id,
+          "aria-pressed": String(Boolean(o.on)),
+          on: { click: () => onPick(o.id) },
+        },
+        pic,
+        el("span", {
+          cls: "kq-choice-name",
+          text: o.name.charAt(0).toUpperCase() + o.name.slice(1),
+        }),
+      );
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  /** The body of a card: art, title, lines, choices, recitation, counter, note. */
+  function bodyOf(card, rs, h) {
     const kids = [art(card), el("h3", { cls: "kq-step-title", text: card.title })];
     (card.how || []).forEach((t) => kids.push(el("p", { cls: "kq-step-how", text: t })));
+    if (card.choices) kids.push(choicesOf(card, h.onChoose));
     const texts = card.texts || [];
     if (texts.length) {
       rs.textIndex = Math.min(rs.textIndex || 0, texts.length - 1);
@@ -380,10 +410,10 @@
   }
 
   /**
-   * Open a stepper sheet. h: { label, onNext, onBack, onGo, onExtra(id), onClose(reason) }.
+   * Open a stepper sheet. h: { label, cls, onNext, onBack, onGo, onExtra(id), onChoose(id), onClose(reason) }.
    * Returns a controller { show(card), close(), tick(dt), minimise(by), restore(), needsTap(),
    * relayout(), nextBtn, minimised }. `card`:
-   * { kicker, index, total, emoji | picture, title, how[], texts[] (ritual text items), counter
+   * { kicker, index, total, emoji | picture, title, how[], choices[], texts[] (ritual text items), counter
    *   { count, target, unit, plural }, next { label, disabled, cls }, canBack, go, extras[], note,
    *   chip { name, count, cue } (what the minimised chip says), key (changes when the card changes:
    *   resets the reading position) }.
@@ -393,6 +423,7 @@
     const rs = { cursor: null, auto: false, full: false, textIndex: 0, key: null };
     const ctl = { rs, card: null, closed: false, minimised: false, by: null, chip: null };
     const parts = shell(() => ctl.minimise("child"));
+    if (h.cls) parts.box.classList.add(h.cls);
     rs.redraw = () => draw(ctl, h, parts);
     ctl.show = (card) => show(ctl, card);
     ctl.close = (reason) => closeCard(ctl, h, reason || "done");
@@ -454,7 +485,7 @@
     const p = progress(card);
     if (p) parts.prog.appendChild(p);
     U.clear(parts.body);
-    bodyOf(card, ctl.rs).forEach((n) => parts.body.appendChild(n));
+    bodyOf(card, ctl.rs, h).forEach((n) => parts.body.appendChild(n));
     U.clear(parts.foot);
     parts.foot.appendChild(footOf(card, h, ctl));
     parts.body.scrollTop = keep;

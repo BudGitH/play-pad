@@ -6,7 +6,8 @@
  *          and walks out of the same front door. A "Skip ride" button puts the bus at the next stop at once.
  * BUSINESS CONTEXT: PLAY-018 ("we should also be able to go into the bus, which will go to the other town").
  *   The hero is held (Player.lock) the whole time; the bus's body is out of the world's colliders while he is aboard.
- *   Routes: westbound town centre -> kampung; eastbound kampung (north side stop) -> town centre (bus.js `routeOf`).
+ *   Routes: westbound Gelam Bay -> town centre -> kampung; eastbound kampung (north side stop) -> town centre ->
+ *   Gelam Bay (bus.js `routeOf`); the hero rides one stop at a time.
  * DEPENDENCIES: bus.js (setRider, skipToStop, stopInfo, model), vehicle-rig.js (toWorld), vehicle-occupants.js
  *   (seats), player.js, camera.js, ride-ui.js, audio.js.
  * ========================================================================== */
@@ -43,6 +44,8 @@
     bus_stop_n: "the kampung",
     bus_town: "Town Centre",
     bus_town_n: "Town Centre",
+    bus_bay: "Gelam Bay",
+    bus_bay_n: "Gelam Bay",
   };
 
   /** The hero's place in the bus frame: { lat, z } (lat is to the bus's left). */
@@ -259,6 +262,8 @@
   /** Why the hero cannot ride just now, in a line for a child; null when a ride may start. */
   function whyNot(stopId, info) {
     if (info.here !== stopId || info.doors < 0.6) return "Bus 21 is on its way. Wait at the stop.";
+    if (!info.next && stopId === "bus_bay_n")
+      return "This bus goes on over the bridge. For the Town Centre, take the bus from across the road.";
     if (!info.next)
       return "This bus goes on out of town. For the Town Centre, take the bus from the stop by the mosque.";
     return null;

@@ -34,11 +34,12 @@
 
   /**
    * Is this head piece off in a posture? Brims and helmets in the prayer (F.capBack poses); a helmet in bed too; any hat
-   * at the wheel under a car's or the lorry's roof (rig.hatOff, vehicles.js): real cabins have no room over a hat.
+   * at the wheel under a car's or the lorry's roof (rig.hatOff, vehicles.js): real cabins have no room over a hat; any
+   * hat in the barber's chair (rig.hatOff = "chair", visit-stage.js).
    * @param {string} type the head piece  @param {Function} [pose] the pose function (F.POSES)  @param {object} [rig] who
    */
   F.Hats.offIn = function (type, pose, rig) {
-    if (rig && rig.hatOff && pose === F.POSES.drive) return F.Hats.is(type);
+    if (rig && (rig.hatOff === "chair" || (rig.hatOff && pose === F.POSES.drive))) return F.Hats.is(type); // prettier-ignore
     if (!pose || !(pose.capBack || pose === F.POSES.lie)) return false; // the common case: this runs each frame for each figure
     return pose.capBack ? F.Hats.brimmed(type) : isHelmet(type);
   };

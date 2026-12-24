@@ -103,12 +103,15 @@
       mosque_hall: 8,
       park: 10,
       playground: 7,
+      kampung_house: 6,
+      lotus_pond: 6,
       block_a: 8,
       block_b: 8,
       block_c: 8,
       library: 5,
       mrt_kampung: 3,
       mrt_town: 3,
+      mrt_bay: 3,
       mall: 6,
       town_library: 5,
       bazaar: 8,
@@ -125,6 +128,7 @@
     group.traverse((o) => {
       if (o.isMesh && o !== group) o.matrixAutoUpdate = false;
     });
+    group.matrixAutoUpdate = false; // else three works out every child's place again, each frame
   }
 
   /** Heavy static batches are split into ground cells so culling works (see Batch.build). */
@@ -167,27 +171,28 @@
     finishDetail(group, ctx, W.parts.makeHeightAt(B.floors));
     if (P.AOField && P.Surface) P.Surface.apply(group, P.AOField.build(L, ctx.colliders));
     freezeStatics(group);
-    group.add(areas.centre.train.group, areas.centre.fountain.group);
+    group.add(areas.centre.train.group, areas.centre.fountain.group, areas.centre.bay.group);
     scene.add(group);
     P.Sky.fromPrayerTimes();
     const rig = P.Lighting.create(scene, opts.renderer, tier);
-    rig.glow = Object.keys(P.Materials.GLOW).map((k) => ({
-      mat: kit.mats[k],
-      base: P.Materials.GLOW[k],
-    }));
+    rig.glow = Object.keys(P.Materials.GLOW)
+      .filter((k) => kit.mats[k])
+      .map((k) => ({
+        mat: kit.mats[k],
+        base: P.Materials.GLOW[k],
+      }));
     const pl = pointLights(group, areas.mosque, L);
     const nav = P.Nav.build(L);
     return W.runtime({ scene, group, kit, ctx, areas, inst, rig, nav, B, tier, pl });
   }
-  /** Light pools, contact shadows, steam and the map edge (need the final floors/colliders). */
+  /** Light pools, contact shadows, the kitchens' fire and smoke, and the map edge (need the final floors/colliders). */
   function finishDetail(group, ctx, heightAt) {
     const spots = ctx.lamps.map((p) => ({ x: p.x, z: p.z, s: 1 })).concat(ctx.pools);
     group.add(lampPools(spots, heightAt));
     const halos = lampHalos(ctx);
     if (halos) group.add(halos);
     P.Detail.contactShadows(group, ctx.colliders, heightAt, []);
-    ctx.steamSprites = P.Clutter.steam(group, ctx.steam || []);
-    if (P.Life) ctx.smokeSprites = P.Life.smoke(group, (ctx.steam || [])[3]);
+    ctx.cooking = P.Cook.finish(group, ctx.mats, ctx);
     if (P.Foliage) {
       const C = ctx.colliders;
       const blocked = (x, z) =>

@@ -26,8 +26,11 @@
   const KERB_LANE = 1.9;
   /** Where it leaves and enters town (the west end x = -END_W, the east end x = END_E), its cruising speed (m/s), how long it waits with the doors open (s). */
   const END_W = 70;
-  const END_E = 212;
+  const END_E = 362;
   const CRUISE = 7;
+  /** Out of the hero's sight (m from him) it makes up time (m/s), so nobody waits much longer now that the road is twice as long. */
+  const FAR = 95;
+  const FAR_CRUISE = 13;
   const DWELL = 8;
   /** The bus waits at most this long (s) beyond DWELL for people still walking up to it. */
   const WAIT_MORE = 6;
@@ -93,6 +96,7 @@
    * The stops of one run in driving order ([{ id, x }], x = the bus's middle when its front door is at the shelter):
    * westbound the town centre stop (south side) then the kampung stop; eastbound the town centre stop on the north
    * side (the bus's left doors face the pavement either way); eastbound it first serves the kampung's north-side stop. PLAY-018.
+   * Gelam Bay (PLAY-033) is the first stop westbound and the last one eastbound.
    */
   function routeOf(dir) {
     const c = KQ.WorldParts.LAYOUT.centre;
@@ -101,8 +105,10 @@
       return [
         { id: "bus_stop_n", x: mid(c.busStops[2]) - DOOR },
         { id: "bus_town_n", x: mid(c.busStops[1]) - DOOR },
+        { id: "bus_bay_n", x: mid(c.busStops[4]) - DOOR },
       ];
     return [
+      { id: "bus_bay", x: mid(c.busStops[3]) + DOOR },
       { id: "bus_town", x: mid(c.busStops[0]) + DOOR },
       { id: "bus_stop", x: stopX() },
     ];
@@ -224,7 +230,8 @@
 
   /** The speed the bus wants now: cruising, easing to a halt at the stop, never past anyone ahead. */
   function wanted() {
-    let want = CRUISE;
+    const hero = S().player.pos;
+    let want = Math.hypot(B.sim.x - hero.x, B.sim.z - hero.z) > FAR ? FAR_CRUISE : CRUISE;
     if (target())
       want = Math.min(want, Math.sqrt(2 * STOP_RATE * Math.max(0, before(B.sim.x, target()))));
     const all = obstacles();

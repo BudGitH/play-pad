@@ -38,7 +38,7 @@ export function sayHiTo(id) {
   const k = window.__kq;
   const m = G.S.crowd.byId.get(id);
   const spot = G.Collide.freeSpot(G.S.world.colliders, m.x + 1.4, m.z, 0.4);
-  k.place(spot.x, spot.z, Math.atan2(m.x - spot.x, m.z - spot.z));
+  k.place(spot.x, spot.z, Math.atan2(m.x - spot.x, m.z - spot.z), true); // not drawn: up to 12 people are tried
   window.run(0.3);
   const target = k.state().target;
   // only press when the prompt really is "Say hi": a shop counter in reach would open its menu instead
@@ -46,9 +46,11 @@ export function sayHiTo(id) {
   return { target, ok, hi: k.hi() };
 }
 
-/** Make `run`, `greetable` and `sayHiTo` available to the scenarios as page globals. */
+/** Make `run`, `greetable`, `sayHiTo`, `sayHiToSomebody` and `quietSpot` available to the scenarios as page globals. */
 export async function installHelpers(page) {
-  const defs = [run, greetable, sayHiTo].map((f) => String(f).replace("export ", ""));
+  const defs = [run, greetable, sayHiTo, sayHiToSomebody, quietSpot].map((f) =>
+    String(f).replace("export ", ""),
+  );
   await page.addScriptTag({ content: defs.join("\n") });
 }
 
@@ -85,7 +87,7 @@ export function waveLockScenario() {
   k.teleport("playground");
   run(2);
   const out = {};
-  sayHiTo(greetable()[0].id);
+  sayHiToSomebody(); // beside a slide or a swing the big button is "Play": somebody further along is greeted
   out.waving = P.locked && P.forcedPose === "wave";
   G.Player.lock(P, null, "sit"); // a rite takes the hero during the wave
   run(2); // the 1.3 s wave timer runs out
@@ -94,10 +96,32 @@ export function waveLockScenario() {
   out.freed = !P.locked;
   G.Player.lock(P, null, "sit");
   run(2.5);
-  sayHiTo(greetable()[0].id);
+  sayHiToSomebody();
   out.noWaveOnHold = P.forcedPose === "sit";
   G.Player.release(P);
   return out;
+}
+
+/** Say hi to the nearest extra for whom the big button is "Say hi"; false when there is none. */
+export function sayHiToSomebody() {
+  const { byId } = window.KQ.Game.S.crowd;
+  return greetable()
+    .slice(0, 12)
+    .some((m) => byId.get(m.id) && sayHiTo(m.id).ok);
+}
+
+/** Of the open ground within 14 m of the hero, the place furthest from everybody in the crowd (room for two). */
+export function quietSpot() {
+  const G = window.KQ.Game;
+  const { crowd, world, player } = G.S;
+  const free = (x, z) =>
+    G.CrowdZones.clear(world, x, z, 0.6) && Math.abs(world.heightAt(x, z) - player.pos.y) < 0.1;
+  const near = (x, z) => Math.min(...crowd.members.map((m) => Math.hypot(m.x - x, m.z - z)));
+  const all = [];
+  for (let x = -14; x <= 14; x += 1)
+    for (let z = -14; z <= 14; z += 1) all.push({ x: player.pos.x + x, z: player.pos.z + z });
+  const spots = all.filter((p) => free(p.x, p.z) && free(p.x + 1.3, p.z));
+  return spots.sort((a, b) => near(b.x, b.z) - near(a.x, a.z))[0];
 }
 
 /** Bring cast neighbour `id` next to the hero, standing free in daylight, and report the chooser. */
@@ -118,7 +142,7 @@ export function castStage(id) {
     });
   run(2);
   const A = G.S.npcs.byId[id];
-  const hero = G.S.player.pos;
+  const hero = window.quietSpot(); // children play here: "Say hi" goes to whoever stands nearest
   A.hidden = false;
   A.show = 1;
   A.group.visible = true;
@@ -153,7 +177,7 @@ export function castAfter([id, secs]) {
   };
 }
 
-/** The playground's happy pose and the dates pose are timed holds: neither frees a later hold, and neither starts on one. */
+/** The happy wave and the dates pose are timed holds: neither frees a later hold, and neither starts on one. */
 export function happyLockScenario() {
   const k = window.__kq;
   const G = window.KQ.Game;
@@ -162,7 +186,7 @@ export function happyLockScenario() {
   k.teleport("playground");
   run(2);
   const out = {};
-  G.Services.play(); // a wave for 2 s
+  G.Player.lockFor(P, 2, "wave");
   out.waving = P.locked && P.forcedPose === "wave";
   G.Player.lock(P, null, "sit"); // a rite takes the hero during the wave
   run(3); // the 2 s timer runs out
@@ -226,7 +250,8 @@ export function footballStartScenario() {
   const out = {};
   k.setMinute(600);
   k.teleport("playground");
-  run(1);
+  k.stopEvent(); // the town may have started an event of its own by now, and they run one at a time
+  run(4);
   window.__scene0 = G.S.scene.children.length;
   out.forced = k.forceEvent("football");
   out.second = k.forceEvent("rain"); // one at a time
@@ -433,7 +458,7 @@ export function fiveHellosScenario() {
     for (const m of greetable().slice(0, 8)) {
       if (sim.missions.progress().stepIndex > 0 || !G.S.crowd.byId.get(m.id)) break;
       run(2);
-      sayHiTo(m.id);
+      if (G.S.crowd.byId.get(m.id)) sayHiTo(m.id); // someone may have walked out of the crowd meanwhile
       out.counts.push(sim.missions.progress().count);
     }
     if (sim.missions.progress().stepIndex > 0) break;

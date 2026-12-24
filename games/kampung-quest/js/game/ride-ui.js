@@ -21,12 +21,14 @@
     G.S.root.appendChild(btn);
   }
 
-  /** Show (on) or hide the button; `line` is its spoken label, `fn` what a tap does. */
-  function skip(on, line, fn) {
+  /** Show (on) or hide the button; `line` is its spoken label, `fn` what a tap does, `word` what stands on it. */
+  function skip(on, line, fn, word) {
     if (!btn) make();
     onTap = on ? fn : null;
     btn.style.display = on ? "block" : "none";
-    if (on) btn.setAttribute("aria-label", line);
+    if (!on) return;
+    btn.textContent = word || "Skip ride";
+    btn.setAttribute("aria-label", line);
   }
 
   G.RideUI = { skip };

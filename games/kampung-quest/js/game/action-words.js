@@ -21,6 +21,12 @@
     "M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.4 2.3 2.8 2.3 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.4 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12zM5.5 7.4a2 2.6 0 1 1 0 5.2 2 2.6 0 0 1 0-5.2zM9.2 2.8a2 2.7 0 1 1 0 5.4 2 2.7 0 0 1 0-5.4zM14.8 2.8a2 2.7 0 1 1 0 5.4 2 2.7 0 0 1 0-5.4zM18.5 7.4a2 2.6 0 1 1 0 5.2 2 2.6 0 0 1 0-5.2z";
   ICONS.animal =
     "M3 19v-3.5l3-1.3.8-5.2 3 2.8h4.2l2.2-4.8 2.3 1.1-1.2 4.6 3.7 2.3V19h-2.3v-2.4h-2.2V19h-2.2v-3.4H9.6V19H7.4v-2.4H5.3V19z";
+  ICONS.slide =
+    "M4 3h2v3h3V3h2v5.2c3 .6 4 3 5.2 6 .8 2 1.8 3.3 4.8 3.3V20c-4.6 0-6.2-2-7.3-4.8-.7-1.9-1.4-3.4-2.7-4V21H9v-3H6v3H4zm2 5v2.5h3V8zm0 4.5V15h3v-2.5z";
+  ICONS.swingset =
+    "M4 3h16v2h-.8L22 21h-2.1L17.2 5H16v10h1.5v2h-11v-2H8V5H6.8L4.1 21H2L4.8 5H4zm6 2v10h4V5z";
+  ICONS.seesaw =
+    "M2.6 14.6 20.8 7.4l.8 1.9-7.4 2.9L17 19H8l2.4-5.3-7 2.8zM5 9.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM18.5 2.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z";
   ICONS.lift = "M12 3 6 10h12zM12 21 6 14h12z";
   ICONS.bed =
     "M3 18V7h2v7h14v-3a3 3 0 0 0-3-3h-6v6H5v4zm4-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 14v4h2v-4z";
@@ -30,6 +36,8 @@
     "M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H7v2H4v-2.3A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zM5 6v5h14V6zm2 8.5v2h2v-2zm8 0v2h2v-2z";
   ICONS.bench = "M3 10h18v3H3zM4 13h2v6H4zm14 0h2v6h-2zM5 5h14v3.4H5z";
   ICONS.tv = "M3 4h18v12H3zm2 2v8h14V6zM8 18h8v2H8z";
+  ICONS.look =
+    "M12 5c5 0 8.6 4.2 10 7-1.4 2.8-5 7-10 7S3.4 14.8 2 12c1.4-2.8 5-7 10-7zm0 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z";
   ICONS.pot =
     "M3 11h18v3a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM1 12h2v2H1zm20 0h2v2h-2zM9 3h2v6H9zm4 1h2v5h-2z";
 
@@ -41,7 +49,13 @@
     talk: { icon: "talk", word: "Talk", say: "Tap the big button to talk." },
     "say-hi": { icon: "hand", word: "Say hi", say: "Tap the big button to say hi." },
     eat: { icon: "bowl", word: "Eat", say: "Tap the big button to pick some food." },
+    shop: { icon: "bag", word: "Shop", say: "Tap Shop to see what they sell." },
     buy: { icon: "bag", word: "Buy", say: "Tap the big button to buy something." },
+    explore: {
+      icon: "look",
+      word: "Explore",
+      say: "Tap Explore to look round and make something.",
+    },
     pray: { icon: "mosque", word: "Pray", say: "Tap Pray. I will help you with every step." },
     wudu: { icon: "drop", word: "Wudu", say: "Tap Wudu to wash with water before you pray." },
     "pray-here": {
@@ -71,7 +85,6 @@
     drive: { icon: "car", word: "Drive", say: "Tap Drive to get in." },
     exit: { icon: "exit", word: "Get off", say: "Tap Get off to climb down." },
     pickup: { icon: "hand", word: "Pick up", say: "Tap Pick up to take it." },
-    play: { icon: "star", word: "Play", say: "Tap Play to have fun." },
     haircut: { icon: "scissors", word: "Haircut", say: "Tap Haircut to change your hair." },
     clothes: { icon: "shirt", word: "Clothes", say: "Tap Clothes to try new clothes." },
     checkup: { icon: "heart", word: "Check-up", say: "Tap Check-up to see the doctor." },
@@ -86,7 +99,33 @@
     shuttle: { icon: "car", word: "Shuttle", say: "Tap Shuttle to ride the pilgrims' bus." },
     zamzam: { icon: "drop", word: "Zamzam", say: "Tap Zamzam to get a drink." },
     bus: { icon: "bus", word: "Bus", say: "Tap Bus to ride bus 21." },
-    mrt: { icon: "train", word: "MRT", say: "Tap MRT to ride the train." },
+    "mrt-town": { icon: "train", word: "Town", say: "Tap Town to ride the train to town." },
+    "mrt-kampung": { icon: "train", word: "Kampung", say: "Tap Kampung to ride the train there." },
+    "mrt-bay": {
+      icon: "train",
+      word: "Gelam Bay",
+      say: "Tap Gelam Bay to ride to the waterfront.",
+    },
+    "rail-madinah": {
+      icon: "train",
+      word: "Madinah",
+      say: "Tap Madinah to ride the fast train there.",
+    },
+    "rail-makkah": {
+      icon: "train",
+      word: "Makkah",
+      say: "Tap Makkah to ride the fast train there.",
+    },
+    boat: { icon: "boat", word: "Boat ride", say: "Tap Boat ride to sail round the bay." },
+    slide: { icon: "slide", word: "Slide", say: "Tap Slide to climb up and whoosh down." },
+    swing: { icon: "swingset", word: "Swing", say: "Tap Swing to sit on the swing." },
+    seesaw: { icon: "seesaw", word: "See-saw", say: "Tap See-saw to go up and down." },
+    spin: { icon: "refresh", word: "Spin", say: "Tap Spin to ride the merry-go-round." },
+    climb: { icon: "jump", word: "Climb", say: "Tap Climb to climb to the top." },
+    bounce: { icon: "animal", word: "Ride", say: "Tap Ride to bounce on the spring." },
+    "push-play": { icon: "jump", word: "Push", say: "Tap the big button to go higher and faster." },
+    fish: { icon: "drop", word: "Feed", say: "Tap Feed to give the fish some bread." },
+    hens: { icon: "paw", word: "Feed", say: "Tap Feed to give the hens some corn." },
     wave: { icon: "hand", word: "Wave", say: "Tap Wave to wave back." },
     sip: { icon: "drop", word: "Sip", say: "Tap Sip to take a drink." },
     feed: { icon: "paw", word: "Feed", say: "Tap Feed to give the cat a treat." },
@@ -116,7 +155,6 @@
     home_cook: "cook",
     home_leave: "leave",
     recycling_bins: "recycle",
-    playground: "play",
     bus_stop_bench: "sit",
     shuttle_: "shuttle",
   };

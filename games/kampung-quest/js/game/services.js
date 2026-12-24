@@ -1,13 +1,14 @@
 /* ============================================================================
  * FILE: services.js
  * PURPOSE: What happens at each place: hawker stall, mini-mart, barber, clinic, library,
- *          recycling, playground and the bus stop bench, plus the one-tap Rest (home door, bench,
+ *          recycling and the bus stop bench, plus the one-tap Rest (home door, bench,
  *          or anywhere when Tired).
  * BUSINESS CONTEXT: AC-10 (eat to refill hunger; rest at home refills energy; barber changes the
  *   hair piece; the clinic check-up refills energy; the library gives a story card; coins never go
  *   negative), AC-11 (a bought item for the active "buy" step is carried, not eaten), edge case
  *   "coins exactly 0 -> 'You need N more coins - try helping Pakcik Rahman!'".
- * DEPENDENCIES: KQ.Sim.Economy / Needs, ui-menus.js, mission-flow.js, player.js, seats.js.
+ * DEPENDENCIES: KQ.Sim.Economy / Needs, ui-menus.js, mission-flow.js, player.js, seats.js,
+ *   order-flow.js (being served), shop-buy.js (closed shops), KQ.Counters.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -68,7 +69,7 @@
    * Turn the economy's buy result into feedback: sound, mission notification, toast and a wave;
    * returns {ok, hint} for the sheet.
    */
-  function buyResult(res, placeId, item, forMission) {
+  function buyResult(res, placeId, item, forMission, counter) {
     if (!res.ok) {
       G.Audio.play("hint");
       return { ok: false, hint: res.hint };
@@ -83,8 +84,11 @@
       G.UI.toast("Sedap! " + foodLine(), "good");
       hint += " " + foodLine(); // the sheet announces this hint last, so it must carry the level
     }
-    if (!forMission && item.hunger > 0) G.EatFlow.start(item);
-    else happy("wave", 1.6);
+    const after = () => {
+      if (!forMission && item.hunger > 0) G.EatFlow.start(item);
+      else happy("wave", 1.6);
+    };
+    if (!G.OrderFlow.start(counter, item, after)) after();
     return { ok: true, hint };
   }
 
@@ -95,12 +99,12 @@
 
   /**
    * Buy an item at a place; a bought item wanted by the active mission is carried (no needs
-   * change), otherwise it is eaten.
+   * change), otherwise it is eaten. `counter`: whose people serve the hero (KQ.Counters), if any.
    */
-  function buyAt(placeId, item) {
+  function buyAt(placeId, item, counter) {
     const forMission = wantedByMission(placeId, item.id);
     const options = forMission ? {} : { needs: sim().needs };
-    return buyResult(sim().economy.buy(item.id, options), placeId, item, forMission);
+    return buyResult(sim().economy.buy(item.id, options), placeId, item, forMission, counter);
   }
 
   /**
@@ -117,18 +121,21 @@
 
   /**
    * Open the hawker stall menu for a counter, with an intro that says whether the hero is already
-   * full.
+   * full. A closed stall says when it opens, but still sells what the mission in hand needs.
    */
   function stall(counterId) {
     const poiId = counterId.replace("counter_", "stall_");
+    const counter = KQ.Counters.get(poiId) ? poiId : poiId.replace("stall_", "");
     const info = G.Names.STALL[poiId] || ["Hawker stall", null];
     const items = KQ.Sim.MENU.filter((m) => m.stall === poiId);
+    const wanted = items.some((m) => wantedByMission(poiId, m.id));
+    if (!wanted && G.ShopBuy.shut(counter)) return;
     G.Menus.itemSheet({
       title: info[0],
       items,
       coins: () => sim().economy.coins,
       tagFor: tagFor(poiId),
-      onBuy: (item) => buyAt(poiId, item),
+      onBuy: (item) => buyAt(poiId, item, counter),
       intro: sim().needs.canEat()
         ? "Tap a picture to buy it."
         : "You are full already, but you can still buy for a mission.",
@@ -168,6 +175,7 @@
   function barber() {
     if (G.Hero.isGirl()) return girlAtBarber();
     G.Menus.barber({
+      onClose: inTheChair(),
       price: KQ.Sim.SERVICES.barber.price,
       current: () => sim().outfit,
       coins: () => sim().economy.coins,
@@ -182,11 +190,33 @@
         sim().outfit = { hair: look.hair, hat: look.hat };
         sim().umrah.setCut("none"); // a new look from the barber replaces the tahallul haircut
         G.Player.applyOutfit(S().player, sim().outfit);
+        S().player.rig.hatOff = false; // the new look goes on in the chair
+        G.Audio.play("snip");
+        G.RitualLook.puff(7);
         G.Audio.play("good");
         S().hudDirty = true;
         return { ok: true, hint: "Handsome! Looking sharp." };
       },
     });
+  }
+
+  /**
+   * The hero walks to the free chair at the mirrors and sits while the sheet of haircuts is open. Returns what to do when
+   * it closes: get up again. Nothing to do when the hero is held by something else.
+   */
+  function inTheChair() {
+    const rec = KQ.ShopSpots.get("barber");
+    const P = S().player;
+    if (!rec || P.locked || G.HomeSeq.busy()) return undefined;
+    const room = G.VisitStage.begin(rec);
+    const spot = G.VisitStage.standing(rec.spots.chair);
+    G.Player.lock(P, null, "idle");
+    G.VisitStage.go(room, spot, () => undefined);
+    G.VisitStage.filmHero(spot, "worn");
+    return function () {
+      G.Camera.clearShot();
+      G.VisitStage.halt(() => G.Player.release(P));
+    };
   }
 
   /** The barber's cuts are boys' cuts: the girl hero is sent (kindly) to the tailor for her hair or hijab, free. */
@@ -198,30 +228,6 @@
         "For a ponytail, braids, a bun, a bob or a pretty hijab, visit the tailor's Butik by the park. It's free!",
       ],
       buttons: [{ label: "OK", primary: true, icon: "check" }],
-    });
-  }
-
-  /** Open Dr Nurul's friendly clinic card; the Check-up button refills energy. */
-  function clinic() {
-    G.Menus.card({
-      title: "Dr Nurul's clinic",
-      paragraphs: [
-        "Assalamualaikum! Come in. Let's give you a friendly check-up: open wide, say aaah, and breathe in and out.",
-        "Everything looks good. A little rest and plenty of water will make you strong!",
-      ],
-      buttons: [
-        {
-          label: "Check-up",
-          primary: true,
-          icon: "heart",
-          onClick() {
-            sim().needs.checkup();
-            G.Audio.play("good");
-            G.UI.toast("All better! Your energy is full.", "good");
-          },
-        },
-        { label: "Later" },
-      ],
     });
   }
 
@@ -349,13 +355,6 @@
     G.MissionFlow.notify({ type: "goto", target: "recycling" });
   }
 
-  /** Playground fun: a cheerful sound, a toast and a wave. */
-  function play() {
-    G.Audio.play("good");
-    G.UI.toast("Wheee! Playing is fun.", "good", 2400);
-    happy("wave", 2);
-  }
-
   /** The bus stop a bench belongs to (the nearer one), as a place id. */
   function nearestStop(hero) {
     const pois = S().world.pois;
@@ -394,13 +393,12 @@
 
   G.Services = {
     stall,
+    buyAt,
     minimart,
     souq,
     barber,
-    clinic,
     library,
     recycle,
-    play,
     bench,
     restHere,
     restRefusal,

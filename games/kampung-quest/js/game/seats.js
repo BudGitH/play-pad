@@ -3,7 +3,7 @@
  * PURPOSE: Finds the places a figure can really sit (hawker stools, park benches, the bus
  *          stop bench) from the world colliders, and hands them out to NPCs.
  * BUSINESS CONTEXT: AC-5 (NPCs sit and eat). Heights follow the world builders: table sets
- *   have four stools (top 0.60 m, 1.05 m from the centre), benches have a 0.50 m seat.
+ *   have four stools (top 0.60 m, 1.12 m from the centre), benches have a 0.50 m seat.
  *   Every seat is checked once (PLAY-018 AC6): a seat whose spot, knees or feet are over a shrub, a hedge, a planter,
  *   a tree bed or a bush is turned round when that fixes it (a bench facing a hedge) or dropped, so nobody (NPC,
  *   crowd extra or the hero) ever sits "in a bush"; `rejected` lists what was dropped and why.
@@ -16,15 +16,17 @@
   const U = G.U;
   const STOOL_TOP = 0.6;
   const BENCH_TOP = 0.5;
-  /** Seat edge in front of a seat's centre: a stool drum is 0.2 m across the top (0.23 hawker), a bench is 0.5 m deep. */
-  const STOOL_FRONT = 0.22;
+  /** Seat edge in front of a seat's centre: a bench is 0.5 m deep; a stone stool is round, 0.2 m from its middle to its rim. */
+  const STOOL_ROUND = 0.2;
+  /** Each leg hangs this far beside the middle of a round stool, where the rim is nearer. */
+  const LEG_SIDE = 0.1;
   const BENCH_FRONT = 0.25;
   /** Table top height (a table is drawn 0.86 m up with a 0.035 m thick top, world/trees.js). */
   const TABLE_TOP = 0.895;
   /** A hawker table is a disc this wide (world/trees.js): a seated person's knees must stay out of it. */
   const TABLE_R = 0.62;
   /** A stool's centre is this far from the table's centre (world/trees.js and hawker-dress.js draw it there). */
-  const STOOL_R = 1.05;
+  const STOOL_R = KQ.WorldParts.STOOL_R;
 
   // ------------------------------------------------------------------ foliage: where nobody may sit
   /** Meshes of the world that are plants, planting beds or trunks (the "batch:" ones hold world-space triangles). */
@@ -146,6 +148,7 @@
   /** Four stool seats around a table, each facing the table. */
   function stools(c) {
     const m = centre(c);
+    const round = c.stool || STOOL_ROUND;
     const out = [];
     for (let k = 0; k < 4; k += 1) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
@@ -157,7 +160,8 @@
         y: STOOL_TOP, // the stool meshes sit at absolute heights (world/trees.js), not on the terrain
         heading: Math.atan2(m.x - x, m.z - z),
         kind: "stool",
-        front: STOOL_FRONT,
+        front: Math.sqrt(round * round - LEG_SIDE * LEG_SIDE),
+        round,
         table: { x: m.x, z: m.z, top: TABLE_TOP, r: TABLE_R },
       });
     }
@@ -226,8 +230,8 @@
       else if (c.kind === "bench")
         seats.push(...benchSeats(c, benchFacing(world, c, i % 2 ? 0 : Math.PI), BENCH_TOP));
       else if (c.kind === "bus-bench")
-        seats.push(...benchSeats(c, Math.PI, BENCH_TOP, c.maxZ - 0.75)); // the slab is 0.5 m deep, 0.5 to 1.0 m in from the shelter's back
-      else if (c.kind === "bus-bench-n") seats.push(...benchSeats(c, 0, BENCH_TOP, c.minZ + 0.25)); // the north-side shelter is the mirror: back at z0, facing +z
+        seats.push(...benchSeats(c, Math.PI, BENCH_TOP, c.maxZ - 0.77)); // the slab is 0.5 m deep, 0.5 to 1.0 m in from the shelter's back
+      else if (c.kind === "bus-bench-n") seats.push(...benchSeats(c, 0, BENCH_TOP, c.minZ + 0.77)); // the north-side shelter is the mirror: back at z0, facing +z
     });
     (world.seatSpots || []).forEach((s) => seats.push(Object.assign({ kind: "chair" }, s)));
     G.Seats.rejected.length = 0;

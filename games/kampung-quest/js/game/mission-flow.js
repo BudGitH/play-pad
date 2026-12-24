@@ -245,7 +245,7 @@
   /** Stars over the heads of neighbours who have a mission to give. */
   function syncStars() {
     const m = sim().missions;
-    const free = !m.active() && !m.isPausedNow();
+    const free = !m.active() && !m.isPausedNow() && !G.ShopVisit.open();
     const givers = free ? m.available().flatMap((x) => KQ.Sim.Flex.giversOf(x)) : [];
     S().npcs.agents.forEach(function (A) {
       const praying = Boolean(A.goal && A.goal.kind === "pray");
@@ -272,7 +272,15 @@
     if (o.type === "find")
       return prog.pick && world.pois[prog.pick] ? poiPos(world.pois[prog.pick]) : null;
     if (o.markerKind === "npc") return npcPos(o.target);
-    return world.pois[o.target] ? poiPos(world.pois[o.target]) : null;
+    const poi = world.pois[o.target] || trainThere(o, world);
+    return poi ? poiPos(poi) : null;
+  }
+
+  /** A "take" step to the other holy city's station points at the station here: that is where the ride begins. */
+  function trainThere(o, world) {
+    const R = KQ.WorldParts.RAIL;
+    const far = o.type === "take" && [R.makkah, R.madinah].some((r) => r.id === o.target);
+    return far && world.city ? world.pois[R[world.city()].id] : null;
   }
 
   /** A place's { x, z }. */

@@ -23,9 +23,10 @@
         range: 2.2,
       }),
     );
-    (ctx.bazaarStalls || []).forEach((s) =>
-      add("counter_" + s.id, "stall_" + s.id, s.x, s.z + (s.facing ? -0.6 : 0.6), "Order food"),
-    );
+    (ctx.bazaarStalls || []).forEach((s) => {
+      const q = P.Cook.tillSpot(s.id, 0.6);
+      add("counter_" + s.id, "stall_" + s.id, q.x, q.z, "Order food");
+    });
     (ctx.mallCounters || []).forEach((c) => add(c.id, c.poi, c.x, c.z + 0.6, "Order food"));
     if (ctx.mallKiosk)
       add(
@@ -47,10 +48,12 @@
     BOARD_SPOTS.forEach((b) =>
       add("bus_board_" + b.id, b.id, b.x, b.z, "Take the bus", { range: 2.8 }),
     );
+    P.GelamNav.interactables(ctx, add);
+    P.ShopRoom.tills("kampung", (id, x, z, label) => add(id, "gelam_street", x, z, label));
     return list;
   }
 
-  /** Build the district into the shared batch; returns { train, fountain, interactables }. */
+  /** Build the district into the shared batch; returns { train, fountain, bay, list }. */
   function build(B, ctx, kit) {
     const L = ctx.L;
     P.CentreKit.TREES.length = 0;
@@ -63,6 +66,8 @@
     P.CentreBazaar.build(B, ctx);
     P.CentrePark.build(B, ctx);
     P.BusPark.build(B, ctx);
+    P.Gelam.build(B, ctx);
+    const bay = P.GelamBay.build(B, ctx, kit);
     P.Edge.build(B, ctx);
     const train = P.CentreTrain.create(kit, L.centre.mrt);
     P.Centre.fill = {
@@ -75,7 +80,7 @@
     }; // the sign atlas must stay under its size
     const A = P.CentreMall.ATRIUM;
     const fountain = P.CentreFountain.create((A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2);
-    return { train, fountain, list: interactables(ctx) };
+    return { train, fountain, bay, list: interactables(ctx) };
   }
 
   P.Centre = { build, interactables, ctx: null };

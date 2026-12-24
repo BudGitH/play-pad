@@ -426,9 +426,12 @@
     mesh.instanceMatrix.needsUpdate = true;
   }
 
+  /** The steps of a station further away than this many metres are not drawn: 10 000 triangles for a few pixels. */
+  const SEEN = 70;
+
   /**
    * The moving steps for every lane of every station.
-   * @returns {object} `{ mesh, lanes, update(dt), state(), probe(id) }`
+   * @returns {object} `{ mesh, lanes, update(dt, at), state(), probe(id) }`; `at` {x, z} = where the hero is
    */
   function create(kit, M) {
     const all = [];
@@ -445,14 +448,19 @@
       for (let k = 0; k < all.length * N; k += 1) mesh.instanceMatrix.array[k * 16 + e] = 1;
     });
     const T = { phase: 0 };
-    const draw = () => placeSteps(mesh, all, N, g, T.phase);
+    const draw = (at) => {
+      const near = at ? all.filter((l) => Math.hypot(l.cx - at.x, l.z - at.z) < SEEN) : all;
+      mesh.visible = near.length > 0;
+      mesh.count = near.length * N;
+      placeSteps(mesh, near, N, g, T.phase);
+    };
     draw();
     return {
       mesh,
       lanes: all,
-      update(dt) {
+      update(dt, at) {
         T.phase = (T.phase + SPEED * dt) % (N * PITCH);
-        draw();
+        draw(at);
       },
       state: () => ({ phase: T.phase, speed: SPEED, pitch: PITCH, steps: N, lanes: all.length }),
       probe: (id) => probeStep(all, id, N, g, T.phase),

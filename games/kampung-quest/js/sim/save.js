@@ -39,8 +39,8 @@
   const LOOK_KEY = "kampung-quest:look";
   /** The walkable world is about +/-72 m (edge colliders); a saved position must sit inside it. */
   const WORLD_HALF = REGION ? 1000 : 70;
-  /** The kampung world grew east into the town centre (x to about 222 m). */
-  const WORLD_X = REGION ? 1000 : 224;
+  /** The kampung world grew east into the town centre and Gelam Bay (x to about 372 m). */
+  const WORLD_X = REGION ? 1000 : 371;
   const MAX_REV = 1e9;
   /**
    * The revision this tab last loaded or wrote (tab-local: every page has its own copy of this
@@ -82,6 +82,8 @@
       hero: Object.assign({}, DEFAULT_HERO),
       looks: [null, null, null],
       mat: Object.assign({}, DEFAULT_MAT),
+      keepsakes: [],
+      visits: [],
       pos: null,
       settings: { muted: false, quality: "med" },
     };
@@ -221,6 +223,8 @@
       hero,
       looks: cleanLooks(raw.looks),
       mat: cleanMat(raw.mat),
+      keepsakes: KQ.Sim.Goods ? KQ.Sim.Goods.sanitize(raw.keepsakes) : [],
+      visits: KQ.Sim.Visit ? KQ.Sim.Visit.sanitize(raw.visits) : [],
       pos: cleanPos(raw.pos),
       settings: {
         muted: settings.muted === true,
@@ -406,6 +410,8 @@
       hero: sim.hero || base.hero,
       looks: sim.looks || base.looks,
       mat: sim.mat || base.mat,
+      keepsakes: sim.keepsakes ? sim.keepsakes.snapshot() : [],
+      visits: sim.visits ? sim.visits.snapshot() : [],
       pos: sim.pos || null,
       settings: sim.settings || base.settings,
     };
@@ -421,6 +427,8 @@
     if (sim.prayer && state.prayers) sim.prayer.restore(state.prayers);
     if (sim.umrah && state.rituals) sim.umrah.restore(state.rituals);
     if (sim.hints) sim.hints.restore(state.hints);
+    if (sim.keepsakes) sim.keepsakes.restore(state.keepsakes);
+    if (sim.visits) sim.visits.restore(state.visits);
   }
 
   /** The revision this tab holds (for the cross-tab `storage` listener). */

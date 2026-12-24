@@ -72,9 +72,7 @@
 
   /** Hay bales (a small stack) at x, z with a collider. */
   function hay(B, cols, x, z) {
-    B.box("paint", x, 0.3, z, 1.4, 0.6, 0.8, 0xd9b95a);
-    B.box("paint", x + 1.45, 0.3, z, 1.4, 0.6, 0.8, 0xd2b052);
-    B.box("paint", x + 0.72, 0.9, z, 1.4, 0.6, 0.8, 0xe0c266);
+    [[0, 0, 0.04], [1.45, 0, -0.05], [0.72, 0.6, 0.1]].forEach(([dx, y, rot]) => P.Env.put(B, "hay_bale", x + dx, y, z, rot)); // prettier-ignore
     solid(cols, x - 0.75, z - 0.45, x + 2.2, z + 0.45, "hay");
   }
 

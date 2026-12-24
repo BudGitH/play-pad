@@ -60,17 +60,18 @@
       [0, 2].forEach((k) => backRail(B, t, (k / 4) * Math.PI * 2 + Math.PI / 4));
     });
   }
-  /** The bent steel back rail behind one stool (angle a around the table). */
+  /** The steel back rail behind one stool (angle a around the table): two posts on the floor, two rails, clear of the seat. */
   function backRail(B, t, a) {
-    const r = 1.2;
+    const r = P.STOOL_R + 0.32;
     const x = t.x + Math.cos(a) * r;
     const z = t.z + Math.sin(a) * r;
     const ry = -a - Math.PI / 2;
-    [0.62, 0.88].forEach((y) => B.box("metal", x, y, z, 0.5, 0.04, 0.04, 0xc9ced3, ry));
-    [-0.22, 0.22].forEach((d) => {
+    [0.72, 0.95].forEach((y) => B.box("metal", x, y, z, 0.5, 0.04, 0.03, 0xc9ced3, ry));
+    [-0.23, 0.23].forEach((d) => {
       const px = x - Math.sin(a) * d;
       const pz = z + Math.cos(a) * d;
-      B.box("metal", px, 0.6, pz, 0.04, 0.6, 0.04, 0xc9ced3, ry);
+      B.cyl("metal", px, 0.55, pz, 0.019, 0.82, 8, 0xc9ced3); // from the tiles (0.14) up
+      B.cyl("metal", px, 0.15, pz, 0.04, 0.02, 10, 0xb4babf);
     });
   }
 

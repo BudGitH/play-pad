@@ -9,9 +9,10 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
 
   P.LAYOUT = {
-    // The playable ground (PLAY-018): the kampung (x -72..72) plus the town centre east of it (x 72..222).
+    // The playable ground (PLAY-018): the kampung (x -72..72) plus the town centre east of it (x 72..222)
+    // and Gelam Bay (PLAY-033, x 222..372: layout-gelam.js; the last stretch is the bridge over the bay).
     // There is no wall at x = 72; only the outer edge stops anyone (world-build.js boundary()).
-    bounds: { x0: -72, x1: 222, z0: -72, z1: 72 },
+    bounds: { x0: -72, x1: 372, z0: -72, z1: 72 },
     kampung: { x0: -72, x1: 72, z0: -72, z1: 72 }, // the original square (the hand-placed estate)
     road: {
       half: 3.5, // carriageway |c| < 3.5, sidewalk 3.5..6
@@ -35,6 +36,7 @@
     blocks: [
       {
         id: "block_a",
+        mural: 1, // the end wall with the rainbow relief: +1 = east, towards the town
         home: true, // the hero's home: its lift has real doors (home.js)
         num: "118",
         x0: -56,

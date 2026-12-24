@@ -24,7 +24,7 @@
     if (clear(world, slot.x, slot.z)) out.push(slot);
   }
 
-  /** A stall-holder behind every bazaar stall, in an apron colour, facing the lane. */
+  /** A stall-holder behind every bazaar stall that sells dates, clothes or toys, facing the lane. */
   function bazaarKeepers(world) {
     const Z = L().bazaar;
     const W = KQ.WorldParts.CentreBazaar.W;
@@ -36,6 +36,7 @@
       const cx = x0 + W * (i + 0.5);
       [0, 1].forEach((row) => {
         const north = row === 0;
+        if (KQ.WorldParts.CentreBazaar.cooks(row, i)) return; // its own cook and customers (crowd-service.js)
         put(out, world, {
           id: "keeper:bz:" + row + ":" + i,
           kind: "keeper",
@@ -51,11 +52,11 @@
     return out;
   }
 
-  /** A short queue beside each food stall's stand (the first person leans at the counter). */
+  /** A short queue at each food counter of the mall (the first person leans at the counter). */
   function stallQueues(world) {
     const out = [];
     Object.keys(world.pois)
-      .filter((k) => /^stall_(bazaar|mall)_/.test(k))
+      .filter((k) => /^stall_mall_/.test(k))
       .forEach((id) => {
         const p = world.pois[id];
         C()
@@ -283,10 +284,10 @@
       }));
   }
 
-  /** Chat circles in the plaza, the atrium and the bazaar's ends. */
-  function chats(world) {
+  /** Chat circles in a list of areas { name, x0, x1, z0, z1, groups }. */
+  function chats(world, areas) {
     const out = [];
-    chatAreas().forEach((area) => {
+    areas.forEach((area) => {
       const taken = [];
       G.CrowdZones.openPoints(world, area, 1.4, 2.5).forEach((p) => {
         if (taken.length >= area.groups || taken.some((q) => U.dist(p.x, p.z, q.x, q.z) < 6))
@@ -299,6 +300,7 @@
   }
 
   G.CrowdZonesCentre = {
+    chats,
     build: (world) => {
       if (!KQ.WorldParts.LAYOUT.centre || !world.pois.mall) return [];
       return [].concat(
@@ -309,7 +311,7 @@
         library(world),
         stations(world),
         busStops(world),
-        chats(world),
+        chats(world, chatAreas()),
       );
     },
   };

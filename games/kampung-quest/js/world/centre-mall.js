@@ -59,26 +59,39 @@
     facade(B, ctx, M);
     roofs(B, ctx, M);
   }
-  /** The south facade: shop windows under the first-floor band, the door gap, big sign, canopy. */
+  /** The upper front: 11 finned bays with lit glazing behind the fins. */
+  function upper(B, ctx, M) {
+    const n = 11;
+    const w = (M.x1 - M.x0) / n;
+    for (let i = 0; i < n; i++) {
+      const x = M.x0 + w * (i + 0.5);
+      P.Env.put(B, "mall_upper", x, M.h - 4.45, M.z1 + 0.1, 0, { s: [w / 3, 1, 1] });
+      B.plane("windowLit", x, M.h - 2.65, M.z1 + 0.13, w - 0.3, 2.5, 0, ctx.win.uv(i % 8));
+    }
+  }
+
+  /** The south facade: modelled shop windows below, finned glazing above, the big sign and the entrance canopy. */
   function facade(B, ctx, M) {
     const { x0, x1, z1, h, door } = M;
     [
       [x0, door.x0],
       [door.x1, x1],
     ].forEach(([a, b]) => {
-      K().wall(B, ctx, { axis: "x", at: z1, a, b, t: 0.4, h: 0.6, color: 0xb8b2a6, kind: "lib" });
-      B.plane("glass", (a + b) / 2, 2.6, z1 + 0.1, b - a, 3.9, 0);
-      K().col(ctx, a, b, z1 - 0.2, z1 + 0.2, "lib-glass");
-      B.aabb("plaster", a, 4.55, z1 - 0.2, b, h, z1 + 0.2, 0xece3d2);
+      const n = Math.round((b - a) / 2.75);
+      const w = (b - a) / n;
+      for (let i = 0; i < n; i++)
+        P.Env.put(B, "mall_shop", a + w * (i + 0.5), 0, z1 + 0.1, 0, {
+          s: [w / 3, 1, 1],
+          c: { fascia: [0x2f3b4a, 0x7b3f9e, 0x1a8c7a, 0xb5533c][(i + (a > 125 ? 2 : 0)) % 4] },
+        });
+      K().col(ctx, a, b, z1 - 0.2, z1 + 0.35, "lib-glass");
     });
-    B.aabb("plaster", door.x0, 4.55, z1 - 0.2, door.x1, h, z1 + 0.2, 0xece3d2);
-    for (let x = x0 + 2; x < x1 - 1; x += 3.2) {
-      B.plane("windowLit", x, 6.7, z1 + 0.22, 1.9, 1.7, 0, ctx.win.uv(Math.floor(x) % 8));
-    }
+    upper(B, ctx, M);
+    const cx = (door.x0 + door.x1) / 2;
     K().sign(B, ctx, {
-      x: (door.x0 + door.x1) / 2,
-      y: h - 1.0,
-      z: z1 + 0.25,
+      x: cx,
+      y: h + 0.75,
+      z: z1 + 0.3,
       w: 9,
       h: 1.4,
       text: "PLAZA KAMPUNG",
@@ -86,12 +99,12 @@
       bg: "#d9822b",
       bg2: "#b8651d",
     });
-    B.aabb("paint", door.x0 - 1, 4.4, z1 + 0.2, door.x1 + 1, 4.58, z1 + 3.2, 0xf4f1ea);
-    [door.x0 - 0.8, door.x1 + 0.8].forEach((x) => {
-      B.cyl("metal", x, 2.2, z1 + 3.0, 0.1, 4.4, 10, 0xb9bec3);
-      K().col(ctx, x - 0.15, x + 0.15, z1 + 2.85, z1 + 3.15, "column");
-    });
-    K().lampStrip(B, ctx, (door.x0 + door.x1) / 2, 4.3, z1 + 1.6, 6, 0.2, 1.1);
+    B.box("metal", cx, h + 0.75, z1 + 0.22, 9.2, 1.55, 0.1, 0x8a6a45);
+    P.Env.put(B, "mall_canopy", cx, 0, z1 + 0.1, 0);
+    [-5.7, 5.7].forEach((o) =>
+      K().col(ctx, cx + o - 0.2, cx + o + 0.2, z1 + 2.65, z1 + 3.05, "column"),
+    );
+    ctx.pools.push({ x: cx, z: z1 + 1.8, s: 1.1, y: 4.3, warm: true });
   }
   /** The first-floor slab (with the atrium hole), the roof with a skylight, a balcony rail and the gallery. */
   function roofs(B, ctx, M) {

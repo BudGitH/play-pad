@@ -99,9 +99,11 @@ test("a neighbour who is praying, hidden indoors or in a dialogue gets no Say hi
     const A = G.S.npcs.byId.nenek;
     const labels = () =>
       G.Interact.find()
-        .filter((t) => t.agent && t.kind === "hi")
-        .map((t) => t.id); // her own Say hi, not a child's
+        .filter((t) => t.agent && t.kind === "hi" && t.id === "nenek")
+        .map((t) => t.id); // her own Say hi, not that of a child who happens to come by
     const out = {};
+    window.run(26); // she was greeted a moment ago: nobody is offered twice within 25 s
+    const free = labels();
     A.goal = { kind: "pray", x: A.x, z: A.z };
     window.run(0.3);
     out.praying = labels();
@@ -114,9 +116,10 @@ test("a neighbour who is praying, hidden indoors or in a dialogue gets no Say hi
     A.talking = true;
     window.run(0.3);
     out.talking = labels();
-    return out;
+    return { free, out };
   });
-  for (const k of Object.keys(r)) expect(r[k], k).toEqual([]);
+  expect(r.free, "she has one when she is free").toEqual(["nenek"]);
+  for (const k of Object.keys(r.out)) expect(r.out[k], k).toEqual([]);
 });
 
 test("the hero's wave never frees a hold that a prayer or rite took meanwhile, nor starts on top of one", async () => {
@@ -149,7 +152,7 @@ test("a11y: the chip's status region exists from boot; the bubble countdown is n
     G.S.sim.missions.accept("prata_dash");
     for (let i = 0; i < 40; i += 1) {
       G.S.sim.missions.tick(5);
-      window.__kq.step(300); // one mission-steps check each time
+      window.__kq.step(300, true); // one mission-steps check each time; nothing to look at
     }
     G.UI.announce = real;
     out.said = said.filter((t) => /bubble|bonus/i.test(t));

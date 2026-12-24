@@ -25,12 +25,13 @@ function visit(spot) {
   return window.__kq.crowd();
 }
 
-/** Browser-side: people standing inside a wall or prop (seated ones are placed on stools by design). */
+/** Browser-side: people standing inside a wall or prop. Not the seated (on stools by design), nor those on a playground
+ * ride (kampung-quest-playground.spec.mjs measures them against it). */
 function peopleInWalls() {
   const G = window.KQ.Game;
   return window.__kq
     .crowdPeople()
-    .filter((p) => !p.seated)
+    .filter((p) => !p.seated && !p.id.startsWith("ride:"))
     .filter((p) => G.Collide.blockedAt(G.S.world.colliders, p.x, p.z, 0.2))
     .map((p) => p.id + " (" + p.kind + ") at " + p.x.toFixed(1) + "," + p.z.toFixed(1));
 }
@@ -159,15 +160,25 @@ test("extras never take a seat the cast neighbours hold, and free it when they l
   await kq(page, visit, { ...HAWKER, minute: 735 });
   const audit = await kq(page, () => {
     const S = window.KQ.Game.S;
+    // held by an extra for as long as they sit, or kept all day for the customers of a stall
     const crowdSeats = S.npcs.seats.filter((s) => s.taken === "crowd").length;
+    const kept = S.npcs.seats.filter((s) => /^service:/.test(s.taken || ""));
     const cast = S.npcs.agents.filter((a) => a.seat).length;
     // store staff / customers sit on their own furniture, not on the shared seats
-    const members = window.__kq
-      .crowdPeople()
-      .filter((p) => p.seated && !p.id.startsWith("store:")).length;
-    return { crowdSeats, cast, members };
+    const seated = window.__kq.crowdPeople().filter((p) => p.seated && !p.id.startsWith("store:"));
+    const customers = seated.filter((p) => p.id.startsWith("service:"));
+    const onKept = new Set(
+      customers.map((p) => kept.findIndex((s) => Math.hypot(s.x - p.x, s.z - p.z) < 0.4)),
+    );
+    return {
+      ...{ crowdSeats, cast, members: seated.length - customers.length },
+      customers: customers.length,
+      onKept: onKept.has(-1) ? -1 : onKept.size,
+    };
   });
   expect(audit.crowdSeats, "every seated extra holds exactly one seat").toBe(audit.members);
+  expect(audit.customers, "customers of the stalls sit down to eat").toBeGreaterThan(3);
+  expect(audit.onKept, "each on a stool of their own, kept for the stall").toBe(audit.customers);
   expect(audit.crowdSeats).toBeGreaterThan(8);
   const emptied = await kq(page, () => {
     window.__kq.setMinute(120);

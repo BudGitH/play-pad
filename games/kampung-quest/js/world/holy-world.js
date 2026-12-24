@@ -56,12 +56,15 @@
     group.traverse((o) => {
       if (o.isMesh && o !== group) o.matrixAutoUpdate = false;
     });
+    group.matrixAutoUpdate = false; // else three works out every child's place again, each frame
   }
 
   /** Pigeons, lamp halos and the invisible edge walls (added after the static batch is built). */
   function extras(group, ctx, mats) {
     const pigeons = P.HolyPigeons.build(group, mats);
     P.HolyWater.build(group); // fountains, the oasis pond and the Zamzam streams: 3 draw calls
+    ctx.cooking = P.Cook.finish(group, mats, ctx); // the kitchens' fire, smoke and turning spits
+    if (ctx.play) P.Playground.movers(group, null, ctx.play); // the garden's swings, wheel and riders: 1 draw call
     const hl = halos(ctx);
     if (hl) group.add(hl);
     edges(ctx.colliders, P.HolyMadinah.BOUNDS);
@@ -70,11 +73,11 @@
   }
 
   /** The scenery steps, in order; each is named so the debug hook can list what exists. */
-  function steps(c, group, mats, out) {
+  function steps(c, out) {
     const list = [
       ["haram", () => P.HolyHaram.build(c)],
       ["makkah", () => Object.assign(out, P.HolyMakkah.build(c))],
-      ["nabawi", () => P.HolyNabawi.build(c, group, mats)],
+      ["nabawi", () => P.HolyNabawi.build(c)],
       ["nabawiInside", () => P.HolyNabawiInside.build(c)],
       ["madinah", () => (out.mad = P.HolyMadinah.build(c))],
     ];
@@ -84,6 +87,12 @@
       done.push(s[0]);
     });
     return done;
+  }
+
+  /** Is a dust patch clear of the paved Hijaz quarter? (Its streets are swept.) */
+  function offTown(p) {
+    const t = P.HIJAZ.areas[0];
+    return p.z + p.rz < t.z0 + 8 || p.x + p.rx < t.x0 || p.x - p.rx > t.x1;
   }
 
   /** Palms, mountains, desert dressing and dust as instanced / merged meshes (both cities). */
@@ -105,12 +114,14 @@
     P.HolyGround.dust(
       group,
       mats.dust,
-      P.HolyGround.patches(mk, 71, 200).concat(P.HolyGround.patches(md, 72, 70)),
+      P.HolyGround.patches(mk, 71, 200)
+        .filter(offTown)
+        .concat(P.HolyGround.patches(md, 72, 70)),
     );
     out.herd = P.CamelHerd.create(group, colliders);
   }
 
-  /** Interior point lights that follow the hero inside the Prophet's Mosque hall (cheap warm light). */
+  /** Three warm point lights, moved to wherever the hero is (see LIT): the count never changes, so nothing recompiles. */
   function interiorLights(group) {
     const lights = [0, 1, 2].map((i) => {
       const l = new THREE.PointLight(0xffe2b8, 0, 24, 1.6);
@@ -121,22 +132,48 @@
     return lights;
   }
 
-  /** Is (x, z) under the Nabawi hall roof? */
-  function inHall(x, z) {
-    return x > HALL.x0 && x < HALL.x1 && z > HALL.z0 && z < HALL.z1;
+  /**
+   * Where the three lights stand. box = [x0, z0, x1, z1]; k = strength; `day` true = lit all day (a hall), else floodlights
+   * that come on at night; at = three places, or offsets from the hero when `follow` is set.
+   */
+  const LIT = [
+    {
+      box: [HALL.x0, HALL.z0, HALL.x1, HALL.z1],
+      day: true,
+      follow: true,
+      k: 1.3,
+      range: 24,
+      at: [[0, 6.4, 0], [9, 6.4, -7], [-9, 6.4, 7]], // prettier-ignore
+    },
+    { box: [-60, -57, 60, 57], k: 2.6, range: 95, at: [[4, 30, -34], [-34, 30, 22], [30, 30, 24]] }, // prettier-ignore
+    { box: [-60, -118, 60, -57], k: 0.6, range: 70, at: [[-24, 16, -90], [24, 16, -90], [0, 18, -76]] }, // prettier-ignore
+    { box: [23, 199, 58, 213], day: true, follow: true, k: 1.0, range: 20, at: [[0, 4.4, 0], [8, 4.4, 2], [-8, 4.4, -2]] }, // prettier-ignore
+    { box: [-23, 181, 23, 232], k: 1.7, range: 46, at: [[-9, 9, 199], [9, 9, 213], [0, 12, 188]] }, // prettier-ignore
+    { box: [-100, 184, -76, 200], day: true, k: 1.0, range: 20, at: [[-96, 3.1, 191], [-88, 3.1, 191], [-80, 3.1, 191]] }, // prettier-ignore
+    { box: [44, 238, 116, 276], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
+    { box: [646, -208, 694, -170], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
+    { box: [545, -100, 655, -30], k: 1.7, range: 60, at: [[572, 8, -63], [600, 8, -56], [628, 8, -63]] }, // prettier-ignore
+    { box: [58, 184, 102, 236], k: 1.5, range: 34, at: [[67, 5, 199], [67, 5, 213], [84, 9, 193]] }, // prettier-ignore
+    // the lamps of the Hijaz quarter's lanes, wherever no zone above covers them
+    { box: [-122, 135, 125, 250], k: 0.9, range: 26, follow: true, at: [[0, 5, 0], [9, 5, 2], [-9, 5, -2]] }, // prettier-ignore
+  ];
+
+  /** The light zone at (x, z), if any. */
+  function litAt(x, z) {
+    return LIT.find((o) => x > o.box[0] && z > o.box[1] && x < o.box[2] && z < o.box[3]);
   }
 
-  /** Move the hall lights with the hero (full strength inside, off outside). */
+  /** Move the three lights to the hero's zone (halls all day, courts after dark), fading in and out. */
   function followHall(s, v) {
-    const inside = inHall(v.x, v.z);
-    const k = inside ? 1.3 : 0;
-    const offs = [
-      [0, 0],
-      [9, -7],
-      [-9, 7],
-    ];
+    const o = litAt(v.x, v.z);
+    const k = o ? o.k * (o.day ? 1 : s.rig.night) : 0;
     s.hall.forEach((l, i) => {
-      l.position.set(v.x + offs[i][0], 6.4, v.z + offs[i][1]);
+      if (o) {
+        const p = o.at[i];
+        l.position.set(p[0] + (o.follow ? v.x : 0), p[1], p[2] + (o.follow ? v.z : 0));
+        l.distance = o.range;
+        l.color.setHex(o.day ? 0xffe2b8 : 0xfff0dc); // lamps indoors, floodlights outside
+      }
       l.intensity += (k - l.intensity) * 0.25;
     });
   }
@@ -145,6 +182,7 @@
   function setCity(s, city) {
     if (s.city === city) return false;
     s.city = city;
+    s.rail.park(city);
     Object.keys(s.pois).forEach((k) => delete s.pois[k]);
     Object.assign(s.pois, s.nav.pois[city]);
     s.interactables.length = 0;
@@ -175,7 +213,7 @@
     return hints[s.tier];
   }
 
-  /** Sunrise and sunset overrides, as the kampung world offers. */
+  /** Sunrise and sunset overrides, as the kampung world offers; and, for tests, what burns in the kitchens. */
   function sunApi(s) {
     return {
       setSunTimes(rise, set) {
@@ -185,6 +223,7 @@
         return r;
       },
       sunTimes: () => ({ rise: P.Sky.sun.rise, set: P.Sky.sun.set }),
+      cooking: () => s.cooking.debug(),
     };
   }
 
@@ -194,9 +233,10 @@
     return { sun: s.rig.sun, hemi: s.rig.hemi, street, hall: s.hall[0], roaming: [] };
   }
 
-  /** The home-related members: the floors, the hero's flat (Makkah only) and the indoor light switch. */
+  /** The home-related members: the floors, the hero's flat (Makkah only), the indoor light switch; and the playground. */
   function homeApi(api, s) {
     api.floors = s.floors;
+    api.play = s.play;
     Object.defineProperty(api, "home", {
       get: () => (s.city === "makkah" ? s.home : null),
       enumerable: true,
@@ -206,6 +246,14 @@
       applyTime(s, s.minute);
     };
     return api;
+  }
+
+  /** Everything that moves by itself: pigeons, fountains, camels, and the kitchens' fire and smoke. */
+  function move(s, dt) {
+    s.pigeons.update(dt, s.hero);
+    P.HolyWater.update(dt, s.rig.night);
+    P.CamelHerd.update(s.herd, dt, s.hero);
+    s.cooking.update(dt, s);
   }
 
   /** The contract object the game uses (same shape as KQ.World.build's result). */
@@ -221,17 +269,18 @@
       heightAt: s.heightAt,
       qualityHints: (tier) => KQ.World.HINTS[tier || s.tier],
       update(dt, clock) {
-        s.minute = clock && typeof clock.minute === "number" ? clock.minute : s.minute;
-        applyTime(s, s.minute);
-        s.pigeons.update(dt || 0, s.hero);
-        P.HolyWater.update(dt || 0, s.rig.night);
-        P.CamelHerd.update(s.herd, dt || 0, s.hero);
+        applyTime(
+          s,
+          (s.minute = clock && typeof clock.minute === "number" ? clock.minute : s.minute),
+        );
+        move(s, dt || 0);
       },
       setQuality: (tier) => setQuality(s, tier),
       setShadowTarget(v) {
         s.rig.target.set(v.x, 0, v.z);
         P.Lighting.placeSun(s.rig);
         s.hero = { x: v.x, z: v.z };
+        P.Env.updateNear(s.near, v.x, v.z, s.tier);
         setCity(s, Holy.cityOf(v.x));
         followHall(s, v);
       },
@@ -239,6 +288,7 @@
       city: () => s.city,
       setCity: (c) => setCity(s, c),
       sites: s.sites,
+      rail: s.rail,
       pigeons: s.pigeons.count,
       camels: () => P.CamelHerd.describe(s.herd),
     };
@@ -279,6 +329,14 @@
   function addExtraPois(nav) {
     if (P.Stables) P.Stables.makkah.addPois(nav.pois.makkah, nav.graph);
     addSouqPois(nav);
+    P.ShopRoom.tills("haramain", (id, x, z, label) =>
+      nav.interactables.makkah.push({
+        id,
+        poi: "souq_hijaz",
+        pos: new THREE.Vector3(x, 0, z),
+        label,
+      }),
+    );
   }
 
   /** A place of interest at each city's dates kiosk (missions: "buy dates at the souq"), at its door. */
@@ -318,7 +376,7 @@
       kind: "makkah",
       mats: kit.mats,
       scene,
-      origin: { x: 0, z: 260 },
+      origin: { x: -90, z: -470 }, // off the map, north of the hills
       topFloor: 6,
       street,
     });
@@ -335,6 +393,7 @@
       halos: o.hl,
       pigeons: o.pigeons,
       herd: o.herd,
+      rail: o.rail,
       hero: null,
       minute: 420,
       tier: o.opts.quality || "high",
@@ -346,6 +405,9 @@
       home: o.home,
       heightAt: KQ.World.parts.makeHeightAt(o.B.floors),
       hall: interiorLights(o.group),
+      near: P.Env.nearSet(o.group),
+      play: o.ctx.play || null,
+      cooking: o.ctx.cooking,
     };
   }
 
@@ -363,6 +425,28 @@
     return rig;
   }
 
+  /** The shared material kit plus this world's own materials and the picture sheet of the modelled parts. */
+  function holyKit(opts) {
+    const kit = KQ.World.parts.makeKit(opts);
+    P.HolyKit.extendMats(kit.mats);
+    // Gold leaf rather than polished brass: a full metal mirrors the blue sky and turns olive out here.
+    [kit.mats.gold, kit.mats.dome].forEach((m) => {
+      m.metalness = 0.3;
+      m.roughness = 0.42;
+      m.envMapIntensity = 0.6;
+    });
+    P.EnvArt.create(kit.mats); // kiswah belt, friezes, lattices, signs
+    return kit;
+  }
+
+  /** The train is its own group, because it moves; it is the last model built, so the decoded shapes can go. */
+  function addTrain(scene, kit) {
+    const rail = P.HolyRail.build(kit);
+    P.Env.release();
+    scene.add(rail.group);
+    return rail;
+  }
+
   /**
    * Build the whole Haramain world once.
    * @param scene the THREE scene; opts { quality, renderer, assetBase } like KQ.World.build.
@@ -370,15 +454,14 @@
    */
   function buildWorld(scene, opts) {
     opts = opts || {};
-    const kit = KQ.World.parts.makeKit(opts);
-    P.HolyKit.extendMats(kit.mats);
+    const kit = holyKit(opts);
     const B = new P.Batch(Object.assign({}, P.Materials.UV_SCALES, P.HolyKit.UV), CHUNK);
     B.floors = [];
     const group = new THREE.Group();
     group.name = "holyWorld";
     const ctx = { B, colliders: [], lamps: [], mats: kit.mats, atlas: kit.atlas };
     const out = {};
-    const sites = steps(ctx, group, kit.mats, out);
+    const sites = steps(ctx, out);
     instanced(group, kit.mats, out, ctx.colliders);
     B.build(kit.mats, group);
     const { pigeons, hl } = extras(group, ctx, kit.mats);
@@ -398,6 +481,7 @@
       opts,
       hl,
       pigeons,
+      rail: addTrain(scene, kit),
       herd: out.herd,
       home: makeHome(scene, kit, nav),
     });

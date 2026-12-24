@@ -79,9 +79,10 @@
     });
   }
 
-  /** Where a stall's cook stands: just behind the counter. */
-  function stallCook(poi) {
-    return { x: poi.pos.x, z: poi.pos.z - 2.1 };
+  /** Where a neighbour who runs a stall stands: behind the counter at the till (the cook has the stove). */
+  function stallCook(id, poi) {
+    const c = KQ.Counters.get(id);
+    return c ? G.ServicePlan.staff(c).till : { x: poi.pos.x, z: poi.pos.z - 2.1 };
   }
 
   /** A personal standing spot near the POI so figures do not stack on one point. */
@@ -168,8 +169,15 @@
       return { kind: "wander", x: at.x, z: at.z, heading: poi.facing, free, poi: r.poi };
     }
     if (r.poi.indexOf("stall_") === 0) {
-      const cook = stallCook(poi);
-      return { kind: "stand", x: poi.pos.x, z: poi.pos.z, heading: 0, cookSpot: cook };
+      const cook = stallCook(r.poi, poi);
+      return {
+        kind: "stand",
+        x: poi.pos.x,
+        z: poi.pos.z,
+        heading: 0,
+        cookSpot: cook,
+        stall: r.poi,
+      };
     }
     const s = standSpot(M, A, poi);
     const heading = lookOpen(M, poi.pos.x, poi.pos.z, poi.facing);

@@ -132,7 +132,7 @@
     const geo = sleepDuvetGeo(len, wid);
     P.HomeSoft.put({ B, ox: 0, oz: 0 }, "paint", geo, { x: 0, y: 0, z: 0 }, color, { tint: 0.08 });
     const m = B.build(mats, null)[0];
-    m.matrixAutoUpdate = true;
+    m.matrixAutoUpdate = m.matrixWorldAutoUpdate = true;
     m.position.set(4.12 + K.ox, 0.57, Plan().SPOTS.bed.z + K.oz);
     m.visible = false;
     return m;

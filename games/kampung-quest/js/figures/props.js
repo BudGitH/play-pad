@@ -278,5 +278,13 @@
     (pool[m.userData.propKind] = pool[m.userData.propKind] || []).push(m);
   }
 
-  F.Props = { acquire, release, kindFor, KINDS: Object.keys(BUILD) };
+  /** More dishes and which menu items are served on them (props-more.js). */
+  function learn(builds, items) {
+    Object.assign(BUILD, builds);
+    Object.assign(ITEMS, items);
+    F.Props.KINDS = Object.keys(BUILD);
+  }
+
+  const make = { disc, blob, box, dish };
+  F.Props = { acquire, release, kindFor, learn, make, KINDS: Object.keys(BUILD) };
 })((window.KQ = window.KQ || {}));

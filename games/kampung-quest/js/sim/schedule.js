@@ -137,9 +137,9 @@
     dr_nurul: [
       [0, "block_b", "idle"],
       [7.5, "bus_stop", "walk"],
-      [8, "clinic", "idle"],
+      [8, "clinic_room", "idle"],
       [12.5, "hawker", "eat"],
-      [13.5, "clinic", "idle"],
+      [13.5, "clinic_room", "idle"],
       [17.5, "park", "walk"],
       [18.5, "block_b", "eat"],
       [21.5, "block_b", "idle"],

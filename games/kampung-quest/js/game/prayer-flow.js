@@ -63,6 +63,7 @@
     hideAt: 0,
     guide: false,
     guideT: 0,
+    later: false, // Pray was pressed while a scene has the hero: it starts as soon as he is free
     wayTo: null,
     strayT: 0,
     card: null,
@@ -795,12 +796,30 @@
   }
 
   /**
+   * The hero is in the middle of a scene (served at a counter, on a slide, in a train): the prayer opens by itself as
+   * soon as he is free, so the two never pull at him at once.
+   */
+  function waitForScene() {
+    F.later = true;
+    collapse();
+    G.UI.toast("We pray as soon as this is done.", "good", 3000);
+  }
+
+  /** Once a frame: the scene is over and nothing else is open, so go on with the prayer that waits. */
+  function afterScene() {
+    if (!F.later || G.HomeSeq.busy() || S().player.locked || G.UI.modalOpen()) return;
+    F.later = false;
+    next();
+  }
+
+  /**
    * Start the owed prayer (or the extra, voluntary one) and open its stepper at `spot` (where the
    * hero stands by default). Wudu comes first when it is not clean, and only at a water point (the hero
    * stands at the tap, facing it); anywhere else the hero is sent to water instead. A fard prayer
    * always replaces a sunat flow.
    */
   function startHere(spot) {
+    if (G.HomeSeq.busy()) return waitForScene();
     const at = wuduNeeded() ? W().check() : null;
     if (at && !at.ok) return findWater(at);
     const res = S().sim.prayer.startFlow(startable() || SUNAT());
@@ -831,6 +850,7 @@
    */
   function next() {
     if (screenOpen()) return;
+    if (G.ShopVisit.leave()) return waitForScene(); // up from the couch first
     if (wuduNeeded()) return startHere();
     if (inCompound()) startHere(prayerSpot());
     else goToMosque();
@@ -962,6 +982,7 @@
     )
       hideCard();
     maybeShowCard();
+    afterScene();
     dropStraySunat(dt);
     if (!F.guide) return;
     F.guideT += dt;
@@ -977,6 +998,7 @@
     hideCard();
     F.pending = false;
     F.azanLive = false;
+    F.later = false;
     clearGuide();
   }
 

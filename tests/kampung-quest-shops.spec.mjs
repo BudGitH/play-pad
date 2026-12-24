@@ -29,7 +29,11 @@ async function boot(browser, url, errors) {
   return page;
 }
 
-/** Page side: `shops.near(counter id, minute, distance)` puts the hero at a counter and lets its people settle. */
+/**
+ * Page side: `shops.near(counter id, minute, distance)` puts the hero at a counter and lets its people settle. Nothing is
+ * drawn: one picture of a furnished room keeps a slow software renderer busy for seconds, and the page answers no
+ * question before it is done.
+ */
 function installHelpers() {
   const k = window.__kq;
   const G = window.KQ.Game;
@@ -39,7 +43,7 @@ function installHelpers() {
     near(id, minute, d) {
       const c = counter(id);
       const at = G.ServicePlan.at(c, c.t.till, d);
-      k.setMinute(minute);
+      k.setMinute(minute, true);
       k.place(at.x, at.z, G.ServicePlan.facing(c).in, true);
       for (let i = 0; i < 40; i += 1) k.step(50, true);
       k.place(at.x, at.z, G.ServicePlan.facing(c).in, true);
@@ -154,6 +158,7 @@ function watchRound(id) {
 /** Page side: the kitchens' fires, smoke and draw calls near a counter at this minute. */
 function kitchen([id, minute]) {
   window.shops.near(id, minute, 2.5);
+  window.__kq.step(100); // drawn: the fires and the smoke are set with the picture
   const list = window.KQ.Game.S.world.cooking();
   return { lit: list.reduce((n, m) => n + m.lit, 0), calls: list.filter((m) => m.visible).length };
 }
@@ -194,7 +199,7 @@ const coinsOf = (page) => kq(page, () => window.KQ.Game.S.sim.economy.coins);
 /** Stand at a counter and press the big Action button; the sheet of what is sold must open. */
 async function openSheet(page, id, prefix) {
   await kq(page, (i) => window.shops.near(i, 720, 1.1), id);
-  await kq(page, () => window.__kq.step(100));
+  await kq(page, () => window.__kq.step(100, true));
   const offers = await kq(page, () => window.__kq.state().targets.map((t) => t.id));
   expect(offers, "the till is offered").toContain(prefix + id.replace("stall_", ""));
   await kq(
@@ -293,7 +298,7 @@ async function closedShopSays(page, { shop, stall }) {
         document.getElementById("kqLive").textContent = "";
         if (/^stall_/.test(id)) G.Services.stall(id.replace("stall_", "counter_"));
         else G.ShopBuy.open("shop_" + id);
-        window.__kq.step(300);
+        window.__kq.step(300, true);
       },
       [re, NIGHT],
     );

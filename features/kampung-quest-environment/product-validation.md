@@ -34,7 +34,7 @@ One Claude Haiku 5.5 agent judged all three roles from `requirements.md`, `qa-re
 | Sev  | Finding                                                     | Resolution                                                                                     |
 | ---- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | HIGH | The "ZAMZAM" sign reads as a shop's name, also a brand's    | Renamed to "AIR MINUM"                                                                         |
-| HIGH | The frame time is not yet confirmed                         | Confirmed in CI: 0.95 to 1.17 of the expected time, limit 1.2 (`qa-report.md`, rows 28 and 36) |
+| HIGH | The frame time is not yet confirmed                         | Confirmed in CI: 0.88 to 1.07 of the expected time, limit 1.2 (`qa-report.md`, rows 28 and 36) |
 | LOW  | The words on the visit cards are long for a seven-year-old  | In `docs/IDEAS.md`                                                                             |
 | LOW  | "Ten minutes of new things per city" is not shown by stills | Not timed. A visit in every trade, two rides, playgrounds and the new missions are tested      |
 

@@ -70,6 +70,19 @@ export function installOverlapProbe() {
     return seen;
   }
 
+  /** Call `fn(corner)` with every corner [x, y, z] of a primitive: one built in code, or a part of a Blender model (env-kit.js). */
+  function eachCorner(b, pr, fn) {
+    if (!pr.part) {
+      for (let v = pr.first; v < pr.first + pr.count; v += 1)
+        fn([b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]]);
+      return;
+    }
+    const { pos, nv, k } = pr.part;
+    const p = new window.THREE.Vector3();
+    for (let v = 0; v < nv; v += 1)
+      fn(p.fromArray(pos, v * 3).multiplyScalar(k).applyMatrix4(pr.m).toArray()); // prettier-ignore
+  }
+
   /** Every primitive of the buckets as { box: [x0,y0,z0,x1,y1,z1], piece, key, struct }. */
   function primitives(buckets) {
     const out = [];
@@ -77,12 +90,12 @@ export function installOverlapProbe() {
       b.prims.forEach((pr) => {
         const lo = [Infinity, Infinity, Infinity];
         const hi = [-Infinity, -Infinity, -Infinity];
-        for (let v = pr.first; v < pr.first + pr.count; v += 1)
+        eachCorner(b, pr, (c) => {
           for (let a = 0; a < 3; a += 1) {
-            const c = b.pos[v * 3 + a];
-            if (c < lo[a]) lo[a] = c;
-            if (c > hi[a]) hi[a] = c;
+            lo[a] = Math.min(lo[a], c[a]);
+            hi[a] = Math.max(hi[a], c[a]);
           }
+        });
         const size = hi.map((h, a) => h - lo[a]).sort((p, q) => q - p);
         const big = size[1] >= 1.5; // two long sides: a wall, a floor, a slab
         out.push({

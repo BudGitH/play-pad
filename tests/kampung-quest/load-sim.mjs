@@ -19,6 +19,7 @@ export const SIM_FILES = [
   "prayer",
   "needs",
   "hints",
+  "shop-goods",
   "economy",
   "wardrobe-catalog",
   "wardrobe-more",

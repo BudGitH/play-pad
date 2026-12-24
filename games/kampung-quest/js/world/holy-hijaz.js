@@ -148,6 +148,8 @@
   const PAVED = [
     ["limestone", -122, 196, -60, 216, 0xe9dcc0],
     ["limestone", -65, 160.5, -59, 196, 0xe9dcc0],
+    ["limestone", -59, 162.2, -21.4, 164.2, 0xe9dcc0], // the foot of the north street's houses
+    ["limestone", 21.6, 162.2, 60, 164.2, 0xe9dcc0],
     ["limestone", -65, 216, -59, 250, 0xe9dcc0],
     ["limestone", -60, 201, -23, 211, 0xe2d3b4],
     ["limestone", -59, 229, -23, 239, 0xe2d3b4],

@@ -729,12 +729,19 @@ test("the prayer card reads word by word, with the full Al-Fatihah and the short
 
 /* ------------------------------ eating ------------------------------ */
 
+/** Being served at a counter is a short scene since PLAY-033: press its Skip button, if it plays. */
+async function skipServing() {
+  if (await ev(() => window.KQ.Game.OrderFlow.busy()))
+    await page.getByRole("button", { name: "Skip the wait" }).click();
+}
+
 test("eating is a stepper: wash hands, Bismillah, bites with the right hand, Alhamdulillah", async () => {
   await reset();
   await ev(() => window.KQ.Game.S.sim.needs.restore({ hunger: 30, energy: 80 }));
   await ev(() => window.KQ.Game.Services.stall("counter_nasi_lemak"));
   const before = await state();
   await page.locator(".kq-tile").first().click();
+  await skipServing();
   const dialog = page.getByRole("dialog", { name: "Eating steps" });
   await expect(dialog).toBeVisible();
   expect((await state()).hunger, "the food is eaten when bought").toBeGreaterThan(before.hunger);
@@ -770,6 +777,7 @@ test("the eating card reads the Bismillah and the dua after eating word by word"
   });
   await ev(() => window.KQ.Game.Services.stall("counter_nasi_lemak"));
   await page.locator(".kq-tile").first().click();
+  await skipServing();
   await page.locator(".kq-eat-next").click(); // wash -> Bismillah
   await expect(page.locator(".kq-word.is-now .kq-w-tr")).toHaveText("Bismi");
   await expect(page.locator(".kq-meaning")).toContainText("In the name of Allah");

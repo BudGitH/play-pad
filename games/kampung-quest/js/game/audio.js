@@ -192,6 +192,17 @@
     return voice(SOUNDS[name]);
   }
 
+  /** Half a second or so of oil frying: a high hiss and three pops. */
+  function frying(c, t, g) {
+    noise(c, t, { type: "bandpass", f: 5200, d: 0.75, g });
+    [0.08, 0.27, 0.49].forEach((at) =>
+      noise(c, t + at + Math.random() * 0.06, { type: "bandpass", f: 2600, d: 0.03, g: g * 1.2 }),
+    );
+  }
+
+  /** The kitchen one stands near (0..1 = how near), through the ambience's gate. */
+  const sizzle = (near) => ambient((c, t) => frying(c, t, 0.006 + 0.03 * near * near));
+
   const SOUNDS = {
     tap: (c, t) => tone(c, t, { f: 660, to: 520, d: 0.08, g: 0.1 }),
     good: (c, t) => {
@@ -236,6 +247,19 @@
     bite: (c, t) => {
       tone(c, t, { f: 1500, to: 1200, d: 0.05, g: 0.025 });
       noise(c, t + 0.02, { type: "bandpass", f: 900, d: 0.06, g: 0.02 });
+    },
+    // a kitchen: oil in a hot pan with a few pops, tea poured from high up, a scoop on a plate
+    sizzle: (c, t) => {
+      frying(c, t, 0.05);
+      frying(c, t + 0.5, 0.045);
+    },
+    pour: (c, t) => {
+      noise(c, t, { type: "bandpass", f: 1500, d: 0.8, g: 0.045 });
+      tone(c, t, { f: 420, to: 900, d: 0.7, g: 0.012 });
+    },
+    scoop: (c, t) => {
+      noise(c, t, { type: "bandpass", f: 1100, d: 0.12, g: 0.04 });
+      tone(c, t + 0.16, { f: 1700, to: 1500, d: 0.07, g: 0.03 });
     },
     sip: (c, t) => noise(c, t, { type: "bandpass", f: 1800, d: 0.22, g: 0.03 }),
     step: (c, t) => footfall(c, t, "walk"),
@@ -389,6 +413,7 @@
     unlock,
     play,
     footstep,
+    sizzle,
     ambient,
     vehicle,
     synth: { tone, noise },

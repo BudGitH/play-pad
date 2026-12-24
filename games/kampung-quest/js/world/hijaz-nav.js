@@ -125,10 +125,10 @@
     ];
     if (city === "makkah") out.push(...games(V));
     if (city === "makkah")
-      L.carts.forEach(
-        (c) =>
-        out.push({ id: "counter_" + c.id, poi: "stall_" + c.id, pos: V(c.x, c.z - 0.6), label: "Order food" }), // prettier-ignore
-      );
+      L.carts.forEach((c) => {
+        const q = KQ.WorldParts.Cook.tillSpot(c.id, 0.6);
+        out.push({ id: "counter_" + c.id, poi: "stall_" + c.id, pos: V(q.x, q.z), label: "Order food" }); // prettier-ignore
+      });
     return out;
   }
 

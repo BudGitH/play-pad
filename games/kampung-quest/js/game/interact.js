@@ -163,7 +163,7 @@
     let best = null;
     const other = G.Hero.isGirl() ? "prayer_spot" : "prayer_spot_women"; // each hero has one row
     S().world.interactables.forEach(function (it) {
-      if (it.id === other || idleWater(it) || SIT_IDS.indexOf(it.id) >= 0) return;
+      if (it.id === other || it.beside || idleWater(it) || SIT_IDS.indexOf(it.id) >= 0) return;
       const d = U.dist(hero.x, hero.z, it.pos.x, it.pos.z);
       const t = d <= (it.range || OBJ_RANGE) && (!best || d < best.dist) ? objectOf(it, d) : null;
       if (t) best = t;
@@ -181,6 +181,12 @@
       }
     });
     return t;
+  }
+
+  /** The second choice at the object the hero stands at (the other train at an MRT gate), as the next tile, or null. */
+  function besideTarget(hero, obj) {
+    const it = obj && S().world.interactables.find((i) => i.beside === obj.id);
+    return it ? objectOf(it, U.dist(hero.x, hero.z, it.pos.x, it.pos.z)) : null;
   }
 
   /** The nearest pick-up (can, litter) within reach as a target, or null. */
@@ -300,6 +306,7 @@
     const obj = nearestObject(hero) || mosqueTarget(hero);
     return [
       rankPrayer(obj),
+      besideTarget(hero, obj),
       sitTarget(hero),
       nearestItem(hero),
       G.Vehicles.target(hero),

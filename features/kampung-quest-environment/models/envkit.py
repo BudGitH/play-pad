@@ -166,8 +166,12 @@ class Model:
         with self.at(cx, cy, z0, **rot):
             self.lathe(mat, prof, seg)
 
-    def lathe(self, mat, prof, seg=24, a0=0, a1=360, cx=0, cy=0, cz=0):
-        """Turn a profile [(radius, z), ...] round the z axis."""
+    def lathe(self, mat, prof, seg=24, a0=0, a1=360, cx=0, cy=0, cz=0, inner=False):
+        """Turn a profile [(radius, z), ...] round the z axis. The skin faces outward whichever way the profile runs (the
+        game draws one side only); `inner` keeps the given order, for the inside of a pot."""
+        ends = [(0, prof[0][1])] + list(prof) + [(0, prof[-1][1])]
+        if not inner and sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ends, ends[1:] + ends[:1])) < 0:
+            prof = list(prof)[::-1]
         bm = bmesh.new()
         full = abs(a1 - a0) >= 359.9
         n = seg if full else seg + 1

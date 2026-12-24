@@ -514,7 +514,7 @@ def cloth_hall(m):
     for x in (-4, 4):  # pillars
         m.lathe("marble:e6dcc6", [(0.36, 0), (0.36, 0.3), (0.22, 0.45), (0.2, h - 0.7), (0.36, h - 0.4), (0.36, h - 0.35)], 12, cx=x, cy=6)
     for x in (-8, 0, 8):  # the finished hangings on the back wall
-        m.box(DEEP, x - 1.7, d - 0.42, 4.55, x + 1.7, d - 0.3, 4.7)
+        m.box(DEEP, x - 1.7, d - 0.42, 4.55, x + 1.7, d - 0.2, 4.7)
         m.card("artLit:kiswah_curtain", x, d - 0.36, 2.55, 2.6, 4.0)
     for x in (-4, 4):
         m.card("artLit:kiswah_belt", x, d - 0.36, 3.2, 3.6, 0.95)
@@ -767,6 +767,7 @@ def shade_sail(m):
     for u, v in ((0, 0), (1, 0), (1, 1), (0, 1)):
         x, y = u * 12 - 6, v * 12 - 6
         m.sweep("metal:e6eaeb", [(x * 1.06, y * 1.06, 0), (x, y, hz(u, v) + 0.35)], 0.09, 8)
+        m.sweep("metal:e6eaeb", [(u * 11 - 5.5, v * 11 - 5.5, hz(u, v) - 0.02), (x, y, hz(u, v) + 0.2)], 0.02, 5)
 
 
 @model("play_tower", ao=1.4)
@@ -795,15 +796,3 @@ def play_tower(m):
         m.sweep("rubber:3a3f43", [(x, -0.8, 1.3), (x, -2.1, 0.02)], 0.022, 5)
 
 
-@model("swing_set", ao=1.2)
-def swing_set(m):
-    """Two swings under an A-frame, 4 m wide, 2.4 m high."""
-    p = "paint:2f8f88"
-    for x in (-2, 2):
-        for s in (-1, 1):
-            m.sweep(p, [(x, 0, 2.4), (x * 1.05, s * 1.0, 0)], 0.045, 8)
-    m.cyl("paint:e8b73a", -2.1, 0, 2.4, 0.05, 4.2, seg=8, axis="x")
-    for x in (-0.9, 0.9):
-        for s in (-1, 1):
-            m.sweep("metal:8a9196", [(x + s * 0.22, 0, 2.38), (x + s * 0.22, 0, 0.5)], 0.012, 4)
-        m.box("rubber:2c3032", x - 0.26, -0.13, 0.46, x + 0.26, 0.13, 0.5, b=0.015)

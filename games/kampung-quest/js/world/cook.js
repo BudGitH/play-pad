@@ -160,7 +160,11 @@
     const s = o.s;
     const goods = TRADES[o.trade].goods;
     if (goods) P.Env.put(B, goods, o.x, o.floor, o.z, s > 0 ? 0 : Math.PI);
-    KQ.Stores.add({ id: o.id, type: "tent", region: o.region, name: o.text, hours: o.hours || [9, 22.75], rect: rectOf(o) }); // prettier-ignore
+    const rec = KQ.Stores.add({ id: o.id, type: "tent", region: o.region, name: o.text, hours: o.hours || [9, 22.75], rect: rectOf(o) }); // prettier-ignore
+    const piece = (kind, u, half, d0, d1) => rec.piece(kind, o.x + s * u - half, o.x + s * u + half, o.z - s * d0, o.z - s * d1); // prettier-ignore
+    piece("counter", 0, 1.6, 0.45, 1.55);
+    if (goods) piece(goods, 0, 1.4, 0.45, 1.55);
+    TRADES[o.trade].on.forEach(([name, u]) => piece(name, u, 0.4, 0.55, 1.45));
     return counter(B, ctx, {
       duo: Boolean(TRADES[o.trade].duo),
       ...o,
@@ -169,6 +173,14 @@
       depth: 1.1,
       top: o.floor + 1.0,
     });
+  }
+
+  /** Where a customer of counter `id` orders: in front of its till, `d` metres from the counter's edge. */
+  function tillSpot(id, d) {
+    const c = KQ.Counters.get(id);
+    const rot = c.rot === undefined ? (c.s > 0 ? 0 : Math.PI) : c.rot;
+    const [s, k] = [Math.sin(rot), Math.cos(rot)];
+    return { x: c.x + k * c.t.till + s * d, z: c.z - s * c.t.till + k * d };
   }
 
   /** The ground a tent stands on. */
@@ -207,5 +219,5 @@
     };
   }
 
-  P.Cook = { station, counter, tent, finish, TRADES, FX };
+  P.Cook = { station, counter, tent, tillSpot, finish, TRADES, FX };
 })((window.KQ = window.KQ || {}));

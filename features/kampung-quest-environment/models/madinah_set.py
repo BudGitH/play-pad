@@ -96,12 +96,12 @@ def nabawi_bay(m):
     m.quad("art:girih_band", (-w, -0.62, 8.6), (w, -0.62, 8.6), (w, -0.62, 9.2), (-w, -0.62, 9.2))
     for x in (-2.2, -0.75, 0.75, 2.2):
         o = arch_outline(x - 0.42, x + 0.42, 9.6, 10.7, "round", 5)
-        m.prism(WHITE, arch_outline(x - 0.58, x + 0.58, 9.5, 10.7, "round", 5), -0.72, -0.58, holes=[o])
+        m.prism(WHITE, arch_outline(x - 0.58, x + 0.58, 9.37, 10.7, "round", 5), -0.72, -0.58, holes=[o])
         m.prism(DARK, o, -0.64, -0.6)
     for z0, z1 in ((8.42, 8.58), (9.22, 9.38)):
         m.box(WHITE, -w, -0.78, z0, w, -0.5, z1)
     crest(m, -w, w, -0.6, 12.0, 7, 0.9)
-    m.cyl("metal:8a7a50", 0, 0, 6.2, 0.02, 1.3, seg=5)
+    m.cyl("metal:8a7a50", 0, 0, 6.2, 0.02, 1.5, seg=5)
     m.lathe(GOLD, [(0, 6.3), (0.1, 6.22), (0.26, 6.05), (0.27, 5.98)], 8)
     m.lathe("lamp:fff1d0", [(0.24, 5.98), (0.28, 5.55), (0.14, 5.25)], 8)
     m.lathe(GOLD, [(0.15, 5.27), (0.14, 5.2), (0, 5.05)], 8)

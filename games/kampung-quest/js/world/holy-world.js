@@ -212,7 +212,7 @@
     return hints[s.tier];
   }
 
-  /** Sunrise and sunset overrides, as the kampung world offers. */
+  /** Sunrise and sunset overrides, as the kampung world offers; and, for tests, what burns in the kitchens. */
   function sunApi(s) {
     return {
       setSunTimes(rise, set) {
@@ -222,6 +222,7 @@
         return r;
       },
       sunTimes: () => ({ rise: P.Sky.sun.rise, set: P.Sky.sun.set }),
+      cooking: () => s.cooking.debug(),
     };
   }
 
@@ -327,6 +328,14 @@
   function addExtraPois(nav) {
     if (P.Stables) P.Stables.makkah.addPois(nav.pois.makkah, nav.graph);
     addSouqPois(nav);
+    P.ShopRoom.tills("haramain", (id, x, z, label) =>
+      nav.interactables.makkah.push({
+        id,
+        poi: "souq_hijaz",
+        pos: new THREE.Vector3(x, 0, z),
+        label,
+      }),
+    );
   }
 
   /** A place of interest at each city's dates kiosk (missions: "buy dates at the souq"), at its door. */

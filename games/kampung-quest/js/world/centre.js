@@ -23,9 +23,10 @@
         range: 2.2,
       }),
     );
-    (ctx.bazaarStalls || []).forEach((s) =>
-      add("counter_" + s.id, "stall_" + s.id, s.x, s.z + (s.facing ? -0.6 : 0.6), "Order food"),
-    );
+    (ctx.bazaarStalls || []).forEach((s) => {
+      const q = P.Cook.tillSpot(s.id, 0.6);
+      add("counter_" + s.id, "stall_" + s.id, q.x, q.z, "Order food");
+    });
     (ctx.mallCounters || []).forEach((c) => add(c.id, c.poi, c.x, c.z + 0.6, "Order food"));
     if (ctx.mallKiosk)
       add(
@@ -48,6 +49,7 @@
       add("bus_board_" + b.id, b.id, b.x, b.z, "Take the bus", { range: 2.8 }),
     );
     P.GelamNav.interactables(ctx, add);
+    P.ShopRoom.tills("kampung", (id, x, z, label) => add(id, "gelam_street", x, z, label));
     return list;
   }
 

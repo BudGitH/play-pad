@@ -150,11 +150,15 @@
     };
   }
 
-  /** The home-related members: the floors, the hero's flat and the indoor light switch (a home is lit by Lighting.indoor). */
+  /**
+   * The home-related members: the floors, the hero's flat and the indoor light switch (a home is lit by
+   * Lighting.indoor); and, for tests, what burns in the kitchens.
+   */
   function homeApi(s) {
     return {
       floors: s.B.floors,
       home: s.areas.home,
+      cooking: () => s.ctx.cooking.debug(),
       setIndoor(on) {
         s.indoor = Boolean(on);
         applyTime(s, s.minute);

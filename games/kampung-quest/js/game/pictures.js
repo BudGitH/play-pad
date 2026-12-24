@@ -468,9 +468,16 @@
     escort: "home",
   };
 
+  /** More drawings and which items they show (goods-art.js). */
+  function learn(drawings, items) {
+    Object.assign(FOOD, drawings);
+    Object.assign(DISH_KIND, items);
+  }
+
   G.Pictures = {
     icon,
     dish,
+    learn,
     wudu,
     posture,
     renderPostures,

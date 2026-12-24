@@ -91,6 +91,33 @@
     );
   }
 
+  /** What the hero bought in the shops of this region: a picture each, and how many there are to find. */
+  function keepsakeShelf(sim) {
+    const all = KQ.Sim.Goods.keepsakes(KQ.region);
+    const mine = all.filter((g) => sim.keepsakes.has(g.id));
+    const shelf = U.el("div", { cls: "kq-stickers" });
+    mine.forEach((g) =>
+      shelf.appendChild(
+        U.el(
+          "span",
+          { cls: "kq-sticker is-owned", title: g.name, "aria-label": g.name },
+          G.Pictures.dish(g.id, 44),
+          U.el("span", { cls: "kq-small", text: g.name }),
+        ),
+      ),
+    );
+    const where = KQ.region === "haramain" ? "the Hijaz lane" : "the Town and Gelam Bay";
+    return [
+      U.el("h3", { cls: "kq-h3", text: "Keepsakes " + mine.length + " of " + all.length }),
+      mine.length
+        ? shelf
+        : U.el("p", {
+            cls: "kq-small",
+            text: "Look into the shops of " + where + " to find some.",
+          }),
+    ];
+  }
+
   /** Bag. ctx: { sim, carrying: string|null, outfitName } */
   function bag(ctx) {
     const have = ctx.sim.missions.stickers();
@@ -113,6 +140,7 @@
         text: "Stickers " + have.length + " of " + KQ.Sim.STICKERS.length,
       }),
       grid,
+      ...keepsakeShelf(ctx.sim),
       G.UI.btn("My prayer mat", {
         cls: "kq-bag-mat",
         icon: "mat",

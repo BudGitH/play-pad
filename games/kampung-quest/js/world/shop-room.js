@@ -275,6 +275,9 @@
       shutter: shutter(F, o.u - 1.36, o.u + 1.36, 0.02, 2.86),
     });
     rec.piece("bench", ...edges(F.rect(o.u - 1.2, o.u + 1.2, 0.05, 0.8)));
+    trade.front.forEach((name, i) =>
+      rec.piece(name, ...edges(F.rect(o.u - 1.2 + i * 1.2, o.u + i * 1.2, 0.1, 0.75))),
+    );
     trade.back.forEach((name) =>
       rec.piece(name, ...edges(F.rect(o.u - 1.3, o.u + 1.3, 1.5, 1.86))),
     );
@@ -295,5 +298,19 @@
     );
   }
 
-  P.ShopRoom = { room, niche, display };
+  /**
+   * The till of every furnished shop as a thing to act on: `add(id, x, z, label)`. A shop that sells something to eat is
+   * a "cafe_<counter>", any other a "shop_<counter>" (game/shop-buy.js).
+   */
+  function tills(region, add) {
+    KQ.Counters.list(region).forEach((c) => {
+      const goods = KQ.Sim.Goods.sells(KQ.Stores.get(c.store).name);
+      if (!goods.length) return;
+      const eats = goods.some((g) => !g.keep);
+      const { x, z } = P.Cook.tillSpot(c.id, 0.75);
+      add((eats ? "cafe_" : "shop_") + c.id, x, z, eats ? "Order food" : "See what the shop sells");
+    });
+  }
+
+  P.ShopRoom = { room, niche, display, tills };
 })((window.KQ = window.KQ || {}));

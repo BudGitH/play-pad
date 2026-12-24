@@ -47,6 +47,7 @@
     talk: { icon: "talk", word: "Talk", say: "Tap the big button to talk." },
     "say-hi": { icon: "hand", word: "Say hi", say: "Tap the big button to say hi." },
     eat: { icon: "bowl", word: "Eat", say: "Tap the big button to pick some food." },
+    shop: { icon: "bag", word: "Shop", say: "Tap Shop to see what they sell." },
     buy: { icon: "bag", word: "Buy", say: "Tap the big button to buy something." },
     pray: { icon: "mosque", word: "Pray", say: "Tap Pray. I will help you with every step." },
     wudu: { icon: "drop", word: "Wudu", say: "Tap Wudu to wash with water before you pray." },

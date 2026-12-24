@@ -68,7 +68,7 @@
    * Turn the economy's buy result into feedback: sound, mission notification, toast and a wave;
    * returns {ok, hint} for the sheet.
    */
-  function buyResult(res, placeId, item, forMission) {
+  function buyResult(res, placeId, item, forMission, counter) {
     if (!res.ok) {
       G.Audio.play("hint");
       return { ok: false, hint: res.hint };
@@ -83,8 +83,11 @@
       G.UI.toast("Sedap! " + foodLine(), "good");
       hint += " " + foodLine(); // the sheet announces this hint last, so it must carry the level
     }
-    if (!forMission && item.hunger > 0) G.EatFlow.start(item);
-    else happy("wave", 1.6);
+    const after = () => {
+      if (!forMission && item.hunger > 0) G.EatFlow.start(item);
+      else happy("wave", 1.6);
+    };
+    if (!G.OrderFlow.start(counter, item, after)) after();
     return { ok: true, hint };
   }
 
@@ -95,12 +98,12 @@
 
   /**
    * Buy an item at a place; a bought item wanted by the active mission is carried (no needs
-   * change), otherwise it is eaten.
+   * change), otherwise it is eaten. `counter`: whose people serve the hero (KQ.Counters), if any.
    */
-  function buyAt(placeId, item) {
+  function buyAt(placeId, item, counter) {
     const forMission = wantedByMission(placeId, item.id);
     const options = forMission ? {} : { needs: sim().needs };
-    return buyResult(sim().economy.buy(item.id, options), placeId, item, forMission);
+    return buyResult(sim().economy.buy(item.id, options), placeId, item, forMission, counter);
   }
 
   /**
@@ -128,7 +131,8 @@
       items,
       coins: () => sim().economy.coins,
       tagFor: tagFor(poiId),
-      onBuy: (item) => buyAt(poiId, item),
+      onBuy: (item) =>
+        buyAt(poiId, item, KQ.Counters.get(poiId) ? poiId : poiId.replace("stall_", "")),
       intro: sim().needs.canEat()
         ? "Tap a picture to buy it."
         : "You are full already, but you can still buy for a mission.",
@@ -394,6 +398,7 @@
 
   G.Services = {
     stall,
+    buyAt,
     minimart,
     souq,
     barber,

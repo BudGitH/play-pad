@@ -39,8 +39,9 @@ async function mapPlaces(page) {
 function blockedPlaces(ids) {
   const w = window.KQ.Game.S.world;
   const hit = (n) => window.KQ.Game.Collide.blockedAt(w.colliders, n.x, n.z, 0.33);
+  const pois = Object.assign({}, ...["makkah", "madinah"].map((c) => w.poisOf?.(c)), w.pois);
   return ids.filter((id) => {
-    const p = w.pois[id];
+    const p = pois[id];
     return !p || hit(p.pos || p);
   });
 }
@@ -82,13 +83,16 @@ function stepRide([name, phase, seconds]) {
   return ride.debug();
 }
 
-/** Every model of these sets stands somewhere in the region, and every slot of the art atlas found room. */
+/**
+ * Every model of these sets (or single models, by name) stands somewhere in the region but for those made for
+ * `elsewhere`, and every slot of the art atlas found room.
+ */
 async function modelsAreUsed(page, sets, elsewhere) {
   const r = await kq(
     page,
     (list) => {
       const { Env, EnvArt } = window.KQ.WorldParts;
-      const names = list.flatMap((set) => Object.keys(window.KQ.EnvData[set].t));
+      const names = list.flatMap((set) => Object.keys(window.KQ.EnvData[set]?.t || { [set]: 1 }));
       const every = Object.values(window.KQ.EnvData).flatMap((set) => Object.entries(set.t));
       const inside = new Set(); // models that are a part of a placed model (a shutter of a shophouse)
       const open = (n) => every.find(([k]) => k === n)[1].u?.forEach((u) => add(u[0]));
@@ -187,6 +191,13 @@ const BAY = ["masjid_gelam", "gelam_street", "lorong_warna", "rumah_gelam", "bay
 const HIJAZ = ["hijaz_square", "souq_hijaz", "zuqaq_rawashin", "masjid_hijaz", "bayt_hijaz"].concat(
   ["kiswah_workshop", "hijaz_garden", "dallah_circle", "makkah_station", "madinah_station"],
 );
+/** The model sets of Singapore, and what in them is made for the stalls and souq shops of the holy cities only. */
+const SETS = ["mrt", "station", "street", "gelam", "town", "green", "play", "cook", "shops"];
+const HOLY_ONLY = ["cook_tannour", "cook_spit", "cook_spit_meat", "cook_sand"].concat([
+  "bins_dates",
+  "bins_nuts",
+  "sacks_spice",
+]);
 const CARTS = ["stall_hijaz_tamees", "stall_hijaz_qahwa"];
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
@@ -201,7 +212,7 @@ test.describe("Singapore (one shared page)", () => {
   test.afterAll(() => page.close());
 
   test("every model is used and the art atlas has room", () =>
-    modelsAreUsed(page, ["mrt", "station", "street", "gelam"], []));
+    modelsAreUsed(page, SETS, HOLY_ONLY));
   test("Gelam Bay: every place can be stood at and is on the map", () =>
     placesWork(page, BAY.concat("mrt_bay", "bus_bay", "bus_bay_n"), BAY.concat("mrt_bay")));
   test("the MRT has three stations: a train each way from the town, one to Gelam Bay", () =>
@@ -222,7 +233,7 @@ test.describe("Makkah and Madinah (one shared page)", () => {
   test.afterAll(() => page.close());
 
   test("every model is used and the art atlas has room", () =>
-    modelsAreUsed(page, ["haram", "madinah", "hijaz"], []));
+    modelsAreUsed(page, ["haram", "madinah", "hijaz", ...HOLY_ONLY], []));
   test("the Hijaz quarter: every place can be stood at and is on the map", () =>
     placesWork(
       page,

@@ -197,6 +197,7 @@ async function checkMission(page) {
     .locator(".kq-tile", { hasText: /Roti prata/ })
     .first()
     .click();
+  await skipServing(page);
   let s = await state(page);
   expect(s.coins).toBeLessThan(coins);
   expect(s.mission.stepIndex).toBe(1); // bought: now "deliver"
@@ -213,6 +214,12 @@ async function checkMission(page) {
   expect(s.coins).toBeGreaterThanOrEqual(coins - 2 + 5);
 }
 
+/** Being served at a counter is a short scene since PLAY-033: press its Skip button, if it plays. */
+async function skipServing(page) {
+  const skip = page.getByRole("button", { name: "Skip the wait" });
+  if (await kq(page, () => window.KQ.Game.OrderFlow.busy())) await skip.click();
+}
+
 async function checkEating(page) {
   await kq(page, () => window.KQ.Game.S.sim.needs.restore({ hunger: 30, energy: 80 }));
   await kq(page, () => window.__kq.teleport("stall_nasi_lemak"));
@@ -222,6 +229,7 @@ async function checkEating(page) {
   const tile = page.locator(".kq-tile").first();
   await expect(tile).toBeVisible();
   await tile.click();
+  await skipServing(page);
   await step(page, 100);
   const after = await state(page);
   // screen readers hear the new food level, not just "it went up"
@@ -499,6 +507,7 @@ async function buyPrata(page) {
     .locator(".kq-tile", { hasText: /Roti prata/ })
     .first()
     .click();
+  await skipServing(page);
 }
 
 /** Finish Nenek's prata errand with real clicks (accept, buy, deliver) and close every dialogue. */

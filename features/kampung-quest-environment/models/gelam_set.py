@@ -290,10 +290,11 @@ def bay_hotel(m):
         deck.append([(x, y - w, 61.6), (x, y - w * 0.55, 58.2), (x, y + w * 0.55, 58.2), (x, y + w, 61.6), (x, y + w, 62.6), (x, y - w, 62.6)])
     with m.shade(50):
         m.loft("plastic:f3f5f4", deck)
-    for i in range(1, 22):
+    for i in range(2, 21):
         t = i / 22
         y = -1.5 + 3.5 * math.sin(math.pi * t)
-        m.ball("leaf:4f8f3f", -46 + 98 * t, y + 2.2 * (-1) ** i, 63.6, 1.4 + 0.3 * (i % 3), 7, 5)
+        r = 1.4 + 0.3 * (i % 3)
+        m.ball("leaf:4f8f3f", -46 + 98 * t, y + 2.2 * (-1) ** i, 62.6 + 0.3 * r, r, 7, 5)  # a ring of points on the deck
 
 
 @model("bay_museum", ao=6, ao_gain=0.55)
@@ -334,7 +335,7 @@ def bay_wheel(m):
         c, s = math.cos(a), math.sin(a)
         m.sweep("metal:c3c8cc", [(c * r, -0.9, z + s * r), (c * r, 0.9, z + s * r)], 0.12, 5)
         m.sweep("metal:c3c8cc", [(0, 0.5 * (-1) ** k, z), (c * r, 0.0, z + s * r)], 0.05, 4)
-        with m.at(c * (r + 1.3), 0, z + s * (r + 1.3)):
+        with m.at(c * (r + 1.04), 0, z + s * (r + 1.04)):
             m.lathe(("neon:7fd0ff", "neon:c79bff", "neon:ff9ed0", "neon:ffd27a")[k % 4] if k % 2 else "plastic:9fc4d4", [(0, -0.9), (0.8, -0.7), (0.95, 0.0), (0.8, 0.7), (0, 0.9)], 10)
     m.cyl("metal:e6e9ea", 0, -2.2, z, 0.9, 4.4, seg=14, axis="y")
     for s in (-1, 1):

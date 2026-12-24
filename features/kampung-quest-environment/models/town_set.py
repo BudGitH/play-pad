@@ -83,6 +83,7 @@ def hdb_corr(m):
     for x in (-1.6, -0.3, 1.0):
         m.box("metal:9aa3a8", x, 0.0, 1.0, x + 0.05, 0.05, 1.2)
     m.box("lamp:fff2d8", -0.4, 0.9, 2.2, 0.4, 1.0, 2.25)
+    m.box("metal:9aa3a8", -0.03, 0.92, 2.25, 0.03, 0.98, 2.5)  # its stem, inside the slab but under the higher roof
 
 
 @model("hdb_core", ground=False, ao=0.9)

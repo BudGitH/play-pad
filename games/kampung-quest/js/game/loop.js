@@ -119,6 +119,7 @@
 
   /** The street's own life (crowd, greetings, Say hi, events, mission steps); paused while the hero is at home. */
   function streetLife(s, dt, P) {
+    G.OrderFlow.update(dt);
     G.PlayRide.update(dt); // the swings and the rest move first: the crowd's children sit on them
     G.Crowd.update(s.crowd, dt, { x: P.pos.x, z: P.pos.z }, crowdContext(s));
     G.Greetings.update(s, dt, P);

@@ -183,6 +183,7 @@
       { id: "zuqaq_rawashin", kind: "heritage", poi: "zuqaq_rawashin", label: "Balcony lane" },
       { id: "kiswah_workshop", kind: "landmark", poi: "kiswah_workshop", label: "Kiswah workshop" },
       { id: "hijaz_garden", kind: "playground", poi: "hijaz_garden", label: "Hijaz garden" },
+      { id: "dallah_circle", kind: "landmark", poi: "dallah_circle", label: "Coffee-pot circle" },
       { id: "stall_hijaz_tamees", kind: "stall", poi: "stall_hijaz_tamees", label: "Tamees bread" },
       { id: "stall_hijaz_qahwa", kind: "stall", poi: "stall_hijaz_qahwa", label: "Qahwa and tea" },
       { id: "rides", kind: "rides", at: "rides" },

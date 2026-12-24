@@ -120,8 +120,8 @@
     const add = (id, poi, x, z, label) =>
       list.push({ id, poi, pos: new THREE.Vector3(x, 0, z), label });
     Object.keys(a.hawker.spots).forEach((id) => {
-      const s = a.hawker.spots[id];
-      add("counter_" + id.replace("stall_", ""), id, s.x, s.counterZ + 0.4, "Order food");
+      const q = P.Cook.tillSpot(id, 0.4);
+      add("counter_" + id.replace("stall_", ""), id, q.x, q.z, "Order food");
     });
     const water = (id, t) => {
       add(id, "mosque_wudu", t.x, t.z, "Take wudu");

@@ -226,8 +226,8 @@
       else if (c.kind === "bench")
         seats.push(...benchSeats(c, benchFacing(world, c, i % 2 ? 0 : Math.PI), BENCH_TOP));
       else if (c.kind === "bus-bench")
-        seats.push(...benchSeats(c, Math.PI, BENCH_TOP, c.maxZ - 0.75)); // the slab is 0.5 m deep, 0.5 to 1.0 m in from the shelter's back
-      else if (c.kind === "bus-bench-n") seats.push(...benchSeats(c, 0, BENCH_TOP, c.minZ + 0.25)); // the north-side shelter is the mirror: back at z0, facing +z
+        seats.push(...benchSeats(c, Math.PI, BENCH_TOP, c.maxZ - 0.77)); // the slab is 0.5 m deep, 0.5 to 1.0 m in from the shelter's back
+      else if (c.kind === "bus-bench-n") seats.push(...benchSeats(c, 0, BENCH_TOP, c.minZ + 0.77)); // the north-side shelter is the mirror: back at z0, facing +z
     });
     (world.seatSpots || []).forEach((s) => seats.push(Object.assign({ kind: "chair" }, s)));
     G.Seats.rejected.length = 0;

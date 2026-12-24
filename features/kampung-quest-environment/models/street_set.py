@@ -483,41 +483,6 @@ def tray(m, x, y, w, d, z=1.0):
     m.box("metal:c9ccd0", x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + 0.035, b=0.008)
 
 
-@model("goods_kuih", ao=0.5)
-def goods_kuih(m):
-    """Trays of kuih: layered cubes, green rolls, golden puffs, a stacked cake stand, a glass guard."""
-    tray(m, -1.1, 0.95, 0.72, 0.6)
-    tray(m, -0.3, 0.95, 0.72, 0.6)
-    for i in range(4):
-        for j in range(3):
-            x, y = -1.35 + i * 0.165, 0.78 + j * 0.17
-            for k, c in enumerate(("e24f7a", "fbf3e2", "3f9f5a")):
-                m.box("plastic:" + c, x - 0.06, y - 0.055, 1.035 + k * 0.03, x + 0.06, y + 0.055, 1.065 + k * 0.03)
-            m.cyl("plastic:7fbf3f", -0.58 + i * 0.19, y - 0.05, 1.075, 0.042, 0.12, seg=8, axis="y")
-    for z, r in ((1.1, 0.34), (1.36, 0.25), (1.58, 0.16)):
-        m.lathe("chrome:e6e9ea", [(0, z), (r, z), (r + 0.01, z + 0.02), (0, z + 0.02)], 18, cx=0.95, cy=0.98)
-        n = int(r * 26)
-        for k in range(n):
-            t = 2 * math.pi * k / n
-            m.ball("plastic:e0a03a", 0.95 + (r - 0.06) * math.cos(t), 0.98 + (r - 0.06) * math.sin(t), z + 0.055, 0.05, 6, 5, sz=0.8)
-    m.cyl("chrome:e6e9ea", 0.95, 0.98, 1.0, 0.02, 0.75, seg=8)
-    m.box("glass:d6e6ea", -1.55, 0.56, 1.0, 0.45, 0.568, 1.32)
-
-
-@model("goods_grill", ao=0.5)
-def goods_grill(m):
-    """A charcoal grill with skewers, a stockpot, sauces."""
-    m.box("dark:2b2723", -1.3, 0.7, 1.0, 0.2, 1.22, 1.16, b=0.01)
-    m.box("beacon:ff7a20", -1.25, 0.75, 1.15, 0.15, 1.17, 1.17)
-    for i in range(16):
-        x = -1.2 + i * 0.087
-        m.box("wood:c99a63", x - 0.006, 0.56, 1.19, x + 0.006, 1.24, 1.2)
-        m.box("plastic:a8542a" if i % 3 else "plastic:c9762b", x - 0.028, 0.82, 1.18, x + 0.028, 1.2, 1.225, b=0.012)
-    m.lathe("metal:b9bec3", [(0, 1.0), (0.26, 1.0), (0.27, 1.38), (0.285, 1.39), (0.2, 1.46), (0.03, 1.49), (0.03, 1.53), (0, 1.53)], 18, cx=0.72, cy=1.05)
-    for i, c in enumerate(("c8352b", "f2b52f", "7a4a26")):
-        m.lathe("plastic:" + c, [(0, 1.0), (0.05, 1.0), (0.05, 1.16), (0.015, 1.22), (0.015, 1.26), (0, 1.26)], 10, cx=1.2 + 0.12 * (i % 2), cy=0.72 + i * 0.18)
-
-
 @model("goods_dates", ao=0.5)
 def goods_dates(m):
     """Boxes heaped with dates and nuts, a brass scale, gift boxes."""

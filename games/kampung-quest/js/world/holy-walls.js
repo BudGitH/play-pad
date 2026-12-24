@@ -131,7 +131,7 @@
     bar(w, u0, u1, y - 0.06, y + 0.14, 0.26, 1.35, I.trim);
     if (solid) return bar(w, u0, u1, y + 0.14, y + 1.05, 1.22, 1.35, I.wall, "b");
     bar(w, u0, u1, y + 0.95, y + 1.05, 1.24, 1.34, I.dark);
-    bar(w, u0, u1, y + 0.3, y + 0.8, 1.27, 1.31, I.accent, "lr");
+    bar(w, u0, u1, y + 0.14, y + 0.95, 1.27, 1.31, I.accent, "tb"); // the panel stands on the slab and carries the rail
     return undefined;
   }
 

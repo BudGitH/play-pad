@@ -160,7 +160,7 @@
   /** A royal palm in a stone ring. */
   function palm(B, ctx, x, z, k) {
     put(B, "palm_royal", x, 0.1, z, k * 1.9, { s: 0.92 + (k % 3) * 0.08 });
-    B.cyl("concrete", x, 0.2, z, 0.55, 0.2, 16, 0xcfc6b4);
+    B.cyl("concrete", x, 0.15, z, 0.55, 0.3, 16, 0xcfc6b4);
     B.cyl("soil", x, 0.3, z, 0.47, 0.02, 16, 0xffffff);
     K().col(ctx, x - 0.4, x + 0.4, z - 0.4, z + 0.4, "tree");
   }

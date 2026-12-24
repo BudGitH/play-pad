@@ -41,6 +41,10 @@ The meshes in `js/figures/vehicle-data-*.js` and the lettering in `js/figures/ve
 
 BYD, Seal, Toyota, Alphard, Dyna, MAN, Suzuki, V-Strom, SBS Transit and SG Bus, with their logos, are marks of their owners. They are shown only to depict the real vehicles; this project is not connected with or endorsed by any of them, and its MIT licence does not cover those marks. `KQ.Figures.VehicleTraced.decals = false` (in `js/figures/vehicle-traced.js`) builds every vehicle without them.
 
+## Buildings, stations, stalls and playgrounds (PLAY-033)
+
+The meshes in `js/world/env-data-*.js` were made for this project in Blender (`features/kampung-quest-environment/models/`), after photographs from Wikimedia Commons that were looked at for shape and colour. No photograph, texture or logo from them is in the game; each one is listed with its author and licence in `features/kampung-quest-environment/reference/reference.md`. The signs are drawn by `js/world/env-art*.js`; the names on them are made up or generic.
+
 ## Audio
 
 | File(s)                            | Work                                                                                                                                                     | Author                                                               | Licence                                                                                                                                | Changes                                                                                                                         |

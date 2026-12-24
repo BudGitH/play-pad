@@ -97,7 +97,11 @@
   /** Look an item up in the menu and the shop by id (non-string ids find nothing). */
   function findItem(id) {
     const wanted = typeof id === "string" ? id : "";
-    return MENU.concat(SHOP, SOUQ).find((item) => item.id === wanted) || null;
+    const shops = KQ.Sim.Goods; // the furnished shops (shop-goods.js)
+    return (
+      MENU.concat(SHOP, SOUQ).find((item) => item.id === wanted) ||
+      (shops ? shops.find(wanted) : null)
+    );
   }
 
   /** The gentle "you need N more coins" hint: points at an errand to earn them, never scolds. */

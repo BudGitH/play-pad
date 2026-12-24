@@ -6,6 +6,8 @@ import { test, expect } from "@playwright/test";
 
 const GAME = "/games/kampung-quest/index.html";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
+/** The furnished shops, tents and niches of PLAY-033 have a counter of their own: tests/kampung-quest-shops.spec.mjs. */
+const WITH_COUNTER = ["cafe", "niche", "shophouse", "tent"];
 const MIN_PIECES = { stall: 3, minimart: 4, barber: 4, klinik: 4, tailor: 3, souq: 3, salon: 3 };
 
 async function boot(page, query) {
@@ -31,7 +33,9 @@ function visit({ id, minute }) {
   k.place(hx, hz, Math.atan2(-dx, -dz), true);
   for (let i = 0; i < 360; i += 1) k.step(50, true);
   k.step(50);
-  const people = k.crowdPeople().filter((p) => p.id.startsWith("store:" + id + ":"));
+  // a stall's cook and till belong to its counter; its queue is looked at in the shops spec
+  const own = new RegExp("^(store:" + id + ":|service:" + id + ":(cook|till):)");
+  const people = k.crowdPeople().filter((p) => own.test(p.id));
   return { calls: k.stats().calls, people, door: rec.door, rect: r };
 }
 
@@ -48,7 +52,8 @@ function keeperSight(id) {
     o.children.forEach(walk);
   };
   walk(window.KQ.Game.S.world.group);
-  const staff = window.__kq.crowdPeople().filter((p) => p.id.startsWith("store:" + id + ":staff:"));
+  const own = new RegExp("^(store:" + id + ":staff:|service:" + id + ":(cook|till):)");
+  const staff = window.__kq.crowdPeople().filter((p) => own.test(p.id));
   const ray = new THREE.Raycaster();
   return staff.map((p) => {
     // straight ahead of the keeper, or (for a walled front such as the clinic) in line with the door
@@ -74,7 +79,7 @@ function keeperSight(id) {
 }
 
 function checkStore(v) {
-  const staff = v.people.filter((p) => p.id.includes(":staff:"));
+  const staff = v.people.filter((p) => /:(staff|cook|till):/.test(p.id));
   const within = (p, m) =>
     p.x >= v.rect.x0 - m && p.x <= v.rect.x1 + m && p.z >= v.rect.z0 - m && p.z <= v.rect.z1 + m;
   const nearDoor = v.people.filter((p) => Math.hypot(p.x - v.door.x, p.z - v.door.z) < 0.9);
@@ -82,33 +87,38 @@ function checkStore(v) {
   return { staff, inside, nearDoor };
 }
 
+/** Browser-side: what the register says about one store. */
+function storeRecord(id) {
+  const { type, pieces, staff, rect, hours } = window.KQ.Stores.get(id);
+  const counter = window.KQ.Counters.get(id);
+  return { type, pieces, staff: staff.length + (counter ? 1 : 0), rect, hours };
+}
+
+/** Enough furniture, all of it inside the store, and a shopkeeper's spot. */
+function checkFurniture(id, rec) {
+  const need = MIN_PIECES[rec.type] || 3;
+  expect(rec.pieces.length, id + " has furniture").toBeGreaterThanOrEqual(need);
+  expect(rec.staff, id + " has a shopkeeper").toBeGreaterThanOrEqual(1);
+  for (const p of rec.pieces) {
+    expect(p.x0, id + " piece in footprint").toBeGreaterThanOrEqual(rec.rect.x0 - 0.6);
+    expect(p.x1, id + " piece in footprint").toBeLessThanOrEqual(rec.rect.x1 + 0.6);
+    expect(p.z0, id + " piece in footprint").toBeGreaterThanOrEqual(rec.rect.z0 - 0.6);
+    expect(p.z1, id + " piece in footprint").toBeLessThanOrEqual(rec.rect.z1 + 0.6);
+  }
+}
+
 async function audit(page, region, budget, minute) {
-  const ids = await kq(page, (r) => window.KQ.Stores.list(r).map((s) => s.id), region);
+  const ids = await kq(
+    page,
+    ([r, skip]) =>
+      window.KQ.Stores.list(r)
+        .filter((s) => !skip.includes(s.type))
+        .map((s) => s.id),
+    [region, WITH_COUNTER],
+  );
   expect(ids.length).toBeGreaterThan(5);
   for (const id of ids) {
-    const rec = await kq(
-      page,
-      (i) => {
-        const s = window.KQ.Stores.get(i);
-        return {
-          type: s.type,
-          pieces: s.pieces,
-          staff: s.staff.length,
-          rect: s.rect,
-          hours: s.hours,
-        };
-      },
-      id,
-    );
-    const need = MIN_PIECES[rec.type] || 3;
-    expect(rec.pieces.length, id + " has furniture").toBeGreaterThanOrEqual(need);
-    expect(rec.staff, id + " has a shopkeeper").toBeGreaterThanOrEqual(1);
-    for (const p of rec.pieces) {
-      expect(p.x0, id + " piece in footprint").toBeGreaterThanOrEqual(rec.rect.x0 - 0.6);
-      expect(p.x1, id + " piece in footprint").toBeLessThanOrEqual(rec.rect.x1 + 0.6);
-      expect(p.z0, id + " piece in footprint").toBeGreaterThanOrEqual(rec.rect.z0 - 0.6);
-      expect(p.z1, id + " piece in footprint").toBeLessThanOrEqual(rec.rect.z1 + 0.6);
-    }
+    checkFurniture(id, await kq(page, storeRecord, id));
     const v = await kq(page, visit, { id, minute });
     expect(v.calls, id + " draw calls").toBeLessThan(budget);
     const c = checkStore(v);
@@ -133,7 +143,13 @@ test("every Singapore store is stocked, staffed, clear at the door and under the
   const types = await kq(page, () =>
     [...new Set(window.KQ.Stores.list("kampung").map((s) => s.type))].sort(),
   );
-  expect(types).toEqual(["barber", "klinik", "minimart", "stall", "tailor"]);
+  expect(types.filter((t) => !WITH_COUNTER.includes(t))).toEqual([
+    "barber",
+    "klinik",
+    "minimart",
+    "stall",
+    "tailor",
+  ]);
   await audit(page, "kampung", 400, 600);
 });
 

@@ -30,7 +30,9 @@
         ? "+" + item.hunger + " food"
         : item.energy > 0
           ? "+" + item.energy + " energy"
-          : "for errands";
+          : item.keep
+            ? "to keep"
+            : "for errands";
     const kids = [
       G.Pictures.dish(item.id, 56),
       U.el("b", { text: item.name }),

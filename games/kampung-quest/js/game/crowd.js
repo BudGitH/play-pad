@@ -26,6 +26,8 @@
    * about 2.3k triangles a person, so the low tier stays near 220k triangles of crowd on a phone.
    */
   const DRAW_CAP = { low: 96, med: 170, high: 320 };
+  /** A shopkeeper takes a place in the crowd before a passer-by who is this much nearer (m): no stall without a cook. */
+  const STAFF_FIRST = 26;
   const RECONCILE_S = 0.4;
   const MAX_PEOPLE = KQ.region === "haramain" ? 480 : 320;
   const CROWD_SEAT = "crowd";
@@ -178,6 +180,10 @@
     return s.store ? G.CrowdStores.active(s, minute) : SC().slotActive(s.id, occ[s.kind], minute);
   }
 
+  /** Is this the place of somebody who works behind a counter or in a shop? */
+  const worksHere = (s) =>
+    s.serve ? s.serve !== "guest" : Boolean(s.store && s.store.who === "staff");
+
   /** Which fixed spots should be occupied now: the busy, free ones nearest the hero, within budget. */
   function wantedSlots(C, hero, minute, budget) {
     const occ = {};
@@ -190,7 +196,7 @@
       const seat = seatOf(C, s);
       if (seat && seat.taken && seat.taken !== CROWD_SEAT) return;
       if (C.cool && C.cool[s.id] > C.clock) return; // someone just left this spot for a bus or a car
-      list.push({ s, d });
+      list.push({ s, d: worksHere(s) ? d - STAFF_FIRST : d });
     });
     list.sort((a, b) => a.d - b.d);
     return list.slice(0, budget);

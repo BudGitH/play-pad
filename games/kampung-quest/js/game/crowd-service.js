@@ -24,15 +24,28 @@
 
   const plans = new Map();
 
-  /** Counters start their rounds at different moments. */
-  const clockOf = (p, clock) => clock + SC().hash01(p.id) * 40;
+  /** Counters start their rounds at different moments; the time the hero was served in is left out of their round. */
+  const clockOf = (p, clock) => (p.host ? p.host.clock : clock - p.lost) + SC().hash01(p.id) * 40;
+
+  /**
+   * The hero is the customer at a counter now (order-flow.js): its people do what second `t` of the round asks and
+   * the other customers wait where they are; null ends it.
+   */
+  function host(p, t) {
+    const { clock } = G.S.crowd;
+    if (t === null) {
+      if (p.host) p.lost = clock - p.host.clock;
+      p.host = null;
+    } else if (p.host) p.host.t = t;
+    else p.host = { t, clock: clock - p.lost };
+  }
 
   /** Every person of every counter as crowd slots: "service:<counter>:<who>:<number>". */
   function build(world, seats) {
     plans.clear();
     const out = [];
     G.ServicePlan.build(world, seats).forEach((p) => {
-      plans.set(p.id, p);
+      plans.set(p.id, Object.assign(p, { lost: 0, host: null }));
       const base = (who, i) => ({ id: "service:" + p.id + ":" + who + ":" + i, plan: p, serve: who, index: i, group: "service:" + p.id }); // prettier-ignore
       const work = { uniform: p.c.uniform || "#d9392b", cap: true, y: p.y };
       out.push({ ...base("cook", 0), kind: "keeper", ...p.staff.stove, ...work });
@@ -120,6 +133,7 @@
     m.sitting = null;
     const lag = follow(m, at, dt, C);
     m.y = C.world.heightAt(m.x, m.z);
+    if (p.host && (at.walk || at.stop.act === "order")) return void (m.pose = "wait"); // the hero's turn
     if (at.walk || lag > 0.12) {
       m.pose = m.prop === "plate" ? "walkplate" : m.prop ? "walkbag" : "walk";
       m.rate = m.prop ? 1.1 : 0.95;
@@ -155,6 +169,7 @@
 
   /** The customer who stands at the counter now, if they are really here. */
   function served(C, p) {
+    if (p.host) return true;
     const n = p.n;
     const { i } = SV().place(clockOf(p, C.clock), 0, n);
     const k = (((p.queue.length - i) % n) + n) % n;
@@ -163,7 +178,15 @@
   }
 
   /** Seconds into the current step of a counter's round. */
-  const second = (p, C) => SV().place(clockOf(p, C.clock), 0, p.n).t;
+  const second = (p, C) => (p.host ? p.host.t : SV().place(clockOf(p, C.clock), 0, p.n).t);
+
+  /** Go to a place behind the counter: at a brisk walk, or at once when it was out of sight for a while. */
+  function shift(m, x, z, dt) {
+    const d = U.dist(m.x, m.z, x, z);
+    const k = d > 3 || d < 1e-4 ? 1 : Math.min(1, (3.2 * dt) / d);
+    m.x += (x - m.x) * k;
+    m.z += (z - m.z) * k;
+  }
 
   /** The prop that goes with each piece of work. */
   const TOOL = { press: "turner", toss: "wokwork", stir: "ladle", scoop: "scoop", pull: "pulltea", grill: "grillwork", flip: "dough", wipe: "cloth" }; // prettier-ignore
@@ -181,8 +204,7 @@
     const far = U.dist(stove.x, stove.z, pass.x, pass.z);
     const w = SV().cook(second(p, C), Boolean(served(C, p)), far, !p.c.duo);
     const full = w.what === "bring" || w.what === "serve" || w.what === "hand";
-    m.x = stove.x + (pass.x - stove.x) * w.u;
-    m.z = stove.z + (pass.z - stove.z) * w.u;
+    shift(m, stove.x + (pass.x - stove.x) * w.u, stove.z + (pass.z - stove.z) * w.u, dt);
     const side = Math.atan2(pass.x - stove.x, pass.z - stove.z);
     const toTill = w.what === "hand" ? side : stove.heading;
     m.heading = U.dampAngle(m.heading, w.walk ? side + (w.walk < 0 ? Math.PI : 0) : toTill, 9, dt);
@@ -247,5 +269,5 @@
     s.heading = at.heading;
   }
 
-  G.CrowdService = { build, active, step, tick, castPose, plan: (id) => plans.get(id), plans };
+  G.CrowdService = { build, active, step, tick, castPose, host, castAt: (id) => castAt(G.S.crowd, id), plan: (id) => plans.get(id), plans }; // prettier-ignore
 })((window.KQ = window.KQ || {}));

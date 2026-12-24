@@ -121,9 +121,10 @@
   function interactables(ctx, add) {
     const L = ctx.L;
     const G = L.gelam;
-    (ctx.gelamStalls || []).forEach((s) =>
-      add("counter_" + s.id, "stall_" + s.id, s.x, s.z + (s.facing ? -0.6 : 0.6), "Order food"),
-    );
+    (ctx.gelamStalls || []).forEach((s) => {
+      const q = P.Cook.tillSpot(s.id, 0.6);
+      add("counter_" + s.id, "stall_" + s.id, q.x, q.z, "Order food");
+    });
     add("bay_boat", "bay_jetty", G.hut.x, G.hut.z - 1.9, "Take the boat ride", { range: 2.8 });
     trains(L.centre.mrt.stations, add);
     L.centre.busStops.slice(3).forEach((b) =>
@@ -133,7 +134,10 @@
     );
   }
 
-  /** The second train choice at each gate: the gate itself rides to the next station, this one to the farther one. */
+  /**
+   * The second train choice at each gate: the gate itself rides to the next station, this one to the farther one. It is
+   * offered beside the gate (`beside`), as the second tile.
+   */
   function trains(stations, add) {
     const key = (s) => s.id.replace("mrt_", "");
     stations.forEach((s, i) => {
@@ -141,7 +145,10 @@
       stations.forEach((t, j) => {
         if (j === i || j === next) return;
         const id = "mrt_to_" + key(s) + "_" + key(t);
-        add(id, s.id, s.gate.x + 0.9, s.gate.stand.z, "Ride to " + t.name, { range: 2.2 });
+        add(id, s.id, s.gate.x + 0.9, s.gate.stand.z, "Ride to " + t.name, {
+          range: 2.2,
+          beside: "mrt_gate_" + key(s),
+        });
       });
     });
   }

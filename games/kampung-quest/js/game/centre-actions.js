@@ -57,6 +57,12 @@
     play_boat: fun("Ride", "Bounce on the little boat", "bounce"),
     play_push: fun("Higher", "Push", "push-play"),
     play_off: fun("Get off", "Get off", "exit"),
+    shop_: {
+      label: ["Shop", "See what the shop sells"],
+      key: "shop",
+      run: (id) => G.ShopBuy.open(id),
+    },
+    cafe_: { label: ["Eat", "Order food"], key: "eat", run: (id) => G.ShopBuy.open(id) },
     hens_feed: { label: ["Feed", "Feed the hens"], key: "hens", run: () => G.KampungLife.hens() },
     pond_fish: { label: ["Feed", "Feed the fish"], key: "fish", run: () => G.KampungLife.fish() },
     bus_board_: {

@@ -82,6 +82,7 @@
       hero: Object.assign({}, DEFAULT_HERO),
       looks: [null, null, null],
       mat: Object.assign({}, DEFAULT_MAT),
+      keepsakes: [],
       pos: null,
       settings: { muted: false, quality: "med" },
     };
@@ -221,6 +222,7 @@
       hero,
       looks: cleanLooks(raw.looks),
       mat: cleanMat(raw.mat),
+      keepsakes: KQ.Sim.Goods ? KQ.Sim.Goods.sanitize(raw.keepsakes) : [],
       pos: cleanPos(raw.pos),
       settings: {
         muted: settings.muted === true,
@@ -406,6 +408,7 @@
       hero: sim.hero || base.hero,
       looks: sim.looks || base.looks,
       mat: sim.mat || base.mat,
+      keepsakes: sim.keepsakes ? sim.keepsakes.snapshot() : [],
       pos: sim.pos || null,
       settings: sim.settings || base.settings,
     };
@@ -421,6 +424,7 @@
     if (sim.prayer && state.prayers) sim.prayer.restore(state.prayers);
     if (sim.umrah && state.rituals) sim.umrah.restore(state.rituals);
     if (sim.hints) sim.hints.restore(state.hints);
+    if (sim.keepsakes) sim.keepsakes.restore(state.keepsakes);
   }
 
   /** The revision this tab holds (for the cross-tab `storage` listener). */

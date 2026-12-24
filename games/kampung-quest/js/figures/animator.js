@@ -227,6 +227,8 @@
           rate: rate || RATES[name] || 0.3,
         };
       },
+      /** Put the current cycle at phase 0..1 (a pose that follows a swing, not the clock). */
+      setPhase: (p) => (cur.phase = p),
       /** Scale the playback speed of the current cycle (e.g. to match walking speed). */
       setRate: function (r) {
         rateScale = r;

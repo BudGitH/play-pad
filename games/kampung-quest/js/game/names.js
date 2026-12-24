@@ -50,6 +50,8 @@
     playground: "Playground",
     bus_stop: "Bus stop",
     park: "Park",
+    kampung_house: "Rumah Kampung",
+    lotus_pond: "Lotus pond",
     recycling: "Recycling",
     pony_ride: "Pony ride",
     forecourt: "Hotel forecourt",

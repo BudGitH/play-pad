@@ -103,6 +103,8 @@
       mosque_hall: 8,
       park: 10,
       playground: 7,
+      kampung_house: 6,
+      lotus_pond: 6,
       block_a: 8,
       block_b: 8,
       block_c: 8,

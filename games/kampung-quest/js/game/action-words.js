@@ -21,6 +21,12 @@
     "M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.4 2.3 2.8 2.3 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.4 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12zM5.5 7.4a2 2.6 0 1 1 0 5.2 2 2.6 0 0 1 0-5.2zM9.2 2.8a2 2.7 0 1 1 0 5.4 2 2.7 0 0 1 0-5.4zM14.8 2.8a2 2.7 0 1 1 0 5.4 2 2.7 0 0 1 0-5.4zM18.5 7.4a2 2.6 0 1 1 0 5.2 2 2.6 0 0 1 0-5.2z";
   ICONS.animal =
     "M3 19v-3.5l3-1.3.8-5.2 3 2.8h4.2l2.2-4.8 2.3 1.1-1.2 4.6 3.7 2.3V19h-2.3v-2.4h-2.2V19h-2.2v-3.4H9.6V19H7.4v-2.4H5.3V19z";
+  ICONS.slide =
+    "M4 3h2v3h3V3h2v5.2c3 .6 4 3 5.2 6 .8 2 1.8 3.3 4.8 3.3V20c-4.6 0-6.2-2-7.3-4.8-.7-1.9-1.4-3.4-2.7-4V21H9v-3H6v3H4zm2 5v2.5h3V8zm0 4.5V15h3v-2.5z";
+  ICONS.swingset =
+    "M4 3h16v2h-.8L22 21h-2.1L17.2 5H16v10h1.5v2h-11v-2H8V5H6.8L4.1 21H2L4.8 5H4zm6 2v10h4V5z";
+  ICONS.seesaw =
+    "M2.6 14.6 20.8 7.4l.8 1.9-7.4 2.9L17 19H8l2.4-5.3-7 2.8zM5 9.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM18.5 2.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z";
   ICONS.lift = "M12 3 6 10h12zM12 21 6 14h12z";
   ICONS.bed =
     "M3 18V7h2v7h14v-3a3 3 0 0 0-3-3h-6v6H5v4zm4-6.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 14v4h2v-4z";
@@ -104,6 +110,15 @@
       say: "Tap Makkah to ride the fast train there.",
     },
     boat: { icon: "boat", word: "Boat ride", say: "Tap Boat ride to sail round the bay." },
+    slide: { icon: "slide", word: "Slide", say: "Tap Slide to climb up and whoosh down." },
+    swing: { icon: "swingset", word: "Swing", say: "Tap Swing to sit on the swing." },
+    seesaw: { icon: "seesaw", word: "See-saw", say: "Tap See-saw to go up and down." },
+    spin: { icon: "refresh", word: "Spin", say: "Tap Spin to ride the merry-go-round." },
+    climb: { icon: "jump", word: "Climb", say: "Tap Climb to climb to the top." },
+    bounce: { icon: "animal", word: "Ride", say: "Tap Ride to bounce on the spring." },
+    "push-play": { icon: "jump", word: "Push", say: "Tap the big button to go higher and faster." },
+    fish: { icon: "drop", word: "Feed", say: "Tap Feed to give the fish some bread." },
+    hens: { icon: "paw", word: "Feed", say: "Tap Feed to give the hens some corn." },
     wave: { icon: "hand", word: "Wave", say: "Tap Wave to wave back." },
     sip: { icon: "drop", word: "Sip", say: "Tap Sip to take a drink." },
     feed: { icon: "paw", word: "Feed", say: "Tap Feed to give the cat a treat." },

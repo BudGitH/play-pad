@@ -63,6 +63,8 @@
     "playground",
     "bus_stop",
     "park",
+    "kampung_house",
+    "lotus_pond",
     "recycling",
   ];
 

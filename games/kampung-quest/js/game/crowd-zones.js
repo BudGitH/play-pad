@@ -268,7 +268,7 @@
 
   /** Where kids run and play: a centre and radius, validated per target at run time. */
   const PLAY_AREAS = [
-    { id: "playground", x: 21.5, z: 22, r: 7, n: 10 },
+    { id: "playground", x: 21.5, z: 21, r: 6, n: 4 },
     { id: "park", x: 52, z: 24, r: 9, n: 7 },
     { id: "parkW", x: 40, z: 31, r: 5, n: 3 },
     { id: "voidA", x: -40, z: 22.8, r: 4.5, n: 4 },
@@ -352,6 +352,7 @@
       G.CrowdStores.build(world),
       G.CrowdZonesCentre ? G.CrowdZonesCentre.build(world) : [],
       G.CrowdZonesGelam ? G.CrowdZonesGelam.build(world) : [],
+      G.CrowdPlay.slots(world),
     );
     all.forEach(function (s) {
       if (s.y === undefined) s.y = world.heightAt(s.x, s.z);
@@ -361,7 +362,7 @@
 
   /** Is a slot still usable now? (Seats and the circling pilgrims always are; the rest must have room.) */
   function usable(world, s) {
-    if (s.sit || s.holy === "orbit" || s.holy === "lane") return true;
+    if (s.sit || s.ride || s.holy === "orbit" || s.holy === "lane") return true;
     if (s.line) return segmentClear(world, s.line.x0, s.line.z0, s.line.x1, s.line.z1, 0.5);
     return clear(world, s.x, s.z, 0.25);
   }

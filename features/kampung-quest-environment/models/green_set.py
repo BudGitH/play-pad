@@ -99,14 +99,15 @@ def coconut(m):
 @model("bougainvillea", ao=0.7)
 def bougainvillea(m):
     """A bougainvillea in a big clay pot: magenta bracts over green."""
-    m.lathe("roof:b5633c", [(0, 0), (0.3, 0), (0.42, 0.5), (0.47, 0.5), (0.47, 0.58), (0.38, 0.58), (0.36, 0.5), (0, 0.5)], 12)
+    m.lathe("paint:b5633c", [(0, 0), (0.3, 0), (0.42, 0.5), (0.47, 0.5), (0.47, 0.58), (0.38, 0.58), (0.36, 0.5), (0, 0.5)], 12)
     for i in range(9):
         a = i * 2.4
         r = 0.18 + 0.3 * (i % 3) / 2
-        m.ball(("leaf:5a9a3c", "paint:d93a8a", "paint:e0559c")[i % 3], r * math.cos(a), r * math.sin(a), 0.85 + 0.09 * i, 0.27, 6, 4)
-    for i in range(18):
-        a = i * 2.4
-        blossom(m, ("paint:e84a9c", "paint:f07ab8", "paint:c92f7a")[i % 3], 0.58 * math.cos(a), 0.58 * math.sin(a), 0.75 + (i * 0.618 % 1) * 0.95, 0.09)
+        m.ball(("leaf:5a9a3c", "leaf:6fae4a", "leaf:4d8a36")[i % 3], r * math.cos(a), r * math.sin(a), 0.85 + 0.09 * i, 0.25, 6, 4)
+    for i in range(170):
+        a, z = i * 2.4, 0.66 + 1.12 * (i / 170) ** 0.85
+        r = 0.24 + 0.34 * math.sin(math.pi * min(1, (z - 0.45) / 1.45)) + 0.05 * math.sin(i * 1.7)
+        blade(m, ("paint:e84a9c", "paint:f07ab8", "paint:c92f7a", "paint:d93a8a")[i % 4], r * math.cos(a), r * math.sin(a), z, a + 0.6 * math.sin(i * 2.9), 0.15, 0.062, 0.9 * math.sin(i * 1.3), 0.9, 2)
 
 
 def blob(rx, ry, n, wob=0.09, ph=0.0):
@@ -119,7 +120,7 @@ def lotus_pond(m):
     """A garden pond 11 x 7 m: a stone rim, still water, lily pads, pink lotus flowers, reeds."""
     out, inn = blob(5.5, 3.5, 26), blob(5.0, 3.05, 26)
     m.prism("concrete:c4bba8", out, 0, 0.24, plane="xy", holes=[inn])
-    m.prism("pane:2f6f74", blob(5.02, 3.07, 26), 0.02, 0.1, plane="xy")
+    m.prism("dark:3f7f78", blob(5.02, 3.07, 26), 0.02, 0.1, plane="xy")
     for i in range(26):
         a = i * TAU / 26
         r = 1.02
@@ -205,6 +206,18 @@ def pondok(m):
         with m.at(rz=a * 90):
             m.quad("wood:7a5f3a", (0, 0, 4.0), (0, 0, 4.0), (2.5, -2.5, 2.32), (-2.5, -2.5, 2.32))
     m.lathe("wood:6a4a2c", [(0.16, 4.1), (0.1, 4.35), (0.16, 4.45), (0, 4.7)], 8)
+
+
+@model("hay_bale", ao=0.6)
+def hay_bale(m):
+    """A straw bale, 1.4 x 0.8 x 0.6 m: loose straw sticking out, two strings tied round it."""
+    m.box("wood:f0d480", -0.7, -0.4, 0, 0.7, 0.4, 0.6, b=0.05)
+    for k in (-0.36, 0.36):
+        m.box("paint:b0532e", k - 0.012, -0.412, -0.0, k + 0.012, 0.412, 0.612)
+    for i in range(44):
+        side, u, w = i % 4, math.sin(i * 2.1), 0.5 + 0.45 * math.sin(i * 3.7)
+        x, y, z, a = ((u * 0.66, -0.4, w * 0.56, -1.57), (u * 0.66, 0.4, w * 0.56, 1.57), (0.7, u * 0.36, w * 0.56, 0), (u * 0.66, 0.3 * math.sin(i), 0.59, i * 1.3))[side]
+        blade(m, ("paint:e6c25a", "paint:f4dc8c", "paint:cfa845")[i % 3], x, y, z, a + 0.7 * math.sin(i * 1.9), 0.16 + 0.05 * (i % 3), 0.02, 0.5, -0.4)
 
 
 def louvre_window(m, x, y, z, w=0.9, h=1.1, c="2f7f86"):

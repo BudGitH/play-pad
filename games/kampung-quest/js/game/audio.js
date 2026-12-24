@@ -224,6 +224,11 @@
     },
     pose: (c, t) => noise(c, t, { type: "bandpass", f: 500, d: 0.18, g: 0.04 }),
     // sitting down: a soft low "fwump" with a tiny wooden creak; eating: a quiet clink, a slurp for a drink
+    /** A child's "whee" on the slide or at the top of a swing. */
+    whee: (c, t) => {
+      tone(c, t, { f: 520, to: 1180, d: 0.38, g: 0.06 });
+      tone(c, t + 0.34, { f: 1180, to: 760, d: 0.4, g: 0.05 });
+    },
     sit: (c, t) => {
       noise(c, t, { type: "lowpass", f: 380, d: 0.16, g: 0.07 });
       tone(c, t + 0.05, { f: 210, to: 170, d: 0.14, g: 0.018, type: "triangle" });

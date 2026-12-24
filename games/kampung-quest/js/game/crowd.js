@@ -146,7 +146,7 @@
    * or a bicycle, may have taken the spot. Seats and the moving pilgrim slots are exempt.)
    */
   function roomAt(C, slot) {
-    return slot.sit || slot.holy || G.CrowdZones.clear(C.world, slot.x, slot.z, 0.25);
+    return slot.sit || slot.ride || slot.holy || G.CrowdZones.clear(C.world, slot.x, slot.z, 0.25);
   }
 
   /** Put a new person at a slot (claiming its seat). */
@@ -297,6 +297,8 @@
       girth: m.outfit.girth,
       outfit: m.outfit,
       prop: m.prop,
+      tilt: m.tilt,
+      floor: m.floor,
     });
   }
 

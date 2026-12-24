@@ -85,13 +85,9 @@
   /** Hay bales, a trough, the shade shelter and the oasis pond. */
   function furniture(c) {
     const B = c.B;
-    [
-      [-241, -150],
-      [-239.2, -150],
-      [-240.1, -150],
-    ].forEach(([x, z], i) =>
-      B.box("paint", x, 0.35 + (i === 2 ? 0.7 : 0), z, 1.6, 0.7, 0.8, 0xd9b95a),
-    );
+    // a low stack of straw bales: four below, two on top
+    [[-241.2, -150, 0], [-239.7, -150, 0], [-241.2, -149.1, 0], [-239.7, -149.1, 0], [-240.6, -149.6, 0.6], [-240.2, -149.6, 1.2]]
+      .forEach(([x, z, y], i) => P.Env.put(B, "hay_bale", x, y, z, 0.05 * (i % 3) - 0.04)); // prettier-ignore
     K().solid(c.colliders, -242.2, -151, -238.2, -147.9, "hay");
     B.aabb("wood", -209, 0, -139, -205, 0.7, -137.4, 0x8a6a44);
     B.aabb("glass", -208.8, 0.55, -138.8, -205.2, 0.58, -137.6, 0xffffff);

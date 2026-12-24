@@ -48,6 +48,24 @@
     P.StoreFit.klinik(B, L.shopUnits[2], S, ctx);
   }
 
+  /** The estate between the buildings: playground, linkways, bus stop, park, gardens. Returns the recycling bins. */
+  function outdoors(B, ctx) {
+    const { L } = ctx;
+    P.Props.playground(B, L.playground);
+    ctx.play = P.Playground.build(B, ctx, "kampung"); // the elephant slide, swings and the rest (PLAY-033)
+    L.linkways.forEach((lw) => P.Props.linkway(B, lw, ctx));
+    P.Props.busStop(B, L.busStop, ctx);
+    const bins = P.Props.recycling(B, L.recycling, ctx);
+    P.Town.plazas(B);
+    P.Town.carpark(B, L.carpark);
+    P.Town.park(B, L.park, ctx);
+    if (P.Estate) P.Estate.build(B, ctx); // fitness corner, monsoon drain, bicycle rack
+    if (P.Stables) P.Stables.kampung.build(B, ctx); // the pony ride (AC-P6)
+    P.KampungCorner.build(B, ctx); // the stilt house, the lotus pond, flower beds (PLAY-033)
+    P.Town.treeBeds(B);
+    return bins;
+  }
+
   /** Build all scenery into the batch / group. Returns per-area results. */
   function buildAreas(B, group, kit, ctx) {
     const L = ctx.L;
@@ -68,23 +86,15 @@
       title: "BUTIK",
       sub: "Baju & kain · Clothes",
     });
-    P.Props.playground(B, L.playground, ctx);
-    L.linkways.forEach((lw) => P.Props.linkway(B, lw, ctx));
-    P.Props.busStop(B, L.busStop, ctx);
-    const bins = P.Props.recycling(B, L.recycling, ctx);
-    P.Town.plazas(B);
-    P.Town.carpark(B, L.carpark);
-    P.Town.park(B, L.park, ctx);
-    if (P.Estate) P.Estate.build(B, ctx); // fitness corner, monsoon drain, bicycle rack
-    if (P.Stables) P.Stables.kampung.build(B, ctx); // the pony ride (AC-P6)
-    P.Town.treeBeds(B);
+    const bins = outdoors(B, ctx);
     const centre = P.Centre.build(B, ctx, kit);
     P.Detail.roadWear(B, L);
     ctx.potSpots = [];
     P.Clutter.pots(B, ctx.colliders, ctx.potSpots);
     P.Clutter.bollards(B, ctx.colliders);
     P.Clutter.hedges(B, ctx.colliders);
-    return { blocks, hawker, mosque, mart, barber, clinic, library, bins, tailor, centre };
+    const { play } = ctx;
+    return { blocks, hawker, mosque, mart, barber, clinic, library, bins, tailor, centre, play };
   }
 
   /** Instanced vegetation and furniture (the cars and bikes are drivable vehicles: game/vehicles.js). */
@@ -93,6 +103,8 @@
     const potPlants = ctx.potSpots.map((p) => ({ x: p.x, z: p.z, y: 1.0, s: 0.75 }));
     const shrubs = P.Trees.shrubs(group, kit.mats, potPlants.concat(P.Town.shrubSpots()));
     ctx.vehicleColliders = P.Town.shrubBoxes(); // solid to wheels only (the rows are decoration for walkers)
+    P.Playground.movers(group, null, ctx.play);
+    ctx.hens = P.KampungCorner.hens(group);
     P.Detail.skyline(group, kit.mats);
     P.Trees.tables(group, kit.mats, ctx.tables, ctx.colliders);
     if (P.Life) {
@@ -129,7 +141,11 @@
     add("home_door", "home", st.x, st.z, "Take the lift home");
     list[list.length - 1].range = 1.2; // the lift prompt only when the hero is at the doors (the new-game spot is 1.4 m away)
     add("recycling_bins", "recycling", a.bins.x, a.bins.z - 0.5, "Recycle");
-    add("playground", "playground", 21.5, 21.5, "Play");
+    const { use, poi } = a.play;
+    Object.keys(use).forEach((id) => add("play_" + id, poi, use[id].x, use[id].z, "Play"));
+    const { YARD } = P.KampungCorner;
+    add("hens_feed", "kampung_house", YARD.x, YARD.z, "Feed the hens");
+    add("pond_fish", "lotus_pond", 54.6, 25.2, "Feed the fish");
     add("bus_stop_bench", "bus_stop", 20, 7.4, "Sit and wait");
     return list.concat(a.centre.list);
   }

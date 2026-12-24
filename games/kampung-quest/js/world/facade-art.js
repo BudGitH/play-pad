@@ -130,7 +130,16 @@
     },
     /** A timber lattice shutter pair over carved panels, in eight wood colours. */
     timber(g, v) {
-      const w = ["#6d4326", "#4f2f1c", "#7c5230", "#2f5a50", "#5e3a22", "#3c5f6a", "#87603a", "#5a3626"][v];
+      const w = [
+        "#6d4326",
+        "#4f2f1c",
+        "#7c5230",
+        "#2f5a50",
+        "#5e3a22",
+        "#3c5f6a",
+        "#87603a",
+        "#5a3626",
+      ][v];
       box(g, w, 0, 0, C, C);
       [8, 132].forEach((x) => {
         box(g, "rgba(0,0,0,0.62)", x, 14, 116, 158);
@@ -146,7 +155,16 @@
     shop(g, v) {
       grad(g, 0, 0, C, C, [[0, "#fff0cc"], [0.6, "#e6bd86"], [1, "#9a7048"]]); // prettier-ignore
       const r = P.rng(900 + v * 31);
-      const cols = ["#b5432f", "#2f7f6a", "#d9a22b", "#2f5f9a", "#8a3f6a", "#e8d3a4", "#5a7f3a", "#c86a3a"];
+      const cols = [
+        "#b5432f",
+        "#2f7f6a",
+        "#d9a22b",
+        "#2f5f9a",
+        "#8a3f6a",
+        "#e8d3a4",
+        "#5a7f3a",
+        "#c86a3a",
+      ];
       [70, 118, 166].forEach((y) => {
         for (let x = 12; x < C - 16; ) {
           const w = 9 + r() * 16;
@@ -159,7 +177,8 @@
       });
       box(g, "#7a5232", 20, 196, C - 40, 60);
       box(g, "#a87a4c", 14, 190, C - 28, 9);
-      for (let i = 0; i < 7; i += 1) box(g, cols[(i + v) % 8], 28 + i * 29, 170 + (i % 2) * 6, 20, 20);
+      for (let i = 0; i < 7; i += 1)
+        box(g, cols[(i + v) % 8], 28 + i * 29, 170 + (i % 2) * 6, 20, 20);
       box(g, "rgba(150,190,215,0.16)", 0, 0, C, C);
       frame(g, 0, 0, C, C, 2, [], "#5a4a3a", 8);
       reveal(g, 0, 0, C, C);
@@ -232,7 +251,10 @@
     box(e, "#000", 0, 0, 1024, 1024);
     rows.forEach((kind, i) => {
       for (let v = 0; v < N; v += 1) {
-        [[g, 1, () => DRAW[kind](g, v)], [e, 0.5, () => glow(e, kind, v)]].forEach(([c, k, draw]) => {
+        [
+          [g, 1, () => DRAW[kind](g, v)],
+          [e, 0.5, () => glow(e, kind, v)],
+        ].forEach(([c, k, draw]) => {
           c.save();
           c.translate(v * C * k, i * C * k);
           c.beginPath();

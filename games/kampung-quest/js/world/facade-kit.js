@@ -61,11 +61,7 @@
       { o: [x1, z0], r: [-1, 0], n: [0, -1], len: x1 - x0 },
       { o: [x0, z0], r: [0, 1], n: [-1, 0], len: z1 - z0 },
     ][side];
-    const at = (u, y, d) => [
-      f.o[0] + f.r[0] * u + f.n[0] * d,
-      y,
-      f.o[1] + f.r[1] * u + f.n[1] * d,
-    ];
+    const at = (u, y, d) => [f.o[0] + f.r[0] * u + f.n[0] * d, y, f.o[1] + f.r[1] * u + f.n[1] * d];
     return { at, len: f.len, side, out: [f.n[0], 0, f.n[1]], right: [f.r[0], 0, f.r[1]], skins };
   }
 
@@ -82,7 +78,13 @@
   function bar(w, u0, u1, y0, y1, d0, d1, pal, skip) {
     const S = w.skins.cladding;
     const s = skip || "";
-    const q = (a, b, c, d, n, ao) => S.quad([a, b, c, d].map((p) => w.at(...p)), n, pal, ao);
+    const q = (a, b, c, d, n, ao) =>
+      S.quad(
+        [a, b, c, d].map((p) => w.at(...p)),
+        n,
+        pal,
+        ao,
+      );
     const [r, o] = [w.right, w.out];
     q([u0, y0, d1], [u1, y0, d1], [u1, y1, d1], [u0, y1, d1], o, 1);
     if (!s.includes("t"))
@@ -92,7 +94,14 @@
     if (!s.includes("r"))
       q([u1, y0, d1], [u1, y0, d0], [u1, y1, d0], [u1, y1, d1], r, [0.95, 0.52, 0.52, 0.95]);
     if (!s.includes("l"))
-      q([u0, y0, d0], [u0, y0, d1], [u0, y1, d1], [u0, y1, d0], [-r[0], 0, -r[2]], [0.52, 0.95, 0.95, 0.52]);
+      q(
+        [u0, y0, d0],
+        [u0, y0, d1],
+        [u0, y1, d1],
+        [u0, y1, d0],
+        [-r[0], 0, -r[2]],
+        [0.52, 0.95, 0.95, 0.52],
+      );
   }
 
   /** The two corner pieces that turn a square opening's head into an arch: half width a, springing `rise` below y1. */
@@ -106,7 +115,12 @@
         const p = [um + s * a * Math.cos(t), y1 - rise + rise * Math.sin(t)];
         const cap = [um + s * a, y1];
         const c = s > 0 ? [cap, p, last] : [cap, last, p];
-        S.quad([c[0], c[1], c[2], c[2]].map((q) => w.at(q[0], q[1], d)), w.out, pal, 1);
+        S.quad(
+          [c[0], c[1], c[2], c[2]].map((q) => w.at(q[0], q[1], d)),
+          w.out,
+          pal,
+          1,
+        );
         last = p;
       }
     });

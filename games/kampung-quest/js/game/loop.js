@@ -59,8 +59,9 @@
     return { minute: s.sim.clock.minute, tier: s.quality, night: s.world.night() };
   }
 
-  /** A scripted ride (the MRT or the bus) places the hero itself: no push-out against the vehicle's own parts. */
-  const scripted = () => (G.Mrt && G.Mrt.busy()) || (G.BusRide && G.BusRide.busy());
+  /** A scripted ride (the MRT, the bus, a slide) places the hero itself: no push-out against its own parts. */
+  const scripted = () =>
+    (G.Mrt && G.Mrt.busy()) || (G.BusRide && G.BusRide.busy()) || G.PlayRide.busy();
 
   /** Move the hero from input (blocked while a menu is open), then the NPCs, Mimi the cat and the camera by dt. */
   function stepActors(dt) {
@@ -118,6 +119,7 @@
 
   /** The street's own life (crowd, greetings, Say hi, events, mission steps); paused while the hero is at home. */
   function streetLife(s, dt, P) {
+    G.PlayRide.update(dt); // the swings and the rest move first: the crowd's children sit on them
     G.Crowd.update(s.crowd, dt, { x: P.pos.x, z: P.pos.z }, crowdContext(s));
     G.Greetings.update(s, dt, P);
     G.Hi.update(dt, P.pos);

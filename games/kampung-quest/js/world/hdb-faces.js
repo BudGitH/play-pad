@@ -43,8 +43,13 @@
       E().put(B, "hdb_back", bay.x, y, f.zb, f.faceBack, { c, s: [bay.w / 4, 1, 1] });
       const k = bay.w / 4;
       const u = back ? f.b.x1 - bay.x : bay.x - f.b.x0;
-      [[-1.75, -0.25], [0.35, 1.45]].forEach(([a, b]) => // prettier-ignore
-        P.Facade.pane(w, "hdb", u + a * k, u + b * k, y + 0.9, y + 2.12, 0.03, rnd),
+      [
+        [-1.75, -0.25],
+        [0.35, 1.45],
+      ].forEach(
+        (
+          [a, b], // prettier-ignore
+        ) => P.Facade.pane(w, "hdb", u + a * k, u + b * k, y + 0.9, y + 2.12, 0.03, rnd),
       );
     });
   }

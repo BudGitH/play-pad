@@ -331,6 +331,7 @@
   function find() {
     const P = S().player;
     farOne = null;
+    if (G.PlayRide.riding() && !G.UI.modalOpen() && !S().paused) return G.PlayRide.targets(); // push, or get off
     if (P.locked || G.UI.modalOpen() || S().paused) return [];
     const hero = P.pos;
     if (G.Vehicles.mounted()) return [G.Vehicles.target(hero)].filter(Boolean); // in a vehicle the only prompt is Get off

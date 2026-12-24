@@ -38,7 +38,7 @@
   }
 
   /** Park: benches along the paths, a gazebo, grassy mounds left to the default ground. */
-  const BENCHES = [36, 21, 42, 21, 36, 17, 56, 33, 20, 33.6];
+  const BENCHES = [36, 21, 42, 21, 36, 17, 55, 33.9, 20, 33.6];
   /** Build the park: benches (with colliders) and the gazebo. */
   function park(B, pk, ctx) {
     for (let i = 0; i < BENCHES.length; i += 2) {

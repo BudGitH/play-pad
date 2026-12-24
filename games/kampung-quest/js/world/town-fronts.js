@@ -61,7 +61,9 @@
     const n = Math.round((box.x1 - box.x0) / 6);
     const w = (box.x1 - box.x0 + 0.8) / n;
     for (let i = 0; i < n; i += 1)
-      P.Env.put(B, "est_roof", box.x0 - 0.4 + (i + 0.5) * w, top + 0.14, zm, 0, { s: [w / 6, 1, 1] });
+      P.Env.put(B, "est_roof", box.x0 - 0.4 + (i + 0.5) * w, top + 0.14, zm, 0, {
+        s: [w / 6, 1, 1],
+      });
     const c = { wall: 0xf7e6c6 };
     P.Env.put(B, "est_gable", box.x1, top + 0.14, zm, 0, { c });
     P.Env.put(B, "est_gable", box.x0, top + 0.14, zm, Math.PI, { c });

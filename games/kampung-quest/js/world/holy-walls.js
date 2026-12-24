@@ -31,7 +31,17 @@
     const band = [0.2, 0.12, 0.62][look];
     for (let y = y0; y < y1 - 0.1; y += H) {
       for (let i = 0; i < b.n; i += 1) pane(w, "hotel", i * b.w, (i + 1) * b.w, y, y + H, 0, r);
-      bar(w, 0, w.len, y - band, y + band, 0, look ? 0.3 : 0.62, look === 2 ? I.wall : I.trim, "lr");
+      bar(
+        w,
+        0,
+        w.len,
+        y - band,
+        y + band,
+        0,
+        look ? 0.3 : 0.62,
+        look === 2 ? I.wall : I.trim,
+        "lr",
+      );
     }
     for (let i = 1; i < b.n; i += 1) {
       const major = i % step === 0;

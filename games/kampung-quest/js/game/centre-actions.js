@@ -26,6 +26,13 @@
     return { label: [city, "Take the fast train to " + city], key, run: () => G.RailRide.ride() };
   }
 
+  /** Something to play on at a playground (play-ride.js): its button word, spoken line and Action key. */
+  const fun = (word, line, key) => ({
+    label: [word, line],
+    key,
+    run: (id) => G.PlayRide.press(id),
+  });
+
   /** prefix -> { label: [word, aria], key: Action table key, run: () => void }. */
   const ROWS = {
     mrt_gate_kampung: train("Town", "mrt-town", "the Town Centre"),
@@ -41,6 +48,17 @@
     },
     rail_makkah: railway("Madinah", "rail-madinah"),
     rail_madinah: railway("Makkah", "rail-makkah"),
+    play_slide: fun("Slide", "Climb up and slide down", "slide"),
+    play_swing: fun("Swing", "Sit on the swing", "swing"),
+    play_seesaw: fun("See-saw", "Rock on the see-saw", "seesaw"),
+    play_wheel: fun("Spin", "Ride the merry-go-round", "spin"),
+    play_dome: fun("Climb", "Climb the dome", "climb"),
+    play_duck: fun("Ride", "Bounce on the duck", "bounce"),
+    play_boat: fun("Ride", "Bounce on the little boat", "bounce"),
+    play_push: fun("Higher", "Push", "push-play"),
+    play_off: fun("Get off", "Get off", "exit"),
+    hens_feed: { label: ["Feed", "Feed the hens"], key: "hens", run: () => G.KampungLife.hens() },
+    pond_fish: { label: ["Feed", "Feed the fish"], key: "fish", run: () => G.KampungLife.fish() },
     bus_board_: {
       label: ["Bus", "Take bus 21"],
       key: "bus",

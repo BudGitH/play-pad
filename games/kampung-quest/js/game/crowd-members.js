@@ -75,6 +75,14 @@
     return SC().outfit(seed, roleFor(slot, seed));
   }
 
+  /** What a person does all day: on a ride, praying, roaming, pacing a line, or staying put. */
+  function modeOf(slot) {
+    if (slot.ride) return "ride";
+    if (slot.holy) return "holy";
+    if (slot.roam) return "roam";
+    return slot.line ? "pace" : "rest";
+  }
+
   /**
    * Make the extra who occupies a slot.
    * @param {object} slot from KQ.Game.CrowdZones.build
@@ -105,7 +113,7 @@
       rate: 0.22,
       show: instant ? 1 : 0.01,
       leaving: false,
-      mode: slot.holy ? "holy" : slot.roam ? "roam" : slot.line ? "pace" : "rest",
+      mode: modeOf(slot),
       t: draw() * 30,
       phoner: draw() < 0.22,
       draw,
@@ -236,6 +244,7 @@
 
   /** Step a fixed-spot person by dt: choose the pose, move if it moves, and ease in or out. */
   function update(m, dt, C) {
+    if (m.mode === "ride") return G.CrowdPlay.step(m, dt, C);
     m.t += dt;
     if (m.mode === "holy") G.CrowdHoly.step(m, dt, C);
     else if (m.mode === "roam") roam(m, dt, C);
@@ -256,6 +265,7 @@
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
     if (m.slot.sit) placeOnSeat(m);
     else m.y = C.world.heightAt(m.x, m.z) + (m.slot.lift || 0); // a shopkeeper stands on his raised floor
+    return undefined;
   }
 
   /** Seat a crowd extra: hips on the seat top and the back at the backrest, from the body's own measured size. */

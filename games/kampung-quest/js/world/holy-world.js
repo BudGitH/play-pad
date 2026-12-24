@@ -62,6 +62,7 @@
   function extras(group, ctx, mats) {
     const pigeons = P.HolyPigeons.build(group, mats);
     P.HolyWater.build(group); // fountains, the oasis pond and the Zamzam streams: 3 draw calls
+    if (ctx.play) P.Playground.movers(group, null, ctx.play); // the garden's swings, wheel and riders: 1 draw call
     const hl = halos(ctx);
     if (hl) group.add(hl);
     edges(ctx.colliders, P.HolyMadinah.BOUNDS);
@@ -229,9 +230,10 @@
     return { sun: s.rig.sun, hemi: s.rig.hemi, street, hall: s.hall[0], roaming: [] };
   }
 
-  /** The home-related members: the floors, the hero's flat (Makkah only) and the indoor light switch. */
+  /** The home-related members: the floors, the hero's flat (Makkah only), the indoor light switch; and the playground. */
   function homeApi(api, s) {
     api.floors = s.floors;
+    api.play = s.play;
     Object.defineProperty(api, "home", {
       get: () => (s.city === "makkah" ? s.home : null),
       enumerable: true,
@@ -385,6 +387,7 @@
       heightAt: KQ.World.parts.makeHeightAt(o.B.floors),
       hall: interiorLights(o.group),
       near: P.Env.nearSet(o.group),
+      play: o.ctx.play || null,
     };
   }
 

@@ -105,6 +105,17 @@
   const poiIds = (city) =>
     Object.keys(SPOTS[city]).concat(city === "makkah" ? L.carts.map((c) => "stall_" + c.id) : []);
 
+  /** The rides of the garden's playground. */
+  function games(V) {
+    const { use, poi } = P.Playground.ways("hijaz");
+    return Object.keys(use).map((id) => ({
+      id: "play_" + id,
+      poi,
+      pos: V(use[id].x, use[id].z),
+      label: "Play",
+    }));
+  }
+
   /** The things to act on in one city: the train at the station's desk line, and the carts. */
   function interactables(city) {
     const r = R[city];
@@ -112,6 +123,7 @@
     const out = [
       { id: "rail_" + city, poi: r.id, pos: V(r.cx, r.at(20.6)), label: "Take the train to " + r.to, range: 4 }, // prettier-ignore
     ];
+    if (city === "makkah") out.push(...games(V));
     if (city === "makkah")
       L.carts.forEach(
         (c) =>

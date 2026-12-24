@@ -122,6 +122,8 @@
       { id: "block_c", kind: "flats", poi: "block_c", label: "Block 122" },
       { id: "playground", kind: "playground", poi: "playground" },
       { id: "park", kind: "park", poi: "park" },
+      { id: "kampung_house", kind: "heritage", poi: "kampung_house", label: "Rumah Kampung" },
+      { id: "lotus_pond", kind: "park", poi: "lotus_pond", label: "Lotus pond" },
       { id: "bus_stop", kind: "bus", poi: "bus_stop" },
       { id: "carpark", kind: "rides", at: "layout:carpark", label: "Car park" },
       { id: "recycling", kind: "recycling", poi: "recycling" },

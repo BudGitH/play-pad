@@ -35,6 +35,7 @@
     s.areas.centre.bay.update(dt);
     P.Clutter.animateSteam(s.ctx.steamSprites, s.time);
     if (P.Life) P.Life.animateSmoke(s.ctx.smokeSprites, s.time);
+    P.KampungCorner.animate(s.ctx.hens, s.time, s.rig.target);
     P.Env.updateNear(s.near, s.rig.target.x, s.rig.target.z, s.tier);
     const pole = s.areas.barber.pole.material.map;
     pole.offset.y = (pole.offset.y + dt * 0.35) % 1;
@@ -209,6 +210,8 @@
       train: s.areas.centre.train,
       bay: s.areas.centre.bay,
       seatSpots: s.ctx.seatSpots || [],
+      play: s.ctx.play || null,
+      hens: s.ctx.hens || null,
     });
     applyTime(s, s.minute);
     setQuality(s, s.tier);

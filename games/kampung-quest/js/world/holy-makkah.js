@@ -22,7 +22,7 @@
     { axis: "x", at: 85, from: -130, to: 125, w: 14 },
     { axis: "x", at: 10, from: -310, to: -85, w: 12 },
     { axis: "z", at: -60, from: -215, to: -106, w: 12 },
-    { axis: "z", at: 80, from: -215, to: 125, w: 14 },
+    { axis: "z", at: 80, from: -215, to: 190, w: 14 }, // on to the Hijaz quarter's roundabout
     { axis: "z", at: -85, from: -106, to: 85, w: 12 },
     { axis: "z", at: -120, from: -106, to: 10, w: 10 },
     { axis: "x", at: -106, from: 125, to: 321, w: 12 }, // the Hajj road, east (Jamarat, Mina)
@@ -38,9 +38,8 @@
   function ground(c) {
     const B = c.B;
     P.HolyGround.sand(c, { x0: -560, z0: -700, x1: 470, z1: 640 });
-    ROADS.slice(0, 1).forEach((r) =>
-      [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, r, t)),
-    );
+    [0, -60, 71.25, -77.25].forEach((t) => P.HolyGround.zebra(c, ROADS[0], t));
+    [-30, 34, 71.25].forEach((t) => P.HolyGround.zebra(c, ROADS[2], t)); // the ways to the Hijaz quarter
     B.aabb("marble", -34, 0, -96.5, 34, 0.1, -58, 0xd5cdb8);
     B.aabb("marble", -8, 0, -116, 8, 0.08, -96, 0xf4efe2);
     B.aabb("tiles", -34, 0.1, -96.5, 34, 0.12, -95.9, 0xb8aa84);
@@ -152,10 +151,9 @@
   function busStop(c) {
     const B = c.B;
     const m = KQ.HOLY.makkah.miqat;
-    B.aabb("whitePlaster", m.x - 3, 0, m.z - 1, m.x + 3, 0.12, m.z + 1.4, 0xf4efe2);
-    [-2.6, 2.6].forEach((dx) => B.cyl("metal", m.x + dx, 1.4, m.z + 1, 0.07, 2.8, 6, 0x8e959b));
-    B.aabb("paint", m.x - 3.2, 2.8, m.z - 1.2, m.x + 3.2, 3, m.z + 1.6, 0x1f7a4d);
-    K().bench(B, m.x - 2.2, m.z + 0.5, m.x + 2.2, m.z + 1.1, 0.55, 0.12);
+    B.aabb("whitePlaster", m.x - 1.9, 0, m.z - 1, m.x + 4.9, 0.12, m.z + 1.4, 0xf4efe2);
+    P.Env.put(B, "shuttle_stop", m.x + 1.5, 0.12, m.z, Math.PI);
+    K().bench(B, m.x - 1.4, m.z + 0.4, m.x + 2.2, m.z + 0.94, 0.55, 0.12);
     B.aabb("whitePlaster", m.x - 5.2, 0.4, m.z - 5.8, m.x - 2.2, 3.4, m.z + 5.2, 0xf6f4ee);
     B.aabb("paint", m.x - 5.25, 1.3, m.z - 5.8, m.x - 2.15, 1.8, m.z + 5.2, 0x1f7a4d);
     B.aabb("glass", m.x - 5.3, 1.9, m.z - 5.4, m.x - 2.1, 3, m.z + 4.8, 0xffffff);
@@ -300,6 +298,8 @@
     P.HolyHajj.hillRing().forEach((h) => hills.push(h));
     const outskirts = P.HolyOutskirts.build(c);
     P.HolyShuttle.build(c);
+    const quarter = P.HolyHijaz.build(c, free);
+    P.HolyRail.station(c, P.RAIL.makkah);
     P.HolyWater.basins(c);
     P.HolyCamels.yard(c);
     P.HolyCamels.AREAS.forEach((a) => free.addBuilt(a[0], a[1], a[2], a[3]));
@@ -308,7 +308,7 @@
     for (let x = -100; x <= 110; x += 30) K().lamp(c.B, c, x, -96, 8);
     const palms = palmSpots().concat(oasisPalms());
     return {
-      palms: palms.concat(araf.palms, outskirts.palms),
+      palms: palms.concat(araf.palms, outskirts.palms, quarter.palms),
       hills,
       free,
       tents: mina.tents.concat(araf.tents),

@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: holy-water.js
- * PURPOSE: Moving water for Makkah (KQ.WorldParts.HolyWater): two plaza fountains with a tall centre jet,
+ * PURPOSE: Moving water for Makkah (KQ.WorldParts.HolyWater): three fountains with a tall centre jet,
  *          arcing jets, rippling basins and a ring of splash droplets; the oasis pond's ripples; the Zamzam
  *          taps' running streams. ALL of it is three draw calls for the whole city: one mesh of every water
  *          surface (ripple shader), one mesh of every jet and stream (flowing-packet shader), one Points
@@ -23,8 +23,8 @@
   const FOUNTAINS = [
     { x: -18, z: -62.5 },
     { x: 18, z: -62.5 },
+    P.HIJAZ.fountain, // the square of the Hijaz quarter
   ];
-  const RIM_R = 3.6;
   const WATER_R = 3.3;
   const WATER_Y = 0.76;
   const POND = { x: -172, z: 106, r: 6.4, y: 0.095 };
@@ -32,13 +32,10 @@
   const ZAMZAM = { x: -22, z: -24 };
   const U = { time: { value: 0 }, light: { value: 1 } };
 
-  /** Static stone of the fountains: a marble basin, a pedestal, a small bowl, and a collider. */
+  /** The fountains' stone: a twelve-sided marble basin with a bowl on a stem (Blender model), and a collider. */
   function basins(c) {
-    const B = c.B;
     FOUNTAINS.forEach(function (f) {
-      B.cyl("marble", f.x, WATER_Y / 2, f.z, RIM_R, WATER_Y, 28, 0xf1ece0);
-      B.cyl("marble", f.x, 0.8, f.z, 0.5, 1.6, 12, 0xf6f1e4);
-      B.cyl("marble", f.x, 1.25, f.z, 1.0, 0.1, 16, 0xe6dfcd);
+      P.Env.put(c.B, "stone_fountain", f.x, 0, f.z, 0);
       P.HolyKit.solid(c.colliders, f.x - 3.7, f.z - 3.7, f.x + 3.7, f.z + 3.7, "fountain");
     });
   }

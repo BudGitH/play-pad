@@ -109,12 +109,11 @@
     c.B.box("paint", x, 3.4, z + 0.05, 1.3, 0.22, 0.04, band);
   }
 
-  /** A pilgrims' shuttle stop on the north footway: roof, two posts, a bench. */
+  /** A pilgrims' shuttle stop on the north footway: the modelled shelter on its slab, a bench. */
   function busStop(c, x, z) {
     const B = c.B;
-    B.aabb("whitePlaster", x - 3, 0, z - 1, x + 3, 0.12, z + 1.4, 0xf4efe2);
-    [-2.6, 2.6].forEach((dx) => B.cyl("metal", x + dx, 1.4, z + 1, 0.07, 2.8, 6, 0x8e959b));
-    B.aabb("paint", x - 3.2, 2.8, z - 1.2, x + 3.2, 3, z + 1.6, 0x1f7a4d);
+    B.aabb("whitePlaster", x - 3.3, 0, z - 1, x + 3.3, 0.12, z + 1.4, 0xf4efe2);
+    P.Env.put(B, "shuttle_stop", x, 0.12, z, Math.PI);
     K().bench(B, x - 2.2, z + 0.5, x + 2.2, z + 1.1, 0.55, 0.12);
   }
 

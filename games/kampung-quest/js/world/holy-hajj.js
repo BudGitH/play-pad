@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: holy-hajj.js
- * PURPOSE: The shape of Makkah's east side (KQ.WorldParts.HolyHajj): the playable L (where the hero may
+ * PURPOSE: The shape of Makkah's play area (KQ.WorldParts.HolyHajj): the playable ground (where the hero may
  *          walk, and the invisible edge walls just outside it), the Hajj zones along the road east of the
  *          Haram (Jamarat, Mina, Muzdalifah, Arafah: the rectangles lots, desert dressing, no-drive zones
  *          and the walk graph all agree on), the pilgrims' promenade beside the road, and the hills that
@@ -8,18 +8,19 @@
  *          Jamarat), holy-arafah.js (Muzdalifah, Arafah, Namirah-style mosque).
  * BUSINESS CONTEXT: PLAY-018 M1/M2/W2 (features/kampung-quest-world). True order Haram -> Jamarat / Mina ->
  *   Muzdalifah -> Arafah along ONE road: east along the street z = -106, then south (+z) at x = 315.
- * DEPENDENCIES: KQ.HOLY (holy-sites.js), holy-kit.js, geo.js (rng).
+ * DEPENDENCIES: KQ.HOLY (holy-sites.js), layout-hijaz.js (the Hijaz quarter's plan), holy-kit.js, geo.js (rng).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.HolyKit;
 
-  /** The three rectangles of Makkah's play area (x0, z0, x1, z1): the old city, the east strip, the south leg. */
+  /** Makkah's play area (x0, z0, x1, z1): the old city, the east strip, the south leg, the Hijaz quarter (PLAY-033). */
   const AREAS = [
     { x0: -310, z0: -225, x1: 125, z1: 135 },
     { x0: 125, z0: -225, x1: 410, z1: 150 },
     { x0: 190, z0: 150, x1: 410, z1: 450 },
+    ...P.HIJAZ.areas,
   ];
   /** The box round all of it (the radar, the map and the desert dressing use this). */
   const BOX = { x0: -310, z0: -225, x1: 410, z1: 450 };
@@ -29,23 +30,36 @@
     return AREAS.some((a) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1);
   }
 
-  /** Walkable area in square metres (the three rectangles do not overlap). */
+  /** Walkable area in square metres (the rectangles do not overlap). */
   function area() {
     return AREAS.reduce((s, a) => s + (a.x1 - a.x0) * (a.z1 - a.z0), 0);
   }
 
-  /** Invisible edge walls, 3 m thick, just outside the outline of the L (the old east wall is gone). */
+  /** Invisible edge walls, 3 m thick, just outside the outline of the play area. */
   function edgeWalls() {
     const w = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ, kind: "edge" });
     return [
       w(-313, -310, -228, 138), // west
-      w(-313, 125, 135, 138), // north (old city)
-      w(122, 125, 135, 153), // the step up to the east strip
+      w(-313, -122, 135, 138), // south edge of the old city, west of the Hijaz quarter
       w(125, 190, 150, 153), // south edge of the east strip, west of the leg
       w(410, 413, -228, 453), // east
       w(190, 413, 450, 453), // south end of the leg
       w(187, 190, 150, 453), // west side of the south leg
       w(-313, 413, -228, -225), // north edge: the old city and the east strip
+    ].concat(quarterWalls(w));
+  }
+
+  /** The Hijaz quarter's edges: its west, south and east sides, and round the railway station. */
+  function quarterWalls(w) {
+    const [t, r] = P.HIJAZ.areas;
+    return [
+      w(t.x0 - 3, t.x0, t.z0, t.z1 + 3),
+      w(t.x0 - 3, r.x0, t.z1, t.z1 + 3),
+      w(r.x0 - 3, r.x0, r.z0, r.z1 + 3),
+      w(r.x0 - 3, r.x1 + 3, r.z1, r.z1 + 3),
+      w(r.x1, r.x1 + 3, r.z0, r.z1 + 3),
+      w(r.x1, t.x1 + 3, t.z1, t.z1 + 3),
+      w(t.x1, t.x1 + 3, 150, t.z1 + 3),
     ];
   }
 
@@ -99,11 +113,15 @@
     const jit = (v, k) => v + (r() - 0.5) * k;
     const add = (x, z, w0, h0) =>
       out.push(hill(x, z, w0 + r() * 30, h0 + r() * 26, 1 + (out.length % 3)));
-    add(jit(140, 14), 218 + r() * 20, 70, 36); // south of the step up to the strip
+    r(); // (the draws of the hill that stood where the Hijaz quarter is now: the others keep their shapes)
     for (let x = 140; x < 420; x += 58) add(jit(x, 14), -285 - r() * 20, 70, 36); // north of the strip
     for (let z = -230; z < 500; z += 62) add(jit(468, 12), z, 66, 40); // east of strip and leg
     for (let x = 400; x > 180; x -= 60) add(jit(x, 14), 515 + r() * 20, 76, 40); // beyond Arafah
-    for (let z = 220; z < 480; z += 60) add(jit(132, 12), z, 70, 38); // west of the leg
+    for (let z = 352; z < 480; z += 60) add(jit(126, 12), z, 66, 38); // west of the leg
+    out.push(hill(173, 277, 46, 48, 2), hill(158, 205, 34, 26, 1)); // the railway's tunnel, and north of it
+    for (let x = -300; x < 120; x += 62) add(jit(x, 14), 412 + r() * 26, 84, 40); // south of the Hijaz quarter
+    add(-288, 205, 74, 40); // and west of it
+    add(-292, 300, 80, 44);
     return out;
   }
 
@@ -118,7 +136,8 @@
       const w = 70 + r() * 60;
       const h = 38 + r() * 40;
       const seed = 1 + (i % 3);
-      if (cx < 60 || cz < -260) out.push(hill(cx, cz, w, h, seed));
+      const town = cz > 100 && cx > -240; // the Hijaz quarter's ground
+      if ((cx < 60 || cz < -260) && !town) out.push(hill(cx, cz, w, h, seed));
     }
     return out.concat(edgeHills());
   }

@@ -8,7 +8,7 @@
  * BUSINESS CONTEXT: AC-H1/H3/H5/H6. Other systems code against KQ.Holy: the ritual stepper uses
  *   goTo / qiblaAt / STAND, the vehicle system uses vehicleSpots / noDrive / inNoDrive.
  *   Yaw convention: 0 faces south (+z), PI faces north, PI/2 faces east (+x), -PI/2 west.
- * DEPENDENCIES: KQ.HOLY (js/data/holy-sites.js). The graph builder needs THREE (world layer).
+ * DEPENDENCIES: KQ.HOLY (js/data/holy-sites.js), hijaz-nav.js (the Hijaz quarter and the railway). The graph builder needs THREE (world layer).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -449,7 +449,9 @@
       [71.25, -98.25],
       [71.25, -20],
       [71.25, 76.25],
+      [34, 76.25], // the two passages to the Hijaz quarter leave here (hijaz-nav.js)
       [-5, 76.25],
+      [-30, 76.25],
       [-77.25, 76.25],
       [-77.25, -20],
       [-77.25, -98.25],
@@ -469,7 +471,7 @@
     const s1 = [-250, -180, -150, -77.25, -60, 0, 71.25, 118].map((x) => [x, -98.25]);
     const s2 = [-250, -180, -150, -77.25, -60, 0, 71.25, 118].map((x) => [x, -113.75]);
     s2[5] = [0, -113.75, "clock", N];
-    return [ring, s1, s2].concat(MAKKAH_FIXED, plazaGrid());
+    return [ring, s1, s2].concat(MAKKAH_FIXED, plazaGrid(), P.HijazNav.lines("makkah"));
   }
 
   /** The Madinah walk polylines (same format as Makkah's). */
@@ -531,6 +533,7 @@
     ],
     [
       [600, -112.75],
+      [600, -169], // the way to the railway station (hijaz-nav.js)
       [600, -190, "uhud", N],
     ],
     [
@@ -660,6 +663,11 @@
       out[id] = all[id];
       if (HALL_RADIUS[id]) out[id].radius = HALL_RADIUS[id];
     });
+    P.HijazNav.poiIds(city).forEach((id) => {
+      out[id] = all[id];
+      const spot = P.HijazNav.SPOTS[city][id];
+      if (spot) out[id].radius = spot[3];
+    });
     Object.keys(ALIAS[city]).forEach((old) => (out[old] = all[ALIAS[city][old]]));
     return out;
   }
@@ -685,7 +693,7 @@
       label: "Change clothes",
     });
     if (city === "makkah") out.push(...shuttleStops());
-    return out;
+    return out.concat(P.HijazNav.interactables(city));
   }
 
   /** One "Take the shuttle" interactable per stop of the Hajj road (game/shuttle.js plays the ride). */
@@ -700,7 +708,9 @@
 
   /** Build the walk graph and per-city tables once for the world. */
   function build() {
-    const g = graphFrom(makkahLines().concat(MADINAH_LINES, courtyardGrid()));
+    const g = graphFrom(
+      makkahLines().concat(MADINAH_LINES, courtyardGrid(), P.HijazNav.lines("madinah")),
+    );
     return {
       graph: { nodes: g.nodes, edges: g.edges },
       pois: { makkah: poisFor(g.pois, "makkah"), madinah: poisFor(g.pois, "madinah") },

@@ -231,21 +231,28 @@
     return { x: v.x, y: v.y, z: v.z };
   }
 
-  /** The near-only meshes of a world group, and a per-frame check that shows those around the hero. */
+  /** Small-part materials: a ground cell of them is a few pixels beyond this many metres, but still a draw call. */
+  const SMALL = /^batch:(metal|gold|lamp|pane|plastic|chrome|neon|storePlastic|wood)@-?\d/;
+  const FAR = { low: 150, med: 230, high: 360 };
+
+  /** The meshes shown by distance: the near-only parts, and the far cells of small parts. */
   function nearSet(group) {
     const list = group.children.filter((m) => m.userData.near);
     list.forEach((m) => (m.visible = false));
-    return { list, tier: "high", x: 1e9, z: 1e9 };
+    const small = group.children.filter((m) => !m.userData.near && SMALL.test(m.name));
+    return { list, small, tier: "high", x: 1e9, z: 1e9 };
   }
-  /** Show the near-only meshes within the tier's distance of (x, z); cheap enough to call every frame. */
+  /** Show what is within the tier's distance of (x, z); cheap enough to call every frame. */
   function updateNear(s, x, z, tier) {
     if (tier === s.tier && Math.abs(x - s.x) + Math.abs(z - s.z) < 2) return;
     Object.assign(s, { tier, x, z });
-    const d = NEAR[tier] === undefined ? NEAR.med : NEAR[tier];
-    s.list.forEach((m) => {
+    const within = (m, d) => {
       const c = m.geometry.boundingSphere;
-      m.visible = d > 0 && Math.hypot(c.center.x - x, c.center.z - z) < d + c.radius * 0.7;
-    });
+      return d > 0 && Math.hypot(c.center.x - x, c.center.z - z) < d + c.radius * 0.7;
+    };
+    const near = NEAR[tier] === undefined ? NEAR.med : NEAR[tier];
+    s.list.forEach((m) => (m.visible = within(m, near)));
+    s.small.forEach((m) => (m.visible = within(m, FAR[tier] || FAR.med)));
   }
 
   /** Release the decoded blobs once the world is built (the merged meshes hold their own copies). */

@@ -86,6 +86,12 @@
     return done;
   }
 
+  /** Is a dust patch clear of the paved Hijaz quarter? (Its streets are swept.) */
+  function offTown(p) {
+    const t = P.HIJAZ.areas[0];
+    return p.z + p.rz < t.z0 + 8 || p.x + p.rx < t.x0 || p.x - p.rx > t.x1;
+  }
+
   /** Palms, mountains, desert dressing and dust as instanced / merged meshes (both cities). */
   function instanced(group, mats, out, colliders) {
     const palms = out.palms.concat(out.mad.palms);
@@ -105,7 +111,9 @@
     P.HolyGround.dust(
       group,
       mats.dust,
-      P.HolyGround.patches(mk, 71, 200).concat(P.HolyGround.patches(md, 72, 70)),
+      P.HolyGround.patches(mk, 71, 200)
+        .filter(offTown)
+        .concat(P.HolyGround.patches(md, 72, 70)),
     );
     out.herd = P.CamelHerd.create(group, colliders);
   }
@@ -136,7 +144,14 @@
     },
     { box: [-60, -57, 60, 57], k: 2.6, range: 95, at: [[4, 30, -34], [-34, 30, 22], [30, 30, 24]] }, // prettier-ignore
     { box: [-60, -118, 60, -57], k: 2.0, range: 70, at: [[-24, 16, -90], [24, 16, -90], [0, 18, -76]] }, // prettier-ignore
+    { box: [23, 199, 58, 213], day: true, follow: true, k: 1.0, range: 20, at: [[0, 4.4, 0], [8, 4.4, 2], [-8, 4.4, -2]] }, // prettier-ignore
+    { box: [-23, 181, 23, 232], k: 1.7, range: 46, at: [[-9, 9, 199], [9, 9, 213], [0, 12, 188]] }, // prettier-ignore
+    { box: [-100, 184, -76, 200], day: true, k: 1.0, range: 20, at: [[-96, 3.1, 191], [-88, 3.1, 191], [-80, 3.1, 191]] }, // prettier-ignore
+    { box: [44, 238, 116, 276], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
+    { box: [646, -208, 694, -170], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
     { box: [545, -100, 655, -30], k: 1.7, range: 60, at: [[572, 8, -63], [600, 8, -56], [628, 8, -63]] }, // prettier-ignore
+    // the lamps of the Hijaz quarter's lanes, wherever no zone above covers them
+    { box: [-122, 135, 125, 250], k: 0.9, range: 26, follow: true, at: [[0, 5, 0], [9, 5, 2], [-9, 5, -2]] }, // prettier-ignore
   ];
 
   /** The light zone at (x, z), if any. */
@@ -163,6 +178,7 @@
   function setCity(s, city) {
     if (s.city === city) return false;
     s.city = city;
+    s.rail.park(city);
     Object.keys(s.pois).forEach((k) => delete s.pois[k]);
     Object.assign(s.pois, s.nav.pois[city]);
     s.interactables.length = 0;
@@ -258,6 +274,7 @@
       city: () => s.city,
       setCity: (c) => setCity(s, c),
       sites: s.sites,
+      rail: s.rail,
       pigeons: s.pigeons.count,
       camels: () => P.CamelHerd.describe(s.herd),
     };
@@ -337,7 +354,7 @@
       kind: "makkah",
       mats: kit.mats,
       scene,
-      origin: { x: 0, z: 260 },
+      origin: { x: -90, z: -470 }, // off the map, north of the hills
       topFloor: 6,
       street,
     });
@@ -354,6 +371,7 @@
       halos: o.hl,
       pigeons: o.pigeons,
       herd: o.herd,
+      rail: o.rail,
       hero: null,
       minute: 420,
       tier: o.opts.quality || "high",
@@ -397,6 +415,14 @@
     return kit;
   }
 
+  /** The train is its own group, because it moves; it is the last model built, so the decoded shapes can go. */
+  function addTrain(scene, kit) {
+    const rail = P.HolyRail.build(kit);
+    P.Env.release();
+    scene.add(rail.group);
+    return rail;
+  }
+
   /**
    * Build the whole Haramain world once.
    * @param scene the THREE scene; opts { quality, renderer, assetBase } like KQ.World.build.
@@ -414,7 +440,6 @@
     const sites = steps(ctx, out);
     instanced(group, kit.mats, out, ctx.colliders);
     B.build(kit.mats, group);
-    P.Env.release();
     const { pigeons, hl } = extras(group, ctx, kit.mats);
     freeze(group);
     scene.add(group);
@@ -432,6 +457,7 @@
       opts,
       hl,
       pigeons,
+      rail: addTrain(scene, kit),
       herd: out.herd,
       home: makeHome(scene, kit, nav),
     });

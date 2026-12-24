@@ -162,7 +162,8 @@
     const out = [
       { x: u.x, z: u.z - 38, w: 90, h: 58, seed: 3 },
       { x: u.x - 75, z: u.z - 45, w: 60, h: 36, seed: 1 },
-      { x: u.x + 80, z: u.z - 42, w: 66, h: 40, seed: 2 },
+      { x: u.x + 92, z: u.z - 74, w: 66, h: 40, seed: 2 }, // clear of the railway station
+      { x: 771, z: P.RAIL.madinah.track, w: 48, h: 46, seed: 2 }, // the railway's tunnel
     ];
     const r = P.rng(31);
     for (let i = 0; i < 14; i += 1) {
@@ -197,6 +198,15 @@
     );
   }
 
+  /** The high-speed railway's station (holy-rail.js), its forecourt and the way to it from the Uhud street. */
+  function railway(c) {
+    const r = P.RAIL.madinah;
+    P.HolyRail.station(c, r);
+    c.B.aabb("limestone", r.x0 - 6, 0, r.at(-6), r.x1 + 6, 0.12, -162, 0xece1c9);
+    c.B.aabb("limestone", 608, 0, -171, r.x0 - 6, 0.12, -167, 0xece1c9);
+    [r.x0, r.x1].forEach((x) => K().lamp(c.B, c, x, -164.5, 7));
+  }
+
   /** Build Madinah outside the mosque. Returns what the world needs (palms, hills). */
   function build(c) {
     P.HolyGround.sand(c, { x0: 360, z0: -440, x1: 950, z1: 340 });
@@ -212,8 +222,8 @@
     P.Tailor.build(c.B, c, { x: tl.x, z: tl.z, face: 1 }, sign, "madinah");
     souq(c);
     const bs = KQ.HOLY.madinah.busStop;
-    c.B.aabb("paint", bs.x - 3, 2.8, bs.z - 1.2, bs.x + 3, 3, bs.z + 1.6, 0x1f7a4d);
-    [-2.6, 2.6].forEach((dx) => c.B.cyl("metal", bs.x + dx, 1.4, bs.z + 1, 0.07, 2.8, 6, 0x8e959b));
+    P.Env.put(c.B, "shuttle_stop", bs.x, 0.1, bs.z, Math.PI);
+    railway(c);
     for (let x = 500; x <= 700; x += 40) K().lamp(c.B, c, x, -96, 8);
     cityFill(c, free);
     return { palms: palmSpots(), hills: hillsList(), free };

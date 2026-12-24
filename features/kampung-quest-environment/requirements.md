@@ -1,6 +1,6 @@
 # Feature: A modelled world for Kampung Quest, with a new town in each city
 
-**Status:** IN PROGRESS
+**Status:** DONE (PR #51; it merges only with the AC-14 frame-time test green in CI)
 **Owner:** @BudGitH
 **Ticket:** PLAY-033
 **Created:** 2026-12-23
@@ -47,23 +47,23 @@
 
 ## Acceptance criteria
 
-- [ ] AC-1: The MRT stations have gates, machines, a service counter, signs, lift, escalators and platform doors, and the ride works between all three stations.
-- [ ] AC-2: Every model is made after photographs listed in `reference/reference.md`; none shows a brand; every packed model stands somewhere in the game.
-- [ ] AC-3: The buildings of the kampung town have real depth: recessed windows, corridors, ledges, roofs with things on them; no blank box front in view from a street.
-- [ ] AC-4: Gelam Bay can be reached by MRT, bus and on foot; each of its places is on the full map and can be stood at; the boat trip goes round the bay and back.
-- [ ] AC-5: The Hijaz quarter's places are on the map and can be stood at; the fast train runs from Makkah to Madinah and back.
-- [ ] AC-6: The Haram, the Prophet's Mosque and the Hajj sites are modelled, the tawaf, sa'i and prayer flows still work, and ornament is geometric.
-- [ ] AC-7: Every counter is furnished, staffed while open and can be reached; doorways stay clear.
-- [ ] AC-8: At a counter customers order, pay, watch and take in turn; the cook cooks and serves; nobody stands in somebody else or in furniture.
-- [ ] AC-9: Kitchens show fire, steam and smoke by day, in at most two draw calls, and are out when the stall is closed.
-- [ ] AC-10: The hero can buy at every shop that sells something: paid once, served in a scene that can be skipped, a keepsake at most once and shown in the Bag and in the save; a closed shop says when it opens.
-- [ ] AC-11: Every piece of playground equipment can be used by Dani, the boy and the girl and lets them off on free ground.
-- [ ] AC-12: Nothing floats, nothing is cut by something else, and the hero can walk every path (grounding, overlap, collision and walkable probes).
-- [ ] AC-13: At most 400 draw calls (shadows included) on the low tier in every new place, day and night; the AC-14 frame time stays within its limit.
-- [ ] AC-14: No console error in either region; the game still runs from `file://`.
-- [ ] AC-15: The rooms of the shophouses and of the souq are finished: patterned floor, dado, papered wall with pictures, boarded or beamed ceiling, hanging lamps, furniture that fits the trade.
-- [ ] AC-16: The clinic can be visited from the door to the sticker by Dani, the boy and the girl; chairs, scale and couch fit; the doctor and the nurse walk to where they are needed; closed at night with a message.
-- [ ] AC-17: Every shop with an open front can be gone through (look, try, end) in both regions; every card brings the hero to its place on a free path; the ending can be reached whatever is chosen; "Not now", Pause and Pray end or hold it cleanly.
+- [x] AC-1: The MRT stations have gates, machines, a service counter, signs, lift, escalators and platform doors, and the ride works between all three stations.
+- [x] AC-2: Every model is made after photographs listed in `reference/reference.md`; none shows a brand; every packed model stands somewhere in the game.
+- [x] AC-3: The buildings of the kampung town have real depth: recessed windows, corridors, ledges, roofs with things on them; no blank box front in view from a street.
+- [x] AC-4: Gelam Bay can be reached by MRT, bus and on foot; each of its places is on the full map and can be stood at; the boat trip goes round the bay and back.
+- [x] AC-5: The Hijaz quarter's places are on the map and can be stood at; the fast train runs from Makkah to Madinah and back.
+- [x] AC-6: The Haram, the Prophet's Mosque and the Hajj sites are modelled, the tawaf, sa'i and prayer flows still work, and ornament is geometric.
+- [x] AC-7: Every counter is furnished, staffed while open and can be reached; doorways stay clear.
+- [x] AC-8: At a counter customers order, pay, watch and take in turn; the cook cooks and serves; nobody stands in somebody else or in furniture.
+- [x] AC-9: Kitchens show fire, steam and smoke by day, in at most two draw calls, and are out when the stall is closed.
+- [x] AC-10: The hero can buy at every shop that sells something: paid once, served in a scene that can be skipped, a keepsake at most once and shown in the Bag and in the save; a closed shop says when it opens.
+- [x] AC-11: Every piece of playground equipment can be used by Dani, the boy and the girl and lets them off on free ground.
+- [x] AC-12: Nothing floats, nothing is cut by something else, and the hero can walk every path (grounding, overlap, collision and walkable probes).
+- [x] AC-13: At most 400 draw calls (shadows included) on the low tier in every new place, day and night; the AC-14 frame time stays within its limit.
+- [x] AC-14: No console error in either region; the game still runs from `file://`.
+- [x] AC-15: The rooms of the shophouses and of the souq are finished: patterned floor, dado, papered wall with pictures, boarded or beamed ceiling, hanging lamps, furniture that fits the trade.
+- [x] AC-16: The clinic can be visited from the door to the sticker by Dani, the boy and the girl; chairs, scale and couch fit; the doctor and the nurse walk to where they are needed; closed at night with a message.
+- [x] AC-17: Every shop with an open front can be gone through (look, try, end) in both regions; every card brings the hero to its place on a free path; the ending can be reached whatever is chosen; "Not now", Pause and Pray end or hold it cleanly.
 
 ## Edge cases & error states
 

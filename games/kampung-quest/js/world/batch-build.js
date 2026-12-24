@@ -5,7 +5,7 @@
  * WHY IT IS PACKED: the modelled towns are over a million triangles. Corners are shared through an index, normals are
  *          bytes, colours 16-bit, and a material without a picture gets no UVs: 24 to 32 bytes a corner instead of 44,
  *          and about half the corners, which is what lets both cities fit an iPad (docs/LEARNINGS.md 2026-12-24).
- * DEPENDENCIES: geo.js (Batch, worldUV), env-kit.js (Env.write for the modelled parts). THREE r147.
+ * DEPENDENCIES: geo.js (Batch, worldUV), env-kit.js (Env.write for the modelled parts), shadow-cast.js. THREE r147.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -47,6 +47,30 @@
     };
   }
 
+  /** How many of a primitive's index entries throw a shadow: a small or thin plain one none (as in models/pack.py). */
+  function castOf(b, pr) {
+    if (pr.part) return pr.part.cast;
+    const size = [0, 1, 2].map((a) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = pr.first; i < pr.first + pr.count; i += 1) {
+        lo = Math.min(lo, b.pos[i * 3 + a]);
+        hi = Math.max(hi, b.pos[i * 3 + a]);
+      }
+      return hi - lo;
+    });
+    size.sort((x, y) => y - x);
+    return size[0] >= 0.35 && size[1] >= 0.07 ? cornersOf(pr) : 0;
+  }
+
+  /** The box round the corners of the first `n` index entries. */
+  function boxOf(out, n) {
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (let i = 0; i < n; i += 1) box.expandByPoint(v.fromArray(out.pos, out.ix[i] * 3));
+    return box;
+  }
+
   /** Write a plain primitive (its corners are in the bucket's arrays) at corner `at`, index entry `ai`. */
   function writePlain(b, pr, out, at, ai) {
     for (let i = 0; i < pr.count; i += 1) {
@@ -61,7 +85,7 @@
     for (let i = 0; i < n; i += 1) out.ix[ai + i] = at + (pr.ix ? pr.ix[i] : i);
   }
 
-  /** The packed arrays of the given primitives of a bucket. */
+  /** The packed arrays of the given primitives of a bucket; `cast` = what throws shadows, first in the index. */
   function slice(bucket, prims, withUv) {
     const total = (f) => prims.reduce((n, pr) => n + f(pr), 0);
     const out = packed(
@@ -69,14 +93,19 @@
       total(cornersOf),
       withUv,
     );
+    const cast = prims.map((pr) => castOf(bucket, pr));
+    const n = cast.reduce((a, c) => a + c, 0);
     let at = 0;
     let ai = 0;
-    prims.forEach((pr) => {
-      if (pr.part) P.Env.write(pr, out, at, ai);
-      else writePlain(bucket, pr, out, at, ai);
+    let bi = n;
+    prims.forEach((pr, i) => {
+      if (pr.part) P.Env.write(pr, out, at, ai, bi);
+      else writePlain(bucket, pr, out, at, cast[i] ? ai : bi);
       at += pr.count;
-      ai += cornersOf(pr);
+      ai += cast[i];
+      bi += cornersOf(pr) - cast[i];
     });
+    out.cast = { n, box: boxOf(out, n) };
     return out;
   }
 
@@ -132,6 +161,7 @@
     mesh.castShadow = mat.userData.cast !== false && !noShadow;
     mesh.receiveShadow = mat.userData.receive !== false;
     mesh.matrixAutoUpdate = false;
+    if (mesh.castShadow) P.ShadowCast.add(mesh, b.cast);
     return mesh;
   }
 

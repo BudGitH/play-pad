@@ -50,6 +50,6 @@
 
 ### Non-functional checks
 
-- [ ] **Performance:** draw calls and triangles per place on the low tier; frame time against `main` at 4x throttle.
+- [x] **Performance:** low tier, phone size, shadows included, every place by day and by night in four directions: at most 360 draw calls in the kampung (`main`: 350 at the same spot), at most 350 in Makkah and Madinah. In the two scenes of the frame-time test: 567,000 and 714,000 triangles (`main`: 462,000 and 623,000), 153 and 167 calls (150 and 153). The verdict on the frame time is the AC-14 test in CI, on the runner's own yardstick.
 - [x] **Accuracy:** each model beside its photographs, same side and height of view.
 - [x] **Security:** no network request for a model; data files hold numbers only; new save fields are cleaned (`KQ.Sim.Save`).

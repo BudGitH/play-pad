@@ -108,6 +108,8 @@
     });
     if (!o.female && s.role === "cook") Object.assign(o, { head: "cap", headColour: u[0] });
     if (o.female) o.legs = u[1];
+    // a white scarf over a white coat looks like a head without a face from behind
+    if (o.head === "tudung" && s.role === "doctor") o.headColour = u[1];
     return o;
   }
 

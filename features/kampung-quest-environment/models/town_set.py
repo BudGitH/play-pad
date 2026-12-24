@@ -309,7 +309,9 @@ def far(m, w, d, floors, gable):
     for i in range(floors + 1):
         z = 3 + i * 2.6
         for s in (-1, 1):
-            m.box("skyline:ffffff", -w / 2 - 0.05, s * d / 2 - 0.3, z - 0.55, w / 2 + 0.05, s * d / 2 + 0.55, z + 0.35)
+            x, y0, y1 = s * (w / 2 + 0.05), s * d / 2, s * (d / 2 + 0.55)  # front and underside: all one sees from the ground
+            m.quad("skyline:ffffff", (x, y1, z - 0.55), (-x, y1, z - 0.55), (-x, y1, z + 0.35), (x, y1, z + 0.35))
+            m.quad("skyline:ffffff", (x, y0, z - 0.55), (-x, y0, z - 0.55), (-x, y1, z - 0.55), (x, y1, z - 0.55))
     for x in ([0] if w < 24 else [-w * 0.26, w * 0.26]):
         m.box("skyline:@band=d99a6a", x - 2.6, -d / 2 - 0.9, 0, x + 2.6, d / 2 + 0.9, h + 3.4)
         m.box("skyline:ffffff", x - 3.1, -d / 2 - 1.3, h + 3.4, x + 3.1, d / 2 + 1.3, h + 3.9)

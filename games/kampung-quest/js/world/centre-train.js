@@ -208,8 +208,8 @@
       stations: st,
       escalators: esc,
       stopAt,
-      update(dt) {
-        esc.update(dt);
+      update(dt, at) {
+        esc.update(dt, at);
         if (S.held) return;
         advance(S, st, dt);
         place();

@@ -997,6 +997,11 @@ function sweepSetup() {
   r.setPixelRatio(1);
   r.setSize(211, 98, false);
   G.Camera.resize(211, 98, 211 / 98); // same aspect as the phone: same frustum
+  // three.js counts its calls itself: software GL need not paint these ~1,000 frames (from minutes to seconds)
+  const gl = r.getContext();
+  ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"].forEach((fn) => {
+    gl[fn] = () => {};
+  });
   s.frozen = true;
   const W = (window.__sweep = { worst: { calls: 0, where: "" } });
   W.count = (where) => {

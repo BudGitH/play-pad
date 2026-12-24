@@ -2,6 +2,7 @@
 //   - every model packed by Blender is on the page and the towns are built from them; the art atlas has room;
 //   - Gelam Bay: its places are clear of walls, the train runs between three stations, the bumboat goes round the bay;
 //   - the Hijaz quarter: its places, and the fast train to Madinah and back (walk on, desert, walk off);
+//   - no merged cell of the town loses triangles, whatever the shadow pass leaves out (js/world/shadow-cast.js);
 //   - low tier: every new place stays at 400 draw calls or fewer, four ways, day and night.
 // Feature record: features/kampung-quest-environment/. Run:
 //   PW_PORT=5861 npx playwright test tests/kampung-quest-environment.spec.mjs --project=kampung-quest
@@ -44,6 +45,40 @@ function blockedPlaces(ids) {
     const p = pois[id];
     return !p || hit(p.pos || p);
   });
+}
+
+/**
+ * Page side: the merged cells of the town after a drawn frame. A builder that forgets to say how many of its triangles
+ * throw a shadow used to lose them all: `holes` = cells with many corners that no triangle uses; `cut` = cells left with the
+ * short draw range of the shadow pass, or without their shadow.
+ */
+function mergedCells() {
+  const G = window.KQ.Game;
+  window.__kq.step(100);
+  const out = { cells: 0, holes: [], cut: [] };
+  const casts = new Map();
+  G.S.scene.traverse((m) => m.isMesh && /^batch:/.test(m.name) && casts.set(m, m.castShadow));
+  G.S.renderer.render(G.S.scene, G.S.camera);
+  casts.forEach((cast, m) => {
+    const index = m.geometry.index;
+    if (!index) return;
+    const used = new Uint8Array(m.geometry.attributes.position.count);
+    index.array.forEach((i) => (used[i] = 1));
+    out.cells += 1;
+    // the pole of a cone or a ball has corners without a triangle: up to 1 in 100
+    const idle = used.reduce((n, u) => n + !u, 0);
+    if (idle > 0.02 * used.length) out.holes.push(m.name);
+    if (m.geometry.drawRange.count !== Infinity || m.castShadow !== cast) out.cut.push(m.name);
+  });
+  return out;
+}
+
+/** Every triangle of the town is drawn, and the shadow pass leaves no mesh cut short. */
+async function checkMergedCells(page) {
+  const r = await kq(page, mergedCells);
+  expect(r.cells).toBeGreaterThan(300);
+  expect(r.holes, "cells that lost triangles").toEqual([]);
+  expect(r.cut, "cells left as the shadow pass needs them").toEqual([]);
 }
 
 /** Page side: the worst low-tier frame (shadows included) at these places, day and night, four ways. */
@@ -222,6 +257,8 @@ test.describe("Singapore (one shared page)", () => {
     placesWork(page, BAY.concat("mrt_bay", "bus_bay", "bus_bay_n"), BAY.concat("mrt_bay")));
   test("the MRT has three stations: a train each way from the town, one to Gelam Bay", () =>
     rideMrtToBay(page));
+  test("no merged cell loses triangles, and the shadow pass puts all back", () =>
+    checkMergedCells(page));
   test("the bumboat takes the hero round the bay and back to the jetty", () => rideBumboat(page));
   test("low tier: every new place stays inside the draw-call budget", () =>
     lowTierFits(page, BAY.concat("mrt_bay", "bus_bay"), "Gelam Bay"));
@@ -245,6 +282,8 @@ test.describe("Makkah and Madinah (one shared page)", () => {
       HIJAZ.concat(CARTS),
       HIJAZ.filter((id) => id !== "madinah_station"),
     ));
+  test("no merged cell loses triangles, and the shadow pass puts all back", () =>
+    checkMergedCells(page));
   test("the fast train to Madinah: through the desert, and the hero walks off", () =>
     rideFastTrain(page, "makkah", "madinah"));
   test("the fast train back to Makkah", () => rideFastTrain(page, "madinah", "makkah"));

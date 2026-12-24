@@ -2,7 +2,8 @@
 
 Each `<set>_set.py` becomes games/kampung-quest/js/world/env-data-<set>.js: a small JSON table and one base64 blob.
 Per vertex: position 3 x int16 (model scale), normal 3 x int8, occlusion uint8, palette index uint8, and 2 x uint16
-UVs for art cards; triangles are uint16 indices. Arrays are stored one after another (it compresses better).
+UVs for art cards; triangles are uint16 indices, those of
+pieces big enough to throw a shadow first (their number is the last entry of a part). Arrays are stored one after another (it compresses better).
 Axes change here: Blender (x, y, z) -> game (x, z, -y), so a front that faces -Y faces +Z in the game."""
 import base64
 import re
@@ -27,6 +28,35 @@ def split(mat):
     """'art:@name=slot' -> key, slot / colour text."""
     key, _, c = mat.partition(":")
     return key, c
+
+
+CAST_LONG, CAST_WIDE = 0.35, 0.07  # metres: a loose piece shorter or thinner than this throws no shadow worth drawing
+
+
+def casters_first(verts, idx, scale):
+    """Triangles of the pieces big enough to throw a shadow first. Returns the new indices and how many entries cast."""
+    _, at = np.unique(verts[:, 0:3], axis=0, return_inverse=True)  # corners of one point count as one
+    at = at.reshape(-1)
+    up = list(range(at.max() + 1))
+
+    def root(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+
+    tri = idx.reshape(-1, 3)
+    for a, b, c in at[tri].tolist():
+        r = root(a)
+        up[root(b)] = r
+        up[root(c)] = root(r)
+    piece = np.array([root(i) for i in range(len(up))])[at]
+    lo, hi = np.full((len(up), 3), 1 << 30), np.full((len(up), 3), -(1 << 30))
+    np.minimum.at(lo, piece, verts[:, 0:3])
+    np.maximum.at(hi, piece, verts[:, 0:3])
+    size = np.sort((hi - lo) * scale, axis=1)
+    big = ((size[:, 2] >= CAST_LONG) & (size[:, 1] >= CAST_WIDE))[piece[tri[:, 0]]]
+    return np.concatenate([tri[big], tri[~big]]).reshape(-1), int(big.sum()) * 3
 
 
 def encode(name):
@@ -63,13 +93,13 @@ def encode(name):
         tris += len(rows) // 3
         for a in range(0, len(rows), 63000):
             verts, idx = np.unique(rows[a:a + 63000], axis=0, return_inverse=True)
-            idx = idx.reshape(-1)
+            idx, cast = casters_first(verts, idx.reshape(-1), scale)
             data = verts[:, 0:3].T.astype("<i2").tobytes() + idx.astype("<u2").tobytes()
             if slot:
                 data += verts[:, 8:10].T.astype("<u2").tobytes()
             data += verts[:, 3:6].T.astype("i1").tobytes() + verts[:, 6].astype("u1").tobytes() + verts[:, 7].astype("u1").tobytes()
             data += b"\0" * (len(data) % 2)
-            parts.append([key, slot, int(fine), len(verts), len(idx), len(blob)])
+            parts.append([key, slot, int(fine), len(verts), len(idx), len(blob), cast])
             blob += data
     lo, hi = allp.min(0), allp.max(0)
     entry = dict(k=round(float(scale), 9), b=[round(float(v), 3) for v in (*lo, *hi)], c=pal, p=parts)

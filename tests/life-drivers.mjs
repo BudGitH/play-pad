@@ -38,7 +38,7 @@ export function sayHiTo(id) {
   const k = window.__kq;
   const m = G.S.crowd.byId.get(id);
   const spot = G.Collide.freeSpot(G.S.world.colliders, m.x + 1.4, m.z, 0.4);
-  k.place(spot.x, spot.z, Math.atan2(m.x - spot.x, m.z - spot.z));
+  k.place(spot.x, spot.z, Math.atan2(m.x - spot.x, m.z - spot.z), true); // not drawn: up to 12 people are tried
   window.run(0.3);
   const target = k.state().target;
   // only press when the prompt really is "Say hi": a shop counter in reach would open its menu instead

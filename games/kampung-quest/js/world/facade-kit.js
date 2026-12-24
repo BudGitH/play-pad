@@ -29,6 +29,21 @@
     }
     this.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
   };
+  /** The index with the quads that throw a visible shadow first (batch-build.js), and how many entries those are. */
+  Skin.prototype.castersFirst = function () {
+    const big = [];
+    const small = [];
+    for (let q = 0; q < this.idx.length; q += 6) {
+      const at = this.idx[q]; // a quad has four corners in a row
+      const size = this.pos.map((a) => {
+        const c = a.slice(at, at + 4);
+        return Math.max(...c) - Math.min(...c);
+      });
+      size.sort((a, b) => b - a);
+      (size[0] >= 0.35 && size[1] >= 0.07 ? big : small).push(...this.idx.slice(q, q + 6));
+    }
+    return { cast: big.length, idx: Uint32Array.from(big.concat(small)) };
+  };
   /** Hand the quads to the batch as one part under material `key`; `cols` = the hex palette, `foot` = its ground box. */
   Skin.prototype.flush = function (B, key, cols, foot) {
     if (!this.idx.length) return;
@@ -36,7 +51,7 @@
     const c = new Float32Array(cols.length * 3);
     const t = new THREE.Color();
     cols.forEach((hex, i) => t.set(hex).toArray(c, i * 3));
-    const part = { nv: this.ao.length, ni: this.idx.length, k: 1, idx: Uint32Array.from(this.idx) };
+    const part = { nv: this.ao.length, ni: this.idx.length, k: 1, ...this.castersFirst() };
     Object.assign(part, { pos: flat(this.pos), nor: flat(this.nor), uv: flat(this.uv) });
     Object.assign(part, { ao: Float32Array.from(this.ao), pal: Uint8Array.from(this.pal) });
     const b = B.bucket(key);

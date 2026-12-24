@@ -30,7 +30,7 @@
     });
     fans.mesh.instanceMatrix.needsUpdate = true;
     s.time = (s.time || 0) + dt;
-    s.areas.centre.train.update(dt);
+    s.areas.centre.train.update(dt, s.rig.target);
     s.areas.centre.fountain.update(dt);
     s.areas.centre.bay.update(dt);
     s.ctx.cooking.update(dt, s);

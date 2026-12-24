@@ -152,7 +152,7 @@ test("a11y: the chip's status region exists from boot; the bubble countdown is n
     G.S.sim.missions.accept("prata_dash");
     for (let i = 0; i < 40; i += 1) {
       G.S.sim.missions.tick(5);
-      window.__kq.step(300); // one mission-steps check each time
+      window.__kq.step(300, true); // one mission-steps check each time; nothing to look at
     }
     G.UI.announce = real;
     out.said = said.filter((t) => /bubble|bonus/i.test(t));

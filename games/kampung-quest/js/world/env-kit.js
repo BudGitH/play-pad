@@ -41,7 +41,7 @@
   /** The typed views of one packed part (kept on the table entry). */
   function viewsOf(it, p) {
     if (p.view) return p.view;
-    const [, slot, , nv, ni, off] = p;
+    const [, slot, , nv, ni, off, cast] = p;
     const buf = blobOf(it.set);
     let at = it.e.o + off;
     const take = (T, n) => {
@@ -49,7 +49,7 @@
       at += v.byteLength;
       return v;
     };
-    const v = { nv, ni, k: it.e.k };
+    const v = { nv, ni, cast, k: it.e.k }; // cast: the first entries of the index throw shadows
     v.pos = take(Int16Array, nv * 3);
     v.idx = take(Uint16Array, ni);
     v.uv = slot ? take(Uint16Array, nv * 2) : null;
@@ -151,16 +151,18 @@
   const mn = new THREE.Matrix3();
   const uv2 = [0, 0];
   /**
-   * Write one placed part into merged arrays: its corners from corner `at` on, its triangles from index entry `ai` on.
+   * Write one placed part into merged arrays: its corners from corner `at` on, the triangles that throw a shadow from
+   * index entry `ai` on, the others from `bi` on.
    * `out` has pos, ix, uv (or null) and `put(corner, normal xyz, colour rgb)` (batch-build.js, `floats`).
    */
-  function write(pr, out, at, ai) {
+  function write(pr, out, at, ai, bi) {
     const v = pr.part;
     const n = mn.getNormalMatrix(pr.m).elements;
     const flip = pr.m.determinant() < 0;
     for (let i = 0; i < v.ni; i += 1) {
       // a mirrored asset needs its triangles wound the other way round
-      out.ix[ai + i] = at + v.idx[flip ? i - (i % 3) + ((3 - (i % 3)) % 3) : i];
+      out.ix[i < v.cast ? ai + i : bi + i - v.cast] =
+        at + v.idx[flip ? i - (i % 3) + ((3 - (i % 3)) % 3) : i];
     }
     for (let j = 0; j < v.nv; j += 1) corner(pr, n, j, out, at + j);
   }
@@ -224,7 +226,8 @@
     let at = 0;
     let ai = 0;
     parts.forEach((p) => {
-      write({ part: viewsOf(it, p), m: new THREE.Matrix4(), cols }, out, at, ai);
+      const part = viewsOf(it, p);
+      write({ part, m: new THREE.Matrix4(), cols }, out, at, ai, ai + part.cast);
       at += p[3];
       ai += p[4];
     });

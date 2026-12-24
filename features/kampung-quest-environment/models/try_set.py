@@ -320,9 +320,8 @@ def try_baklava(m):
             m.ball("dark:@nut=8fae4a", x, y, 0.031, 0.006, 6, 4, 0.7)
 
 
-@model("try_basket", ao=0.4)
-def try_basket(m):
-    """A shopping basket: a loaf or a packet, a box, fruit in front."""
+def basket(m, n):
+    """A shopping basket with the first `n` things in it: a loaf or a packet, a box, fruit in front."""
     w, d, h = 0.15, 0.105, 0.09
     for z in (0.012, 0.036, 0.06, 0.086):
         k = 0.86 + 0.14 * z / h
@@ -337,12 +336,38 @@ def try_basket(m):
             x = -w + 2 * w * k / 6
             m.sweep(WOODD, [(x * 0.86, s * d * 0.86, 0.004), (x, s * d, h)], 0.0035, 4)
     m.sweep(WOOD, [(0, -d, h), (0, -d * 0.95, 0.19), (0, 0, 0.225), (0, d * 0.95, 0.19), (0, d, h)], 0.008, 8)
-    m.box("dark:@a=d39a4e", -0.115, 0.0, 0.01, -0.02, 0.075, 0.13, b=0.02, seg=3)
-    m.box("dark:@b=f0d8b8", 0.015, 0.0, 0.01, 0.11, 0.07, 0.115, b=0.006)
-    m.box("plastic:f7f2e6", 0.014, -0.0015, 0.05, 0.111, 0.0, 0.09)
-    for i, (x, y, z) in enumerate(((-0.08, -0.05, 0.075), (-0.025, -0.055, 0.08), (0.03, -0.05, 0.076), (0.085, -0.052, 0.074), (0.0, -0.03, 0.1), (0.055, -0.035, 0.1))):
+    if n > 0:
+        m.box("dark:@a=d39a4e", -0.115, 0.0, 0.01, -0.02, 0.075, 0.13, b=0.02, seg=3)
+    if n > 1:
+        m.box("dark:@b=f0d8b8", 0.015, 0.0, 0.01, 0.11, 0.07, 0.115, b=0.006)
+        m.box("plastic:f7f2e6", 0.014, -0.0015, 0.05, 0.111, 0.0, 0.09)
+    for x, y, z in () if n < 3 else ((-0.08, -0.05, 0.075), (-0.025, -0.055, 0.08), (0.03, -0.05, 0.076), (0.085, -0.052, 0.074), (0.0, -0.03, 0.1), (0.055, -0.035, 0.1)):
         m.ball("plastic:@c=f5d547", x, y, z, 0.03, 14, 9, 0.92)
         m.cyl("dark:5a4a2a", x, y, z + 0.024, 0.002, 0.01, seg=5)
+
+
+@model("try_basket_0", ao=0.4)
+def try_basket_0(m):
+    """The empty basket."""
+    basket(m, 0)
+
+
+@model("try_basket_1", ao=0.4)
+def try_basket_1(m):
+    """With the loaf or packet."""
+    basket(m, 1)
+
+
+@model("try_basket_2", ao=0.4)
+def try_basket_2(m):
+    """With the box beside it."""
+    basket(m, 2)
+
+
+@model("try_basket_3", ao=0.4)
+def try_basket_3(m):
+    """Full."""
+    basket(m, 3)
 
 
 # ---------------------------------------------------------------------------------------------- made by hand

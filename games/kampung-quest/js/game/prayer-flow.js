@@ -850,6 +850,7 @@
    */
   function next() {
     if (screenOpen()) return;
+    if (G.ShopVisit.leave()) return waitForScene(); // up from the couch first
     if (wuduNeeded()) return startHere();
     if (inCompound()) startHere(prayerSpot());
     else goToMosque();

@@ -155,5 +155,17 @@
     on = null;
   }
 
-  G.ClinicStaff = { begin, follow, update, end, who, debug: () => (on ? { doctor: who("doctor"), nurse: who("desk"), bar: on.y, down: on.down } : null) }; // prettier-ignore
+  /** For the tests: who the doctor is and where, where he or she is wanted, the height of the bar in the world. */
+  function debug() {
+    if (!on) return null;
+    const A = cast() || other();
+    return {
+      doctor: A && { id: A.id, x: A.x, z: A.z },
+      wanted: on.rec.beside[on.where] || null,
+      nurse: who("desk"),
+      bar: on.bar ? on.bar.position.y : null,
+    };
+  }
+
+  G.ClinicStaff = { begin, follow, update, end, who, debug };
 })((window.KQ = window.KQ || {}));

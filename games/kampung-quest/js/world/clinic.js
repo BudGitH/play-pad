@@ -127,7 +127,7 @@
       return { x, z, heading, pose };
     };
     return {
-      scale: spot(1.45, 7.6, SCALE.a, SCALE.d, "talk"),
+      scale: spot(1.6, 8.85, SCALE.a, SCALE.d, "talk"),
       couch: spot(2, 8.5, COUCH.seat, COUCH.d - 0.1, "serve"),
       eyes: spot(0.76, 8.72, 1.35, 6.35, "talk"),
       room: spot(1.16, 7.75, 2, 7.6, "talk"),
@@ -149,8 +149,9 @@
     };
     const at = F.at(-2.4, 5.45);
     const crew = { desk: F.at(-1.9, 7.2), duty: F.at(DUTY.a, DUTY.d), doctor: F.at(1.7, 7.2) };
+    const screens = [P.ShopSpots.box(F, -3, 6.2, -0.96, 6.6)]; // the high part of the desk
     const rod = { ...F.at(SCALE.a, SCALE.d), y: FLOOR + SCALE.plate, turn: 0 };
-    P.ShopSpots.add({ id: "clinic", sign: "KLINIK", region: "kampung", spots, make: spots.desk, at, middle: F.at(0, 4.9), beside: helpers(F), crew, rod }); // prettier-ignore
+    P.ShopSpots.add({ id: "clinic", sign: "KLINIK", region: "kampung", spots, make: spots.desk, at, middle: F.at(0, 4.9), beside: helpers(F), crew, rod, screens }); // prettier-ignore
     return { rec, desk: { ...at, facing: PI } };
   }
 

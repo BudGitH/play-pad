@@ -37,6 +37,8 @@
   let screens = [];
   /** The seat the hero is on (or on the way down to, or up from), or null. */
   let seated = null;
+  /** Is a visit on? Its places are chosen (on the plate of the scale, on a chair), so nothing pushes the hero off them. */
+  let held = false;
 
   /** The things round a place that a walker must go round. */
   function roomAt(p) {
@@ -145,6 +147,9 @@
     const to = spot.seat ? spot.seat.approach : spot;
     const here = same || U.dist(from.x, from.z, to.x, to.z) < 0.12;
     const way = here ? [] : G.HomeRoute.path(room, from, to);
+    const last = way[way.length - 1];
+    // The way ends in the last free square of its grid; the place itself may be closer to a thing than that.
+    if (last && U.dist(last.x, last.z, to.x, to.z) < 0.6) way.push({ x: to.x, z: to.z });
     const legs = seated && !same ? [rise()] : [];
     legs.push(...way.map((p) => onFloor(G.HomeSeq.walk(p))));
     if (!same) legs.push(G.HomeSeq.turn(spot.heading, 0.28));
@@ -205,10 +210,14 @@
     return rated.reduce((a, b) => (b.bad < a.bad ? b : a)).t;
   }
 
+  /** Is the screen a phone held upright? */
+  const narrow = () => S().camera.aspect < 0.8;
+
   /** The camera over the hero's shoulder, on the thing he or she looks at. */
   function filmThing(spot) {
     const { x, y, z } = spot.look;
-    const to = { x: x + (spot.x - x) * 0.3, y: 0, z: z + (spot.z - z) * 0.3 };
+    const near = narrow() ? 0.06 : 0.3; // a narrow screen has room for the thing itself only
+    const to = { x: x + (spot.x - x) * near, y: 0, z: z + (spot.z - z) * near };
     const tries = [];
     [2.5, 2.1, 1.7].forEach((dist) => [0.62, -0.62, 0.95, -0.95, 0.3, -0.3].forEach((side) => tries.push({ dist, yaw: spot.heading + side }))); // prettier-ignore
     const lift = U.clamp(y * 0.7 + 0.35, 0.8, 1.9);
@@ -221,7 +230,7 @@
     const y = spot.seat ? spot.y : S().world.heightAt(spot.x, spot.z);
     const out = [Math.sin(spot.heading), Math.cos(spot.heading)];
     const target = { x: spot.x + out[0] * 0.2, y, z: spot.z + out[1] * 0.2 };
-    const tall = S().camera.aspect < 0.8 ? 1.25 : 1; // a narrow screen needs a step back
+    const tall = narrow() ? 1.25 : 1; // a narrow screen needs a step back
     const yaw = spot.heading + Math.PI;
     const tries = [f.side, -f.side, 0, f.side * 2.2, -f.side * 2.2].map((s) => ({ dist: f.dist * tall, yaw: yaw + s })); // prettier-ignore
     shoot({ target, ...best(tries, target), pitch: f.pitch, lift: f.lift });
@@ -244,6 +253,7 @@
   /** A visit begins: the room to walk in. */
   function begin(rec) {
     screens = rec.screens || [];
+    held = true;
     return roomAt(rec.middle || rec.make);
   }
 
@@ -255,11 +265,15 @@
   /** The visit is over: stop a walk that is still going, let everybody be seen again, get up; then `done()`. */
   function halt(done) {
     sight = null;
-    G.HomeSeq.play(seated ? [rise()] : [], done, "visit");
+    const end = () => {
+      held = false;
+      done();
+    };
+    G.HomeSeq.play(seated ? [rise()] : [], end, "visit");
   }
 
   /** Is a person of the crowd in the way of the shot? (Not drawn while he or she is: crowd.js.) */
   const veils = (m) => Boolean(sight) && offLine(m, S().camera.position, sight) < 0.42;
 
-  G.VisitStage = { begin, hurry, standing, go, filmThing, filmHero, shoot, halt, veils, seated: () => Boolean(seated) }; // prettier-ignore
+  G.VisitStage = { begin, hurry, standing, go, filmThing, filmHero, shoot, halt, veils, holding: () => held }; // prettier-ignore
 })((window.KQ = window.KQ || {}));

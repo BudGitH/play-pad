@@ -37,7 +37,7 @@
   /** The heart one hears: beats a second, and how much it swells. */
   const BEAT = { rate: 1.25, size: 0.09 };
   /** Extra places on the floor: the wheel to one side, the measuring board under the feet. */
-  const PLACE = { try_pump: [-0.33, 0.02], try_measure: [0.08, -0.36] };
+  const PLACE = { try_pump: [-0.33, -0.05], try_measure: [0.08, -0.36] };
 
   /** The show that is on: the group in the world, the thing's own group, its look, the pulse of the last tap. */
   let on = null;
@@ -150,6 +150,8 @@
       return "try_brooch_" + (look.art.shape ? look.art.shape.id : "star");
     if (look.model === "try_sticker")
       return "try_sticker_" + (look.art.shape ? look.art.shape.id : "star");
+    if (look.model === "try_basket")
+      return "try_basket_" + Math.min(3, Object.keys(look.colours).length); // as full as one has chosen
     if (look.model === "try_cloth" && look.full) return "try_shawl";
     return look.model;
   }

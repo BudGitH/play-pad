@@ -290,13 +290,13 @@
     "MINI MART": {
       see: [
         ["left", "🥛", "The cold shelf", "Milk, eggs and tofu live in the fridge. Close the door quickly to keep the cold in."],
-        ["right", "🍚", "Rice and noodles", "In Singapore the rice on the shelf comes from many countries, by ship."],
+        ["right", "🏷️", "Everything in its row", "Food on one side, drinks on the other. Most of it came to Singapore by ship."],
         ["front", "🍊", "Fruit crates", "Pick fruit with your eyes first. A gentle press tells you if it is ripe."],
       ],
       make: { title: "Fill a basket", emoji: "🧺", end: "{0}, {1} and {2}. A good basket for breakfast!", steps: [
         { say: "Something for energy.", pick: [["bread", "🍞", "Bread", "#d39a4e"], ["oats", "🥣", "Oats", "#d9c08a"], ["rice", "🍚", "Rice", "#f4f0e4"]], into: "a", show: "try_basket" },
         { say: "Something to grow strong.", pick: [["eggs", "🥚", "eggs", "#f0d8b8"], ["milk", "🥛", "milk", "#f7f7f7"], ["beans", "🫘", "beans", "#8a3f2f"]], into: "b" },
-        { say: "And something fresh.", pick: [["bananas", "🍌", "bananas", "#f5d547"], ["apples", "🍎", "apples", "#d9392b"], ["oranges", "🍊", "oranges", "#f2943a"]], into: "c" },
+        { say: "And something fresh.", pick: [["apples", "🍎", "apples", "#d9392b"], ["oranges", "🍊", "oranges", "#f2943a"], ["lemons", "🍋", "lemons", "#f5d547"]], into: "c" },
       ] },
     },
   };

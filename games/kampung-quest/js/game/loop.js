@@ -59,9 +59,12 @@
     return { minute: s.sim.clock.minute, tier: s.quality, night: s.world.night() };
   }
 
-  /** A scripted ride (the MRT, the bus, a slide) places the hero itself: no push-out against its own parts. */
+  /** A scripted ride (the MRT, the bus, a slide) or a visit to a shop places the hero itself: no push-out. */
   const scripted = () =>
-    (G.Mrt && G.Mrt.busy()) || (G.BusRide && G.BusRide.busy()) || G.PlayRide.busy();
+    (G.Mrt && G.Mrt.busy()) ||
+    (G.BusRide && G.BusRide.busy()) ||
+    G.PlayRide.busy() ||
+    G.VisitStage.holding();
 
   /** Move the hero from input (blocked while a menu is open), then the NPCs, Mimi the cat and the camera by dt. */
   function stepActors(dt) {

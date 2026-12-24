@@ -260,8 +260,16 @@
     G.ClinicStaff.update(dt, Boolean(on) && on.ready);
   }
 
+  /** End the visit that is on, as "Not now" does (somebody wants to pray). Returns whether there was one. */
+  function leave() {
+    if (!on) return false;
+    on.ctl.close();
+    return true;
+  }
+
   G.ShopVisit = {
     start,
+    leave,
     update,
     nice,
     open: () => Boolean(on),

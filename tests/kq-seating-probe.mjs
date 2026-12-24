@@ -468,7 +468,8 @@ export function installSeatProbe() {
     return out.concat(modelledPicks());
   }
 
-  /** One seat of each kind the modelled world adds: kopi chair, shop sofa, umbrella-table chair, hut bench (PLAY-033). */
+  /** One seat of each kind the modelled world adds: kopi chair, shop sofa, umbrella-table chair, hut bench, the
+   * clinic (PLAY-033). */
   function modelledPicks() {
     // The world hides the small parts of far cells; the furniture has to be there to be measured.
     S().world.group.children.forEach((m) => {
@@ -484,7 +485,18 @@ export function installSeatProbe() {
       pick("shopsofa", "sofa", (s) => s.front === 0.29 && s.back === 0.24),
       pick("umbrella", "chair", (s) => /^cafe:/.test(s.group || "")),
       pick("hut", "bench", (s) => s.kind === "bench" && s.y > 0.6 && s.front === 0.2),
+      clinicPicks(),
     );
+  }
+
+  /** The seats of a visit to the doctor: a chair of the waiting room and the couch. */
+  function clinicPicks() {
+    const rec = window.KQ.ShopSpots && window.KQ.ShopSpots.get("clinic");
+    if (!rec) return [];
+    return [
+      { label: "clinicchair", group: "bench", seat: rec.spots.wait.seats[0] },
+      { label: "couch", group: "bench", seat: rec.spots.couch.seats[0] },
+    ];
   }
 
   /** The seats inside the home (needs the home built): chairs, sofa, cushions, sufra places, desk chair. */

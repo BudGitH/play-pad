@@ -129,5 +129,5 @@
     get: (id) => all.get(id) || null,
     list: (region) => [...all.values()].filter((r) => r.region === region),
   };
-  P.ShopSpots = { room, niche, mart, add, spot };
+  P.ShopSpots = { room, niche, mart, add, spot, box };
 })((window.KQ = window.KQ || {}));

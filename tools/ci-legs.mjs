@@ -225,6 +225,12 @@ export const LEGS = [
     steps: [kq({ shops: 310, environment: 150, playground: 117 })],
   },
   {
+    id: "visits",
+    name: "KQ visits: the clinic, an experience in every shop",
+    // local seconds x 1.5 (2026-12-24), not measured in CI yet
+    steps: [kq({ visits: 170, clinic: 60 })],
+  },
+  {
     id: "nightly",
     name: "Nightly: KQ Makkah east road, slow tests",
     when: "nightly",

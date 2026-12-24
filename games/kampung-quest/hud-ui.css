@@ -832,6 +832,10 @@
   #kq .kq-sheet-bottom .kq-sheet-box:has(> .kq-visit) {
     max-height: calc(var(--pp-app-h, 100vh) * 0.4);
   }
+  /* what one looks at on a visit is behind the radar on a phone held upright */
+  #kq:has(.kq-visit) #kqMap {
+    visibility: hidden;
+  }
   #kq .kq-stepper {
     gap: 4px;
   }

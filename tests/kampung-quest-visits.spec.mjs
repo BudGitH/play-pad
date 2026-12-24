@@ -76,17 +76,21 @@ async function playThrough(page, [sign, id], pick) {
   return page.evaluate(() => window.visits.leave("finish"));
 }
 
-/** Page side: leave in the middle of the walk to the second thing. */
+/** Page side: leave in the middle of a walk to the next thing (some things lie one step apart: no walk to stop). */
 function stopWhileWalking(id) {
   const v = window.visits;
   const k = window.__kq;
   const { S } = window.KQ.Game;
   const before = S.scene.children.length;
   v.begin(id, 660);
-  v.cards(1, 0);
-  v.turn();
-  k.step(300, true);
-  const walking = !v.now().ready;
+  const underWay = () => {
+    v.settle();
+    v.work(0);
+    v.turn();
+    k.step(300, true);
+    return !v.now().ready;
+  };
+  const walking = [1, 2, 3].some(underWay);
   const left = v.leave("stop");
   k.input("up", true);
   const from = { x: S.player.pos.x, z: S.player.pos.z };

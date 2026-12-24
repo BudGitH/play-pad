@@ -46,9 +46,11 @@ export function sayHiTo(id) {
   return { target, ok, hi: k.hi() };
 }
 
-/** Make `run`, `greetable`, `sayHiTo` and `quietSpot` available to the scenarios as page globals. */
+/** Make `run`, `greetable`, `sayHiTo`, `sayHiToSomebody` and `quietSpot` available to the scenarios as page globals. */
 export async function installHelpers(page) {
-  const defs = [run, greetable, sayHiTo, quietSpot].map((f) => String(f).replace("export ", ""));
+  const defs = [run, greetable, sayHiTo, sayHiToSomebody, quietSpot].map((f) =>
+    String(f).replace("export ", ""),
+  );
   await page.addScriptTag({ content: defs.join("\n") });
 }
 
@@ -85,7 +87,7 @@ export function waveLockScenario() {
   k.teleport("playground");
   run(2);
   const out = {};
-  sayHiTo(greetable()[0].id);
+  sayHiToSomebody(); // beside a slide or a swing the big button is "Play": somebody further along is greeted
   out.waving = P.locked && P.forcedPose === "wave";
   G.Player.lock(P, null, "sit"); // a rite takes the hero during the wave
   run(2); // the 1.3 s wave timer runs out
@@ -94,10 +96,18 @@ export function waveLockScenario() {
   out.freed = !P.locked;
   G.Player.lock(P, null, "sit");
   run(2.5);
-  sayHiTo(greetable()[0].id);
+  sayHiToSomebody();
   out.noWaveOnHold = P.forcedPose === "sit";
   G.Player.release(P);
   return out;
+}
+
+/** Say hi to the nearest extra for whom the big button is "Say hi"; false when there is none. */
+export function sayHiToSomebody() {
+  const { byId } = window.KQ.Game.S.crowd;
+  return greetable()
+    .slice(0, 12)
+    .some((m) => byId.get(m.id) && sayHiTo(m.id).ok);
 }
 
 /** Of the open ground within 14 m of the hero, the place furthest from everybody in the crowd (room for two). */
@@ -240,7 +250,8 @@ export function footballStartScenario() {
   const out = {};
   k.setMinute(600);
   k.teleport("playground");
-  run(1);
+  k.stopEvent(); // the town may have started an event of its own by now, and they run one at a time
+  run(4);
   window.__scene0 = G.S.scene.children.length;
   out.forced = k.forceEvent("football");
   out.second = k.forceEvent("rain"); // one at a time
@@ -447,7 +458,7 @@ export function fiveHellosScenario() {
     for (const m of greetable().slice(0, 8)) {
       if (sim.missions.progress().stepIndex > 0 || !G.S.crowd.byId.get(m.id)) break;
       run(2);
-      sayHiTo(m.id);
+      if (G.S.crowd.byId.get(m.id)) sayHiTo(m.id); // someone may have walked out of the crowd meanwhile
       out.counts.push(sim.missions.progress().count);
     }
     if (sim.missions.progress().stepIndex > 0) break;

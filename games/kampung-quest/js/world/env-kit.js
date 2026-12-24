@@ -266,16 +266,39 @@
   }
 
   /** Small-part materials: a ground cell of them is a few pixels beyond this many metres, but still a draw call. */
-  const SMALL = /^batch:(metal|gold|lamp|bulb|pane|plastic|chrome|neon|storePlastic|wood)@-?\d/;
+  const SMALL =
+    /^batch:(metal|gold|lamp|bulb|pane|plastic|chrome|neon|storePlastic|wood|marking|dark|beacon|terrazzo|wallTile|leaf)@-?\d/;
   const FAR = { low: 150, med: 230, high: 360 };
+  /**
+   * Streets of low houses: this far away they are a line of haze behind the nearer ones. What stands taller than TALL
+   * (blocks of flats, minarets, the clock tower, the skyline over the bay) is always drawn.
+   */
+  const HOUSES = { low: 190, med: 380, high: 1000 };
+  const TALL = 26;
+  const CELL = /^batch:.*@(-?\d.*)$/;
+  /** The cells of low houses, one entry for each square of ground, so that a house is shown or hidden whole: [{ meshes, box }]. */
+  function houseCells(cells) {
+    const by = {};
+    cells.forEach(function (m) {
+      const at = CELL.exec(m.name)[1];
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      by[at] = by[at] || { meshes: [], box: new THREE.Box3() };
+      by[at].meshes.push(m);
+      by[at].box.union(m.geometry.boundingBox);
+    });
+    return Object.values(by).filter((h) => h.box.max.y < TALL);
+  }
 
-  /** The meshes shown by distance: the near-only parts, and the far cells of small parts. */
+  /** The meshes shown by distance: the near-only parts, and the far cells of small parts and of low houses. */
   function nearSet(group) {
     const list = group.children.filter((m) => m.userData.near);
     list.forEach((m) => (m.visible = false));
-    const small = group.children.filter((m) => !m.userData.near && SMALL.test(m.name));
-    return { list, small, tier: "high", x: 1e9, z: 1e9 };
+    const cells = group.children.filter((m) => !m.userData.near && CELL.test(m.name));
+    const small = cells.filter((m) => SMALL.test(m.name));
+    const houses = houseCells(cells.filter((m) => !SMALL.test(m.name)));
+    return { list, small, houses, tier: "high", x: 1e9, z: 1e9 };
   }
+
   /** Show what is within the tier's distance of (x, z); cheap enough to call every frame. */
   function updateNear(s, x, z, tier) {
     if (tier === s.tier && Math.abs(x - s.x) + Math.abs(z - s.z) < 2) return;
@@ -287,6 +310,12 @@
     const t = NEAR[tier] === undefined ? "med" : tier;
     s.list.forEach((m) => (m.visible = within(m, (m.userData.near === "shop" ? SHOP : NEAR)[t])));
     s.small.forEach((m) => (m.visible = within(m, FAR[t])));
+    s.houses.forEach(function (h) {
+      const dx = Math.max(h.box.min.x - x, x - h.box.max.x, 0);
+      const dz = Math.max(h.box.min.z - z, z - h.box.max.z, 0);
+      const show = Math.hypot(dx, dz) < HOUSES[t];
+      h.meshes.forEach((m) => (m.visible = show));
+    });
   }
 
   /** Release the decoded blobs once the world is built (the merged meshes hold their own copies). */

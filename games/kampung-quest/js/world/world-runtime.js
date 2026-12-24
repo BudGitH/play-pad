@@ -94,7 +94,7 @@
     if (s.indoor) P.Lighting.indoor(s.rig);
     const n = s.rig.night;
     s.pools.material.opacity = 0.8 * n;
-    s.pl.hawker.intensity = 1.0 * n;
+    s.pl.hawker.intensity = 0.4 * n;
     s.pl.hall.intensity = 0.9 + 0.9 * n;
     if (s.pl.wudu) s.pl.wudu.intensity = 0.7 * n;
     if (s.halos) s.halos.material.opacity = 0.85 * n;

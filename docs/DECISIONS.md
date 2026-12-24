@@ -250,3 +250,9 @@
 - 2026-12-24 · kq play (PLAY-033) **Keepsakes: one of each, counted per region, no timer and no loss** · A reason to look into every shop without a race or a fail state.
 - 2026-12-24 · kq play (PLAY-033) **A playground's moving parts are one skinned mesh** · Swings, see-saw, merry-go-round and springs of a playground move in one draw call.
 - 2026-12-24 · kq tests (PLAY-033) **A nineteenth CI leg for the new specs** · Shops, environment and playground take about ten minutes at runner speed; no leg had room.
+- 2026-12-24 · kq play (PLAY-033) **A visit is a row of cards that lead the hero through the real shop** · The stepper of the prayers and rites, so children know it; no wrong choice, nothing has to be bought · Rejected: a separate mini-game screen per shop (forty screens, none of them in the town).
+- 2026-12-24 · kq play (PLAY-033) **The clinic is a check-up** · No needle, no blood, no illness, free; a sticker at the end · A first visit to the doctor should make the real one easier.
+- 2026-12-24 · kq play (PLAY-033) **A prayer waits for a scene of seconds and ends a visit of minutes** · Being served takes about six seconds; a visit can take three minutes and a prayer time is not made to wait for a shop.
+- 2026-12-24 · kq world (PLAY-033) **The things to try are loaded after the first visit starts** · 1.6 MB that many sessions never need; a script tag, not `fetch`, so it works from `file://`.
+- 2026-12-24 · kq world (PLAY-033) **Shade is baked into vertex colours** · No light maps, no second texture, one material per kind; rooms look lit in one draw call · Rejected: more lights (each light costs every pixel of the scene).
+- 2026-12-24 · kq world (PLAY-033) **The plaza of the Haram is lit at night** · It was pitch dark; three moving point lights as before, stronger only where the hero is.

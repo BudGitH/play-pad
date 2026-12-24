@@ -197,6 +197,34 @@ function dressAtSix() {
   return { drawn, nearest, inView, away: look() === "melayu" };
 }
 
+/**
+ * Browser-side: the hero stands beside Suri, on the side away from the other neighbours (the nearest one is
+ * offered), the big button talks, and she answers in her own words.
+ */
+function talkToSuri() {
+  const k = window.__kq;
+  const agents = window.KQ.Game.S.npcs.agents;
+  const A = agents.find((o) => o.id === "suri");
+  const others = agents.filter((o) => o !== A && !o.hidden);
+  const room = (yaw) =>
+    Math.min(
+      ...others.map((o) => Math.hypot(o.x - A.x - Math.sin(yaw), o.z - A.z - Math.cos(yaw))),
+    );
+  const yaw = [0, 1, 2, 3, 4, 5, 6, 7]
+    .map((i) => (i * Math.PI) / 4)
+    .sort((a, b) => room(b) - room(a))[0];
+  k.place(A.x + Math.sin(yaw), A.z + Math.cos(yaw), yaw + Math.PI);
+  k.step(300);
+  const t = k.state().targets.find((x) => x.id === "suri");
+  window.KQ.Game.MissionFlow.talk(A);
+  const words = document.body.innerText;
+  return {
+    target: Boolean(t),
+    talking: A.talking,
+    said: /pretty flower|cat likes me/.test(words),
+  };
+}
+
 test("the kampung: ten neighbours who walk, never stand in a wall, talk, and pray", async ({
   page,
 }) => {
@@ -218,21 +246,7 @@ test("the kampung: ten neighbours who walk, never stand in a wall, talk, and pra
     away: true,
   });
 
-  // talk: the hero stands beside Suri, the big button talks, she answers in her own words
-  const talk = await page.evaluate(() => {
-    const k = window.__kq;
-    const A = window.KQ.Game.S.npcs.byId.suri;
-    k.place(A.x + 1, A.z, -Math.PI / 2);
-    k.step(700);
-    const t = k.state().targets.find((x) => x.id === "suri");
-    window.KQ.Game.MissionFlow.talk(A);
-    const words = document.body.innerText;
-    return {
-      target: Boolean(t),
-      talking: A.talking,
-      said: /pretty flower|cat likes me/.test(words),
-    };
-  });
+  const talk = await page.evaluate(talkToSuri);
   expect(talk).toEqual({ target: true, talking: true, said: true });
   expect(errors).toEqual([]);
 });

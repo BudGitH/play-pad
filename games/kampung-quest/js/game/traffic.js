@@ -178,13 +178,15 @@
 
   /** Seconds a car waits for the bus before it edges past it (a bus and a car meeting in the junction would wait for ever). */
   const BUS_GIVE_WAY = 6;
+  /** ... and for how long (s) it then drives on: one step is not enough to get out of the junction. */
+  const EDGE_SECS = 5;
 
   /** The caps on one car: {cap, person} (person = the part due to someone on foot or on a crossing). */
   function capsOf(c, ctx) {
     const me = obstacle(c.sim, c.id);
     const near = (p) => Math.abs(p.x - me.x) < NEAR && Math.abs(p.z - me.z) < NEAR;
     const people = ctx.people.filter(near);
-    const ghost = c.stuck > BUS_GIVE_WAY; // nose to nose with the bus at the junction: the car edges through
+    const ghost = c.edgeT > 0; // nose to nose with the bus at the junction: the car edges through
     const vehicles = ctx.vehicles.filter(
       (o) => o.id !== c.id && near(o) && !(ghost && o.id === "bus"),
     );
@@ -253,6 +255,7 @@
   function noteBlocked(c, caps, dt) {
     const held = c.sim.speed < 0.2 && caps.cap < 0.5;
     c.stuck = held ? c.stuck + dt : 0;
+    c.edgeT = c.stuck > BUS_GIVE_WAY ? EDGE_SECS : Math.max(0, (c.edgeT || 0) - dt);
     if (!held) c.honked = false;
     const byPerson = caps.person < 0.5;
     if (byPerson && c.stuck > 2.5 && !c.honked) {

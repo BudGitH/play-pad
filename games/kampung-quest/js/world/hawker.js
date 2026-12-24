@@ -103,7 +103,7 @@
         list.push({ x, y: H.h - 0.6, z, ry: (x * 13) % 6 });
         B.box("lamp", x + 3, H.h - 0.35, z, 1.2, 0.06, 0.1, 0xffffff);
         B.box("metal", x + 3, H.h - 0.16, z, 0.03, 0.32, 0.03, 0x6f757a); // hung from the tie beam above it
-        ctx.pools.push({ x: x + 3, z, s: 0.9, y: H.h - 0.5 });
+        ctx.pools.push({ x: x + 3, z, s: 0.001, y: H.h - 0.5 }); // a lamp's place, no painted pool: the tiles are pale
       });
     }
     const blade = new THREE.BoxGeometry(0.95, 0.02, 0.13);

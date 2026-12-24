@@ -337,3 +337,14 @@ Every so often, re-read this table and merge near-duplicate rows, delete superse
 - 2026-12-24 · kq camera (PLAY-033) · A close shot at a stall hides the cook or looks out from inside the counter when its target lies on the counter · Keep the target on the customer's side.
 - 2026-12-24 · kq tests (PLAY-033) · `page.screenshot` can time out on a busy WebGL page · Read the canvas with `toDataURL` after a render.
 - 2026-12-24 · tooling (PLAY-033) · Base64 mesh data can hold a run that looks like an AWS key id, and the secret scan stops the commit · The packer splits such runs into two strings; never add an exception to the scan.
+- 2026-12-24 · kq tests (PLAY-033) · A probe that finds nothing passes: the seat probe never found one hawker stool, so wide sitters hung 4 cm over them for weeks · Assert what a probe found (how many, which) before asserting that all of it is right.
+- 2026-12-24 · kq tests (PLAY-033) · Tests that stage a neighbour at the playground passed only while nobody played there; so did one that expects no town event after 75 s · Stage in a quiet spot (`quietSpot` in `tests/life-drivers.mjs`) and stop a running event first.
+- 2026-12-24 · kq tests (PLAY-033) · `__kq.input(action, on)` takes `up / down / left / right / run`, not key codes: a wrong name is ignored silently, so the test moves nobody · Check that the hero moved.
+- 2026-12-24 · kq world (PLAY-033) · A lamp by day needs the always-lit `bulb` material: vertex colours are clamped at 1, so a bright colour on a lit material stays grey · `bulb` for lamps and lit panels.
+- 2026-12-24 · kq world (PLAY-033) · Two linings at the same depth flicker, and only from some distances · Leave 2 cm between a wall and what lines it, or do not draw the wall.
+- 2026-12-24 · kq models (PLAY-033) · A shop's axes (along, height, depth) are left-handed: a room copied from one side of the street to the other is mirrored, words included · Place by `F.at(a, d)`, and put words on last.
+- 2026-12-24 · kq models (PLAY-033) · Something modelled inside a glass (a drink, a fish tank) disappears unless its faces are kept · `cull=False` in `envkit`.
+- 2026-12-24 · kq crowd (PLAY-033) · `CrowdZones.prune` drops a spot that touches a wall without a word: a shop then stands empty · The stores spec asks for a keeper in every open shop.
+- 2026-12-24 · kq crowd (PLAY-033) · Seeded groups of chatting people can land in a lane that vehicles or ponies need · `LANES` in `crowd-zones.js` are kept clear.
+- 2026-12-24 · kq map (PLAY-033) · A place on the map that stands more than 2.5 m from the thing to use looks broken: "Go here" ends and no button comes · A POI lies within reach of its interactable (`-ac` checks the sheet ones).
+- 2026-12-24 · kq looks (PLAY-033) · A lighter stone changes the brightness of the whole plaza far less than the ground does; the ground fills the picture · Tune the ground first, then measure (`tests/kampung-quest-looks.spec.mjs`).

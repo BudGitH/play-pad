@@ -164,6 +164,9 @@ function driveIntoParked() {
   out.bumped = G.Vehicles.debug().bumped - before;
   G.Vehicles.press("vehicle:exit");
   T.frames(90);
+  out.at = [b.x, b.z];
+  Object.assign(G.Vehicles.byId(id).home, { x: -66, z: 66 }); // from here on the second car is out of everybody's way
+  G.Vehicles.returnAll();
   return out;
 }
 
@@ -393,7 +396,10 @@ function busBrakesForHero() {
 /** The bus: it loops, stops at the stop with its doors open, is solid, and brakes for the hero. */
 function busTests(getPage) {
   test("the bus pulls in at the stop, opens its left doors, waits, then drives on", async () => {
-    await kq(getPage(), () => window.__kq.place(30, 8, 0, true));
+    await kq(getPage(), () => {
+      window.KQ.Game.Vehicles.returnAll(); // nothing of the speed test is left in the bus's lane
+      window.__kq.place(30, 8, 0, true);
+    });
     // Bus 21 westbound stops at the town centre first (bus_town), then at the kampung stop (bus_stop):
     // wait for the kampung stop, the one whose door `stopX` measures.
     const at = await kq(getPage(), runBus, [

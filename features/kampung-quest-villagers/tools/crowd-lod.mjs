@@ -13,9 +13,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIG = join(HERE, "../../../games/kampung-quest/js/figures");
 const window = {};
 const box = vm.createContext({ window, atob, console });
-["villager-kit-data.js", "villager-mesh.js", "folk-builds.js", "crowd-cast.js"].forEach((f) =>
-  vm.runInContext(readFileSync(join(FIG, f), "utf8"), box),
-);
+[
+  "helmet-data.js",
+  "helmets.js",
+  "villager-kit-data.js",
+  "villager-mesh.js",
+  "folk-builds.js",
+  "crowd-cast.js",
+].forEach((f) => vm.runInContext(readFileSync(join(FIG, f), "utf8"), box));
 const F = window.KQ.Figures;
 const extra = JSON.parse(readFileSync(join(HERE, "../models/crowd-pieces.json"), "utf8"));
 Object.assign(F.VillagerKit.pieces, extra);

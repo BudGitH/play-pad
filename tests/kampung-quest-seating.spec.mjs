@@ -44,7 +44,9 @@ const CROWD = ["crowd_adult", "crowd_woman", "crowd_kid"];
 
 const PLANS = {
   world: { world: ["stool0", "bench0", "bus0"], floor: true },
-  modelled: { world: ["kopi", "shopsofa", "umbrella", "hut"] },
+  modelled: {
+    world: ["kopi", "shopsofa", "umbrella", "hut", "barberchair", "clinicchair", "couch"],
+  },
   home: { home: ["chair0", "chair3", "sofa1", "desk"], bed: true },
   makkah: { home: ["sufra0", "sufra2", "cushion0"], bed: true },
 };

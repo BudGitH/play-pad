@@ -2,11 +2,13 @@
    js/world/env-data-<set>.js (features/kampung-quest-environment/models) into the shared static Batch, so a station,
    a shophouse or a lamp adds triangles but no draw calls. An asset's parts name the world's own materials; colours are
    per vertex (a palette, some entries recolourable by name) with ambient occlusion baked in Blender.
-   Small parts carry a "near" flag: they go to their own meshes, hidden on the low tier and beyond NEAR metres. */
+   Small parts carry a "near" flag: they go to their own meshes, hidden on the low tier and beyond NEAR metres. What stands
+   inside a shop (put with { near: "shop" }) is hidden beyond SHOP metres, on every tier. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const NEAR = { low: 0, med: 34, high: 52 };
+  const SHOP = { low: 30, med: 40, high: 56 };
   const index = new Map(); // asset name -> { e, set }
   const placed = {}; // how often each asset was put into the world (for the browser tests)
   const bytes = {}; // set -> ArrayBuffer (decoded on first use)
@@ -94,11 +96,11 @@
     const cols = palette(it.e, opt.c);
     const foot = footprint(it.e.b, m);
     it.e.p.forEach((p) => {
-      const [key, slot, near, , ni] = p;
-      const bucket = B.bucket(near ? key + "~near" : key);
+      const [key, slot, near, nv] = p;
+      const group = opt.near || (near ? "near" : "");
+      const bucket = B.bucket(group ? key + "~" + group : key);
       const rect = slot ? rectOf(slot, opt.art) : null;
-      bucket.modelled = true;
-      const pr = { part: viewsOf(it, p), m, cols, count: ni, scale: B.uvScales[key], rect };
+      const pr = { part: viewsOf(it, p), m, cols, count: nv, scale: B.uvScales[key], rect };
       bucket.prims.push(Object.assign(pr, foot));
     });
     (it.e.u || []).forEach(([child, x, y, z, turn, sx, sy, sz]) =>
@@ -107,7 +109,8 @@
   }
 
   /**
-   * Place an asset. o: { c: {colour name: hex}, art: {card name: art slot or uv rect}, s: scale or [x, y, z] }.
+   * Place an asset. o: { c: {colour name: hex}, art: {card name: art slot or uv rect}, s: scale or [x, y, z],
+   * near: "shop" for things inside a shop, drawn only from close by }.
    * @returns the asset's box { x0, y0, z0, x1, y1, z1 } in its own axes, scaled (for colliders).
    */
   function put(B, name, x, y, z, rot, o) {
@@ -145,21 +148,25 @@
 
   const mn = new THREE.Matrix3();
   const uv2 = [0, 0];
-  /** Write one placed part into the merged arrays at vertex `at` (called by Batch.build). */
-  function write(pr, out, at) {
+  /**
+   * Write one placed part into merged arrays: its corners from corner `at` on, its triangles from index entry `ai` on.
+   * `out` has pos, ix, uv (or null) and `put(corner, normal xyz, colour rgb)` (batch-build.js, `floats`).
+   */
+  function write(pr, out, at, ai) {
     const v = pr.part;
-    const e = pr.m.elements;
     const n = mn.getNormalMatrix(pr.m).elements;
     const flip = pr.m.determinant() < 0;
     for (let i = 0; i < v.ni; i += 1) {
       // a mirrored asset needs its triangles wound the other way round
-      const j = v.idx[flip ? i - (i % 3) + ((3 - (i % 3)) % 3) : i];
-      vertex(pr, v, e, n, j, out, at + i);
+      out.ix[ai + i] = at + v.idx[flip ? i - (i % 3) + ((3 - (i % 3)) % 3) : i];
     }
+    for (let j = 0; j < v.nv; j += 1) corner(pr, n, j, out, at + j);
   }
 
-  /** One vertex: position, normal, colour x occlusion, and UVs (art card, or world-projected). */
-  function vertex(pr, v, e, n, j, out, q) {
+  /** One corner: position, normal, colour x occlusion, and UVs (art card, or world-projected). */
+  function corner(pr, n, j, out, q) {
+    const v = pr.part;
+    const e = pr.m.elements;
     const nv = v.nv;
     const x = v.pos[j] * v.k;
     const y = v.pos[j + nv] * v.k;
@@ -181,14 +188,10 @@
     out.pos[k] = px;
     out.pos[k + 1] = py;
     out.pos[k + 2] = pz;
-    out.nor[k] = nx;
-    out.nor[k + 1] = ny;
-    out.nor[k + 2] = nz;
     const ao = v.ao[j] / 255;
     const p = v.pal[j] * 3;
-    out.col[k] = pr.cols[p] * ao;
-    out.col[k + 1] = pr.cols[p + 1] * ao;
-    out.col[k + 2] = pr.cols[p + 2] * ao;
+    out.put(q, nx, ny, nz, pr.cols[p] * ao, pr.cols[p + 1] * ao, pr.cols[p + 2] * ao);
+    if (!out.uv) return;
     if (pr.rect) {
       const r = pr.rect;
       uv2[0] = r[0] + (v.uv[j] / 65535) * (r[2] - r[0]);
@@ -199,28 +202,43 @@
     out.uv[q * 2 + 1] = uv2[1];
   }
 
+  /** Plain float arrays for `nv` corners and `ni` index entries (what `write` fills for `geometry`). */
+  function floats(nv, ni) {
+    const nor = new Float32Array(nv * 3);
+    const col = new Float32Array(nv * 3);
+    const out = { pos: new Float32Array(nv * 3), nor, col, uv: new Float32Array(nv * 2) };
+    out.ix = new Uint32Array(ni);
+    out.put = (q, x, y, z, r, g, b) => {
+      nor.set([x, y, z], q * 3);
+      col.set([r, g, b], q * 3);
+    };
+    return out;
+  }
+
   /**
-   * An asset as one BufferGeometry (position, normal, colour) for instancing: use it with a single vertex-coloured
-   * material, whatever materials its parts name. opt.c recolours like `put`.
+   * An asset as one BufferGeometry (position, normal, colour; plain triangles) for instancing: use it with a single
+   * vertex-coloured material, whatever materials its parts name. opt.c recolours like `put`.
    */
   function geometry(name, opt) {
     const it = find(name);
     placed[name] = (placed[name] || 0) + 1;
     const cols = palette(it.e, opt && opt.c);
-    const n = it.e.p.reduce((sum, p) => sum + p[4], 0);
-    const out = { pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) };
-    Object.assign(out, { col: new Float32Array(n * 3), uv: new Float32Array(n * 2) });
+    const sum = (k) => it.e.p.reduce((n, p) => n + p[k], 0);
+    const out = floats(sum(3), sum(4));
     let at = 0;
+    let ai = 0;
     it.e.p.forEach((p) => {
-      write({ part: viewsOf(it, p), m: new THREE.Matrix4(), cols }, out, at);
-      at += p[4];
+      write({ part: viewsOf(it, p), m: new THREE.Matrix4(), cols }, out, at, ai);
+      at += p[3];
+      ai += p[4];
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(out.pos, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(out.nor, 3));
     g.setAttribute("color", new THREE.BufferAttribute(out.col, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(out.uv, 2));
-    return g;
+    g.setIndex(new THREE.BufferAttribute(out.ix, 1));
+    return g.toNonIndexed();
   }
 
   /** A named point of a placed asset in world space (a seat, a lamp): { x, y, z }. */
@@ -251,9 +269,9 @@
       const c = m.geometry.boundingSphere;
       return d > 0 && Math.hypot(c.center.x - x, c.center.z - z) < d + c.radius * 0.7;
     };
-    const near = NEAR[tier] === undefined ? NEAR.med : NEAR[tier];
-    s.list.forEach((m) => (m.visible = within(m, near)));
-    s.small.forEach((m) => (m.visible = within(m, FAR[tier] || FAR.med)));
+    const t = NEAR[tier] === undefined ? "med" : tier;
+    s.list.forEach((m) => (m.visible = within(m, (m.userData.near === "shop" ? SHOP : NEAR)[t])));
+    s.small.forEach((m) => (m.visible = within(m, FAR[t])));
   }
 
   /** Release the decoded blobs once the world is built (the merged meshes hold their own copies). */

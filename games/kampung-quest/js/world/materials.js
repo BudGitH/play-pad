@@ -291,6 +291,7 @@
     hallGlass: 0.9,
     pane: 0.62,
     neon: 1.1,
+    shop: 0.34,
     facade: 1.0,
   };
 

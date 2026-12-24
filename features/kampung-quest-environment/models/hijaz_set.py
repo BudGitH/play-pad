@@ -95,12 +95,20 @@ def hij_door(m):
 
 @model("hij_shop", ground=False, ao=1.0)
 def hij_shop(m):
-    """A souq shop, 3 m wide, 3.5 m high: folding timber shutters, a lit window, a blind (recolour "awning"), a board."""
+    """A souq shop, 3 m wide, 3.5 m high: folding timber shutters, a blind (recolour "awning"), a board, and the shop itself, a
+    room NICHE m deep behind the wall (shell() leaves the hole): lime-washed, a wooden ceiling with a lamp, a stone floor."""
     m.box(DEEP, -1.5, -0.1, 0, -1.36, 0.02, 3.0)
     m.box(DEEP, 1.36, -0.1, 0, 1.5, 0.02, 3.0)
     m.box(DEEP, -1.5, -0.12, 2.86, 1.5, 0.02, 3.0)
-    m.box("pane:3a3430", -1.36, -0.01, 0.5, 1.36, 0.01, 2.86)
-    m.box(WOOD, -1.36, -0.09, 0, 1.36, 0.01, 0.5)
+    room = "shop:@room=efe2c8"
+    m.box(room, -1.36, NICHE - 0.02, 0.12, 1.36, NICHE, 3.0)
+    for s in (-1, 1):
+        m.box(room, min(s * 1.36, s * 1.34), 0.02, 0.12, max(s * 1.36, s * 1.34), NICHE, 3.0)
+    m.box("shop:8a5f3a", -1.36, 0.02, 2.9, 1.36, NICHE, 3.0)
+    for k in range(4):
+        m.box("shop:5a3a24", -1.15 + k * 0.7, 0.02, 2.82, -1.05 + k * 0.7, NICHE, 2.9)
+    m.box("lamp:fff1d0", -0.35, 0.8, 2.79, 0.35, 0.92, 2.82)
+    m.box("limestone:cdbb98", -1.36, -0.06, 0, 1.36, NICHE, 0.12)
     for s in (-1, 1):
         with m.at(s * 1.36, -0.1, 0.02, rz=s * 62):
             a, b = sorted((0, -s * 0.62))
@@ -117,10 +125,21 @@ def hij_shop(m):
 
 
 # ---------------------------------------------------------------------- the houses
-def shell(m, w, h, d=9.0, lines=()):
-    """The white walls of a house 2w wide (front at y = 0), its roof parapet with a crest, and the timber lines in the walls."""
-    m.box(WALL, -w, 0, 0, w, d, h)
-    m.box(STONE, -w - 0.03, -0.04, 0, w + 0.03, d + 0.03, 0.45)
+NICHE = 1.9  # how deep a shop goes into its house
+
+
+def shell(m, w, h, d=9.0, lines=(), shops=()):
+    """The white walls of a house 2w wide (front at y = 0), its roof parapet with a crest, and the timber lines in the walls.
+    `shops`: where along the front a shop's room is cut out of the ground floor."""
+    y0 = NICHE if shops else 0
+    m.box(WALL, -w, 0, 3.0 if shops else 0, w, d, h)
+    if shops:
+        m.box(WALL, -w, y0, 0, w, d, 3.0)
+    m.box(STONE, -w - 0.03, y0 - 0.04, 0, w + 0.03, d + 0.03, 0.45)
+    edges = [-w] + [e for u in shops for e in (u - 1.36, u + 1.36)] + [w]
+    for a, b in zip(edges[::2], edges[1::2]) if shops else ():
+        m.box(WALL, a, 0, 0, b, y0, 3.0)
+        m.box(STONE, a - 0.03 if a == -w else a, -0.04, 0, b + 0.03 if b == w else b, y0, 0.45)
     for z in lines:
         m.box(DEEP, -w - 0.02, -0.03, z, w + 0.02, d + 0.02, z + 0.09)
     m.box(TRIM, -w - 0.08, -0.1, h - 0.16, w + 0.08, d + 0.08, h + 0.02)
@@ -155,7 +174,7 @@ def vents(m, w, z, n):
 def hijazi_a(m):
     """6.4 m wide, three storeys: two shops, a pair of timber bays joined by a long balcony, windows over them."""
     w = 3.2
-    shell(m, w, 12.2, lines=(4.0, 8.0))
+    shell(m, w, 12.2, lines=(4.0, 8.0), shops=(-1.58, 1.58))
     for s in (-1, 1):
         m.use("hij_shop", s * 1.58, 0, 0)
         m.use("rawshan", s * 1.75, 0, 4.7)
@@ -189,7 +208,7 @@ def hijazi_b(m):
 def hijazi_c(m):
     """7.6 m wide, three storeys and a timber summer room on the roof: a shop, the door, three bays."""
     w = 3.8
-    shell(m, w, 11.4, lines=(3.95, 7.5))
+    shell(m, w, 11.4, lines=(3.95, 7.5), shops=(-1.95,))
     m.use("hij_shop", -1.95, 0, 0)
     m.use("hij_door", 1.7, 0, 0)
     for x in (-2.3, 2.3):

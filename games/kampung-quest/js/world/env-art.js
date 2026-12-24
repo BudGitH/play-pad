@@ -42,7 +42,10 @@
     return atlas;
   }
 
-  /** The two materials that come on after sunset: `pane` (a lit window, warm) and `neon` (glows in its own colour). */
+  /**
+   * The materials that come on after sunset: `pane` (a lit window, warm), `neon` (glows in its own colour) and `shop`
+   * (everything inside a shop: its lamps light it by day too, so a room is never a dark hole).
+   */
   function lights(mats) {
     const std = (o) =>
       new THREE.MeshStandardMaterial(
@@ -56,7 +59,14 @@
         "totalEmissiveRadiance *= vColor;",
       );
     };
-    mats.pane.userData.kqSkip = mats.neon.userData.kqSkip = true;
+    mats.shop = std({ emissive: 0xffffff, roughness: 0.62, envMapIntensity: 0.6 });
+    mats.shop.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        "totalEmissiveRadiance = vColor * (0.3 + totalEmissiveRadiance);",
+      );
+    };
+    [mats.pane, mats.neon, mats.shop].forEach((m) => (m.userData.kqSkip = true));
   }
 
   /** A free w x h slot: where the picture sits highest on what is already packed (a skyline packer). */

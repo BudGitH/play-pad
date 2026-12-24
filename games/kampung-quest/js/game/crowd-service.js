@@ -187,6 +187,7 @@
     const toTill = w.what === "hand" ? side : stove.heading;
     m.heading = U.dampAngle(m.heading, w.walk ? side + (w.walk < 0 ? Math.PI : 0) : toTill, 9, dt);
     m.pose = w.what === "cook" ? job(p, C) : (w.walk ? WALKS : TILLS)[w.what];
+    if (m.pose === "stack") m.heading = U.dampAngle(m.heading, stove.heading + Math.PI, 14, dt); // at the shelves behind
     const give = p.c.t.give;
     m.prop = w.what === "cook" ? TOOL[m.pose] || null : full ? give : null;
     if (w.what === "serve" && second(p, C) > 11.7) m.prop = null;

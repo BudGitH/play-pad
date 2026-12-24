@@ -473,14 +473,21 @@ def hotel_shop(m):
     windows over a string course."""
     w = 3.0
     front(m, w)
-    m.box(DARK, -2.45, -0.05, 0.55, 0.9, 0.0, 3.1)
-    m.box("marble:8f8a7e", -2.5, -0.2, 0, 0.95, 0, 0.55, b=0.02)
+    room = "shop:@room=f3ead6"  # a glass bay 0.45 m deep; the game puts the shop's goods in it (world/shop-room.js)
+    m.box(room, -2.45, -0.04, 0.55, 0.9, -0.02, 3.1)
+    m.box("shop:e8dcc4", -2.45, -0.45, 0.55, 0.9, -0.02, 0.58)
+    m.box("lamp:fff1d0", -2.3, -0.4, 3.05, 0.75, -0.3, 3.08)
+    m.box("glass:c4d6d8", -2.45, -0.452, 0.58, 0.9, -0.448, 3.05)
+    for x in (-2.45, 0.9):
+        m.box("glass:c4d6d8", x - 0.002, -0.45, 0.58, x + 0.002, -0.04, 3.05)
+    m.box("marble:8f8a7e", -2.52, -0.5, 0, 0.97, 0, 0.55, b=0.02)
     for x in (-2.45, -0.8, 0.9):
-        m.box("metal:8a7345", x - 0.05, -0.12, 0.55, x + 0.05, 0, 3.1)
+        m.box("metal:8a7345", x - 0.03, -0.48, 0.55, x + 0.03, -0.42, 3.1)
     m.box(DARK, 1.15, -0.05, 0.05, 2.45, 0, 2.75)
     for x in (1.15, 1.8, 2.45):
         m.box("metal:8a7345", x - 0.05, -0.12, 0, x + 0.05, 0, 2.75)
-    m.box("metal:8a7345", -2.5, -0.12, 3.05, 2.5, 0, 3.15)
+    m.box("metal:8a7345", -2.5, -0.5, 3.08, 0.95, 0, 3.17)
+    m.box("metal:8a7345", 0.95, -0.12, 3.05, 2.5, 0, 3.15)
     m.box("paint:@sign=1f5f4a", -2.5, -0.16, 3.2, 2.5, 0, 3.75, b=0.02)
     for i in range(10):
         x0 = -2.6 + i * 0.52

@@ -19,11 +19,17 @@
   const REACH = 0.6;
   const GAP = 0.78;
 
+  /** The way a counter faces: its own `rot`, or south / north by its `s`. */
+  const rotOf = (c) => (c.rot === undefined ? (c.s > 0 ? 0 : PI) : c.rot);
+
   /** World point of a counter: u along it (to the till), v away from it (negative = behind it). */
-  const at = (c, u, v) => ({ x: c.x + c.s * u, z: c.z + c.s * v });
+  function at(c, u, v) {
+    const [s, k] = [Math.sin(rotOf(c)), Math.cos(rotOf(c))];
+    return { x: c.x + k * u + s * v, z: c.z - s * u + k * v };
+  }
 
   /** Heading of a customer facing the counter, and of the person behind it. */
-  const facing = (c) => ({ in: c.s > 0 ? PI : 0, out: c.s > 0 ? 0 : PI });
+  const facing = (c) => ({ in: rotOf(c) + PI, out: rotOf(c) });
 
   /** Can a person stand here? */
   const free = (world, p) => Z().clear(world, p.x, p.z, 0.28);
@@ -47,7 +53,7 @@
     };
     const straight = line(0, GAP, f.in);
     if (c.line !== "side" && straight.every((p) => free(world, p))) return straight;
-    const side = line(GAP, 0, c.s > 0 ? -PI / 2 : PI / 2).filter((p) => free(world, p));
+    const side = line(GAP, 0, f.out - PI / 2).filter((p) => free(world, p));
     return side;
   }
 
@@ -125,7 +131,8 @@
 
   /** The stops of a shop: the shelves to look at one after the other, the till, and the way out to the window. */
   function shopStops(world, c) {
-    const from = { ...at(c, c.t.till, REACH), heading: facing(c).in, act: "order" };
+    const u = [c.t.till, 0, -c.t.till].find((v) => free(world, at(c, v, REACH))); // past a lamp or a palm at the till
+    const from = { ...at(c, u === undefined ? c.t.till : u, REACH), heading: facing(c).in, act: "order" }; // prettier-ignore
     if (c.order) Object.assign(from, c.order);
     const looks = c.looks.filter((p) => free(world, p)).map((p) => ({ act: "look", ...p }));
     return { queue: looks.slice(0, -1), order: from, homes: looks.slice(-1).map((p) => ({ ...p, out: [from, p], back: [p, looks[0]] })) }; // prettier-ignore

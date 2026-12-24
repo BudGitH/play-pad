@@ -40,8 +40,7 @@
     Object.assign(part, { pos: flat(this.pos), nor: flat(this.nor), uv: flat(this.uv) });
     Object.assign(part, { ao: Float32Array.from(this.ao), pal: Uint8Array.from(this.pal) });
     const b = B.bucket(key);
-    b.modelled = true;
-    const pr = { part, m: new THREE.Matrix4(), cols: c, count: part.ni, scale: B.uvScales[key] };
+    const pr = { part, m: new THREE.Matrix4(), cols: c, count: part.nv, scale: B.uvScales[key] };
     pr.rect = key === "facade" ? [0, 0, 1, 1] : null;
     pr.cx = (foot.x0 + foot.x1) / 2;
     pr.cz = (foot.z0 + foot.z1) / 2;

@@ -67,8 +67,8 @@
     });
   }
 
-  /** One house with its shop boards. `n` picks its colours and wares. */
-  function house(c, h, n) {
+  /** One house with its furnished shops and their boards. `n` picks its colours and trades; `busy`: do people shop here? */
+  function house(c, h, n, busy) {
     const wood = TIMBER[(n * 5 + 1) % TIMBER.length];
     const first = SHOPS[(n * 3) % SHOPS.length];
     const col = {
@@ -81,19 +81,28 @@
     put(c.B, "hijazi_" + h.kind, h.x, 0, h.z, h.rot, { c: col });
     SHOP_AT[h.kind].forEach((u, i) => {
       const s = SHOPS[(n * 3 + i * 7) % SHOPS.length];
+      P.ShopRoom.niche(c, {
+        x: h.x,
+        z: h.z,
+        rot: h.rot,
+        u,
+        text: s[0],
+        color: hex(first[1]),
+        busy,
+      });
       const p = at(h, u, 0.215);
       P.Env.board(c.B, { x: p.x, y: 3.27, z: p.z, w: 2.7, h: 0.4, rot: h.rot, text: s[0], bg: hex(first[1]), fg: "#fbe9c0" }); // prettier-ignore
     });
   }
 
-  /** Every row of houses, one collider a row, wares in front of the shops of the busy streets. */
+  /** Every row of houses, one collider a row, wares under the window of the houses without a shop. */
   function houses(c) {
     let n = 0;
     L.rows.forEach((row) => {
       const list = housesOf(row);
       list.forEach((h) => {
-        house(c, h, n);
-        if (row.shops) wares(c, h, n);
+        house(c, h, n, row.shops);
+        if (h.kind === "b") wares(c, h, n);
         n += 1;
       });
       const len = list.reduce((s, h) => s + h.w, 0);
@@ -104,16 +113,14 @@
     return n;
   }
 
-  /** Sacks, jars or carpets standing before a shop. */
+  /** Sacks, jars or carpets standing under the front window of a house. */
   function wares(c, h, n) {
-    SHOP_AT[h.kind].forEach((u, i) => {
-      if ((n + i) % 4 === 3) return;
-      const p = at(h, u, 0.78);
-      put(c.B, GOODS[(n + i) % 3], p.x, FLOOR, p.z, h.rot, { s: 0.9 });
-      const side = Math.abs(Math.sin(h.rot)) > 0.5;
-      const [w, d] = side ? [0.5, 1.15] : [1.15, 0.5];
-      K().solid(c.colliders, p.x - w, p.z - d, p.x + w, p.z + d, "stalls");
-    });
+    const p = at(h, 1.55, 0.55);
+    if (L.benches.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 2.4)) return;
+    put(c.B, GOODS[n % 3], p.x, FLOOR, p.z, h.rot, { s: 0.75 });
+    const side = Math.abs(Math.sin(h.rot)) > 0.5;
+    const [w, d] = side ? [0.42, 0.96] : [0.96, 0.42];
+    K().solid(c.colliders, p.x - w, p.z - d, p.x + w, p.z + d, "stalls");
   }
 
   /** Bays standing on the blank side walls that look onto the souq and the lane. */

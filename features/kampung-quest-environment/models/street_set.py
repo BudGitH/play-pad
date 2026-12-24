@@ -77,33 +77,33 @@ def tiled(m, x0, x1, ya, za, yb, zb, n, mat="roof:@roof=b5603c"):
         m.sweep(mat, [(x, ya - d * 0.03, za + 0.085), (x, yb, zb + 0.085)], prof=prof if d > 0 else prof, caps=False, up=(0, 0, 1))
 
 
+ROOM = 3.9  # how deep a shop is, from the folding doors to its back wall
+
+
 def shopfront(m, w, y, kind):
-    """The ground floor behind the five-foot way: folding timber doors either side of a shop window, a transom."""
+    """The open front of the shop behind the five-foot way: folding timber doors stacked at either side (or a low wall with
+    a window ledge on one side, kind 1), glazing over the beam."""
     h = 3.35
-    m.box("pane:2b2723", -w / 2 + 0.2, y - 0.02, 0.1, w / 2 - 0.2, y, h)
-    m.box(TRIM, -w / 2 + 0.15, y - 0.12, 2.62, w / 2 - 0.15, y, 2.78, b=0.01)
     door = "wood:@door=8a5530"
-    x = -w / 2 + 0.25
-    spans = [("d", 0.62), ("d", 0.62), ("w", w - 0.5 - 2.48), ("d", 0.62), ("d", 0.62)] if kind == 0 else [("w", w - 0.5 - 1.3), ("d", 0.65), ("d", 0.65)]
-    for t, sw in spans:
-        if t == "d":
-            for xx in (x, x + sw - 0.08):
-                m.box(door, xx, y - 0.08, 0.12, xx + 0.08, y - 0.02, 2.62)
-            for zz in (0.12, 1.0, 2.52):
-                m.box(door, x, y - 0.08, zz, x + sw, y - 0.02, zz + 0.1)
-            m.box(door, x + 0.06, y - 0.055, 0.2, x + sw - 0.06, y - 0.035, 1.02)
-            m.box("glass:a9c2c9", x + 0.07, y - 0.05, 1.08, x + sw - 0.07, y - 0.044, 2.54)
-        else:
-            m.box(TRIM, x, y - 0.16, 0.12, x + sw, y, 0.7, b=0.01)
-            m.box("glass:b9d2da", x + 0.05, y - 0.07, 0.7, x + sw - 0.05, y - 0.06, 2.62)
-            m.box("wood:c99a63", x + 0.1, y - 0.055, 0.72, x + sw - 0.1, y - 0.03, 0.76)
-            for k in range(int(sw / 0.42)):  # something on show in the window
-                m.box(("paint:d9822b", "paint:2f7d6a", "paint:c8455a", "paint:3a68a8")[k % 4], x + 0.16 + k * 0.42, y - 0.05, 0.76, x + 0.42 + k * 0.42, y - 0.03, 1.25 + 0.3 * (k % 3))
-        x += sw
-    m.box("glass:a9c2c9", -w / 2 + 0.3, y - 0.05, 2.82, w / 2 - 0.3, y - 0.045, h - 0.05)
+    m.box(TRIM, -w / 2 + 0.12, y - 0.1, 2.62, w / 2 - 0.12, y + 0.06, 2.78, b=0.01)
+    for s in (-1, 1):
+        x = s * (w / 2 - 0.12)
+        m.box(TRIM, min(x, x - s * 0.1), y - 0.08, 0.12, max(x, x - s * 0.1), y + 0.04, 2.62)
+        for k in range(2):  # the leaves, folded flat against each other and square to the front
+            xx = x - s * (0.14 + 0.075 * k)
+            for y0, y1 in ((y + 0.04, y + 0.12), (y + 0.56, y + 0.64)):
+                m.box(door, xx - 0.025, y0, 0.14, xx + 0.025, y1, 2.6)
+            for zz in (0.14, 1.0, 2.5):
+                m.box(door, xx - 0.025, y + 0.12, zz, xx + 0.025, y + 0.56, zz + 0.1)
+            m.box(door, xx - 0.012, y + 0.12, 0.24, xx + 0.012, y + 0.56, 1.0)
+            m.box("glass:a9c2c9", xx - 0.004, y + 0.12, 1.1, xx + 0.004, y + 0.56, 2.5)
+    m.box("glass:a9c2c9", -w / 2 + 0.2, y - 0.03, 2.8, w / 2 - 0.2, y - 0.025, h - 0.02)
     for i in range(6):
-        xx = -w / 2 + 0.3 + (w - 0.6) * i / 5
-        m.box(TRIM, xx - 0.03, y - 0.08, 2.78, xx + 0.03, y - 0.02, h)
+        xx = -w / 2 + 0.2 + (w - 0.4) * i / 5
+        m.box(TRIM, xx - 0.03, y - 0.06, 2.78, xx + 0.03, y + 0.02, h)
+    if kind:
+        m.box(TRIM, -w / 2 + 0.36, y - 0.06, 0.12, -w / 2 + 1.2, y + 0.06, 0.62, b=0.01)
+        m.box("wood:c99a63", -w / 2 + 0.33, y - 0.12, 0.62, -w / 2 + 1.23, y + 0.1, 0.67)
 
 
 def arcade(m, w, h, d=2.2):
@@ -123,8 +123,27 @@ def arcade(m, w, h, d=2.2):
 
 
 def body(m, w, h, d=10.0, walk=2.2):
-    """The house behind the front: party walls carried up past the roof, the back wall."""
-    m.box(WALL, -w / 2, walk, 0.0, w / 2, d, h)
+    """The house behind the front: the shop (floor, painted walls, a dado, a ceiling with two lights), the solid rest."""
+    back, top, room = walk + ROOM, 3.4, "shop:@room=f3ead6"
+    m.box(WALL, -w / 2, walk, top, w / 2, d, h)
+    m.box(WALL, -w / 2, back + 0.02, 0.0, w / 2, d, top)
+    for s in (-1, 1):
+        m.box(WALL, min(s * w / 2, s * (w / 2 - 0.1)), walk, 0.0, max(s * w / 2, s * (w / 2 - 0.1)), back + 0.02, top)
+        x = s * (w / 2 - 0.1)
+        m.box(room, min(x, x - s * 0.02), walk, 0.12, max(x, x - s * 0.02), back, top)
+        m.box("shop:@dado2=c9a878", min(x - s * 0.02, x - s * 0.035), walk, 0.12, max(x - s * 0.02, x - s * 0.035), back, 0.3)
+    m.box(room, -w / 2 + 0.1, back, 0.12, w / 2 - 0.1, back + 0.02, top)
+    m.box("shop:efe9dc", -w / 2 + 0.1, walk, top - 0.03, w / 2 - 0.1, back, top)
+    m.box("shop:efe6d4", -w / 2 + 0.1, walk, 0, w / 2 - 0.1, back, 0.115)
+    n, e = round((w - 0.2) / 0.6), 0.02  # a chequered floor; every second tile takes the shop's colour
+    t, r = (w - 0.2) / n, round(ROOM / 0.6)
+    for i in range(n):
+        for j in range(r):
+            x, y = -w / 2 + 0.1 + t * i, walk + ROOM / r * j
+            if (i + j) % 2:
+                m.quad("shop:@check=c8694a", (x + e, y + e, 0.12), (x + t - e, y + e, 0.12), (x + t - e, y + ROOM / r - e, 0.12), (x + e, y + ROOM / r - e, 0.12))
+    for y in (walk + 1.2, walk + 2.9):
+        m.box("lamp:ffffff", -0.6, y, top - 0.07, 0.6, y + 0.12, top - 0.03)
     m.box(WALL, -w / 2, 0.0, 3.52, w / 2, walk, h)
 
 

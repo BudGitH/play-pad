@@ -28,6 +28,7 @@
     const s = SIGNS[k % SIGNS.length];
     const col = { sign: s[2], awning: AWNING[(k * 3 + 1) % AWNING.length] };
     P.Env.put(c.B, "hotel_shop", x, 0, z, rot, { c: col });
+    P.ShopRoom.display(c, x, z, rot, s[0]);
     const f = 0.18; // the board lies on the sign panel's face
     const at = { x: x + Math.sin(rot) * f, y: 3.47, z: z + Math.cos(rot) * f };
     P.Env.board(

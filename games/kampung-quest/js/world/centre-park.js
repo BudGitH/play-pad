@@ -116,13 +116,14 @@
 
   /**
    * One modelled shophouse whose arcade front stands on (x, z) facing `rot` (0 = +Z), 10 m deep: the house, its name
-   * board on the arcade's fascia, and the colliders of its columns, its shopfront and its walls.
+   * board on the arcade's fascia, the colliders of its columns, and the furnished shop inside (shop-room.js).
    */
   function house(B, ctx, o) {
     const k = o.w / WIDE[o.model];
+    const inside = P.ShopRoom.room(B, ctx, o);
     P.Env.put(B, o.model, o.x, 0, o.z, o.rot, {
       s: [k, 1, 1],
-      c: Object.assign({ wall: o.wall, shutter: o.shutter }, o.c),
+      c: Object.assign({ wall: o.wall, shutter: o.shutter }, inside),
     });
     const fx = Math.sin(o.rot);
     const fz = Math.cos(o.rot);
@@ -138,7 +139,6 @@
     [-1, 1].forEach((s) =>
       box(s * (h - 0.21) - 0.24, s * (h - 0.21) + 0.24, -0.05, 0.45, "arcade-col"),
     );
-    box(-h, h, 2.1, 10, "shop-wall");
     const y = { shophouse_a: 3.24, shophouse_b: 3.16, shophouse_c: 3.38 }[o.model];
     P.Env.board(B, {
       x: o.x + fx * 0.02,

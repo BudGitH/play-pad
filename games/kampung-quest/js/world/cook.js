@@ -121,6 +121,12 @@
       give: "tumbler",
     },
     t_bread: { on: [["cook_prep", -0.7], ["cook_till", 0.98]], cook: ["press"], at: -0.6, till: 0.95, duo: true, give: "bag" }, // prettier-ignore
+    // the cafes of the shophouses: a worktop 2.6 m wide
+    s_teh: { on: [["cook_teh", -0.6], ["cook_till", 1.05]], cook: ["pull"], at: -0.5, till: 0.98, give: "tumbler" }, // prettier-ignore
+    s_kopi: { on: [["cook_teh", -0.6], ["cook_till", 1.05]], cook: ["pull", "wipe"], at: -0.5, till: 0.98, give: "tumbler" }, // prettier-ignore
+    s_kuih: { on: [["cook_steamer", -0.85], ["cook_kuih", 0.35], ["cook_till", 1.1]], cook: ["scoop"], at: -0.6, till: 0.98, give: "plate" }, // prettier-ignore
+    s_lauk: { on: [["cook_lauk", -0.6], ["cook_till", 1.05]], cook: ["scoop"], at: -0.4, till: 0.98, give: "plate" }, // prettier-ignore
+    s_ice: { on: [], cook: ["scoop", "wipe"], at: -0.3, till: 0.6, give: "tumbler" },
     t_coffee: { on: [["cook_sand", -0.55], ["cook_till", 0.98]], cook: ["pull"], at: -0.4, till: 0.95, give: "tumbler" }, // prettier-ignore
   };
 
@@ -144,7 +150,7 @@
     const t = TRADES[o.trade];
     const rot = o.s > 0 ? 0 : Math.PI;
     t.on.forEach(([name, u]) =>
-      station(B, ctx, name, o.x + o.s * u, o.top, o.z - o.s * o.depth * 0.5, rot, { store: o.store }),
+      station(B, ctx, name, o.x + o.s * u, o.top, o.z - o.s * o.depth * 0.5, rot, { store: o.store, near: o.near }),
     ); // prettier-ignore
     return KQ.Counters.add(Object.assign({ kind: "food", t }, o));
   }

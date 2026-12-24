@@ -49,8 +49,8 @@
       rowZ(212.4, 23, -1, "ca", true),
       rowZ(187, -23, 1, "ca"),
       rowZ(211, -23, 1, "ac"),
-      rowX(-59, 201, 1, "abca"), // the lane of timber balconies
-      rowX(-59, 211, -1, "cbaa"),
+      rowX(-59, 201, 1, "abca", true), // the lane of timber balconies
+      rowX(-59, 211, -1, "cbaa", true),
       rowX(-59, 229, 1, "bcab"), // the alley behind it
       rowX(-59, 239, -1, "acabcb"),
       rowX(-59, 164, -1, "bacab"), // the north street
@@ -65,7 +65,7 @@
       [-8.4, 189.4, 0],
       [8.4, 189.4, 0],
       [-50, 201.9, 0],
-      [-38, 210.1, PI],
+      [-50.4, 210.1, PI],
       [-76, 209, 0],
       [-71, 225, PI / 2],
       [-71, 239, PI / 2],

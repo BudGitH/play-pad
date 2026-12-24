@@ -68,8 +68,9 @@ def arch_outline(x0, x1, z0, spring, kind="round", n=8, rise=None):
 class Model:
     """One asset under construction."""
 
-    def __init__(self, name, ground=True, ao=1.0, ao_gain=0.75, smooth=38, cull=True):
+    def __init__(self, name, ground=True, ao=1.0, ao_gain=0.75, smooth=38, cull=True, wall=False):
         self.name, self.ground, self.ao, self.gain, self.smooth = name, ground, ao, ao_gain, smooth
+        self.wall = wall  # stands against a wall: whatever faces that wall (+Y) is never seen
         self.cull = cull
         self.parts = []
         self.m = Matrix.Identity(4)
@@ -427,6 +428,9 @@ class Model:
                 for c in range(3):
                     if inside[c]:
                         vis[i, c] = sum(seen) / len(seen) * 0.85
+            if self.wall and fn[i][1] > 0.6:
+                keep[i] = False
+                continue
             if self.ground and fn[i][2] < -0.99 and tri[i][:, 2].max() < 0.004:
                 keep[i] = False
         shade = 1 - (1 - vis[:, :3]) * self.gain

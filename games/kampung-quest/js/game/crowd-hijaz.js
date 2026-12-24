@@ -1,9 +1,8 @@
 /* ============================================================================
  * FILE: crowd-hijaz.js
  * PURPOSE: The fixed spots of the crowd in Makkah's Hijaz quarter and at the two railway stations (G.CrowdHijaz.build):
- *          people at the shop fronts of the souq and the balcony lane, chat circles,
- *          families on the garden's grass, the embroiderers' visitors, and travellers with bags in the halls and on
- *          the platforms. People strolling along the streets come from the walk graph (crowd-holy-more.js).
+ *          chat circles, families on the garden's grass, the embroiderers' visitors, and travellers with bags in the halls and on
+ *          the platforms. People strolling along the streets come from the walk graph (crowd-holy-more.js), shoppers from crowd-service.js.
  * BUSINESS CONTEXT: PLAY-033 (a district that feels lived in). No mesh here: the one instanced crowd kit draws
  *   everybody, and every spot is checked against the colliders.
  * DEPENDENCIES: crowd-zones.js (clear), KQ.WorldParts.HIJAZ / RAIL (the plan), KQ.Sim.Crowd.
@@ -20,26 +19,6 @@
   function put(out, world, id, kind, x, z, heading, look) {
     if (G.CrowdZones.clear(world, x, z, 0.4)) out.push({ id, kind, holy: "hold", x, z, heading, look });
   } // prettier-ignore
-
-  /** People at the shop fronts: [x from, x to, line, heading] of the souq's two sides and the lane's. */
-  function shoppers(world) {
-    const p = plan();
-    const out = [];
-    const rows = [
-      [34, 54, p.souq.z0 + 1.5, PI],
-      [34, 54, p.souq.z1 - 1.5, 0],
-      [p.lane.x0 + 3, p.lane.x1 - 9, p.lane.z0 + 1.6, PI],
-      [p.lane.x0 + 3, p.lane.x1 - 9, p.lane.z1 - 1.6, 0],
-    ];
-    rows.forEach(([x0, x1, z, heading], r) => {
-      for (let x = x0, i = 0; x < x1; x += 3.4, i += 1) {
-        if (H("hzshop" + r, i) < 0.3) continue;
-        const pose = H("hzpose" + r, i) < 0.5 ? "order" : "wait";
-        put(out, world, "vendor:hz" + r + ":" + i, "vendor", x, z, heading, { pose, role: "any" });
-      }
-    });
-    return out;
-  }
 
   /** Travellers in a station's hall and along its platform, most with a bag. */
   function travellers(world, r) {
@@ -113,7 +92,6 @@
     build(world) {
       const r = KQ.WorldParts.RAIL;
       return [].concat(
-        shoppers(world),
         travellers(world, r.makkah),
         travellers(world, r.madinah),
         circles(world, CHATS, "chat"),

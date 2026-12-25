@@ -304,11 +304,15 @@
     return poi ? poiPos(poi) : null;
   }
 
-  /** A "take" step to the other holy city's station points at the station here: that is where the ride begins. */
+  /** A "take" step to another holy city's station points at the station here: that is where the ride begins. */
   function trainThere(o, world) {
+    if (o.type !== "take" || !world.city) return null;
     const R = KQ.WorldParts.RAIL;
-    const far = o.type === "take" && [R.makkah, R.madinah].some((r) => r.id === o.target);
-    return far && world.city ? world.pois[R[world.city()].id] : null;
+    const city = world.city();
+    const cable = ["cable_makkah", "taif_station"];
+    if (cable.indexOf(o.target) !== -1) return world.pois[cable[city === "taif" ? 1 : 0]] || null;
+    const far = [R.makkah, R.madinah].some((r) => r.id === o.target);
+    return far && R[city] ? world.pois[R[city].id] : null;
   }
 
   /** A place's { x, z }. */

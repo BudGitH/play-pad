@@ -34,6 +34,7 @@
   function streets(city) {
     const P = KQ.WorldParts;
     if (city === "madinah") return P.HolyMadinah.ROADS;
+    if (city === "taif") return P.HolyTaif.ROADS;
     if (city === "makkah") return P.HolyMakkah.ROADS.concat(P.HIJAZ ? [P.HIJAZ.road] : []);
     const b = P.LAYOUT.bounds;
     const cross = [0].concat(P.LAYOUT.centre ? [P.LAYOUT.centre.ns.x] : []);

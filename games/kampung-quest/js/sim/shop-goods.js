@@ -76,6 +76,8 @@
     "COFFEE BEANS": [keep("dallah", "Coffee pot", "Teko dallah", 4, "dallah", "#d2a23a")],
     LANTERNS: [keep("lantern", "Brass lantern", "Lampu fanus", 4, "lantern", "#d9a22b")],
     HONEY: [keep("honey", "Jar of honey", "Madu", 3, "jar", "#e0982a")],
+    "ROSE WATER": [keep("rosewater", "Rose water", "Air mawar", 3, "bottle", "#e58fa6")],
+    FRUIT: [food("sh_fruit", "Sweet pomegranate", "Delima manis", 2, 14, 4)],
     BOOKS: [keep("colouring", "Colouring book", "Buku mewarna", 2, "book", "#2f8f88")],
     SANDALS: [keep("leather", "Leather sandals", "Sandal kulit", 4, "shoes", "#8a5a34")],
     FABRICS: [keep("shawl", "Soft shawl", "Selendang", 3, "cloth", "#2f7f78")],

@@ -110,9 +110,13 @@
   /** The welcome line for a region and, in Haramain, for the city the hero is in (null = the kampung's own Nenek line stays). */
   function welcome(city) {
     if (KQ.region !== "haramain") return null;
-    return city === "madinah"
-      ? "Welcome to Madinah. Walk into the Prophet's Mosque, or open the map. Take your time."
-      : "Welcome to Makkah. Walk to the Kaaba, or open the map. Take your time.";
+    const lines = {
+      makkah: "Welcome to Makkah. Walk to the Kaaba, or open the map. Take your time.",
+      madinah:
+        "Welcome to Madinah. Walk into the Prophet's Mosque, or open the map. Take your time.",
+      taif: "Welcome to Ta'if, the cool town in the hills. Smell the roses, and take your time.",
+    };
+    return lines[city] || lines.makkah;
   }
 
   /** Title-screen camera (orbit angle a) for a region, or null for the kampung's own. */

@@ -381,7 +381,7 @@
     B.aabb("rubber", -111, 0, 233.6, -99, FLOOR + 0.025, 244, 0x4f8f8a);
     const y = FLOOR + 0.02;
     const box = (x0, z0, x1, z1) => K().solid(c.colliders, x0, z0, x1, z1, "playground");
-    c.plays = [P.Playground.build(B, c, "hijaz")]; // the slide tower, swings and the rest (playground.js)
+    c.plays.push(P.Playground.build(B, c, "hijaz")); // the slide tower, swings and the rest (playground.js)
     put(B, "shade_sail", -105, y, 226, 0, { c: { sail: 0xe9d9b0 } });
     put(B, "shade_sail", -105, y, 239.4, PI / 2, { c: { sail: 0x5fa8a0 } });
     [220, 232, 233.4, 245.4].forEach((z) =>

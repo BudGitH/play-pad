@@ -125,6 +125,7 @@
       G.CrowdHolyMore.build(world, pathP),
       G.CrowdStores.build(world),
       G.CrowdHijaz.build(world),
+      G.CrowdTaif.build(world),
       G.CrowdPlay.slots(world),
     );
     all.forEach((s) => (s.y = s.y === undefined ? world.heightAt(s.x, s.z) : s.y));

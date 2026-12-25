@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: holy-travel.js
  * PURPOSE: Moving the hero around the Haramain region: KQ.Holy.goTo(siteKey) (a fade, then the
- *          hero stands at that site's stand-spot facing it), KQ.Holy.travel("makkah" | "madinah")
+ *          hero stands at that site's stand-spot facing it), KQ.Holy.travel("makkah" | "madinah" | "taif")
  *          (the bus ride between the cities, same fade), and the test summary KQ.Holy.debug().
  * BUSINESS CONTEXT: AC-H3 ("Go there" button of the ritual stepper moves the hero: walking is
  *   optional), AC-H4/H5 (Mina, Arafah, Quba, Uhud...), the bus between Makkah and Madinah.
@@ -69,7 +69,7 @@
 
   /**
    * The bus between the cities: fade, arrive at the other city's stop with a short note.
-   * @param {"makkah"|"madinah"} city
+   * @param {"makkah"|"madinah"|"taif"} city
    * @param {{instant?:boolean, onDone?:function}} [opts]
    */
   function travel(city, opts) {
@@ -78,7 +78,7 @@
     const o = opts || {};
     fadeThen(function () {
       moveHero(spot);
-      const name = city === "madinah" ? "Madinah" : "Makkah";
+      const name = { madinah: "Madinah", taif: "Ta'if" }[city] || "Makkah";
       if (G.UI && G.UI.toast)
         G.UI.toast("The bus has arrived in " + name + ". Welcome!", "good", 5000);
       if (o.onDone) o.onDone(city);

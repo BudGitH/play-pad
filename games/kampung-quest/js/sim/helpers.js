@@ -147,6 +147,19 @@
       PI,
       "station guide",
     ),
+    amm_salim: helper("Amm Salim", true, true, "haramain", "rose_house", -4, 2.5, 0, "rose farmer"),
+    khalah_huda: helper("Khalah Huda", true, true, "haramain", "shubra_palace", 3.5, 0.5, 0, "museum keeper"), // prettier-ignore
+    abu_faris: helper(
+      "Abu Faris",
+      true,
+      true,
+      "haramain",
+      "taif_horses",
+      3,
+      -3,
+      PI,
+      "horse keeper",
+    ),
     pakcik_anwar: helper("Pakcik Anwar", true, true, "haramain", "nabGate", 4, 3, PI, "volunteer"),
     kid_zayd: helper("Zayd", true, false, "haramain", "busStop", -3, 3, PI, "little boy"),
   };
@@ -197,6 +210,18 @@
     brother_tariq: [
       "Assalamualaikum! The next train to Madinah is ready.",
       "Stay behind the yellow line, please.",
+    ],
+    amm_salim: [
+      "Assalamualaikum! My family has grown roses on this mountain for a long time.",
+      "About 12,000 roses give one tola of rose oil. Imagine!",
+    ],
+    khalah_huda: [
+      "Assalamualaikum! Welcome to Shubra palace.",
+      "Look gently, and ask me anything.",
+    ],
+    abu_faris: [
+      "Assalamualaikum! A horse likes a soft voice.",
+      "The air up here is cool. Good for riding!",
     ],
     pakcik_anwar: [
       "Assalamualaikum! Welcome to Madinah.",

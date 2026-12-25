@@ -132,6 +132,8 @@
     "COFFEE BEANS": { front: ["bins_nuts", "sacks_spice"], back: twice("shelf_tins") },
     LANTERNS: { front: twice("bench_lamps"), back: twice("shelf_pots"), hang: true },
     HONEY: { front: ["bins_nuts", "bins_dates"], back: twice("shelf_jars") },
+    "ROSE WATER": { front: ["case_attar"], back: twice("shelf_bottles") },
+    FRUIT: { front: twice("bins_nuts"), back: ["shelf_jars", "shelf_boxes"] },
     BOOKS: { front: ["counter_shop"], back: twice("shelf_books") },
     SANDALS: { front: ["counter_shop"], back: twice("shelf_shoes") },
     FABRICS: { front: twice("mats_stack"), back: CLOTH },

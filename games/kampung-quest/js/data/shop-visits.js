@@ -443,6 +443,42 @@
         { say: "Which one did you like best?", pick: [["sidr", "🟤", "Sidr", "#8a4a1e"], ["acacia", "🟡", "Acacia", "#f0c45a"], ["flowers", "🌼", "Wild flower", "#d9902c"]], into: "honey" },
       ] },
     },
+    "ROSE WATER": {
+      see: [
+        ["front", "🌹", "Little bottles", "Each bottle holds rose water. It smells like a whole garden in the morning."],
+        ["back", "🫙", "Rows on the shelf", "The pink bottles stand in rows, the small ones in front and the tall ones behind."],
+        ["till", "🌸", "The rose season", "Roses bloom in Ta'if from March to the end of April. Then the pickers are busy."],
+      ],
+      make: { title: "Tie a ribbon", emoji: "🎀", end: "A {0} ribbon. What a pretty gift!", steps: [
+        { say: "Choose a bottle to take home for your family.", tap: 2, act: "Choose", unit: "look", sound: "tap", show: "try_bottle" },
+        { say: "Which ribbon shall we tie round its neck?", pick: [["pink", "🌸", "pink", "#e58fa6"], ["green", "🍃", "green", "#3f8f5a"], ["gold", "✨", "gold", "#d9a22b"]], into: "oil" },
+      ] },
+    },
+    FRUIT: {
+      see: [
+        ["front", "🍇", "Fruit from the hills", "Grapes, figs and pomegranates sit in baskets, cool from the hill air."],
+        ["back", "🍑", "Soft ones at the back", "The softest fruit is kept at the back, so that nothing gets squashed."],
+        ["till", "💧", "Wash it first", "Wash fruit in clean water, say Bismillah, and enjoy it."],
+      ],
+      make: { title: "Fill a fruit basket", emoji: "🧺", end: "{0} and {1}: a basket to share.", steps: [
+        { say: "First into the basket:", pick: [["grape", "🍇", "Grapes", "#6a3f8a"], ["pomegranate", "🔴", "Pomegranates", "#b5303a"], ["fig", "🟣", "Figs", "#7a4a6a"]], into: "pick", show: "try_basket_0" },
+        { say: "And with it:", pick: [["peach", "🍑", "peaches", "#e8965a"], ["apricot", "🟠", "apricots", "#e09030"], ["apple", "🍏", "apples", "#8ab040"]], into: "pick" },
+      ] },
+    },
+    "ROSE HOUSE": {
+      see: [
+        ["front", "🌹", "Baskets of petals", "About 10,000 to 20,000 roses go into one copper pot. That is a lot of picking!"],
+        ["back", "⚗️", "The copper still", "The pot is heated, the rose steam goes down a pipe, and it cools into rose water."],
+        ["table", "💧", "Precious oil", "It takes about 12,000 roses to make one tola of rose oil, a very small bottle."],
+      ],
+      make: { title: "Make rose water", emoji: "🌹", end: "Your bottle of {0} rose water is ready. Alhamdulillah!", steps: [
+        { say: "Pick the petals off the roses and drop them in the basket.", tap: 6, act: "Pick", unit: "petal", sound: "tap", show: "try_basket_0" },
+        { say: "Tip the petals into the copper pot, with clean water.", tap: 4, act: "Fill", unit: "scoop", sound: "scoop", pose: "press" },
+        { say: "Light the gentle fire under the pot, and wait for the steam.", tap: 3, act: "Light", unit: "spark", sound: "tap" },
+        { say: "Which bottle shall catch your rose water?", pick: [["pink", "🌸", "pink", "#e58fa6"], ["clear", "💧", "clear", "#bfe0ee"], ["green", "🍃", "green", "#8fc0a0"]], into: "oil", show: "try_bottle" },
+        { say: "Fill the bottle drop by drop. Slowly!", tap: 5, act: "Drop", unit: "drop", sound: "sip", grow: true },
+      ] },
+    },
     BOOKS: {
       see: [
         ["front", "📖", "Story books", "The stories of the prophets are told here in many languages."],

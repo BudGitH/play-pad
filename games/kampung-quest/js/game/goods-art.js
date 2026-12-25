@@ -77,6 +77,7 @@
     gl_bandung: "bandung",
     hz_tamees: "bread",
     hz_mabshoor: "bread",
+    sh_fruit: "tart",
     hz_qahwa: "qahwa",
     hz_mint_tea: "mint",
     dates: "dates",

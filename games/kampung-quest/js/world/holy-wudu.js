@@ -38,6 +38,10 @@
       { side: "men", x0: 571, x1: 585, n: 4, edgeZ: -35.2, dir: 1 },
       { side: "women", x0: 590, x1: 599, n: 4, edgeZ: -35.2, dir: 1 },
     ],
+    taif: [
+      { side: "men", x0: 1172, x1: 1184, n: 4, edgeZ: 15, dir: 1 },
+      { side: "women", x0: 1172, x1: 1184, n: 4, edgeZ: 40, dir: -1 },
+    ],
   };
 
   /** The standing spot, facing and spout of every tap of a row, in world coordinates. */

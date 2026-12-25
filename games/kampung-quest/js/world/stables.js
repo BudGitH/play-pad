@@ -264,9 +264,35 @@
     { id: "pony_ride", x: 57.6, z: 40, facing: -Math.PI / 2, label: "Pony ride" },
   ];
 
+  /** The animals of Ta'if's yards (world/holy-taif.js builds the fences). */
+  const TAIF_MOUNTS = [
+    {
+      id: "horse_ward",
+      kind: "horse",
+      name: "Ward",
+      x: 1182,
+      z: 68,
+      heading: Math.PI,
+      coat: "bay",
+    },
+    {
+      id: "horse_saqr",
+      kind: "horse",
+      name: "Saqr",
+      x: 1188,
+      z: 72,
+      heading: Math.PI,
+      coat: "grey",
+    },
+    { id: "horse_rayhan", kind: "horse", name: "Rayhan", x: 1195, z: 68, heading: Math.PI, coat: "palomino" }, // prettier-ignore
+    { id: "camel_hada", kind: "camel", name: "Hada", x: 1215, z: 70, heading: Math.PI, coat: 1 },
+    { id: "camel_shafa", kind: "camel", name: "Shafa", x: 1229, z: 68, heading: Math.PI, coat: 2 },
+  ];
+
   P.Stables = {
     fence,
     addPois,
+    taif: { MOUNTS: TAIF_MOUNTS },
     makkah: {
       build: makkahBuild,
       LOT,

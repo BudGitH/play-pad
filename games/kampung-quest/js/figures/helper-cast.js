@@ -122,6 +122,24 @@
       skirt: { top: "#d9cfae", upper: "#d9cfae", lower: "#d9cfae" },
       head: { type: "kopiah", colour: "#f7f2e2", accent: "#2f8f5a" },
     }),
+    amm_salim: like("imam_hakim", "amm_salim", "Amm Salim", {
+      torso: "#8a5a6a",
+      arms: "#8a5a6a",
+      legs: "#8a5a6a",
+      skirt: { top: "#8a5a6a", upper: "#8a5a6a", lower: "#8a5a6a" },
+      head: { type: "kopiah", colour: "#f7f2e2", accent: "#8a2f4a" },
+    }),
+    khalah_huda: like(
+      "dr_nurul",
+      "khalah_huda",
+      "Khalah Huda",
+      Object.assign(dressed("#2f4a7a", "#24385c"), { head: tudung("#f2e3c6") }),
+    ),
+    abu_faris: like("pakcik_rahman", "abu_faris", "Abu Faris", {
+      torso: "#7a5a38",
+      arms: "#f3f1ea",
+      legs: "#4a3b2a",
+    }),
     kid_zayd: like("kid_irfan", "kid_zayd", "Zayd", {
       torso: "#4bb36a",
       arms: "#4bb36a",

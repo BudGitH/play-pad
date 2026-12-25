@@ -350,6 +350,28 @@
       head: ["tudungband"],
       face: face(LADY, { lines: 0.4, mouth: "soft" }),
     },
+    amm_salim: {
+      kind: "bigman",
+      own: { h: 1.68 },
+      wear: ["jubah"],
+      hair: GREY,
+      head: ["underhat", "kopiah", "beard"],
+      face: face(MAN, OLD),
+    },
+    khalah_huda: {
+      kind: "woman",
+      own: { h: 1.62 },
+      wear: ["abaya"],
+      head: ["tudungband"],
+      face: face(LADY, { mouth: "soft" }),
+    },
+    abu_faris: {
+      kind: "slimman",
+      own: { h: 1.75 },
+      wear: ["shirt"],
+      head: ["underhat", "cap", "goatee"],
+      face: face(MAN, { mouth: "grin" }),
+    },
     brother_tariq: {
       kind: "slimman",
       own: { h: 1.78 },

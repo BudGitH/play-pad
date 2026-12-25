@@ -176,8 +176,9 @@
     return "qiyam";
   }
 
-  /** Heading (yaw, 0 = facing +z) that faces the qibla from (x, z): the Kaaba in Makkah, south in Madinah. */
+  /** Heading (yaw, 0 = facing +z) that faces the qibla from (x, z): the Kaaba in Makkah, south in Madinah, west in Ta'if. */
   function qiblaHeading(x, z) {
+    if (x > ((KQ.HOLY && KQ.HOLY.taifSplit) || 900)) return -Math.PI / 2;
     if (x > ((KQ.HOLY && KQ.HOLY.citySplit) || 300)) return 0;
     if (Math.hypot(x, z) < 0.5) return 0;
     return Math.atan2(-x, -z);
@@ -189,6 +190,8 @@
   function codeOf(seed) {
     if (seed.indexOf("tawaf:") === 0 || seed.indexOf("sai:") === 0) return "ihram";
     if (/^(dua:(arafah|muzdalifah)|hajjrest:|stroll:hajj:|shuttle:)/.test(seed)) return "hajj";
+    if (seed.indexOf("miqat") !== -1) return "ihram";
+    if (seed.indexOf("taif") !== -1) return "thobe";
     if (seed.indexOf("nabawi") !== -1 || seed.indexOf("quba") !== -1) return "thobe";
     return "mix";
   }

@@ -89,7 +89,7 @@ _Last updated: 2026-12-24 (Kampung Quest modelled world, two new districts, livi
 - **Solo games:** setup → round → results with "New best" when beaten (Claw, Decoder, Stride, Salon). Brick Buddies is open-ended: title → world (autosave every 3 s + on hide) → requests in sequence → Play again. Claw Catch has a sticky Start bar and a two-tap quit; Sunset Stride pauses when the tab is hidden or the window loses focus (tap to resume, then 3-2-1).
 - **Teardown rule:** every cross-screen cleanup (timers, RAF, overlays, `#countdown`) lives inside the game's `show()` chokepoint, never per exit path.
 - **Add a game:** append one object to `games.js` (optional `tagline` / `added` / `best`) + create `games/<slug>/index.html` linking `../../styles/tokens.css` + `../../styles/base.css`, with a ← PlayPad back link. **No hub edits.** Include `scripts/viewport.js` and size the shell with `--pp-app-h` (see above). Optional: `theme.js` opt-in; a one-entry driver in [tests/round-drivers.mjs](../tests/round-drivers.mjs) (otherwise only the "opens without errors" check runs).
-- **Build + deploy:** no build step — merging to `main` triggers Cloudflare Pages (Git integration) to publish the repo root.
+- **Build + deploy:** the sources run without a build. Merging to `main` triggers Cloudflare Pages (Git integration), which runs `npm run build` ([tools/build-site.mjs](../tools/build-site.mjs), PLAY-042) and publishes `dist/`: the site as it is, without the dev folders, and with Kampung Quest's ~480 scripts joined into four minified packs and its styles into one. A build that fails leaves the last release up. Checked by `tests/kampung-quest-published.spec.mjs`.
 
 ## Integration points
 

@@ -239,9 +239,10 @@ export const LEGS = [
   },
   {
     id: "startup",
-    name: "KQ start-up",
+    name: "KQ start-up; the published copy",
     // 166 s in CI for the first six tests (2026-12-25); four more since (PLAY-041), estimated.
-    steps: [kq({ startup: 270 })],
+    // published: local seconds x 1.5 (2026-12-25)
+    steps: [kq({ startup: 270, published: 115 })],
   },
   {
     id: "nightly",

@@ -1,12 +1,13 @@
 // serve.mjs — tiny static file server for the smoke test (dev-only).
 // Serves the repo root on http://localhost:<PORT> (default 5599), like Cloudflare
 // Pages does, so pages load over http:// rather than file://.
-// Usage: node tools/serve.mjs [port]
+// Usage: node tools/serve.mjs [port] [folder]   (folder: e.g. dist, the published copy of tools/build-site.mjs;
+//        SITE_ROOT does the same, so that Playwright's own server can serve it)
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 
-const ROOT = resolve(import.meta.dirname, "..");
+const ROOT = resolve(import.meta.dirname, "..", process.argv[3] || process.env.SITE_ROOT || "");
 const PORT = Number(process.argv[2] || process.env.PORT || 5599);
 
 const TYPES = {

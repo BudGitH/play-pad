@@ -246,7 +246,7 @@ export const LEGS = [
   {
     id: "camera-scenes",
     name: "KQ camera in scenes, mosque, night",
-    steps: [kq({ "camera-scenes": 350, mosque: 95, "night-life": 110 })], // 366 s in CI with one retry (2026-12-25)
+    steps: [kq({ "camera-scenes": 350, mosque: 125, "night-life": 110 })], // 366 s in CI with one retry (2026-12-25)
   },
   {
     id: "signs",

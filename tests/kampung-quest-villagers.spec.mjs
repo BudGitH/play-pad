@@ -366,11 +366,21 @@ function prayerCost() {
   return { rows, shown, all: people.length, worked: worked / 60 };
 }
 
+/**
+ * Browser-side: draw into a tiny canvas (the same view, a fifth of the size each way), for tests that run many frames and
+ * never look at the picture. Without a graphics card the frames queue up, and the next page waits until all are drawn,
+ * even after this one has closed (70 full-size frames: 40 s here, over two minutes on a CI runner).
+ */
+function drawSmall() {
+  window.KQ.Game.S.renderer.setPixelRatio(0.2);
+}
+
 test("people far away who only stand or pray are sent to the graphics card less often, and do not blink", async ({
   page,
 }) => {
   test.setTimeout(240_000);
   await bootKq(page, BASE);
+  await page.evaluate(drawSmall);
   const { rows, shown, all: people, worked } = await page.evaluate(prayerCost);
   expect(shown, "some people are not drawn").toBeLessThan(people - 3);
   expect(worked, "figures whose joints are worked out per frame").toBeLessThan(shown);
@@ -460,6 +470,7 @@ test("arriving at a busy place: one new crowd posture per frame, and no wall sea
 }) => {
   test.setTimeout(240_000);
   await bootKq(page, BASE);
+  await page.evaluate(drawSmall);
   const { frames, people, searches } = await page.evaluate(newPostures);
   expect(people).toBeGreaterThan(20);
   expect(searches, "searches of every wall per frame: only who moves").toBeLessThan(people / 2);

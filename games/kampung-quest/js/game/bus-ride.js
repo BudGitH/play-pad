@@ -145,7 +145,9 @@
     const seats = G.Occupants.seatsOf(car());
     const free = G.Occupants.freeSeats(car(), "bus").filter((i) => taken.indexOf(i) === -1);
     if (!free.length) return null;
-    free.sort((i, j) => seats[j].z - seats[i].z);
+    const inFront = (i, j) => seats[j].z - seats[i].z;
+    const byWindow = (i, j) => Math.abs(seats[j].x) - Math.abs(seats[i].x);
+    free.sort((i, j) => inFront(i, j) || byWindow(i, j)); // the front row, by the window
     taken.push(free[0]);
     return Object.assign({ index: free[0] }, seats[free[0]]);
   }

@@ -202,10 +202,11 @@
    */
   F.daniHeadFor = function (spec, geo) {
     if (spec && F.Hats.isHelmet(spec.type)) return helmeted(spec);
-    if (!spec || !F.Hats.is(spec.type) || spec.shaved) return F.daniHeadPiece(geo);
+    if (!spec || !F.Hats.is(spec.type)) return F.daniHeadPiece(geo);
     const key = JSON.stringify(spec);
     if (hatted[key]) return hatted[key];
     const hat = F.daniHeadPiece(F.headPieceGeometry(Object.assign({}, spec, { hair: undefined })));
+    if (spec.shaved) return hat; // after the Umrah: nothing under it
     const crop = F.daniHeadPiece(
       F.headPieceGeometry({ type: "human_crop", colour: F.DANI.head.colour }),
     );

@@ -241,7 +241,7 @@
     const trade = rec && KQ.Sim.Visit.of(rec.region, rec.sign);
     const def = trade && KQ.Sim.Visit.suited(trade, G.Hero.isGirl());
     if (!def || on || S().player.locked || G.HomeSeq.busy()) return false;
-    if (G.ShopBuy.shut(rec.id)) return false;
+    if (G.ShopHours.shut(rec.id)) return false;
     G.Player.lock(S().player, null, "idle");
     on = { rec, def, v: KQ.Sim.Visit.open(def), room: G.VisitStage.begin(rec), where: null, ready: false, spot: null, said: -1, came: false, who: keeper(rec.id), till: tillOf(rec) }; // prettier-ignore
     on.ctl = G.RitualUI.open({

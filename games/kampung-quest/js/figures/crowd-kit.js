@@ -373,7 +373,7 @@
 
     /**
      * Add one figure to this frame.
-     * @param {object} p { x, y, z, heading, scale, pose, phase, kid, outfit, prop, tilt, floor }
+     * @param {object} p { x, y, z, heading, scale, pose, phase, kid, outfit, prop, tilt, floor, unshod }
      */
     add(kit, p) {
       if (kit.drawn >= kit.people) return false;
@@ -386,7 +386,7 @@
       const m = bankFor(w.body, p.pose, p.phase, hat);
       const row = kit.drawn;
       kit.bones.image.data.set(m.bones, row * F.CrowdBody.WIDTH * 4);
-      const code = w.code + 64 * m.mode;
+      const code = w.code + 64 * m.mode + (p.unshod ? 1024 : 0);
       pushFigure(kit.meshes["body_" + w.body], g, w, code, girth, row);
       if (hat) pushFigure(kit.meshes["on_" + hat], g, w, 0, girth, row);
       if (w.beard) pushFigure(kit.meshes.on_beard, g, w, 0, girth, row);

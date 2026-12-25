@@ -383,6 +383,9 @@ export function pushScenario() {
     run(0.4);
   }
   out.afterPush = sim.missions.progress();
+  const at = { ...k.npc("uncle_lim") };
+  run(6);
+  out.strolled = Math.hypot(k.npc("uncle_lim").x - at.x, k.npc("uncle_lim").z - at.z);
   sim.missions.abandon();
   return out;
 }

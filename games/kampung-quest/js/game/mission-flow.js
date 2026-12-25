@@ -98,7 +98,7 @@
       complete(res, quiet);
     } else if (res.stepDone) {
       G.Audio.play("good");
-      G.UI.toast("Step done! Next: " + sim().missions.progress().label, "good");
+      G.UI.toast("Step done! Next: " + G.ShopHours.label(sim().missions.progress()), "good");
     } else if (!res.gate) applySmall(res);
     return res;
   }
@@ -162,6 +162,8 @@
     G.UI.dismissToast("first-friend");
     const seen = sim().missions.completed().indexOf(m.id) !== -1;
     G.UI.toast((seen ? "Once more: " : "New mission: ") + m.title, "gold", 4200);
+    const wait = G.ShopHours.waitOf(sim().missions.progress());
+    if (wait) G.UI.toast("The shop opens at " + wait.at + ". No hurry!", "hint", 4200);
     if (m.beat) G.UI.toast("Beat the bubble for a bonus. No rush, though!", "hint", 4200);
     S().hudDirty = true;
     if (A) G.Moves.pointWay(A);

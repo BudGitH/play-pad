@@ -23,6 +23,8 @@
   const MIN_HOP = 2.5;
 
   const IMAM_SPOT_X = -49.2;
+  /** The first places of the women's part belong to the cast, the rest to the crowd. */
+  const WOMEN_KEPT = 9;
   const WOMEN = [
     "nenek",
     "makcik_siti",
@@ -36,18 +38,17 @@
   const isWoman = (id) => WOMEN.indexOf(id) !== -1 || Boolean(KQ.Sim.NPC_PROFILE[id].female);
 
   /**
-   * Prayer slots. Men: straight saf lines across the hall (x = -45 is the hero's own saf, then two
-   * more behind it), imam alone in front, all north of the hero so the camera side stays clear.
+   * Prayer slots. Men: the first saf (x = -45, the hero's own), shoulder to shoulder, imam alone in front,
+   * all north of the hero so the camera side stays clear; the rows behind it are the crowd's (crowd-mosque.js).
    * Women: columns of three in the women's section behind the screen. Everyone faces the qibla (-X).
    */
   function buildSlots(world) {
     const men = [];
-    [-45, -42.6, -40.2].forEach(function (x) {
-      for (let k = x === HERO_SPOT.x ? 1 : 0; k < 8; k += 1) {
-        const z = HERO_SPOT.z - k * 1.6;
-        if (!G.Collide.blockedAt(world.colliders, x, z, 0.65)) men.push({ x, z, taken: null });
-      }
-    });
+    for (let k = 0; k < 14; k += 1) {
+      const z = HERO_SPOT.z - 1.6 - k * 0.8;
+      if (!G.Collide.blockedAt(world.colliders, HERO_SPOT.x, z, 0.6))
+        men.push({ x: HERO_SPOT.x, z, taken: null });
+    }
     const women = [];
     for (let x = -37; x >= -49; x -= 2.4) {
       [-24, -22.7, -21.4].forEach(function (z) {
@@ -198,12 +199,31 @@
         0.4,
       );
     }
-    const nodes = G.Path.nodesNear(M.pathP, poi.pos.x, poi.pos.z, Math.min(14, poi.radius + 8));
-    const far = nodes.filter((n) => U.dist(n.x, n.z, A.x, A.z) > MIN_HOP); // a new spot, not a step on the spot
-    const pool = far.length ? far : nodes;
-    const n = pool[Math.floor(A.rng() * pool.length)];
-    return n ? { x: n.x, z: n.z } : null;
+    const nodes = G.Path.nodesNear(M.pathP, poi.pos.x, poi.pos.z, Math.min(24, poi.radius + 16));
+    return strollTo(M, A, nodes);
   }
 
-  G.NpcGoals = { buildSlots, goalFor, pickWander, releaseSlot, HERO_SPOT, HERO_SPOT_WOMEN };
+  /** The way to one of these corners that the stroller has not been at lately (no pacing between two), or null. */
+  function strollTo(M, A, nodes) {
+    const seen = A.seen || (A.seen = []);
+    const far = nodes.filter((n) => U.dist(n.x, n.z, A.x, A.z) > MIN_HOP); // a new spot, not a step on the spot
+    const fresh = far.filter((n) => seen.every((p) => U.dist(n.x, n.z, p.x, p.z) > MIN_HOP));
+    const pool = fresh.length ? fresh : far.length ? far : nodes;
+    const n = pool[Math.floor(A.rng() * pool.length)];
+    if (!n) return null;
+    seen.push({ x: n.x, z: n.z });
+    if (seen.length > 4) seen.shift();
+    const way = G.Path.toNode(M.pathP, A.x, A.z, n.id);
+    return { x: n.x, z: n.z, way: way && way.length ? way : null };
+  }
+
+  G.NpcGoals = {
+    WOMEN_KEPT,
+    buildSlots,
+    goalFor,
+    pickWander,
+    releaseSlot,
+    HERO_SPOT,
+    HERO_SPOT_WOMEN,
+  };
 })((window.KQ = window.KQ || {}));

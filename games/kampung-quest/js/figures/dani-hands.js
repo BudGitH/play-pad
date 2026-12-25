@@ -22,15 +22,15 @@
     return g.attributes.skinIndex.array[best];
   }
 
-  /** The points of his body and clothes as drawn, in the figure's space, by bone. */
-  function points(rig) {
+  /** The points of his body and clothes as drawn, in the figure's space, by bone (`skin`: without the clothes). */
+  function points(rig, skin) {
     const names = F.DaniBodyData.bones;
     const out = {};
     names.forEach((n) => (out[n] = []));
     rig.group.updateMatrixWorld(true);
     rig.daniBody.skeleton.update();
     const p = new THREE.Vector3();
-    [rig.daniBody, rig.daniClothes].forEach(function (mesh) {
+    [rig.daniBody, skin ? null : rig.daniClothes].forEach(function (mesh) {
       if (!mesh || !mesh.visible) return;
       const used = new Set(mesh.geometry.index.array); // skin under cloth is left out of the index
       used.forEach(function (i) {
@@ -50,7 +50,7 @@
   /** The lowest of some points. */
   const lowest = (list) => list.reduce((low, q) => Math.min(low, q[1]), Infinity);
 
-  /** Once per look and hat: what the sujud solver must be told so his palms come to rest on the mat. */
+  /** Once per look and hat: what the sujud solver must be told so his palms (not a long cuff) come to rest on the mat. */
   function fitSujud(rig, phase) {
     const { sujud } = rig.daniHands;
     const { headContour } = rig.dims;
@@ -59,7 +59,7 @@
       F.PrayerHands.aside(rig, function () {
         for (let i = 0; i < 8; i += 1) {
           strike(rig, "sujud", phase);
-          fit.palm -= (lowest(points(rig).handL) - REST) * 0.6;
+          fit.palm -= (lowest(points(rig, true).handL) - REST) * 0.6;
         }
       });
       sujud.set(headContour, fit);

@@ -25,6 +25,7 @@
     draft: null,
     hero: null,
     committed: false,
+    recut: false,
     ui: null,
     tab: "outfit",
     heading: 0,
@@ -40,7 +41,9 @@
    * "characters overlap" glitch. Rebuilding here means no frame ever mixes two looks.
    */
   function wear(P, wardrobe, hero) {
-    G.Player.applyOutfit(P, S().sim.outfit, null, wardrobe, hero);
+    // a haircut picked here takes the place of the short one from the Umrah, as the barber's does
+    const look = Object.assign(G.Player.ritualLook(), W.recut ? { cut: "none" } : null);
+    G.Player.applyOutfit(P, S().sim.outfit, look, wardrobe, hero);
     KQ.Figures.refreshRig(P.rig);
   }
 
@@ -97,8 +100,9 @@
     renderLooks();
   }
 
-  /** Show something new on the hero: refresh the sheet and put it on. */
-  function changed() {
+  /** Show something new on the hero: refresh the sheet and put it on (`hair` = a new haircut is part of it). */
+  function changed(hair) {
+    W.recut = W.recut || Boolean(hair);
     refresh();
     preview();
   }
@@ -127,8 +131,8 @@
     pickOutfit: (id) => ((W.draft = Rules().choose(W.draft, id)), changed()),
     pickTone: (id) => ((W.draft = Rules().recolour(W.draft, id)), changed()),
     pickPattern: (id) => ((W.draft = Rules().patch(W.draft, { pattern: id })), changed()),
-    pickHair: (id) => ((W.draft = Rules().pickHair(W.draft, id)), changed()),
-    pickHairTone: (id) => ((W.draft = Rules().patch(W.draft, { hairTone: id })), changed()),
+    pickHair: (id) => ((W.draft = Rules().pickHair(W.draft, id)), changed(true)),
+    pickHairTone: (id) => ((W.draft = Rules().patch(W.draft, { hairTone: id })), changed(true)),
     pickHat: (id) => ((W.draft = Rules().patch(W.draft, { hat: id })), changed()),
     pickShoes: (id) => ((W.draft = Rules().patch(W.draft, { shoes: id })), changed()),
     toggleExtra: (id) => ((W.draft = Rules().toggleExtra(W.draft, id)), changed()),
@@ -197,7 +201,7 @@
     W.hero = look.hero;
     W.draft = look.wardrobe;
     G.Audio.play("good");
-    changed();
+    changed(true);
   }
 
   /** The look stored in a slot, or null. */
@@ -210,7 +214,7 @@
     W.hero = Hero().sanitize(full.hero);
     W.draft = Rules().sanitize(full.wardrobe);
     G.Audio.play("tap");
-    changed();
+    changed(true);
   }
 
   /** Keep the current look in a slot (saved with the game at once; the clothes themselves wait for Save). */
@@ -365,6 +369,7 @@
     sim.hero = Hero().sanitize(W.hero);
     sim.wardrobe = Rules().sanitize(W.draft);
     W.committed = true;
+    if (W.recut && !G.Hero.isGirl()) sim.umrah.setCut("none");
     wear(S().player);
     G.Audio.play("good");
     const saved = G.Loop.save();
@@ -381,6 +386,7 @@
 
   /** The sheet closed (any way): undo an unsaved preview, give the hero and the camera back. */
   function finish() {
+    W.recut = false;
     if (!W.committed) wear(S().player);
     S().player.heading = W.heading0;
     G.Player.sync(S().player);

@@ -19,17 +19,17 @@
   KQ.Sim = KQ.Sim || {};
 
   /** The hero's running speed (m/s, js/game/player.js RUN): every animal is quicker than this. */
-  const HERO_RUN = 4.4;
+  const HERO_RUN = 5.8;
   const TAU = Math.PI * 2;
 
   /**
-   * What each animal can do. top in m/s (camel ~1.8x a run, horse ~2.2x, pony ~2x), accel / brake
+   * What each animal can do. top in m/s (camel ~1.7x a run, horse ~2x, pony 1.8x; over the bicycle, under the motorbike), accel / brake
    * in m/s^2, turn in rad/s (quicker when slow), halfLen / halfWid the body (used by the people
    * braking), ring the two circles tested against walls, gaits by speed, seat the rider's place.
    */
   const SPECS = {
     camel: {
-      top: HERO_RUN * 1.8,
+      top: HERO_RUN * 1.73,
       accel: 3.2,
       brake: 7,
       turn: 2.2,
@@ -44,7 +44,7 @@
       camPitch: 0.36,
     },
     horse: {
-      top: HERO_RUN * 2.2,
+      top: HERO_RUN * 1.97,
       accel: 4.2,
       brake: 8,
       turn: 2.6,
@@ -68,7 +68,7 @@
       camPitch: 0.32,
     },
     pony: {
-      top: HERO_RUN * 2.0,
+      top: HERO_RUN * 1.8,
       accel: 4,
       brake: 8,
       turn: 2.8,

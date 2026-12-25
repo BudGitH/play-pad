@@ -30,7 +30,7 @@ test("a car accelerates gently to its top speed and never beyond", () => {
 });
 
 test("the bicycle is faster than the hero can run, the motorcycle faster still, the car fastest", () => {
-  const RUN = 4.4;
+  const RUN = 5.8;
   assert.ok(Veh.SPECS.bike.maxFwd > RUN);
   assert.ok(Veh.SPECS.moto.maxFwd > Veh.SPECS.bike.maxFwd);
   assert.ok(Veh.SPECS.car.maxFwd > Veh.SPECS.moto.maxFwd);
@@ -282,7 +282,7 @@ test("the numbers stay finite under odd input", () => {
 /* ------------- playability round: AC-P11 (ground), AC-P12 (solid bodies), AC-P13 (speeds) ------------- */
 
 test("AC-P13: each vehicle is clearly worth taking over running (car 2.5x, scooter 2x, bicycle 1.5x)", () => {
-  assert.equal(Veh.RUN, 4.4, "the yardstick is the hero's run (Player RUN)");
+  assert.equal(Veh.RUN, 5.8, "the yardstick is the hero's run (Player RUN)");
   assert.ok(Veh.SPECS.car.maxFwd >= 2.5 * Veh.RUN, "car");
   assert.ok(Veh.SPECS.moto.maxFwd >= 2 * Veh.RUN, "scooter");
   assert.ok(Veh.SPECS.bike.maxFwd >= 1.5 * Veh.RUN, "bicycle");

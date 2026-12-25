@@ -15,8 +15,8 @@
   "use strict";
   KQ.Sim = KQ.Sim || {};
 
-  /** Usual speeds a time is worked out from (m/s): copies of the top speeds in Sim.Vehicle and Sim.Mount, and a run. */
-  const TOP = { car: 12.5, lorry: 9.6, moto: 10, bike: 7.4, camel: 7.9, foot: 4.4 };
+  /** The speeds a time is worked out from (m/s): a little under the top speeds in Sim.Vehicle and Sim.Mount, and a run. */
+  const TOP = { car: 13.5, lorry: 10.1, moto: 11, bike: 8.6, camel: 9, foot: 5.2 };
   /** The share of the top speed a good driver keeps up through a course, and the seconds a checkpoint costs. */
   const PACE = 0.62;
   const PER_GATE = 0.8;

@@ -20,7 +20,7 @@
 
   /**
    * What each kind of vehicle can do ("car" covers every car style, "moto" is a motorcycle). Speeds in m/s.
-   * The hero walks 2.3 and runs 4.4 (RUN): a vehicle must be clearly worth taking (AC-P13), so the bicycle
+   * The hero walks 2.3 and runs 5.8 (RUN): a vehicle must be clearly worth taking (AC-P13), so the bicycle
    * tops out above 1.5x a run, the motorcycle above 2x and the car above 2.5x. Turn in rad/s at full lock,
    * radius the tightest circle its middle drives (m, a little tighter than the real thing, so that a child gets out
    * of a parking bay), halfLen / halfWid the body (also its solid box when parked), ring the circles (centre offsets
@@ -30,7 +30,7 @@
   const SPECS = {
     car: {
       label: "Drive",
-      maxFwd: 12.5,
+      maxFwd: 14.5,
       maxRev: 3,
       accel: 5.2,
       brake: 12,
@@ -48,7 +48,7 @@
     },
     bike: {
       label: "Ride",
-      maxFwd: 7.4,
+      maxFwd: 9.6,
       maxRev: 1.4,
       accel: 3.8,
       brake: 9,
@@ -65,7 +65,7 @@
     },
     moto: {
       label: "Ride",
-      maxFwd: 10,
+      maxFwd: 11.8,
       maxRev: 1.6,
       accel: 5,
       brake: 11,
@@ -83,7 +83,7 @@
     /** The delivery lorry: driven like a car, a little slower (2.2x a run, still faster than a bicycle). */
     lorry: {
       label: "Drive",
-      maxFwd: 9.6,
+      maxFwd: 10.6,
       maxRev: 2.4,
       accel: 3.8,
       brake: 10,
@@ -121,7 +121,7 @@
     },
   };
   /** The hero's running speed (m/s, Player RUN), the yardstick for the vehicles' top speeds. */
-  const RUN = 4.4;
+  const RUN = 5.8;
   /** The stick must pass this before it counts (a resting thumb does not creep). */
   const DEAD = 0.12;
   /** Comfortable stopping rate used to work out how fast is "slow enough" near a person. */

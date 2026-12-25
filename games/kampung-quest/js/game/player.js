@@ -12,7 +12,9 @@
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
   const WALK = 2.3;
-  const RUN = 4.4;
+  const RUN = 5.8;
+  /** The speed at which the running steps cover the ground they show (m/s). */
+  const RUN_STEP = 4.6;
   /** Body radius for wall tests: the toy is ~0.24 m from its centre to its elbows, plus a visible gap. */
   const RADIUS = 0.33;
   /** The longest move tested against walls at once (a run step on a slow frame is split). */
@@ -163,8 +165,9 @@
     F.dressHuman(P.rig, base, l.ihram ? { bare: true } : own ? null : W.specFor(w));
     F.wearDani(P.rig, own ? null : P.rig.faceSpec);
     F.setIhram(P.rig, l.ihram);
-    const head =
-      l.ihram || l.cut !== "none" ? humanCut(base, l) : humanHeadFor(base, outfit, w, own);
+    const worn = humanHeadFor(base, outfit, w, own);
+    const bare = l.ihram || (l.cut !== "none" && !F.Hats.is(worn.type));
+    const head = bare ? humanCut(base, l) : F.cutHead(worn, l.cut);
     F.setHeadPiece(P.rig, head);
     F.refreshRig(P.rig);
   }
@@ -226,7 +229,7 @@
       P.anim.setRate(1);
     } else if (move.run && P.speed > 3.2) {
       P.anim.play("run", 0.15);
-      P.anim.setRate(U.clamp(P.speed / RUN, 0.6, 1.3));
+      P.anim.setRate(U.clamp(P.speed / RUN_STEP, 0.6, 1.3));
     } else {
       P.anim.play("walk", 0.15);
       P.anim.setRate(U.clamp(P.speed / WALK, 0.5, 1.4));
@@ -399,6 +402,7 @@
   }
 
   G.Player = {
+    ritualLook,
     create,
     update,
     jump,

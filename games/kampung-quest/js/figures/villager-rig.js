@@ -65,16 +65,20 @@
     const tint = tints(spec);
     const uv = new Float32Array(m.uv.length);
     const colour = new Float32Array(m.zone.length * 3);
+    const shoes = [];
+    const under = tint[zones.indexOf(spec.villager.wear.includes("socks") ? "sock" : "skin")];
     m.zone.forEach(function (z, i) {
       uv.set(F.VillagerPaint.place(zones[z], m.uv[i * 2], m.uv[i * 2 + 1]), i * 2);
       const k = (0.12 + 0.88 * m.light[i]) * (zones[z] === "hair" ? sheen(m, i) : 1);
       tint[z].forEach((v, c) => (colour[i * 3 + c] = v * k));
+      if (/^(strap|sole)$/.test(zones[z])) shoes.push({ i, off: under.map((v) => v * k) });
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(m.position, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(m.normal, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     g.setAttribute("color", new THREE.BufferAttribute(colour, 3));
+    F.markShoes(g, shoes);
     g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(m.bones), 4));
     g.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(m.shares), 4, true));
     g.setIndex(m.index);

@@ -71,6 +71,7 @@
     if (slot.store) return G.CrowdStores.outfit(slot, seed);
     if (slot.serve && slot.serve !== "guest") return G.CrowdStores.workwear(seed, slot.uniform);
     if (slot.holy) return G.CrowdHoly.outfitFor(slot, seed);
+    if (slot.mosque) return G.CrowdMosque.outfit(slot, seed);
     if (slot.kind === "sweep") return cleanerOutfit(seed);
     if (slot.kind === "keeper") return keeperOutfit(seed, slot);
     return SC().outfit(seed, roleFor(slot, seed));
@@ -81,6 +82,7 @@
     if (slot.ride) return "ride";
     if (slot.serve) return "service";
     if (slot.holy) return "holy";
+    if (slot.mosque) return "mosque";
     if (slot.roam) return "roam";
     return slot.line ? "pace" : "rest";
   }
@@ -250,6 +252,7 @@
     if (m.mode === "service") return G.CrowdService.step(m, dt, C);
     m.t += dt;
     if (m.mode === "holy") G.CrowdHoly.step(m, dt, C);
+    else if (m.mode === "mosque") G.CrowdMosque.step(m, dt, C);
     else if (m.mode === "roam") roam(m, dt, C);
     else if (m.mode === "pace") pace(m, dt);
     else {

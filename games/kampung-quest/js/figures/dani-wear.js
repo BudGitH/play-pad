@@ -17,10 +17,11 @@
   const TAU = Math.PI * 2;
   /** His skin as painted on the body's atlas. */
   const SKIN = "#f2ac7d";
+  const SOCK = "#f6f5f0";
   const IHRAM = { cloth: "#f7f6f1", belt: "#b9a98a", sole: "#7a5434", strap: "#a8794b" };
   // T-pose landmarks (m)
   const WAIST = 0.5;
-  const SLEEVE = { short: 0.215, long: 0.332 };
+  const SLEEVE = { short: 0.215, long: 0.35 };
   /** Where a shoulder ends and the sleeve's own colour starts. */
   const ARMHOLE = 0.135;
   const MID_Z = 0.03;
@@ -274,17 +275,19 @@
   function feetPieces(look) {
     if (look.sandals) return sandals(look.shoes);
     const [upper, sole] = split(shoes(), 0.016);
-    const light = F.lin(look.shoes || SKIN).g > 0.6;
+    const light = F.trueLin(look.shoes || SKIN).g > 0.72;
+    const off = look.bareShins ? SOCK : SKIN; // what shows with the shoes off (shoes-off.js)
     const out = [
-      { cloth: upper, hex: look.shoes },
+      { cloth: upper, hex: look.shoes, off },
       {
+        off,
         cloth: sole,
         hex: light ? "#c9c5ba" : F.shadeHex(look.shoes, look.bareShins ? 0.85 : -0.4),
       },
     ];
     if (look.bareShins) {
       const sock = C.smooth(C.inflate(band(0.07, 0.128), 0.004), 1);
-      out.push({ cloth: finish(sock, 0.2), hex: "#f6f5f0" });
+      out.push({ cloth: finish(sock, 0.2), hex: SOCK });
     }
     return out;
   }
@@ -329,8 +332,10 @@
   function addPiece(acc, piece) {
     const base = acc.position.length / 3;
     const plain = F.HShape.uvBox("hwhite");
-    const c = F.lin(piece.hex);
-    piece.cloth.v.forEach(function (q) {
+    const c = F.trueLin(piece.hex);
+    const off = piece.off && F.trueLin(piece.off).toArray();
+    piece.cloth.v.forEach(function (q, i) {
+      if (off) acc.shoes.push({ i: base + i, off });
       const s = strongest(q.w);
       acc.position.push(...q.p);
       acc.normal.push(...q.n);
@@ -349,6 +354,7 @@
       normal: [],
       uv: [],
       color: [],
+      shoes: [],
       skinIndex: [],
       skinWeight: [],
       index: [],
@@ -360,6 +366,7 @@
     set("normal", 3);
     set("uv", 2);
     set("color", 3);
+    F.markShoes(g, acc.shoes);
     set("skinWeight", 4);
     g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(acc.skinIndex, 4));
     g.setIndex(acc.index);

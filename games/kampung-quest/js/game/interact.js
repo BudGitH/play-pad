@@ -216,9 +216,21 @@
     return p && p.quick && !p.paused && p.target === A.id && p.verb ? p.verb : null;
   }
 
-  /** The nearest visible neighbour (not busy, not praying) within FAR_RANGE with how far, or null. */
+  /** The neighbour the mission's step is about, when they are in reach and still wanted, with how far; or null. */
+  function askedFor(hero) {
+    const p = S().sim.missions.progress();
+    const A = p && !p.paused && S().npcs.byId[p.target];
+    if (!A || A.hidden || A.culled || !wantsNpc(A)) return null;
+    const d = U.dist(hero.x, hero.z, A.x, A.z);
+    return d <= NPC_RANGE ? { A, d } : null;
+  }
+
+  /**
+   * The nearest visible neighbour (not busy, not praying) within FAR_RANGE with how far, or null. The one a mission
+   * is about comes before somebody who happens to stroll past closer.
+   */
   function nearestNpc(hero) {
-    const hit = G.Npcs.nearest(S().npcs, hero.x, hero.z, FAR_RANGE);
+    const hit = askedFor(hero) || G.Npcs.nearest(S().npcs, hero.x, hero.z, FAR_RANGE);
     if (!hit || hit.A.talking || (hit.A.goal && hit.A.goal.kind === "pray")) return null;
     return hit;
   }

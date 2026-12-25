@@ -93,11 +93,30 @@
   /** The farthest a stroller sets out for (m): beyond that one takes the bus, and the whole way is checked for walls. */
   const WALK_FAR = 160;
 
-  /** Pick where to go next: usually a place, sometimes any corner; never in another part of the world. */
-  function pickDestination(C, from) {
-    const close = C.pathP.nodes.filter(
-      (n) => n !== from && U.dist(n.x, n.z, from.x, from.z) < WALK_FAR,
+  /** The nearest a stroller sets out for (m), and how near to where they just came from is "back again". */
+  const WALK_NEAR = 24;
+  const BACK = 20;
+  /** At most this many strollers are on their way to one place at a time. */
+  const SAME_WAY = 5;
+
+  /**
+   * Pick where to go next: usually a place, sometimes any corner; never in another part of the world, never just
+   * round the corner and never straight back to where they came from (`m.seen`: their last few stops).
+   */
+  function pickDestination(C, from, m) {
+    const seen = (m && m.seen) || [];
+    const going = {};
+    C.members.forEach((o) => o.walker && (going[o.dest] = (going[o.dest] || 0) + 1));
+    const near = C.pathP.nodes.filter(function (n) {
+      const d = U.dist(n.x, n.z, from.x, from.z);
+      return n !== from && d > 1 && d < WALK_FAR && !(going[n.id] >= SAME_WAY);
+    });
+    const fresh = near.filter(
+      (n) =>
+        U.dist(n.x, n.z, from.x, from.z) > WALK_NEAR &&
+        seen.every((p) => U.dist(n.x, n.z, p.x, p.z) > BACK),
     );
+    const close = fresh.length ? fresh : near;
     const places = new Set(destinations(C));
     const pick = C.rng() < 0.7 ? close.filter((n) => places.has(n.id)) : close;
     const list = pick.length ? pick : close;
@@ -159,9 +178,14 @@
     if (!path) return false;
     m.path = path;
     m.wp = 0;
-    m.x = path[0].x;
-    m.z = path[0].z;
+    m.dest = dest;
+    if (!m.under) {
+      m.x = path[0].x;
+      m.z = path[0].z;
+    }
+    m.under = true; // from now on they walk to where a route starts
     m.y = C.world.heightAt(m.x, m.z);
+    m.seen = (m.seen || []).concat([{ x: from.x, z: from.z }]).slice(-3);
     return true;
   }
 
@@ -176,8 +200,25 @@
     const from = pickSpawnNode(C, hero);
     if (!from) return [];
     const type = SC().walkerType(minute, C.rng());
-    const size = Math.min(SC().walkerGroup(type, C.rng()), Math.max(1, room));
     const dest = pickDestination(C, from);
+    return group(C, type, from, () => dest, room);
+  }
+
+  /**
+   * Spawn a group that walks to a given place (the mosque): `far(node)` says which nodes they may come from,
+   * `make(walker)` dresses each and returns the node they go to.
+   */
+  function spawnTo(C, hero, { type, far, make, room }) {
+    for (let i = 0; i < 6; i += 1) {
+      const from = pickSpawnNode(C, hero);
+      if (from && far(from)) return group(C, type, from, make, room);
+    }
+    return [];
+  }
+
+  /** One group of strollers of a type at a node, each to the node `destOf(walker)`. */
+  function group(C, type, from, destOf, room) {
+    const size = Math.min(SC().walkerGroup(type, C.rng()), Math.max(1, room));
     const id = "walker:" + C.serial++;
     const out = [];
     lanesFor(C, size).forEach(function (lane, i) {
@@ -186,7 +227,7 @@
         m.speed = out[0].speed;
         m.rate = out[0].rate;
       }
-      if (launch(C, m, from, dest)) out.push(m);
+      if (launch(C, m, from, destOf(m))) out.push(m);
     });
     return out;
   }
@@ -197,17 +238,35 @@
       const done = m.onArrive; // a person walking to a vehicle door (vehicle-occupants.js): hand over
       m.onArrive = null;
       done(m);
-      if (!m.gone) Object.assign(m, { linger: 2, lingerPose: "wait", next: pickDestination(C, m) });
+      if (!m.gone && !m.path.length)
+        Object.assign(m, { linger: 2, lingerPose: "wait", next: pickDestination(C, m, m) });
       return;
     }
     const here = { x: m.x, z: m.z };
-    if (m.draw() < 0.3 && m.wtype !== "cyclist" && m.wtype !== "jogger") {
-      m.linger = 4 + m.draw() * 6;
-      m.lingerPose = ["wait", "phone", "browse"][Math.floor(m.draw() * 3)];
-      m.next = pickDestination(C, m);
-      return;
-    }
-    if (!launch(C, m, here, pickDestination(C, here))) m.leaving = true;
+    m.fromMosque = false; // one stroller like any other from here
+    if (m.draw() < 0.3 && stops(C, m)) return;
+    if (!launch(C, m, here, pickDestination(C, here, m))) m.leaving = true;
+  }
+
+  /** Stop for a moment: a few steps aside, where nobody stands. False when there is no room or it is late. */
+  function stops(C, m) {
+    if (m.wtype === "cyclist" || m.wtype === "jogger") return false;
+    if (SC().late(((C.lastMinute + 1440) % 1440) / 60) < 0.5) return false;
+    const at = G.CrowdSpace.layBy(C, m);
+    if (!at) return false;
+    m.path = [at];
+    m.wp = 0;
+    m.onArrive = function (w) {
+      w.linger = 4 + w.draw() * 6;
+      w.lingerPose = ["wait", "phone", "browse"][Math.floor(w.draw() * 3)];
+      w.next = pickDestination(C, w, w);
+    };
+    return true;
+  }
+
+  /** Give a walker the next points of the way and what happens at the end. */
+  function goOn(m, pts, onArrive) {
+    Object.assign(m, { path: pts, wp: 0, onArrive, linger: 0 });
   }
 
   /** Linger in place (waiting, on the phone or looking at the shops), then set off again. */
@@ -233,6 +292,34 @@
     return list;
   }
 
+  /** Held up this long (s), a stroller looks for a way round. */
+  const ROUND_AFTER = 0.5;
+
+  /** A step to one side of what is in the way, from where the walk goes on: the first free one, left or right. */
+  function goRound(C, m) {
+    while (m.wp < m.path.length && m.path[m.wp].round) m.path.splice(m.wp, 1); // the last try led nowhere
+    const goal = m.path[m.wp];
+    if (!goal) return;
+    const side = m.draw() < 0.5 ? 1 : -1;
+    const ahead = Math.atan2(goal.x - m.x, goal.z - m.z);
+    for (const r of [0.8, 1.4, 2.4]) {
+      for (const t of [0.9, -0.9, 1.57, -1.57, 2.3, -2.3]) {
+        const turn = t * side;
+        const p = {
+          x: m.x + Math.sin(ahead + turn) * r,
+          z: m.z + Math.cos(ahead + turn) * r,
+          round: true,
+        };
+        const free = G.CrowdZones.segmentClear;
+        if (!free(C.world, m.x, m.z, p.x, p.z, 0.25)) continue;
+        const on = { x: p.x + Math.sin(ahead) * 1.2, z: p.z + Math.cos(ahead) * 1.2, round: true };
+        if (!free(C.world, p.x, p.z, on.x, on.z, 0.25)) continue;
+        m.path.splice(m.wp, 0, p, on);
+        return;
+      }
+    }
+  }
+
   /**
    * Something parked on the way (a bicycle on the footway): do not walk into it. Wait where we were, and
    * once nobody can see it happen, leave and let someone else take the walk.
@@ -247,6 +334,7 @@
     m.x = from.x;
     m.z = from.z;
     m.stuck = (m.stuck || 0) + dt;
+    if (Math.floor(m.stuck / ROUND_AFTER) > Math.floor((m.stuck - dt) / ROUND_AFTER)) goRound(C, m);
     // unseen, they just go; but someone held up for good (the bus waits for them while they wait for the bus) gives way too
     if (m.stuck > 1 && (!C.visibleNear(m.x, m.z) || m.stuck > STUCK_GIVE_UP)) m.leaving = true;
   }
@@ -267,6 +355,7 @@
     m.phase = (m.phase + dt * m.rate) % 1;
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
     m.y = C.world.heightAt(m.x, m.z);
+    if (!m.onArrive || m.toMosque) G.CrowdSpace.apart(C, m, dt); // on the way to a door or a car: straight there
     sidestep(C, m);
   }
 
@@ -297,7 +386,7 @@
     const type = outfit.kid ? "kid" : outfit.age === "elder" ? "elder" : "commuter";
     const m = makeWalker(C, type, id, C.rng() < 0.5 ? LANE : -LANE, 0);
     Object.assign(m, { outfit, kid: outfit.kid, scale: outfit.scale, prop: null });
-    if (!launch(C, m, { x, z }, pickDestination(C, { x, z }))) return null;
+    if (!launch(C, m, { x, z }, pickDestination(C, { x, z }, null))) return null;
     m.x = x;
     m.z = z;
     m.show = 1;
@@ -332,5 +421,5 @@
     if (m.slot && m.slot.id) C.cool[m.slot.id] = C.clock + 75;
   }
 
-  G.CrowdWalkers = { spawn, update, adopt, redirect, SPAWN_MIN, SPAWN_MAX };
+  G.CrowdWalkers = { spawn, spawnTo, goOn, update, adopt, redirect, SPAWN_MIN, SPAWN_MAX };
 })((window.KQ = window.KQ || {}));

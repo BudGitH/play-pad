@@ -106,6 +106,11 @@
     L.car = null;
   }
 
+  /** Somebody else drives this car away: the passenger gets out first and waits where they stand. */
+  function letOut(car) {
+    if (L.A && L.car === car) alight(L.A);
+  }
+
   /** Let the neighbour go. */
   function end() {
     const A = L.A;
@@ -171,6 +176,7 @@
   G.MissionLift = {
     update,
     target,
+    letOut,
     debug: () => ({ who: L.A && L.A.id, aboard: Boolean(L.car), fit: L.fit, under: under() }),
   };
 })((window.KQ = window.KQ || {}));

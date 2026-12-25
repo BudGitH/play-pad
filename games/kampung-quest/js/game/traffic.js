@@ -266,6 +266,36 @@
     if (ST().shouldVanish(c.stuck, byPerson, seen(c))) leave(c, "vanish");
   }
 
+  /** Which of the hero's vehicles keeps a car of the traffic waiting (road-help.js; the same answer as Bus.heldBy). */
+  function heldBy(list) {
+    for (const c of T.cars) {
+      if (c.state === "away" || c.state === "park" || !(c.stuck > 0.5)) continue;
+      const me = obstacle(c.sim, c.id);
+      const v = list.find((o) => ST().capFor(me, [], [obstacle(o.sim, o.id)], []) < 0.5);
+      if (!v) continue;
+      const u0 = R().alongOf(c.route, v.sim.x, v.sim.z);
+      const lane = R().laneCoord(c.route, c.dir);
+      const at = (d) =>
+        Object.assign(R().pointAt(c.route, u0 + c.dir * d, lane), {
+          end: (u0 + c.dir * d) * c.dir > c.endU,
+        });
+      const beside = [Math.cos(c.sim.heading), -Math.sin(c.sim.heading)];
+      const out = c.sim.spec.halfWid + 0.6; // his left is the kerb side
+      return { v, at, name: "car", x: c.sim.x + beside[0] * out, z: c.sim.z + beside[1] * out };
+    }
+    return null;
+  }
+
+  /** The cap from the vehicles ahead of one that a neighbour drives away (`sim.heading` = the way it goes). */
+  function capAhead(sim, id) {
+    const me = obstacle(sim, id);
+    const fwd = [Math.sin(sim.heading), Math.cos(sim.heading)];
+    // the one that waits stands right behind it: only what has its middle ahead counts (never the vehicle itself)
+    const ahead = (o) => (o.x - sim.x) * fwd[0] + (o.z - sim.z) * fwd[1] > 0.05;
+    const others = gatherVehicles().filter(ahead);
+    return ST().capFor(me, [], others, []);
+  }
+
   /** Can the child see this car (in front of the camera and not far)? */
   function seen(c) {
     const C = S().crowd;
@@ -616,6 +646,8 @@
     update,
     emitters,
     sources,
+    heldBy,
+    capAhead,
     force,
     setHold,
     clear,

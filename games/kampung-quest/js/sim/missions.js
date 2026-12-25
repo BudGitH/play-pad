@@ -258,11 +258,11 @@
    * Count free-play seconds on the active mission: the "beat the bubble" clock (only a mission with
    * one uses it) and the quiet-time clock. Paused time never counts and nothing is ever lost:
    * returns "nudge" once (a hint is due) or "park" (a mission left untouched for a long while is put
-   * back on the shelf, still on offer), else null.
+   * back on the shelf, still on offer), else null. `waiting` = the shop the step needs is shut: that counts for neither.
    */
-  function tick(M, dt) {
+  function tick(M, dt, waiting) {
     const mission = M.active ? missionById(M.active.id) : null;
-    if (!mission || isPaused(M) || !(dt > 0)) return null;
+    if (!mission || isPaused(M) || waiting || !(dt > 0)) return null;
     if (mission.beat || clockRuns(M)) M.active.clock += dt;
     M.active.idle += dt;
     if (M.active.idle >= Flex.PARK_SECS && !mission.beat) {
@@ -637,6 +637,7 @@
     return {
       againFor: (npcId) => againFor(M, npcId),
       /** The mission the player goes to a giver for: it is offered first there. */
+      wanted: () => M.wanted,
       want(id) {
         M.wanted = id;
       },
@@ -667,7 +668,7 @@
         M.allDay = Boolean(on);
       },
       today: () => today(M),
-      tick: (dt) => tick(M, dt),
+      tick: (dt, waiting) => tick(M, dt, waiting),
       bubbleLeft: () => bubbleLeft(M),
       accept: (id) => accept(M, id),
       active: () => (M.active ? missionById(M.active.id) : null),

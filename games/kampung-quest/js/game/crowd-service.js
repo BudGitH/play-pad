@@ -68,7 +68,8 @@
     if (rec && !KQ.Stores.isOpen(rec, minute)) return false;
     if (slot.serve === "till") return !castAt(C, slot.plan.id);
     if (slot.serve === "cook") return true;
-    const busy = QUIET + (1 - QUIET) * SC().occupancy(slot.kind, minute);
+    const late = SC().late((minute % 1440) / 60);
+    const busy = QUIET * late + (1 - QUIET) * SC().occupancy(slot.kind, minute);
     return SC().slotActive(slot.id, busy, minute);
   }
 

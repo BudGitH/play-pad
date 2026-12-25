@@ -167,7 +167,7 @@
     if (!hero || HOODS.test(out.type)) return out;
     const more = { nape: true }; // more rows at the nape, or the scalp shows through the hair there
     if (F.Hats.is(out.type)) Object.assign(more, { long: true, hair: out.hair || HAIR });
-    if (out.shaved) delete more.hair;
+    if (out.shaved) more.hair = undefined; // nothing under the hat
     return Object.assign({}, out, more);
   }
 

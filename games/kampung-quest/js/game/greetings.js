@@ -135,8 +135,12 @@
     return { el, text };
   }
 
-  /** Queue one bubble: who it sits over, what it says, when it shows and for how long. */
+  /**
+   * Queue one bubble: who it sits over, what it says, when it shows and for how long. It takes the place of what the
+   * same person was saying: nobody has two bubbles over their head.
+   */
   function queue(st, who, text, from, secs) {
+    st.bubbles.forEach((b) => b.who === who && (b.until = Math.min(b.until, from)));
     const node = takeEl(st);
     if (!node) return;
     node.text.textContent = text;

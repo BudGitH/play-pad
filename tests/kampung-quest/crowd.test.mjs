@@ -74,6 +74,7 @@ test("caps grow with the quality tier and the stroller target stays inside them"
 
 test("stroller types: every weight is positive somewhere, joggers only at dawn and dusk", () => {
   for (const type of C.WALKER_TYPES) {
+    if (type === "worshipper") continue; // sent by crowd-mosque.js, never drawn by chance
     let any = false;
     for (let m = 0; m < 1440; m += 30) if (C.walkerWeights(m)[type] > 0) any = true;
     assert.ok(any, type);

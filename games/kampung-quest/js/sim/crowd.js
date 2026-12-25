@@ -172,6 +172,15 @@
     return Math.min(1, 0.4 + (hour - SLEEP_TO) * 1.2);
   }
 
+  /** What people do standing about: it thins out late in the evening, when a real neighbourhood goes home. */
+  const ABOUT = ["chat", "loiter", "bench", "shop", "lift", "queue", "bus"];
+
+  /** 1 until half past eight in the evening, then fewer and fewer people are about: a handful from ten. */
+  function late(hour) {
+    if (hour < 5 || hour >= 22.2) return 0.12;
+    return Math.min(1, Math.max(0.12, 1 - (hour - 20.5) * 0.52));
+  }
+
   /**
    * How busy a kind of place is: 0 (empty) to 1 (every spot taken).
    * @param {string} kind one of KQ.Sim.Crowd.KINDS
@@ -183,7 +192,7 @@
     const hour = (((minute % 1440) + 1440) % 1440) / 60;
     let v = curve.base;
     curve.peaks.forEach((p) => (v = Math.max(v, curve.base + bump(hour, p[0], p[1], p[2]))));
-    return Math.min(1, v) * awake(hour);
+    return Math.min(1, v) * awake(hour) * (ABOUT.indexOf(kind) === -1 ? 1 : late(hour));
   }
 
   /**
@@ -216,7 +225,7 @@
     const rush =
       bump(hour, 7.7, 1.3, 0.55) + bump(hour, 18.3, 1.6, 0.55) + bump(hour, 12.8, 1.2, 0.25);
     const level = Math.min(1, 0.32 + rush);
-    return Math.round(capFor(tier) * WALKER_SHARE * level * awake(hour));
+    return Math.round(capFor(tier) * WALKER_SHARE * level * awake(hour) * late(hour));
   }
 
   /** Stroller types: speed (m/s), the walking pose, a loop-speed per m/s, and the prop carried. */
@@ -230,14 +239,20 @@
     cyclist: { speed: [3.4, 4.4], pose: "pedal", cycles: 0.5, prop: "bike" },
     // pupils in school uniform with a bag, often in a gang of two or three friends
     student: { speed: [1.5, 2.1], pose: "walkbag", cycles: 0.9, prop: "bag" },
+    // on the way to the mosque for the prayer (crowd-mosque.js); never drawn by chance
+    worshipper: { speed: [1.35, 1.75], pose: "walk", cycles: 0.78, prop: null },
     // a parent holding a little one's hand (the first person is the adult, the rest are children)
     family: { speed: [0.9, 1.15], pose: "walk_hold", cycles: 0.78, prop: null },
   };
   const WALKER_TYPES = Object.keys(WALKERS);
 
+  /** Late in the evening: people on their way home, a few out for a walk; the children are in bed. */
+  const NIGHT_WALKERS = { commuter: 3, stroller: 1.2, jogger: 0.5, cyclist: 0.4 };
+
   /** Mix weights of stroller types at a time of day. */
   function walkerWeights(minute) {
     const hour = (((minute % 1440) + 1440) % 1440) / 60;
+    if (hour >= 21 || hour < 5) return NIGHT_WALKERS;
     return {
       commuter: 2 + bump(hour, 7.6, 1.2, 3) + bump(hour, 18.2, 1.5, 3),
       aunty: 1 + bump(hour, 9, 1.5, 2.5) + bump(hour, 17, 1.5, 2),
@@ -259,6 +274,7 @@
     if (type === "family") return r < 0.7 ? 2 : 3;
     if (type === "student") return r < 0.35 ? 1 : r < 0.7 ? 2 : 3;
     if (type === "stroller") return r < 0.4 ? 1 : r < 0.8 ? 2 : 3;
+    if (type === "worshipper") return r < 0.45 ? 1 : r < 0.85 ? 2 : 3;
     if (type === "commuter" || type === "elder") return r < 0.7 ? 1 : 2;
     return 1;
   }
@@ -598,6 +614,7 @@
     WALKER_TYPES,
     hash01,
     occupancy,
+    late,
     outing,
     blockOf,
     slotActive,

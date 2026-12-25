@@ -10,7 +10,7 @@ import { test, expect } from "@playwright/test";
 
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const HOLY = GAME + "&region=haramain";
-const RUN = 4.4;
+const RUN = 5.8;
 
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
 const step = (page, ms) => kq(page, (t) => window.__kq.step(t), ms);

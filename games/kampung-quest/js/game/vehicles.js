@@ -659,7 +659,7 @@
     if (V.mounted) return leave();
     if (V.entering) return G.VehicleEnter.skip();
     const v = V.list.find((x) => "vehicle:" + x.id === id);
-    if (!v) return undefined;
+    if (!v || v.lent) return undefined;
     if (sceneOn()) beginEnter(v);
     else mount(v);
     return undefined;
@@ -680,6 +680,7 @@
       return promptFor(V.entering, "vehicle:" + V.entering.id, V.entering.sim.spec.label, 0);
     let best = null;
     V.list.forEach(function (v) {
+      if (v.lent) return;
       const d = gapTo(v, hero);
       if (d <= REACH && (!best || d < best.d)) best = { v, d };
     });
@@ -727,7 +728,7 @@
     if (V.homeT < 1) return;
     V.homeT = 0;
     V.list.forEach(function (v) {
-      if (v === V.mounted) return;
+      if (v === V.mounted || v.lent) return;
       const away = U.dist(v.sim.x, v.sim.z, v.home.x, v.home.z) > 0.5;
       if (away && U.dist(v.sim.x, v.sim.z, hero.x, hero.z) > HOME_FAR) returnHome(v);
     });
@@ -747,6 +748,41 @@
     ground(v);
     syncMesh(v);
     park(v);
+  }
+
+  /* A neighbour borrows a vehicle that stands in the way (road-help.js). */
+
+  /** Hand it over: it is no longer solid, and not offered to the hero. */
+  function lend(v) {
+    unpark(v);
+    v.lent = true;
+  }
+
+  /** Draw a lent vehicle where its sim state is, wheels and lights as it moves. */
+  function show(v, dt, lights) {
+    follow(v, dt);
+    syncMesh(v);
+    KQ.Figures.Vehicles.animate(v.mesh, dt, v.sim.speed, 0, v.sim.heading);
+    G.VehicleLights.update(v, dt, Object.assign({ engine: false, t: V.t }, lights));
+  }
+
+  /** It is given back where it stands. */
+  function setDown(v) {
+    v.lent = false;
+    v.sim.speed = v.sim.steer = 0;
+    KQ.Figures.Vehicles.rest(v.mesh);
+    v.lean = v.kind === "bike" ? STAND_LEAN : 0;
+    ground(v);
+    syncMesh(v);
+    park(v);
+    G.VehicleLights.allOff(v);
+  }
+
+  /** It is given back in its own parking place. */
+  function bringHome(v) {
+    v.lent = false;
+    returnHome(v);
+    G.VehicleLights.allOff(v);
   }
 
   /** Has something else moved the hero (a teleport, a flow that holds him)? Then he is out of the seat. */
@@ -818,6 +854,7 @@
     V.list.forEach((v) => v !== V.mounted && v.mesh.tick && v.mesh.tick(dt)); // a side stand going down
     if (G.Bus) G.Bus.update(dt);
     lifeStep(dt, P.pos);
+    G.RoadHelp.update(dt, free ? move : IDLE);
     if (V.entering) return stepEnter(dt);
     if (!V.mounted) return false;
     if (V.leaving) return stepExit(dt);
@@ -922,5 +959,10 @@
     exiting: () => V.exiting,
     /** The record of a vehicle by id (tests). */
     byId: (id) => V.list.find((v) => v.id === id) || null,
+    lend,
+    show,
+    setDown,
+    bringHome,
+    peopleNear,
   };
 })((window.KQ = window.KQ || {}));

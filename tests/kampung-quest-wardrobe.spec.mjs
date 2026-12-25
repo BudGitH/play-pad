@@ -181,11 +181,11 @@ test("kampung: the Butik opens the wardrobe; try on, Cancel undoes, Save persist
   const saved = await kq(page, () => JSON.parse(localStorage.getItem("kampung-quest:v1")).wardrobe);
   expect(saved).toEqual({ wear: "baju_melayu", tone: "teal" });
 
-  // a reload keeps the clothes (and the bag names them)
+  // a reload keeps the clothes (and the wardrobe names them)
   await reload(page, KAMPUNG);
   expect((await state(page)).wardrobe).toEqual({ wear: "baju_melayu", tone: "teal" });
   expect(await wardrobe(page)).toMatchObject({ dressed: true, torso: "#2f7466" });
-  await kq(page, () => window.__kq.action("bag"));
+  await kq(page, () => window.__kq.openWardrobe());
   await expect(page.locator(".kq-sheet-box")).toContainText("Teal Baju Melayu");
   expect(errors).toEqual([]);
 });

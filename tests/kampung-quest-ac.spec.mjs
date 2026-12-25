@@ -623,8 +623,10 @@ test("PM-01 a low meter gets a soft highlight and words, a one-time toast, and S
     g.hints.noteAte(); // the first-meal nudge is not what this test is about
     g.needs.restore({ hunger: 20, energy: 80 });
   });
-  await step(page, 5000);
-  await expect(page.locator(".kq-toast", { hasText: /food meter is low/ })).toBeVisible();
+  // small steps, as in the test above: a slow frame after one long step outlived the message
+  const low = page.locator(".kq-toast", { hasText: /food meter is low/ });
+  for (let i = 0; i < 20 && !(await low.count()); i += 1) await step(page, 250);
+  await expect(low).toBeVisible();
   await expect(page.locator("#kqNeeds")).toHaveAttribute(
     "aria-label",
     /Food low \u2014 time to eat/,
@@ -841,10 +843,10 @@ test("AC-1 boots over http and over file:// with zero console errors", async ({ 
   expect(problems).toEqual([]);
 });
 
-/** After a save: the primary, focused button says Continue (day and time inside); New game is quieter. */
+/** After a save: the primary, focused button says Play with the saved day and time; New game is quieter. */
 async function expectContinueTitle(page) {
   const primary = page.locator("#kqStart");
-  await expect(primary).toHaveText(/^\s*Continue · day \d+, \d\d:\d\d\s*$/);
+  await expect(primary).toHaveText(/^\s*Play\s*Day \d+, \d\d:\d\d\s*$/);
   await expect(primary).toBeFocused();
   await expect(primary).toHaveClass(/primary/);
   await expect(page.locator("#kqNew")).toBeVisible();
@@ -881,8 +883,8 @@ test.describe("AC-13 save", () => {
       await load(page);
       await kq(page, (v) => localStorage.setItem("kampung-quest:v1", v), raw);
       await load(page);
-      // unreadable JSON is no save at all, so no Continue (a clamped, readable one still resumes)
-      if (label === "broken JSON") await expect(page.locator("#kqStart")).toHaveText("Start");
+      // unreadable JSON is no save at all, so no day on Play (a clamped, readable one still resumes)
+      if (label === "broken JSON") await expect(page.locator("#kqStart")).toHaveText("Play");
       await start(page);
       const s = await state(page);
       expect(s.hhmm).toBe("07:00");
@@ -1321,13 +1323,7 @@ async function expectBarberTwoColumns(page) {
   await kq(page, () => window.__kq.interact());
   const tiles = page.locator(".kq-grid-looks .kq-tile");
   await expect(tiles).toHaveCount(7);
-  // the sheet slides in by 10 px; measure once it has settled, both tiles in one read
-  await page.waitForFunction(() =>
-    document
-      .querySelector(".kq-sheet-box")
-      .getAnimations()
-      .every((a) => a.playState === "finished"),
-  );
+  await sheetStands(page); // then both tiles in one read
   const [first, second] = await tiles.evaluateAll((els) =>
     els.slice(0, 2).map((el) => {
       const r = el.getBoundingClientRect();
@@ -1342,12 +1338,29 @@ async function expectBarberTwoColumns(page) {
   expect(g.bottom).toBeLessThanOrEqual(g.height);
 }
 
+/** A sheet slides in by 10 px: measure it once it stands. */
+const sheetStands = (page) =>
+  page.waitForFunction(() =>
+    document
+      .querySelector(".kq-sheet-box")
+      .getAnimations()
+      .every((a) => a.playState === "finished"),
+  );
+
 async function checkTallSheets(page) {
   await kq(page, () => window.KQ.Game.PrayerFlow.reset());
   await kq(page, () => window.KQ.Game.Actions.dock("missions"));
+  await sheetStands(page);
   let g = await kq(page, sheetGeometry);
   expect(g.bottom, "sheet inside the stage").toBeLessThanOrEqual(g.height);
-  expect(g.scrolls, "12 missions need to scroll").toBe(true);
+  expect(g.scrolls, "the missions stand on pages, nothing to scroll").toBe(false);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1180, height: 420 });
+  await kq(page, () => window.KQ.Game.Screens.credits({}));
+  await sheetStands(page);
+  g = await kq(page, sheetGeometry);
+  expect(g.bottom, "sheet inside the stage").toBeLessThanOrEqual(g.height);
+  expect(g.scrolls, "the credits need to scroll").toBe(true);
   await kq(page, () => {
     const box = document.querySelector(".kq-sheet-box");
     box.scrollTop = box.scrollHeight;
@@ -1356,6 +1369,7 @@ async function checkTallSheets(page) {
   expect(g.closeTop, "Close pinned inside the box after scrolling").toBeGreaterThanOrEqual(g.top);
   expect(g.closeBottom).toBeLessThanOrEqual(g.bottom);
   await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1180, height: 820 });
   await expectBarberTwoColumns(page);
   await page.keyboard.press("Escape");
 }

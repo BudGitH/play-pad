@@ -467,6 +467,7 @@ test("the title offers one picture card per region; picking the other region rel
   await expect(page.locator('.kq-region-card[data-region="kampung"]')).toContainText(
     "You are here",
   );
+  await page.locator("#kqPlace").click(); // PLAY-038: the regions are behind the place button
   await page.locator('.kq-region-card[data-region="haramain"]').click();
   await expect
     .poll(() => kq(page, () => window.__kq?.loaded && window.KQ.region), { timeout: 90_000 })
@@ -486,6 +487,7 @@ test("each region keeps its own save slot, and the pause menu changes region", a
   expect(keys).toContain("kampung-quest:v1:haramain");
   expect(keys).not.toContain("kampung-quest:v1");
   await kq(page, () => window.__kq.action("pause"));
+  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Change region" }).click();
   await page.locator('#kqSheetLayer .kq-region-card[data-region="kampung"]').click();
   await expect

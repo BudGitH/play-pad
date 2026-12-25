@@ -69,7 +69,7 @@ test("one control per action: no Run button, no duplicate names, Map = the radar
   // Pause is the corner button (and Esc)
   await page.locator("#kqDock-pause").click();
   expect((await state(page)).ui.modal).toBe("Paused");
-  await page.getByRole("button", { name: "Resume" }).click();
+  await page.getByRole("button", { name: "Play on" }).click();
 });
 
 test("radar: blips for the objective, mosque, food and mission givers; the radar turns with the hero", async ({

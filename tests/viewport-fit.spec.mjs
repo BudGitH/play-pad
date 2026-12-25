@@ -22,7 +22,7 @@ const SETUP_CONTROLS = [
   { path: "games/sunset-stride/", button: "Start running" },
   { path: "games/sparkle-salon/", button: "Start makeover" },
   { path: "games/brick-buddies/", button: "Start building" },
-  { path: "games/kampung-quest/", button: "Start" },
+  { path: "games/kampung-quest/", button: "Play", loadMs: 90_000 }, // Play comes when the game is loaded
 ];
 
 /** Make visualViewport.height report the window height minus `hidden` (before any page script). */
@@ -46,13 +46,14 @@ async function bottomOf(locator) {
 
 test.use({ viewport: PHONE, isMobile: true, hasTouch: true });
 
-for (const { path, button } of SETUP_CONTROLS) {
+for (const { path, button, loadMs = 5_000 } of SETUP_CONTROLS) {
   test(`${path}: "${button}" stays inside the visible area`, async ({ page }) => {
+    test.setTimeout(30_000 + loadMs);
     await fakeShorterVisibleArea(page, HIDDEN_PX);
     await page.goto(`/${path}`);
     await page.waitForLoadState("networkidle");
     const start = page.getByRole("button", { name: button, exact: true });
-    await expect(start).toBeVisible();
+    await expect(start).toBeVisible({ timeout: loadMs });
     expect(await bottomOf(start)).toBeLessThanOrEqual(PHONE.height - HIDDEN_PX);
   });
 }

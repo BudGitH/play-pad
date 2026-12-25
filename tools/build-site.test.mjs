@@ -74,6 +74,8 @@ test("anything unexpected in the page stops the build", () => {
   stops({ last: `    <script src="js/x.js" defer></script>\n` }, /not packed/);
   stops({ style: "    <style>a { color: green }</style>\n" }, /between the style/);
   stops({ css: "a { background: url(assets/a.webp) }" }, /wrong place/);
+  stops({ middle: "    <!-- open\n" }, /does not end/);
+  stops({ middle: "    <!<!-- a -->-- b -->\n" }, /inside a comment/);
   stops({ bar: "" }, /loading bar/);
 });
 

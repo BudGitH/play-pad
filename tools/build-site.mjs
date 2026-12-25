@@ -73,13 +73,26 @@ function minified(dir, name, loader) {
   return { name, code, size: code.length };
 }
 
+/** The page without its comments. */
+function withoutComments(html) {
+  const [start, ...rest] = html.split("<!--");
+  const kept = rest.map(function (part) {
+    const end = part.indexOf("-->");
+    if (end < 0) throw new Error("index.html: a comment does not end");
+    return part.slice(end + 3);
+  });
+  const out = start + kept.join("");
+  if (out.includes("<!--")) throw new Error("index.html: a comment inside a comment");
+  return out;
+}
+
 /**
  * The start page with packs in place of its own scripts and stylesheets.
  * @param dir the game's folder. @returns { html, files: Map(path in the game's folder -> text) }
  */
 export function pack(dir) {
   // without the comments: a script tag in one of them must not come to life
-  const html = readFileSync(join(dir, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const html = withoutComments(readFileSync(join(dir, "index.html"), "utf8"));
   const files = new Map();
   const put = (stem, ext, text) => {
     const name = `pack/${stem}-${hashOf(text)}.${ext}`;

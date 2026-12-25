@@ -623,8 +623,10 @@ test("PM-01 a low meter gets a soft highlight and words, a one-time toast, and S
     g.hints.noteAte(); // the first-meal nudge is not what this test is about
     g.needs.restore({ hunger: 20, energy: 80 });
   });
-  await step(page, 5000);
-  await expect(page.locator(".kq-toast", { hasText: /food meter is low/ })).toBeVisible();
+  // small steps, as in the test above: a slow frame after one long step outlived the message
+  const low = page.locator(".kq-toast", { hasText: /food meter is low/ });
+  for (let i = 0; i < 20 && !(await low.count()); i += 1) await step(page, 250);
+  await expect(low).toBeVisible();
   await expect(page.locator("#kqNeeds")).toHaveAttribute(
     "aria-label",
     /Food low \u2014 time to eat/,

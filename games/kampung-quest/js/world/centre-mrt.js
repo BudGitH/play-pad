@@ -17,15 +17,12 @@
   const put = (...a) => P.Env.put(...a);
   const CONC = 0xd4cfc6;
   const BLUE = "#1f5fa8";
-  /** Half-width of a carriage (centre-train-car.js WALL), platform-edge gap, the half-height screen door height. */
-  const CAR_WALL = 1.45;
-  const PSD_H = 1.45;
   /** Where the platform columns stand, from the station's centre (the roofs' tie beams span over them). */
   const BAYS = [-15, -9, -3, 3, 9, 15];
 
-  /** The platform top (tile surface), the platform edge z and the screen-door line z for a line plan `M`. */
+  /** The platform top (tile surface), the platform edge z (0.2 m from the car's wall) and the screen-door line z for a line plan `M`. */
   const platY = (M) => M.deckY + E().PLAT_RISE;
-  const edgeZ = (M) => M.trackZ + CAR_WALL + 0.2;
+  const edgeZ = (M) => M.trackZ + P.CentreTrainCar.WALL + 0.2;
   const psdZ = (M) => edgeZ(M) + 0.1;
   /** The roofs' eaves height, and the middle line of a roof (it spans platform and track). */
   const eavesY = (M) => platY(M) + 4.0;
@@ -181,11 +178,11 @@
   /** Pasir Ris: ribbed arches in a row, like a caterpillar, open at both ends; under them the cream vault. */
   function ribs(B, M, S) {
     const n = 8;
-    const step = 36 / n;
+    const step = (S.platform.x1 - S.platform.x0) / n;
     const side = (S.platform.z1 + 0.5 - (M.trackZ - 2.6)) / 14;
     const c = { hump: S.look.c.roof };
     for (let i = 0; i < n; i += 1) {
-      const x = S.gate.x - 18 + step * (i + 0.5);
+      const x = S.platform.x0 + step * (i + 0.5);
       put(B, "pr_station_rib", x, eavesY(M), roofZ(M, S), 0, { s: [step / 4.2, 0.7, side], c });
       put(B, "ew_vault", x, platY(M), midZ(M, S), 0, { s: [step / 4.2, 1, 1] });
     }
@@ -370,5 +367,5 @@
     E().setLevel(ctx.colliders, "low");
   }
 
-  P.CentreMrt = { build, title, hung, platY, edgeZ, psdZ, PSD_H };
+  P.CentreMrt = { build, title, hung, platY, edgeZ, psdZ };
 })((window.KQ = window.KQ || {}));

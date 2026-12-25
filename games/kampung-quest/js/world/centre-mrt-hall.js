@@ -184,7 +184,7 @@
       .join(" and ");
   }
 
-  /** The "tap in here" board and the platform board hung from the ceiling, next-train displays, the maps. */
+  /** The "tap in here" board and the platform board hung from the ceiling, the maps. */
   function gateSigns(B, ctx, S) {
     const cx = S.gate.x;
     const board = (o) => (K().sign(B, ctx, o), hang(B, o));

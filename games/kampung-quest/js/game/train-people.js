@@ -17,14 +17,16 @@
   const LONG = Array.from({ length: 8 }, (_, i) => -1.96 + 0.49 * (i + 0.5));
   const SEAT = { y: 1.03, z: 1.12, back: 0.22, front: 0.21 };
   /** Who sits where: [car, side (1 = platform), seat of the long bench, pose, role]. */
+  // prettier-ignore
   const SITTING = [
     [0, 1, 1, "sitphone", "adult"], [0, 1, 4, "sittalk", "any"], [0, 1, 5, "sit", "kid"], [0, -1, 2, "sit", "elder"],
     [0, -1, 6, "sitphone", "any"], [1, 1, 0, "sit", "elder"], [1, 1, 3, "sitphone", "adult"], [1, -1, 1, "sittalk", "adult"],
     [1, -1, 2, "sit", "kid"], [1, -1, 6, "sitphone", "any"], [2, 1, 2, "sit", "any"], [2, 1, 6, "sitphone", "adult"],
     [2, -1, 0, "sit", "elder"], [2, -1, 3, "sittalk", "any"], [2, -1, 4, "sit", "any"],
-  ]; // prettier-ignore
-  /** Who stands: [car, side, x of the strap they hold]. */
-  const STANDING = [[0, 1, 1.6], [0, -1, -2.9], [1, 1, -1.6], [2, -1, 1.6], [2, 1, -2.9]]; // prettier-ignore
+  ];
+  /** Who stands: [car, side, x of the strap they hold (one of STRAPS in centre-train-car.js)]. */
+  // prettier-ignore
+  const STANDING = [[0, 1, 1.6], [0, -1, -2.9], [1, 1, -1.6], [2, -1, 1.6], [2, 1, -2.9]];
   /** Only somebody this tall (figure scale) stands and holds a strap: the others would not reach it. */
   const TALL = 0.98;
   const T = { people: null, drawn: 0, stood: null, swaps: 0 };
@@ -90,7 +92,9 @@
     const hand = handOf(p);
     const way = Math.sign(strap.z); // faces the windows of that side
     const near = (h) => Math.abs(h.x - strap.x) < 0.01 && Math.sign(h.z) === way;
-    cars.straps.held.set(cars.straps.list.findIndex(near), (RAIL.y - FLOOR - hand.y) / GRIP);
+    const k = cars.straps.list.findIndex(near);
+    if (k < 0) throw new Error("train-people: no strap at x " + strap.x);
+    cars.straps.held.set(k, (RAIL.y - FLOOR - hand.y) / GRIP);
     return {
       x: strap.x - way * hand.x,
       y: FLOOR,

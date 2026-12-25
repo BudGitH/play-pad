@@ -22,7 +22,7 @@
   const RIDE = { min: 8, max: 17, pace: 18 };
   const WALK = 1.9;
   /** Hall floor height, and the platform strip (z) the hero walks along between the escalator opening and the screen doors. */
-  const G0 = 0.12;
+  const GROUND = 0.12;
   /** Where the hero stands in the carriage, beside the poles (x from the train's centre, z from the track) and the platform door spot. */
   const IN = { x: 1.2, z: 0.3 };
   const STAND_Z = -48.4;
@@ -185,11 +185,11 @@
       path(
         [
           here(),
-          pt(f, G0, -43.8),
-          pt(f - 1.0, G0, -44.4),
-          pt(f - 2.9, G0, -44.9),
-          pt(f - 2.9, G0, up.z),
-          pt(f - 1.5, G0 + 0.02, up.z),
+          pt(f, GROUND, -43.8),
+          pt(f - 1.0, GROUND, -44.4),
+          pt(f - 2.9, GROUND, -44.9),
+          pt(f - 2.9, GROUND, up.z),
+          pt(f - 1.5, GROUND + 0.02, up.z),
         ],
         WALK,
       ),
@@ -201,34 +201,34 @@
   /** From the top of the up lane (or from where she stands on the deck) to waiting at the middle car's door. */
   function onDeck(from, e) {
     const f = e.from.gate.x;
-    const py = platY();
+    const deckY = platY();
     const hx = S().player.pos.x;
-    const north = (x) => pt(x, py, STAND_Z);
-    const via = from ? [from, pt(f + 12.3, py, from.z), north(f + 12.3)] : [here()];
+    const north = (x) => pt(x, deckY, STAND_Z);
+    const via = from ? [from, pt(f + 12.3, deckY, from.z), north(f + 12.3)] : [here()];
     if (!from && hx - f < 2.5) via.push(north(hx));
-    else if (!from) via.push(pt(f + 12.3, py, S().player.pos.z), north(f + 12.3));
+    else if (!from) via.push(pt(f + 12.3, deckY, S().player.pos.z), north(f + 12.3));
     return [look(-PI / 2 - 0.08, 0.1, 3.6), path(via.concat([north(f + 3.4)]), WALK), face(PI)];
   }
 
   /** The steps from the gate stand (or the deck) to standing in the carriage with the doors closed. */
   function toTrain(e, fromDeck) {
     const f = e.from.gate.x;
-    const py = platY();
-    const fy = floorY();
-    const tz = M().trackZ;
+    const deckY = platY();
+    const inY = floorY();
+    const trackZ = M().trackZ;
     const up = lane(e.from, "up");
     const head = fromDeck
       ? onDeck(null, e)
-      : toLane(e).concat(onDeck(pt(f + up.g.xt, py, up.z), e));
+      : toLane(e).concat(onDeck(pt(f + up.g.xt, deckY, up.z), e));
     return head.concat(trainIn(e.from, e.to.gate.x)).concat([
       path(
         [
-          pt(f + 3.4, py, STAND_Z),
-          pt(f + 3.4, py, psdZ()),
-          pt(f + 3.4, py, tz + 1.55),
-          pt(f + 3.4, fy, tz + 0.7),
-          pt(f + 2.2, fy, tz + 0.6), // round the pole
-          pt(f + IN.x, fy, tz + IN.z),
+          pt(f + 3.4, deckY, STAND_Z),
+          pt(f + 3.4, deckY, psdZ()),
+          pt(f + 3.4, deckY, trackZ + 1.55),
+          pt(f + 3.4, inY, trackZ + 0.7),
+          pt(f + 2.2, inY, trackZ + 0.6), // round the pole
+          pt(f + IN.x, inY, trackZ + IN.z),
         ],
         WALK,
       ),
@@ -295,18 +295,18 @@
   /** Down from the top of the DOWN lane (carried), then through the gate aisle to the stand. */
   function downAndOut(e) {
     const t = e.to.gate.x;
-    const dn = lane(e.to, "down");
+    const down = lane(e.to, "down");
     return [
       look(-PI / 2 - 0.12, 0.62, 3.6, { cut: true, open: true }), // steeper than the treads that rise behind her
-      G.EscalatorRide.rideStep(dn),
+      G.EscalatorRide.rideStep(down),
       look(0.35, 0.14, 4, { cut: true }),
       path(
         [
-          pt(t - 1.5, G0 + 0.02, dn.z),
-          pt(t - 2.9, G0, dn.z),
-          pt(t - 2.9, G0, -44.4),
-          pt(t, G0, -43.8),
-          pt(t, G0, e.to.gate.stand.z),
+          pt(t - 1.5, GROUND + 0.02, down.z),
+          pt(t - 2.9, GROUND, down.z),
+          pt(t - 2.9, GROUND, -44.4),
+          pt(t, GROUND, -43.8),
+          pt(t, GROUND, e.to.gate.stand.z),
         ],
         WALK,
       ),
@@ -317,19 +317,23 @@
   /** Out of the carriage, along the platform, onto the DOWN lane, through the gates to the stand. */
   function fromTrain(e) {
     const t = e.to.gate.x;
-    const py = platY();
-    const fy = floorY();
-    const tz = M().trackZ;
-    const dn = lane(e.to, "down");
+    const deckY = platY();
+    const inY = floorY();
+    const trackZ = M().trackZ;
+    const down = lane(e.to, "down");
     const door = [
-      pt(t + IN.x, fy, tz + IN.z),
-      pt(t + 2.2, fy, tz + 0.6),
-      pt(t + 3.4, fy, tz + 0.7),
-      pt(t + 3.4, py, tz + 1.55),
-      pt(t + 3.4, py, psdZ()),
-      pt(t + 3.4, py, STAND_Z),
+      pt(t + IN.x, inY, trackZ + IN.z),
+      pt(t + 2.2, inY, trackZ + 0.6),
+      pt(t + 3.4, inY, trackZ + 0.7),
+      pt(t + 3.4, deckY, trackZ + 1.55),
+      pt(t + 3.4, deckY, psdZ()),
+      pt(t + 3.4, deckY, STAND_Z),
     ];
-    const top = [pt(t + 12.0, py, STAND_Z), pt(t + 12.0, py, dn.z), pt(t + dn.g.xt, py, dn.z)];
+    const top = [
+      pt(t + 12.0, deckY, STAND_Z),
+      pt(t + 12.0, deckY, down.z),
+      pt(t + down.g.xt, deckY, down.z),
+    ];
     const off = { dur: 0.01, start: () => (info.aboard = false) };
     const deck = look(PI / 2 + 0.08, 0.1, 3.6);
     const out = [outsideShot(), path(door, WALK), off, deck];
@@ -388,7 +392,6 @@
 
   G.Mrt = {
     path,
-    ends,
     aboard: () => riding && info.aboard,
     ride,
     train: () => (train() ? train().state() : null),

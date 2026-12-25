@@ -12,9 +12,13 @@
   const Car = () => P.CentreTrainCar;
   const DWELL = 16;
   const TRAVEL = 14;
+  /** Half the length of the train. */
+  const TRAIN_HALF = (P.CentreTrainCar.CAR * P.CentreTrainCar.TRAIN.length) / 2;
   const RAIL = 0.05; // the cars sit this far above the deck
   /** Door centres in the train frame. */
   const DOORS = P.CentreTrainCar.ALL_DOORS;
+  /** Half the height of a platform screen door. */
+  const DOOR_MID = 0.725;
   /** Beyond this many metres from the train's side its plain version is drawn; doors, fans and boards of a platform too. */
   const NEAR = 62;
 
@@ -29,11 +33,15 @@
       n * stations.length,
       "mrtTrainScreenDoors",
     );
-    const y = P.CentreMrt.platY(M) + 0.725;
+    const y = P.CentreMrt.platY(M) + DOOR_MID;
     const z = P.CentreMrt.psdZ(M);
+    let shown = "";
     return {
       mesh,
       set(S) {
+        const now = S.doors ? S.doors + "@" + S.x : "shut";
+        if (now === shown) return;
+        shown = now;
         stations.forEach(function (st, si) {
           const k = Math.abs(S.x - st.x) < 0.5 ? S.doors : 0;
           DOORS.forEach((d, i) =>
@@ -97,7 +105,7 @@
   /** Put the model at the train's x, slide every door leaf open (doors = 1) or shut (0), bring the displays up to date. */
   function placeModel(o) {
     o.car.position.x = o.S.x;
-    o.cars.setDoors(o.S.doors);
+    if (o.doors !== o.S.doors) o.cars.setDoors((o.doors = o.S.doors));
     o.psd.set(o.S);
     o.screens.show(displays(o.S, o.st));
   }
@@ -175,12 +183,13 @@
   /** The parts worth drawing from `at` (the hero): the furnished train or its plain version, a platform's moving things. */
   function level(o, at, dt) {
     if (!at) return;
-    const d = Math.max(0, Math.abs(at.x - o.S.x) - 17);
+    const d = Math.max(0, Math.abs(at.x - o.S.x) - TRAIN_HALF);
     const near = Math.hypot(d, at.z - o.car.position.z) < NEAR;
     o.cars.near.visible = o.screens.train.visible = near;
     o.cars.far.visible = !near;
+    const off = (v, lo, hi) => Math.max(0, lo - v, v - hi);
     const by = o.st.some(
-      (s) => Math.hypot(Math.max(0, Math.abs(at.x - s.x) - 18), at.z + 43) < NEAR,
+      ({ box: b }) => Math.hypot(off(at.x, b.x0, b.x1), off(at.z, b.z0, b.z1)) < NEAR,
     );
     o.psd.mesh.visible = o.fans.mesh.visible = o.screens.platform.visible = by;
     if (by) o.fans.spin(dt);
@@ -189,7 +198,7 @@
 
   /**
    * The shuttle. Stations come from the layout (west to east). The train starts dwelling at the east one.
-   * @returns {object} `{ group, update, stopAt, hold, setX, setDoors, release, state }`
+   * @returns {object} see api()
    */
   function create(kit, M) {
     const car = new THREE.Group();
@@ -203,6 +212,7 @@
       x: s.gate.x,
       name: P.CentreMrt.title(s),
       code: s.code,
+      box: s.platform,
     }));
     const psd = screenDoors(kit, root, M, st);
     const hung = P.CentreMrt.hung(M);
@@ -266,5 +276,5 @@
     };
   }
 
-  P.CentreTrain = { create, CAR: Car().CAR, CARS: Car().CARS, DWELL, TRAVEL, DOORS, RAIL };
+  P.CentreTrain = { create, DOORS, RAIL };
 })((window.KQ = window.KQ || {}));

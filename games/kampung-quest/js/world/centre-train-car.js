@@ -8,7 +8,6 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const CAR = 11.5;
-  const CARS = 3;
   const WALL = 1.45;
   const FLOOR = 0.6;
   /** Door centres in the car frame and the half-width of the opening. */
@@ -78,7 +77,7 @@
     a[k * 16 + 14] = z;
   }
 
-  /** The door leaves of both sides; `set(k)` slides those of the platform side open (1) or shut (0). */
+  /** The door leaves of both sides; returns a function of k that slides those of the platform side open (1) or shut (0). */
   function doors(group, mat) {
     const n = ALL_DOORS.length * 2;
     const left = many(group, mat, "r151_door", n, "mrtTrainDoors");
@@ -112,7 +111,7 @@
     const S = { lean: 0, rate: 0, time: 0, mesh, list, held: new Map() };
     const m = new THREE.Matrix4();
     const e = new THREE.Euler();
-    const pull = new THREE.Vector3();
+    const give = new THREE.Vector3();
     S.place = function (shake) {
       list.forEach(function (s, i) {
         const own = S.held.has(i) ? 0 : 1;
@@ -126,7 +125,7 @@
           i,
           m
             .makeRotationFromEuler(e)
-            .scale(pull.set(1, S.held.get(i) || 1, 1))
+            .scale(give.set(1, S.held.get(i) || 1, 1))
             .setPosition(s.x, RAIL.y, s.z),
         );
       });
@@ -167,11 +166,8 @@
     TRAIN,
     GAP,
     CAR,
-    CARS,
     FLOOR,
     WALL,
-    LEAF_Z,
     SLIDE,
-    SET,
   };
 })((window.KQ = window.KQ || {}));

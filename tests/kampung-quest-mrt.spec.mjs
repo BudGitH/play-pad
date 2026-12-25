@@ -138,7 +138,7 @@ test("AC4 people sit and hold the straps, and nobody is drawn when the train is 
   expect(seen.held).toHaveLength(5);
   // a strap gives a little until its grip is in the hand: more than this and it would look like rubber
   for (const k of seen.held) expect(k).toBeGreaterThan(0.95);
-  for (const k of seen.held) expect(k).toBeLessThan(1.35);
+  for (const k of seen.held) expect(k).toBeLessThan(1.34);
 });
 
 /** Ride and look at every phase: what the boards say and where the hero is on the screen. */

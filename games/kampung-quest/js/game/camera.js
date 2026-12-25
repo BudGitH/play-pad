@@ -315,9 +315,10 @@
      * A scripted shot (a cut to a framed view that eases in smoothly): { target:{x,y,z}, yaw, pitch,
      * dist, lift, rate } where `yaw` is the direction the camera looks along (the camera sits
      * behind the target), `lift` the height of the look-at point above the target and `rate` how
-     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride); `open: true` = nothing pulls the camera in (a train
-     * filmed from beside its line, where the hero cannot go); `cut: true` = jump there instead of easing; `seek(by)` = take the nearest direction
-     * nothing blocks, and call back with the angle it turned. The follow camera is untouched: clearShot() hands the
+     * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to
+     * a fast-moving target (a bus ride); `open: true` = nothing pulls the camera in (a train filmed from
+     * beside its line, where the hero cannot go); `cut: true` = jump there instead of easing; `seek(by)` =
+     * take the nearest direction nothing blocks, and call back with the angle it turned. The follow camera is untouched: clearShot() hands the
      * view back to it.
      */
     shot(frame) {

@@ -153,7 +153,7 @@
 
   /**
    * Make the displays. boards: where the platforms' boards hang ({ x, y, z, i }).
-   * @returns { train, platform (meshes), show(state) }
+   * @returns { train, platform (meshes), text() (what they say, as JSON), show(state) }
    */
   function create(boards) {
     const canvas = P.Canvas.canvas(W, H);

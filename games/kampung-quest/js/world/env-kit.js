@@ -97,7 +97,7 @@
     };
   }
 
-  /** What the light of a room falls on (steel too: outside it mirrors the sky, in here that would be a blue pole). */
+  /** Material keys that a room's own light falls on (steel too: outside it mirrors the sky, in here a pole would be blue). */
   const ROOM_KEYS = new Set(["plastic", "dark", "metal", "chrome"]);
 
   /** The material of a part: the lamps of a shop are on by day too, and a `lit` room (a train's inside) has its own light. */

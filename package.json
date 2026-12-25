@@ -1,9 +1,10 @@
 {
   "name": "playpad",
   "private": true,
-  "description": "Dev-only tooling for PlayPad. The site itself has no build step and no runtime dependencies.",
+  "description": "Tooling for PlayPad. The site runs from its sources without a build and has no runtime dependencies; publishing packs Kampung Quest's scripts (npm run build).",
   "license": "MIT",
   "scripts": {
+    "build": "node tools/build-site.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.0",
+    "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-plugin-html": "8.2.1",
     "eslint-plugin-jsdoc": "65.4.0",

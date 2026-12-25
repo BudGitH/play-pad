@@ -209,12 +209,14 @@
    * wallArt, wood, trim, ceil, ceilArt, beams, carpet: [a, d, w, l, rug] }.
    */
   function room(B, R, look) {
-    const S = sheetOf(R);
-    floor(S, look);
-    walls(S, look);
-    ceiling(S, look);
-    if (look.carpet) carpet(S, look.carpet);
-    lay(B, S);
+    B.later(null, function () {
+      const S = sheetOf(R);
+      floor(S, look);
+      walls(S, look);
+      ceiling(S, look);
+      if (look.carpet) carpet(S, look.carpet);
+      lay(B, S);
+    });
   }
 
   P.ShopFinish = { room, lightAt };

@@ -10,8 +10,10 @@
   "use strict";
   /** How long (ms) to wait before each new try of a file that did not come: a phone in a lift loses its line for a moment. */
   const AGAIN = [0, 600, 2500];
-  /** The kit all people are made of: nobody can be built without it. It comes while the town is laid out (PLAY-041). */
-  const PEOPLE = "figures/villager-kit-data";
+  /** The kit all people are made of and Dani's body: they come while the town is laid out (PLAY-041, -042). */
+  const PEOPLE = ["figures/villager-kit-data", "figures/dani-body-data"];
+  /** Waited for as well, since a saved hero may wear one; without it the game goes on. */
+  const HELMETS = "figures/helmet-data";
   /**
    * The model sets round the place where a new game starts, fetched at once. A set that is missing here is asked for
    * only after the town is laid out, one that is too many makes the others wait: the start-up spec checks the list.
@@ -20,6 +22,8 @@
     kampung: ["b483", "town", "street", "green", "play", "lift"],
     haramain: ["haram", "hijaz", "play"],
   };
+  const envFile = (set) => "world/env-data-" + set;
+  const models = (FIRST[KQ.region] || []).map(envFile);
   const asked = {}; // name -> Promise<boolean>
   const state = {}; // name -> "ok" | "failed"
 
@@ -73,8 +77,6 @@
     return Promise.all(Array.from({ length: lanes || names.length }, lane));
   }
 
-  const envFile = (set) => "world/env-data-" + set;
-
   KQ.Files = {
     load,
     retry,
@@ -86,7 +88,13 @@
     settled: (name) => Boolean(state[name]),
     vehicles: () => Object.keys(KQ.FileHash).filter((n) => /^figures\/vehicle-/.test(n)),
     crowd: "figures/crowd-body-data",
-    people: PEOPLE,
+    /** The model sets that are fetched at once: resolves when each is there or cannot be had. */
+    models: () => Promise.all(models.map(load)),
+    /** What nobody can be built without; resolves true when all of it is there. */
+    people: () =>
+      Promise.all(PEOPLE.concat(HELMETS).map(load)).then(() =>
+        PEOPLE.every((n) => state[n] === "ok"),
+      ),
   };
-  (FIRST[KQ.region] || []).map(envFile).concat(PEOPLE).forEach(load);
+  models.concat(PEOPLE, HELMETS).forEach(load);
 })((window.KQ = window.KQ || {}));

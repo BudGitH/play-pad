@@ -37,9 +37,11 @@ function census(page) {
     const { S, Seats } = window.KQ.Game;
     const meshes = {};
     S.world.group.traverse(function (o) {
-      if (!o.isMesh || o.isInstancedMesh) return;
+      if (!o.isMesh) return;
       const g = o.geometry;
-      const n = (g.index || g.attributes.position).count;
+      // of repeated things (trees, lamps) every one that was placed counts, not only those drawn at this distance
+      const times = o.isInstancedMesh ? o.instanceMatrix.count : 1;
+      const n = (g.index || g.attributes.position).count * times;
       meshes[o.name] = (meshes[o.name] || 0) + n;
     });
     return {
@@ -178,7 +180,7 @@ for (const [where, spot] of Object.entries(TIGHT))
 
 const LOST = {
   "scenery and vehicles": /env-data-(gelam|green|town|play)\.js|vehicle-data-seal\.js/,
-  "the crowd's bodies": /crowd-body-data\.js/,
+  "the crowd's bodies and the helmets": /(crowd-body|helmet)-data\.js/,
 };
 for (const [what, lost] of Object.entries(LOST))
   test(`files that cannot be loaded cost their models, not the game: ${what}`, async ({ page }) => {
@@ -202,8 +204,9 @@ for (const [what, lost] of Object.entries(LOST))
  * (docs: features/kampung-quest-startup/requirements.md); raise it only with a measured reason.
  */
 const BUDGET = {
-  kampung: { codeKB: 5900, modelKB: 4000, photoKB: 1000, titleKB: 220, corners: 760000 },
-  haramain: { codeKB: 5900, modelKB: 3500, photoKB: 1200, titleKB: 220, corners: 325000 },
+  // PLAY-042: 350 KB went from code to models (Dani's body and the helmets are fetched beside them), fewer corners
+  kampung: { codeKB: 5550, modelKB: 4350, photoKB: 1000, titleKB: 220, corners: 640000 },
+  haramain: { codeKB: 5550, modelKB: 3850, photoKB: 1200, titleKB: 220, corners: 285000 },
 };
 
 /** What was fetched and what stands when Start is there. */
@@ -214,7 +217,8 @@ function costs(page) {
     const sets = [];
     for (const r of performance.getEntriesByType("resource")) {
       if (r.startTime > ready) continue;
-      const model = /js\/(world\/env-data-(\w+)|figures\/villager-kit-data)/.exec(r.name);
+      const model =
+        /js\/(world\/env-data-(\w+)|figures\/(?:villager-kit|dani-body|helmet)-data)/.exec(r.name);
       if (model && model[2]) sets.push({ set: model[2], at: r.startTime });
       const kind = model
         ? "modelKB"

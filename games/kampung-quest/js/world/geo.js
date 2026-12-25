@@ -161,6 +161,7 @@
     this.buckets = new Map();
     this.uvScales = uvScales || {};
     this.chunk = chunk || null;
+    this.rest = null; // a list, for a town whose far shapes may come after Start (`later`)
   }
   /** Get (or create) the merge bucket for a material key. */
   Batch.prototype.bucket = function (key) {
@@ -170,6 +171,14 @@
   /** Add any geometry with a ready matrix. */
   Batch.prototype.geo = function (key, geo, matrix, color) {
     this.bucket(key).prims.push(shapeOf(geo, matrix, color, this.uvScales[key]));
+  };
+  /**
+   * Shapes that change nothing but this batch, all of them within `box` ({ x0, z0, x1, z1 }; null = shapes that are
+   * shown only from close by): `fn(batch)` puts them in at once, or after Start when they are far from it (stream.js).
+   */
+  Batch.prototype.later = function (box, fn) {
+    if (this.rest && P.Stream.waits(box)) this.rest.push(fn);
+    else fn(this);
   };
   /** Axis-aligned (or Y-rotated) box by centre and size. */
   Batch.prototype.box = function (key, x, y, z, sx, sy, sz, color, rot) {

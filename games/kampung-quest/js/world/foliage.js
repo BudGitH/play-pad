@@ -102,11 +102,11 @@
     return { p, n: n.normalize(), twist: r() * Math.PI * 2, shade };
   }
 
-  /** Instance matrices + baked-shade colours for every leaf card of `trees`. */
+  /** Instance matrices + baked-shade colours for every leaf card of `trees` ({ x, z, s, kind, seed }). */
   function cardList(trees) {
     const out = [];
-    trees.forEach((t, i) => {
-      const r = P.rng(i * 131 + 7);
+    trees.forEach((t) => {
+      const r = P.rng(t.seed * 131 + 7);
       const rain = t.kind === "rain";
       const e = envelope(t);
       const n = Math.round((rain ? 320 : 130) * Math.min(1.3, t.s));

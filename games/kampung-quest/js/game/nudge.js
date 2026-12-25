@@ -23,6 +23,13 @@
     "energy-low": ["Feeling sleepy? Tap Rest and your energy will come back.", "hint", 6000],
   };
 
+  /** What is said instead in the hero's own home: there is food on the table and a parent who cooks, both free. */
+  const AT_HOME = {
+    "first-meal": "Tummy rumbling? There is food on the table at home!",
+    "food-low": "Your food meter is low. Eat at the table, or ask for something warm!",
+    "energy-low": "Feeling sleepy? Your bed is just next door.",
+  };
+
   /** Shortcut to the pure sim on the shared game state. */
   function sim() {
     return S().sim;
@@ -60,7 +67,7 @@
     const entry = TEXT[kind];
     sim().hints.markShown(kind, ctx);
     G.Audio.play("good");
-    G.UI.toast(entry[0], entry[1], entry[2]);
+    G.UI.toast(G.Home.state.inside ? AT_HOME[kind] : entry[0], entry[1], entry[2]);
     S().hudDirty = true;
   }
 

@@ -1,74 +1,81 @@
 /* ============================================================================
  * FILE: home-hdb.js
- * PURPOSE: The kampung home (KQ.WorldParts.HomeHdb): an HDB flat on the 7th floor of Block 118. The
- *          open-air common corridor (parapet and railing with a view of the neighbouring blocks, shoe
- *          racks, neighbours' wooden doors with metal gates and unit numbers, potted plants, the
- *          stairwell door) and the flat itself (sofa, TV console, dining table, kitchen, laundry pole
- *          outside the window, window grilles, ceiling fan, family photo, a rolled prayer mat, and the
- *          hero's bedroom with bed, wardrobe, desk and a window).
- * BUSINESS CONTEXT: PLAY-016 H1, H3 (Kampung home).
- * DEPENDENCIES: home-plan.js (the plan), home-furn.js, home-kit.js.
+ * PURPOSE: The kampung home (KQ.WorldParts.HomeHdb): a family's HDB flat on the 7th storey. The open common corridor
+ *          (neighbours' gates, louvre windows, shoe racks, plants, laundry poles, the riser, the view of the estate) and
+ *          the living and dining room of the flat; the rooms shared with Makkah are in home-place.js.
+ * BUSINESS CONTEXT: PLAY-016 H1, H3; PLAY-037 H1, H2 (reference pages: features/kampung-quest-home-makeover/reference).
+ * DEPENDENCIES: home-plan.js (the plan), home-place.js (models "corr" and "home"), home-kit.js (plates).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const Plan = () => P.HomePlan;
-  const Furn = () => P.HomeFurn;
   const PI = Math.PI;
 
   /** Palette of the HDB home. */
   const STYLE = {
-    carFloor: 0xbdb5a6,
-    carWall: 0xc9ccd0,
     corrFloor: ["terrazzo", 0xe6d8c0],
     corrWall: 0xc8eed8,
-    wall: 0xf7efe0,
-    wallBed: 0xdbe8f4,
+    wall: 0xfaf1de,
+    wallBed: 0xd3e6f5,
     floor: ["tiles", 0xeadfc8],
     bar: 0x9a6b3f,
-    grille: true,
     livingWins: [
       [5.2, 8.6, 0.9, 2.2],
       [10.8, 12.4, 0.9, 2.2],
     ],
-    bathWall: 0xdcecee,
-    bathFloor: 0xcfdadb,
+    bathWall: 0xcfe9ec,
+    bathFloor: 0xb9d3d8,
   };
 
-  /** A wooden flat door with a metal gate leaf and a unit-number plate, on the corridor wall at x. */
-  function neighbourDoor(K, G, x, unit) {
-    K.box("wood", x, 1.05, 0.13, 0.95, 2.1, 0.06, 0x8a5a34);
-    K.box("metal", x, 1.05, 0.17, 0.99, 2.14, 0.02, 0x7d868e);
-    K.plane("railing", x, 1.05, 0.19, 0.95, 2.05, 0, 0xcfd5da);
-    K.aabb("paint", x - 0.55, 0, 0.1, x + 0.55, 0.06, 0.2, 0xb9b09c);
-    P.HomeKit.plateAt(
-      G,
-      K,
-      { text: unit, w: 160, h: 64, px: 38, edge: "#8a6a3a" },
-      x,
-      2.32,
-      0.2,
-      0.42,
-      0.17,
-      0,
-    );
+  /** The neighbours: x of the door, unit, the gate's kind and colour, x of their louvre window. */
+  const NEIGHBOURS = [
+    { x: -4.4, unit: "07-310", gate: "gate_vert", color: 0xe9ebe8, door: 0x8a5a34, win: -2.7 },
+    { x: 15.6, unit: "07-314", gate: "gate_oval", color: 0xaeb4ba, door: 0x6e4426, win: 13.6 },
+    { x: 19.7, unit: "07-316", gate: "gate_star", color: 0x5f9e96, door: 0x9a6436, win: 17.7 },
+  ];
+  const FACE_Z = 0.1; // the corridor wall's face
+
+  /** A neighbour: flat door behind a metal gate, unit number, window, shoes under it. */
+  function neighbour(K, G, n) {
+    P.HomePlace.rows(K, [
+      ["flat_door", n.x, 0, FACE_Z, "SOUTH", { c: { door: n.door } }],
+      [n.gate, n.x, 0, FACE_Z + 0.065, "SOUTH", { c: { gate: n.color } }],
+      ["louvre_win", n.win, 0.98, FACE_Z, "SOUTH"],
+    ]);
+    const plate = { text: n.unit, w: 160, h: 64, px: 38, edge: "#8a6a3a" };
+    P.HomeKit.plateAt(G, K, plate, n.x, 2.3, 0.12, 0.42, 0.17, 0);
   }
 
-  /** Low shoe rack on the corridor wall with a few pairs of shoes. */
-  function shoeRack(K, x) {
-    K.box("metal", x, 0.25, 0.23, 0.7, 0.5, 0.26, 0x9aa3ab);
-    [0x2a2a2a, 0x3f6fb0, 0xd9663a].forEach((c, k) =>
-      K.box("paint", x - 0.22 + k * 0.22, 0.53, 0.23, 0.13, 0.05, 0.22, c),
-    );
-    K.solid(x - 0.35, x + 0.35, 0, 0.37, "prop");
+  /** Shoes, plants, a bicycle, laundry and lamps along the corridor. The way between them stays 1.2 m wide. */
+  function corridorThings(K) {
+    const c = Plan().CORR;
+    const rack = { solid: [-0.4, 0.4, -0.14, 0.14] };
+    P.HomePlace.rows(K, [
+      ["shoe_rack", -2.9, 0, 0.25, "SOUTH", rack],
+      ["shoe_rack", 6.0, 0, 0.25, "SOUTH", rack],
+      ["shoe_rack", 17.4, 0, 0.25, "SOUTH", rack],
+      ["plant_stand", 13.6, 0, 0.35, "SOUTH", { solid: true, plant: true }],
+      ["pot_big_a", 21.5, 0, 1.45, "SOUTH", { solid: true, plant: true }],
+      ["pot_big_b", 11.3, 0, 0.33, "SOUTH", { solid: true, plant: true }],
+      ["pot_big_c", -5.95, 0, 0.42, "SOUTH", { solid: true, plant: true }],
+      ["pot_big_b", 12.1, 0, 0.33, "EAST", { solid: true, plant: true, s: 0.8 }],
+      ["watering_can", 10.65, 0, 0.28, "SOUTH"],
+      ["kid_bike", 21.0, 0, 0.42, "SOUTH", { solid: true }],
+      ["riser_doors", 2.0, 0, FACE_Z, "SOUTH", { s: [0.8, 1, 1] }],
+      ["meter_box", 10.1, 1.45, FACE_Z, "SOUTH"],
+      ...[3.6, 7.6, 14.6, 18.6].map((x) => ["parapet_box", x, 1.02, c.z1 + 0.21, "SOUTH"]),
+      ...[-3.0, 5.4, 12.4, 20.0].map((x) => ["pole_laundry", x, 1.12, c.z1 + 0.1, "SOUTH"]),
+      ...[-4, 3, 10.4, 17.5].map((x) => ["batten_light", x, K.H, 0.95, "SOUTH"]),
+    ]);
   }
 
-  /** Parapet, railing and the view: a low wall along the open side, other blocks in the distance. */
+  /** Parapet, railing and the view: a low wall along the open side, the estate's other blocks and trees in the distance. */
   function view(K) {
     const c = Plan().CORR;
     K.aabb("plaster", c.x0 + 0.1, 0, c.z1, c.x1 - 0.1, 1.0, c.z1 + 0.14, 0xf8f4ea);
-    K.aabb("paint", c.x0 + 0.1, 0.82, c.z1, c.x1 - 0.1, 0.9, c.z1 + 0.16, 0x22a892);
-    K.plane("railing", (c.x0 + c.x1) / 2, 1.2, c.z1 + 0.07, c.x1 - c.x0, 0.4, 0, 0x8d949a);
+    K.aabb("paint", c.x0 + 0.1, 0.82, c.z1 - 0.01, c.x1 - 0.1, 0.9, c.z1 + 0.15, 0x3f8f8a);
+    K.aabb("metal", c.x0 + 0.1, 1.0, c.z1 + 0.04, c.x1 - 0.1, 1.05, c.z1 + 0.1, 0xb9c0c6);
     K.solid(c.x0, c.x1, c.z1 - 0.1, c.z1 + 0.2, "fence");
     [
       [-14, 8],
@@ -80,150 +87,82 @@
       K.box("skyline", b[0], 15, 38 + i * 3, 22, 30, 10, colors[i]);
       K.box("skyline", b[0] + b[1] * 3, 20, 62 + i * 4, 24, 40, 10, colors[(i + 2) % 4]);
     });
+    K.box("skyline", 6, 12, -46, 26, 34, 10, 0xf5d8c4); // what the living room's window looks at
+    K.box("skyline", 30, 14, -58, 24, 38, 10, 0xdce6f4);
   }
 
-  /** Everything on the corridor: doors, racks, plants, the stairwell door, the home door and its sign. */
-  function corridorDress(K, G) {
-    [
-      [-4.2, "07-310"],
-      [15.6, "07-314"],
-      [19.8, "07-316"],
-    ].forEach((d) => neighbourDoor(K, G, d[0], d[1]));
-    [-3.0, 7.0, 17.9].forEach((x) => shoeRack(K, x));
-    Furn().plant(K, 21.3, 0.5, 1.2);
-    Furn().plant(K, -5.9, 1.5, 1.0);
+  /** The stairwell's door at the west end with its sign. */
+  function stairs(K, G) {
     K.box("metal", -6.36, 1.05, 0.95, 0.06, 2.1, 0.9, 0x7a8a82);
-    P.HomeKit.plateAt(
-      G,
-      K,
-      { text: "STAIRS", sub: "Tangga", w: 192, h: 96, px: 40, edge: "#2f7f55" },
-      -6.32,
-      2.35,
-      0.95,
-      0.5,
-      0.25,
-      PI / 2,
-    );
-    homeDoor(K, G);
-    view(K);
+    const sign = { text: "STAIRS", sub: "Tangga", w: 192, h: 96, px: 40, edge: "#2f7f55" };
+    P.HomeKit.plateAt(G, K, sign, -6.32, 2.35, 0.95, 0.5, 0.25, PI / 2);
   }
 
-  /** The hero's own door: gate swung open against the wall, the open wooden door inside, the nameplate. */
+  /** The hero's own door: frame, the gate folded back on the wall, the open door inside, the nameplate. */
   function homeDoor(K, G) {
     K.aabb("wood", 8.1, 0, -0.12, 8.15, 2.15, 0.12, 0x5a3a22);
     K.aabb("wood", 9.05, 0, -0.12, 9.1, 2.15, 0.12, 0x5a3a22);
     K.aabb("wood", 8.15, 2.1, -0.12, 9.05, 2.15, 0.12, 0x5a3a22);
-    K.box("wood", 8.95, 1.05, -0.62, 0.05, 2.1, 0.9, 0x8a5a34);
-    K.plane("railing", 7.55, 1.05, 0.16, 0.9, 2.05, 0, 0xcfd5da);
-    P.HomeKit.plateAt(
-      G,
-      K,
-      {
-        text: "07-312",
-        sub: "Rumah / Home",
-        w: 256,
-        h: 128,
-        px: 50,
-        edge: "#d6336c",
-        bg: "#fff1f4",
-      },
-      8.6,
-      2.38,
-      0.13,
-      0.78,
-      0.39,
-      0,
-    );
+    P.HomePlace.rows(K, [
+      ["gate_star", 7.6, 0, FACE_Z + 0.01, "SOUTH", { c: { gate: 0xf4c64a } }],
+      ["flat_door", 9.02, 0, -0.6, "WEST", { c: { door: 0x2f7f7a } }],
+    ]);
+    const sign = { text: "07-312", sub: "Rumah / Home", w: 256, h: 128, px: 50, edge: "#d6336c" };
+    P.HomeKit.plateAt(G, K, Object.assign(sign, { bg: "#fff1f4" }), 8.6, 2.38, 0.13, 0.78, 0.39, 0);
   }
 
-  /** A window with a painted steel grille and the laundry pole poking out of it (north wall of the living room). */
-  function laundry(K, x) {
-    K.plane("glass", x, 1.55, -10.2, 3.2, 1.3, 0, 0xffffff);
-    K.plane("railing", x, 1.55, -10.1, 3.2, 1.3, 0, 0xf4f1ea);
-    [-0.5, 0.0, 0.5].forEach((o, i) => {
-      K.box("wood", x + o, 2.0, -11.2, 0.035, 0.035, 2.2, 0xc9b37a);
-      K.aabb("metal", x + o - 0.03, 1.97, -10.36, x + o + 0.03, 2.5, -10.3, 0x8a9096); // the pole's holder on the wall
-      K.box(
-        "paint",
-        x + o,
-        1.64,
-        -10.9 - i * 0.2,
-        0.015,
-        0.7,
-        0.4,
-        [0xd94f4f, 0x3f7fd0, 0xf2d24b][i],
-      );
-    });
-  }
-
-  /** The living and dining room: TV, sofa, tables, dining set, sideboard, photo, fan and plants. */
+  /** The living room round the television. */
   function living(K) {
-    const F = Furn();
-    F.tv(K, 2.7, -6.9, { console: 0x6b4a2f });
-    F.sofa(K, 7.4, -6.9, 2.3, { body: 0x8a5a44, arm: 0x7a4a36, seat: 0xa66e54 });
-    F.rug(K, 5.3, -6.9, 3.2, 2.2, 0xc65a4a, "paint");
-    F.table(K, 4.7, -6.9, 1.0, 0.55, 0.4, { top: 0xb88a5a, leg: 0x6b4a2f });
-    F.table(K, 11.2, -6.6, 1.5, 0.9, 0.75, { top: 0xc79a62, leg: 0x6b4a2f });
-    [10.5, 11.2, 11.9].forEach((x) => F.chair(K, x, -5.65, 0x6b4a2f, 0xd9b27a, 1));
-    [10.7, 11.7].forEach((x) => F.chair(K, x, -7.55, 0x6b4a2f, 0xd9b27a, -1));
-    Furn().cabinet(K, 12.8, -7.6, 13.3, -6.3, 0.8, 0x8a5a34);
-    K.solid(12.8, 13.3, -7.6, -6.3, "prop");
-    F.frame(K, 13.28, 1.55, -6.95, 0.6, 0.45, -PI / 2, 0xe8c7a0);
-    K.box("paint", 2.9, 0.35, -5.4, 0.14, 0.7, 0.14, 0x2f7f55); // the rolled prayer mat
-    K.box("gold", 2.9, 0.5, -5.4, 0.15, 0.03, 0.15, 0xd9b04a);
-    F.fan(K, 7.5, -6.8, K.H);
-    F.plant(K, 3.1, -9.6, 1.2);
-    laundry(K, 6.9);
-    K.plane("glass", 11.6, 1.55, -10.2, 1.6, 1.3, 0, 0xffffff); // the bathroom's window
-    K.plane("railing", 11.6, 1.55, -10.1, 1.6, 1.3, 0, 0xf4f1ea);
+    P.HomePlace.rows(K, [
+      ["tv_unit", 2.7, 0, -6.9, "EAST", { solid: true }],
+      ["sofa3", 7.4, 0, -6.9, "WEST", { solid: true }],
+      ["rug_batik", 5.05, 0, -6.9, "EAST", { s: [1.35, 1, 1.35] }],
+      ["coffee_table", 4.75, 0.013, -6.9, "EAST", { solid: true }],
+      ["fish_tank", 2.7, 0, -8.55, "EAST", { solid: true }],
+      ["armchair_rattan", 4.55, 0, -10.0, "SOUTH", { solid: true }],
+      ["stand_fan", 3.0, 0, -5.55, "EAST", { solid: true }],
+      ["keep_shelf", 2.7, 0.95, -4.52, "EAST"],
+      ["toy_box", 2.75, 0, -4.4, "EAST", { solid: true }],
+      ["rug_round", 4.15, 0, -4.6, "SOUTH", { s: [0.9, 1, 0.9] }],
+      ["prayer_corner", 4.75, 0, -3.7, "NORTH", { solid: true }],
+      ["wall_clock", 2.7, 1.7, -6.9, "EAST"],
+      ["plant_snake", 7.2, 0, -3.95, "SOUTH", { solid: [-0.15, 0.15, -0.15, 0.15], plant: true }],
+      ["ac_unit", 3.9, 2.32, -10.1, "SOUTH"],
+    ]);
   }
 
-  /** A wall clock face (drawn on a canvas). */
-  function drawClock(c) {
-    c.fillStyle = "#fffaf0";
-    c.beginPath();
-    c.arc(64, 64, 58, 0, PI * 2);
-    c.fill();
-    c.strokeStyle = "#3b2f25";
-    c.lineWidth = 8;
-    c.stroke();
-    c.lineWidth = 6;
-    c.beginPath();
-    c.moveTo(64, 64);
-    c.lineTo(64, 28);
-    c.moveTo(64, 64);
-    c.lineTo(88, 74);
-    c.stroke();
+  /** The north window: grilles, curtain, the sewing table in its light, the rack of washing. */
+  function windowSide(K) {
+    P.HomePlace.rows(K, [
+      ...[6.05, 7.75].map((x) => ["win_grille", x, 0.9, -10.2, "SOUTH", { s: [1.06, 0.963, 1] }]),
+      ["win_grille", 11.6, 0.9, -10.2, "SOUTH", { s: [1, 0.963, 1] }],
+      ["curtain_living", 6.78, 0, -10.1, "SOUTH", { s: [0.95, 1, 1] }],
+      ["sewing_table", 6.9, 0, -9.88, "SOUTH", { solid: true }],
+      ["dining_chair", 6.9, 0, -9.05, "NORTH", { solid: true }],
+      ["plant_hang", 9.75, 2.7, -8.0, "SOUTH"],
+    ]);
   }
 
-  /** The clock and the calendar on the living room's north wall, curtains at its windows. */
-  function wallDecor(K, G) {
-    const Kit = P.HomeKit;
-    const clock = Kit.signMesh(Kit.signCanvas(128, 128, drawClock), 0.42, 0.42);
-    clock.position.set(9.6 + K.ox, 2.05, -10.08 + K.oz);
-    G.add(clock);
-    const cal = {
-      text: "DEC",
-      sub: "2026",
-      w: 128,
-      h: 160,
-      px: 40,
-      edge: "#c0392b",
-      bg: "#ffffff",
-    };
-    Kit.plateAt(G, K, cal, 4.0, 1.7, -10.09, 0.34, 0.42, 0);
-    [3.25, 8.5].forEach((x, i) =>
-      K.box("paint", x, 1.35, -10.06, 0.22, 1.9, 0.08 + (i % 2) * 0.01, 0xe8b4a0),
-    );
+  /** Dining: table and five chairs, sideboard, the family's pictures, plates in the glass cabinet by the door. */
+  function dining(K) {
+    const chair = (x, z, front) => ["dining_chair", x, 0, z, front, { solid: true }];
+    P.HomePlace.rows(K, [
+      ["dining_table", 11.2, 0, -6.6, "SOUTH", { solid: true }],
+      ...[10.5, 11.2, 11.9].map((x) => chair(x, -5.65, "NORTH")),
+      ...[10.7, 11.7].map((x) => chair(x, -7.55, "SOUTH")),
+      ["sideboard", 13.3, 0, -7.32, "WEST", { solid: true }],
+      ["frames_home", 11.9, 1.15, -8.1, "SOUTH"],
+      ["show_cabinet", 7.6, 0, -2.6, "EAST", { solid: true }],
+      ["mk_wallhang", 13.3, 1.2, -4.7, "WEST"],
+      ["plant_snake", 13.05, 0, -4.05, "SOUTH", { solid: [-0.15, 0.15, -0.15, 0.15], plant: true }],
+    ]);
   }
 
-  /** A shoe rack inside the front door and the wooden frame of the bedroom door. */
+  /** Shoes inside the door and the wooden frame of the bedroom's door. */
   function doorDecor(K) {
-    Furn().cabinet(K, 7.6, -0.55, 8.0, -0.12, 0.5, 0x6b4a2f);
+    P.HomeFurn.cabinet(K, 7.6, -0.55, 8.0, -0.12, 0.5, 0x9a6436);
     K.solid(7.6, 8.0, -0.55, -0.12, "prop");
-    [0x2a2a2a, 0xd9663a].forEach((c, k) =>
-      K.box("paint", 7.8, 0.53, -0.4 + k * 0.2, 0.2, 0.05, 0.12, c),
-    );
+    P.HomePlace.rows(K, [["plant_hang", 7.85, 2.7, -1.2, "SOUTH", { s: 0.8 }]]);
     const f = P.HomePlan.BED_DOOR;
     [f[0], f[1] - 0.05].forEach((x) =>
       K.aabb("wood", x, 0, -3.72, x + 0.05, 2.15, -3.48, 0x5a3a22),
@@ -231,44 +170,25 @@
     K.aabb("wood", f[0] + 0.05, 2.1, -3.72, f[1] - 0.05, 2.15, -3.48, 0x5a3a22);
   }
 
-  /** Kitchen corner (south-east of the flat), shoe cabinet by the door. */
-  function kitchen(K) {
-    const F = Furn();
-    F.kitchen(K, 10.2, 12.5, -0.1, { base: 0xe8e2d4, top: 0xf2ece0, wall: 0xf7f1e4, dir: -1 });
-    F.fridge(K, 12.6, 13.3, -1.45, -0.75, 0xd8dde2);
-    Furn().cabinet(K, 9.35, -0.5, 10.1, -0.12, 0.95, 0x7a5236);
-    K.solid(9.35, 10.1, -0.5, -0.12, "prop");
-    [10.9, 11.9].forEach((x) => F.stool(K, x, -3.0, 0x6b4a2f, 0xc79a62));
-  }
-
-  /** The hero's bedroom: bed, wardrobe, desk, rug, prayer mat, bedside lamp, a poster. */
-  function bedroom(K) {
-    const F = Furn();
-    F.bed(K, 2.8, -1.9, {
-      frame: 0x8a5a34,
-      sheet: 0xf2f0ea,
-      pillow: 0xf2a7c3,
-      cover: 0x4a86c5,
-      cover2: 0xf6d66a,
-    });
-    F.wardrobe(K, 7.4, -2.9, -0.9, { body: 0xb88a5a, door: 0xd2a26a });
-    F.desk(K, 5.6, 6.9, -0.72, { top: 0xc79a62, leg: 0x6b4a2f, seat: 0x4a7ab8, chairDz: -0.5 });
-    F.rug(K, 4.3, -2.9, 1.9, 0.8, 0x4a86c5, "paint");
-    K.aabb("paint", 4.9, 0.025, -3.3, 5.3, 0.045, -2.5, 0x2f7f55); // prayer mat
-    Furn().cabinet(K, 2.75, -0.9, 3.2, -0.45, 0.45, 0x8a5a34);
-    K.aabb("lamp", 2.85, 0.45, -0.78, 3.05, 0.65, -0.58, 0xffe6a8);
-    K.solid(2.75, 3.2, -0.9, -0.45, "prop");
-    F.frame(K, 4.2, 1.7, -3.49, 1.0, 0.7, 0, 0xf2c14e);
-  }
-
   /** Build the HDB home's dress. `G` collects the dynamic signs. Returns nothing; the plan has the spots. */
   function dress(K, G) {
-    corridorDress(K, G);
+    NEIGHBOURS.forEach((n) => neighbour(K, G, n));
+    corridorThings(K);
+    stairs(K, G);
+    homeDoor(K, G);
+    view(K);
     living(K);
-    wallDecor(K, G);
+    windowSide(K);
+    dining(K);
     doorDecor(K);
-    kitchen(K);
-    bedroom(K);
+    P.HomePlace.kitchen(K, { tile: 0xd7e6df, front: 0x8fc7b5 });
+    P.HomePlace.bath(K);
+    P.HomePlace.living(K, "hdb");
+    P.HomePlace.bedroom(K, {
+      wood: 0xc99a66,
+      bed: { sheet: 0xf6f3ec, pillow: 0xf2a7c3, cover: 0x4a86c5, cover2: 0xf6d66a },
+      drapes: [0x4a86c5, 0xf2c440],
+    });
   }
 
   /**
@@ -277,11 +197,8 @@
    * three seats (it faces the TV on the west wall), the cook's spot at the kitchen counter.
    */
   const CHAIR = 0.46;
-  /** From a chair's centre back to the slats (home-furn.js chair: rear rail 0.17 behind, 0.012 thick). */
-  const CHAIR_BACK = 0.155;
-  /** The sofa's seat cushion top, and from a seat's centre back to the back cushion's face (home-furn.js sofa). */
-  const SOFA_TOP = 0.44;
-  const SOFA_BACK = 0.18;
+  /** From a chair's centre back to its slats, and forward to its edge (model "dining_chair"). */
+  const CHAIR_FIT = { back: 0.155, front: 0.21 };
   const MEAL = {
     table: { x: 11.2, z: -6.6, top: 0.75 },
     seats: [
@@ -290,18 +207,19 @@
       { x: 11.9, z: -5.65, y: CHAIR, heading: PI },
       { x: 11.2, z: -5.65, y: CHAIR, heading: PI },
       { x: 10.5, z: -5.65, y: CHAIR, heading: PI },
-    ].map((s) => Object.assign(s, { back: CHAIR_BACK, front: 0.21 })),
-    sofa: [-7.65, -6.9, -6.15].map((z) => ({
-      x: 6.8,
+    ].map((s) => Object.assign(s, CHAIR_FIT)),
+    // model "sofa3": three seats 0.62 apart, tops at 0.44, 0.42 from the front edge to the back cushions
+    sofa: [-7.52, -6.9, -6.28].map((z) => ({
+      x: 6.79,
       z,
-      y: SOFA_TOP,
+      y: 0.44,
       heading: -PI / 2,
-      back: SOFA_BACK,
-      flat: 0.165,
-      front: 0.2, // the cushion is 0.5 deep but its front edge is rounded (0.095); the shins must clear the base, which is flush with it
+      back: 0.18,
+      flat: 0.17,
+      front: 0.22,
     })),
     cushion: [],
-    kitchen: { x: 11.35, z: -1.4, heading: 0 },
+    kitchen: { x: 10.9, z: -1.4, heading: 0 },
     extras: ["cup"],
   };
 

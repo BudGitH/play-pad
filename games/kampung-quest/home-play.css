@@ -1,0 +1,115 @@
+/* The drawing pad at home (js/game/home-draw.js): paper beside the crayons, or above them on a phone held upright. */
+#kq .kq-sheet-draw .kq-sheet-box {
+  max-width: none;
+  max-height: none;
+  padding: 12px;
+  overflow: visible;
+  background: #2f7f7a;
+  box-shadow:
+    inset 0 0 0 4px #57a7a0,
+    0 10px 30px #0008;
+}
+#kq .kq-sheet-draw .kq-grab {
+  display: none;
+}
+#kq .kq-draw {
+  --free-w: calc(100vw - 48px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  --free-h: calc(var(--pp-app-h, 100vh) - 48px - env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#kq .kq-draw-paper {
+  display: block;
+  width: min(calc(var(--free-w) - 176px), calc(var(--free-h) * 4 / 3), 860px);
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: #fffdf6;
+  box-shadow: 0 2px 8px #0006;
+  cursor: crosshair;
+  touch-action: none;
+}
+#kq .kq-draw-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 6px;
+}
+#kq .kq-draw-key {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  place-items: center;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: #f6ead6;
+  color: #4a2f1a;
+  touch-action: manipulation;
+}
+#kq .kq-draw-key svg {
+  width: 26px;
+  height: 26px;
+}
+#kq .kq-draw-key:disabled {
+  opacity: 0.45;
+}
+#kq .kq-draw-crayon {
+  background: var(--crayon);
+  box-shadow:
+    inset 0 -9px 0 #0002,
+    0 0 0 2px #fff6;
+}
+#kq .kq-draw-key[aria-pressed="true"] {
+  border-color: #fff;
+  outline: 3px solid #2b1a10;
+  outline-offset: -6px;
+}
+#kq .kq-draw-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4a2f1a;
+}
+#kq .kq-draw-dot.is-1 {
+  width: 13px;
+  height: 13px;
+}
+#kq .kq-draw-dot.is-2 {
+  width: 24px;
+  height: 24px;
+}
+#kq .kq-draw-done {
+  grid-column: span 2;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 14px;
+  background: #2f8f5b;
+  color: #fff;
+  font:
+    700 16px system-ui,
+    sans-serif;
+  touch-action: manipulation;
+}
+@media (orientation: portrait) {
+  #kq .kq-draw {
+    flex-direction: column;
+  }
+  #kq .kq-draw-paper {
+    width: min(var(--free-w), calc((var(--free-h) - 190px) * 4 / 3), 860px);
+  }
+  #kq .kq-draw-tools {
+    grid-template-columns: repeat(5, 48px);
+  }
+}
+
+/* The shelf at home: what stands on it. */
+#kq .kq-shelf-sheet {
+  width: min(560px, 74vw);
+  max-width: 100%;
+}
+@media (orientation: portrait) {
+  #kq .kq-shelf-sheet {
+    width: 100%;
+  }
+}

@@ -36,6 +36,20 @@
     "M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H7v2H4v-2.3A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zM5 6v5h14V6zm2 8.5v2h2v-2zm8 0v2h2v-2z";
   ICONS.bench = "M3 10h18v3H3zM4 13h2v6H4zm14 0h2v6h-2zM5 5h14v3.4H5z";
   ICONS.tv = "M3 4h18v12H3zm2 2v8h14V6zM8 18h8v2H8z";
+  ICONS.crayon =
+    "M4 20l1.2-5L15.5 4.700l3.8 3.800L9 18.800zM16.6 3.600l1-1a1.6 1.6 0 0 1 2.3 0l1.5 1.500a1.6 1.6 0 0 1 0 2.300l-1 1z";
+  ICONS.washer =
+    "M5 2h14v20H5zm2 2v2h4V4zm9.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 8.500a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zm0 2a3.5 3.5 0 0 1 3.4 3.800c-1.2.9-2.3-.6-3.4-.3-1.2.4-2.1 1-3.4.3A3.5 3.5 0 0 1 12 10.500z";
+  ICONS.fan =
+    "M12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM11 9C8 7 8 2 12 2c3 0 3 4 1 7zM13 15c3 2 3 7-1 7-3 0-3-4-1-7zM9 13c-2 3-7 3-7-1 0-3 4-3 7-1zM15 11c2-3 7-3 7 1 0 3-4 3-7 1z";
+  ICONS.lamp =
+    "M12 2a6.5 6.5 0 0 1 3.5 12V17h-7v-3A6.5 6.5 0 0 1 12 2zM9 18.500h6V20H9zM10.5 21h3v1h-3z";
+  ICONS.fish =
+    "M2 12c3-5 10-6.500 14-2.200L21 6v12l-5-3.800C12 18.500 5 17 2 12zM7 9.700a1.3 1.3 0 1 0 0 2.600 1.3 1.3 0 0 0 0-2.600z";
+  ICONS.cup = "M5 6h14l-2 16H7zM7.300 8l.5 4h8.400l.5-4zM11 6l2-5 1.500.6L13 6z";
+  ICONS.undo = "M9 4v4h5a6 6 0 0 1 0 12H7v-2.500h7a3.5 3.5 0 0 0 0-7H9V15L3 9.500z";
+  ICONS.shelf =
+    "M3 3h2v18H3zM19 3h2v18h-2zM5 9.500h14v2H5zM5 18h14v2H5zM7 5h3v4.500H7zM12 6.500h5v3h-5zM7 14h6v4H7zM15 13h2.500v5H15z";
   ICONS.look =
     "M12 5c5 0 8.6 4.2 10 7-1.4 2.8-5 7-10 7S3.4 14.8 2 12c1.4-2.8 5-7 10-7zm0 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z";
   ICONS.pot =
@@ -140,10 +154,27 @@
     climb: { icon: "jump", word: "Climb", say: "Tap Climb to climb to the top." },
     bounce: { icon: "animal", word: "Ride", say: "Tap Ride to bounce on the spring." },
     "push-play": { icon: "jump", word: "Push", say: "Tap the big button to go higher and faster." },
-    fish: { icon: "drop", word: "Feed", say: "Tap Feed to give the fish some bread." },
+    fish: { icon: "fish", word: "Feed", say: "Tap Feed to give the fish some bread." },
     hens: { icon: "paw", word: "Feed", say: "Tap Feed to give the hens some corn." },
     wave: { icon: "hand", word: "Wave", say: "Tap Wave to wave back." },
     sip: { icon: "drop", word: "Sip", say: "Tap Sip to take a drink." },
+    "home-water": { icon: "drop", word: "Water", say: "Tap Water to give your plant a drink." },
+    "home-wash": { icon: "washer", word: "Wash", say: "Tap Wash to start the washing machine." },
+    "home-rack": {
+      icon: "shirt",
+      word: "Laundry",
+      say: "Tap Laundry to hang up the clean clothes.",
+    },
+    "home-drink": { icon: "cup", word: "Drink", say: "Tap Drink for something cold." },
+    "home-draw": { icon: "crayon", word: "Draw", say: "Tap Draw to sit down and draw a picture." },
+    "home-shelf": {
+      icon: "shelf",
+      word: "My shelf",
+      say: "Tap My shelf to see what you brought home.",
+    },
+    "home-train": { icon: "train", word: "Train", say: "Tap Train and watch it go." },
+    "home-fan": { icon: "fan", word: "Fan", say: "Tap Fan to switch the fan on or off." },
+    "home-lamps": { icon: "lamp", word: "Lights", say: "Tap Lights to switch the lights." },
     feed: { icon: "paw", word: "Feed", say: "Tap Feed to give the cat a treat." },
     dua: { icon: "hand", word: "Du'a", say: "Tap Du'a for a quiet moment to ask Allah." },
   };

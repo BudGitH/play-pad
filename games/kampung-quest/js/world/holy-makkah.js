@@ -218,7 +218,19 @@
   }
 
   /** The lift of the hero's home (centre x, door plane z, doors face north, opening, cavity depth). */
-  const HOME = { x: -99, fz: 101.6, s: -1, w: 1.4, h: 2.15, depth: 1.8, y: 0.06 };
+  const HOME = {
+    x: -99,
+    face: 101.6,
+    s: -1,
+    y: 0.06,
+    half: 0.87,
+    depth: 1.95,
+    top: 2.5,
+    name: "AL-NOOR",
+    floors: 9,
+    color: 0x9a7b4a,
+    wall: ["whitePlaster", 0xf1e8d4],
+  };
 
   /**
    * The hero's home: Al-Noor Residence, a mid-rise apartment block south-west of the Haram strip,
@@ -229,13 +241,15 @@
   function homeBlock(c, free) {
     const B = c.B;
     const cx = HOME.x;
-    const z0 = HOME.fz;
+    const z0 = HOME.face;
+    const w = HOME.half;
     const z1 = z0 + 2.4;
     B.aabb("marble", cx - 4.2, 0, 97.8, cx + 4.2, 0.06, z1, 0xe8dfc8);
-    B.aabb("whitePlaster", cx - 1.9, 0.06, z0, cx - 0.7, 3.6, z1, 0xf1e8d4);
-    B.aabb("whitePlaster", cx + 0.7, 0.06, z0, cx + 1.9, 3.6, z1, 0xf1e8d4);
-    B.aabb("whitePlaster", cx - 0.7, 0.06, z0 + HOME.depth, cx + 0.7, 3.6, z1, 0xf1e8d4);
-    B.aabb("whitePlaster", cx - 0.7, 2.5, z0, cx + 0.7, 3.6, z0 + HOME.depth, 0xf1e8d4);
+    B.aabb("whitePlaster", cx - 1.9, 0.06, z0, cx - w, 3.6, z1, 0xf1e8d4);
+    B.aabb("whitePlaster", cx + w, 0.06, z0, cx + 1.9, 3.6, z1, 0xf1e8d4);
+    B.aabb("whitePlaster", cx - w, 0.06, z0 + HOME.depth, cx + w, 3.6, z1, 0xf1e8d4);
+    B.aabb("whitePlaster", cx - w, HOME.top, z0, cx + w, 3.6, z0 + HOME.depth, 0xf1e8d4);
+    P.HomeStreet.shaft(B, HOME);
     B.aabb("gold", cx - 1.95, 3.3, z0 - 0.05, cx + 1.95, 3.45, z0 + 0.05, 0xd9b04a);
     [-4.2, 4.0].forEach((dx) =>
       B.aabb("cladding", cx + dx, 0.06, 97.8, cx + dx + 0.2, 3.6, z0, 0xe8dcc4),
@@ -244,9 +258,7 @@
     B.aabb("gold", cx - 4.2, 3.9, 97.8, cx + 4.2, 4.0, z1, 0xd9b04a);
     [-3.2, 3.2].forEach((dx) => B.cyl("gold", cx + dx, 0.5, 98.6, 0.18, 1, 8, 0xd9b04a));
     const K = P.HolyKit;
-    K.solid(c.colliders, cx - 1.9, z0, cx - 0.7, z1, "shop-wall");
-    K.solid(c.colliders, cx + 0.7, z0, cx + 1.9, z1, "shop-wall");
-    K.solid(c.colliders, cx - 0.7, z0 + HOME.depth, cx + 0.7, z1, "shop-wall");
+    K.solid(c.colliders, cx - 1.9, z0, cx + 1.9, z1, "shop-wall");
     K.solid(c.colliders, cx - 4.2, 97.8, cx - 4.0, z0, "shop-wall");
     K.solid(c.colliders, cx + 4.0, 97.8, cx + 4.2, z0, "shop-wall");
     P.HolyCity.block(c, {

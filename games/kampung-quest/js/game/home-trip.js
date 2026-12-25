@@ -1,20 +1,22 @@
 /* ============================================================================
  * FILE: home-trip.js
- * PURPOSE: The three home trips as scripted scenes (G.HomeTrip): UP (call the lobby lift, doors open,
- *          walk in, doors close, the car rises with a floor counter and a ding, doors open on the
- *          corridor), DOWN (the same in reverse, out to the street lobby) and LEAVE (out of the flat
- *          door to the corridor). One tap each; the hero is held and the camera frames the lift.
- * BUSINESS CONTEXT: PLAY-016 H1, H2, H4, H7 (a realistic way in and out, at most 2 taps a step).
- * DEPENDENCIES: home.js, home-seq.js, camera.js, audio.js.
+ * PURPOSE: The three home trips as scripted scenes (G.HomeTrip): UP (press the call button in the lobby, the
+ *          lift comes down, doors open, walk in, ride: lift-ride.js, step out on the corridor), DOWN (the same
+ *          in reverse, out to the street lobby) and LEAVE (out of the flat door to the corridor). One tap each;
+ *          the hero is held; "Skip" is there all the way.
+ * BUSINESS CONTEXT: PLAY-016 H1, H2, H4, H7; PLAY-037 L1-L5.
+ * DEPENDENCIES: home.js, home-seq.js, lift-ride.js, ride-ui.js, camera.js, audio.js.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const S = () => G.S;
+  const P = KQ.WorldParts;
   const Q = () => G.HomeSeq;
   const PI = Math.PI;
-  /** Seconds the car takes per floor. */
-  const PER_FLOOR = 0.36;
+  /** The lift outside: seconds a storey while it comes to fetch the hero, and at most so many storeys away. */
+  const FETCH = 0.42;
+  const AWAY = 4;
 
   /** Add or remove the closed-door barrier of the interior lift on the live colliders. */
   function block(on) {
@@ -25,20 +27,8 @@
     if (!on && i !== -1) list.splice(i, 1);
   }
 
-  /** Frame the lift car from behind the hero (a close shot that follows him). */
-  function carShot() {
-    G.Camera.shot({
-      target: S().player.pos,
-      yaw: PI / 4,
-      pitch: 0.7,
-      dist: 3.8,
-      lift: 0.7,
-      rate: 6,
-    });
-  }
-
   /** The doors step of the street lift. */
-  const street = (to, ding) => Q().doors(() => G.Home.home().street.doors, to, 0.8, ding);
+  const street = (to, ding) => Q().doors(() => G.Home.home().street.doors, to, 0.9, ding);
   /** The doors step of the interior lift (the barrier follows them). */
   function inner(to, ding) {
     const s = Q().doors(() => G.Home.home().doors, to, 0.9, ding);
@@ -51,62 +41,85 @@
     return s;
   }
 
-  /** The floor counter step: the display counts from `a` to `b` (up or down). */
-  function counter(a, b) {
-    const dir = b > a ? 1 : -1;
-    let last = 0;
+  /** Press the call button: it lights up, and the display shows the lift coming from `from` to `to`. `lift()` = whose display. */
+  function call(lift, from, to, way) {
+    const dir = Math.sign(to - from);
     return {
-      dur: Math.abs(b - a) * PER_FLOOR + 0.2,
+      dur: 0.3 + Math.abs(to - from) * FETCH,
       start() {
-        last = a;
-        G.Home.home().showFloor(a, dir);
+        G.Audio.play("tap");
+        lift().light(way);
+        lift().show(from, dir);
       },
       tick(k) {
-        const n = a + dir * Math.min(Math.abs(b - a), Math.floor(k * (Math.abs(b - a) + 0.2)));
-        if (n === last) return;
-        last = n;
-        G.Home.home().showFloor(n, dir);
+        const n = from + dir * Math.floor(k * Math.abs(to - from) + 1e-6);
+        lift().show(n, n === to ? 0 : dir);
       },
-      end() {
-        G.Home.home().showFloor(b, 0);
-      },
+      end: () => lift().light(0),
     };
   }
 
-  /** Cut to the inside of the lift car (doors shut, floor 1). */
+  /** Cut to the inside of the lift car (doors shut, storey 1). */
   function intoCar() {
     return {
       dur: 0.05,
       start() {
         const h = G.Home.home().build();
         G.Home.enter(h.spots.carIn);
+        Object.assign(h.doors, { name: h.street.name, floors: h.street.floors });
         h.doors.set(0);
         block(true);
         h.showFloor(1, 0);
-        carShot();
+        G.LiftRide.shot();
       },
     };
   }
 
-  /** Cut to the street lobby: doors open, hero in the cavity, facing out. */
+  /** Cut to the street lobby: hero in the car, facing out, the doors about to open. */
   function intoStreet() {
     return {
       dur: 0.05,
       start() {
         const st = G.Home.home().street;
         G.Home.leave();
-        st.doors.set(1);
+        st.doors.set(0);
+        st.doors.show(1, 0);
         G.Home.place(Object.assign({}, st.cavity, { heading: st.out.heading }));
       },
     };
   }
 
+  /** Wait until the models of the home are there; Skip waits for them too. Without them (no network) back into the street. */
+  const models = () => ({
+    must: true,
+    run() {
+      const h = G.Home.home();
+      if (h.ready() && !h.whole()) turnBack(h.street);
+      return h.whole();
+    },
+  });
+
+  /** The home could not be fetched: the doors open again and the hero steps out where he got in. */
+  function turnBack(st) {
+    const steps = [
+      Q().fade(false, 0.4),
+      street(1, true),
+      Q().walk(st.out),
+      Q().turn(st.out.heading, 0.2),
+      street(0, false),
+    ];
+    Q().play(steps, () => finish(st.out.heading), "back");
+    G.UI.toast("The lift is resting. Try again in a little while.", "hint", 4200);
+  }
+
   /** The steps from the lobby doorstep to standing in the street lift, doors closed. */
   function boardStreet(st) {
     return [
-      Q().walk(st.stand),
-      Q().turn(st.stand.heading, 0.25),
+      Q().walk(st.call),
+      Q().turn(st.call.heading, 0.2),
+      call(() => st.doors, 1 + Math.min(AWAY, st.floors - 1), 1, 1),
       street(1, true),
+      Q().walk(st.stand),
       Q().walk(st.cavity),
       Q().turn(st.out.heading, 0.35),
       street(0, false),
@@ -120,20 +133,24 @@
     up();
   }
 
+  /** The Skip button of a trip. */
+  const skippable = (on) => G.RideUI.skip(on, "Skip the lift ride", () => G.HomeSeq.skip(), "Skip");
+
   /** Up: lobby -> corridor. `done` runs when the hero is free again. */
   function up(done) {
     const h = G.Home.home();
-    h.build();
-    const top = h.topFloor;
+    h.fetch();
     G.Player.lock(S().player, null, "idle");
-    const c = h.spots;
+    skippable(true);
+    const c = P.HomePlan.SPOTS;
+    const at = (s) => ({ x: s.x + h.origin.x, z: s.z + h.origin.z });
     const steps = boardStreet(h.street).concat([
       Q().fade(true, 0.4),
+      models(),
       intoCar(),
       Q().fade(false, 0.4),
-      counter(1, top),
-      inner(1, true),
-      Q().walk({ x: c.carDoor.x, z: c.lobby.z }),
+      G.LiftRide.step(1, h.topFloor),
+      Q().walk(at({ x: c.carDoor.x, z: c.lobby.z })),
       Q().turn(PI / 2, 0.4),
       inner(0, false),
     ]);
@@ -142,12 +159,12 @@
 
   /** Hand the hero back: free, camera behind, hint. */
   function finish(heading, done) {
-    const P = S().player;
-    G.Player.release(P);
-    G.Home.state.car = false;
+    const hero = S().player;
+    skippable(false);
+    G.Player.release(hero);
     G.Camera.clearShot();
     G.Home.dollCam();
-    G.Camera.snapBehind(heading === undefined ? P.heading : heading);
+    G.Camera.snapBehind(heading === undefined ? hero.heading : heading);
     if (done) done();
   }
 
@@ -156,18 +173,22 @@
     const h = G.Home.home();
     const c = h.spots;
     G.Player.lock(S().player, null, "idle");
+    skippable(true);
     const steps = [
-      Q().walk(c.liftCall),
+      Q().walk(c.button),
       Q().turn(PI, 0.3),
+      call(() => h.doors, h.topFloor - Math.min(AWAY, h.topFloor - 1), h.topFloor, -1),
       inner(1, true),
+      Q().walk(c.liftCall),
       Q().walk(c.carIn),
       Q().turn(0, 0.35),
-      { dur: 0.05, start: carShot },
+      { dur: 0.05, start: G.LiftRide.shot },
       inner(0, false),
-      counter(h.topFloor, 1),
+      G.LiftRide.step(h.topFloor, 1),
       Q().fade(true, 0.4),
       intoStreet(),
       Q().fade(false, 0.4),
+      street(1, true),
       Q().walk(h.street.out),
       street(0, false),
     ];

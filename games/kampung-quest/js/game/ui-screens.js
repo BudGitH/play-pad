@@ -450,5 +450,5 @@
     });
   }
 
-  G.Screens = { missions, bag, map, howTo, pause, credits, dayStrip };
+  G.Screens = { missions, bag, keepsakeShelf, map, howTo, pause, credits, dayStrip };
 })((window.KQ = window.KQ || {}));

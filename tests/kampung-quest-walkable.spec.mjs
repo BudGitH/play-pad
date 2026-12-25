@@ -47,7 +47,7 @@ function reachFromDoor() {
   const { comp, sizes } = T.components(g);
   const door = T.compAt(g, comp, h.spots.flatIn);
   const where = {};
-  ["flatIn", "flatDoorOut", "bedStand", "wardrobe", "leave", "lobby"].forEach(
+  ["flatIn", "flatDoorOut", "bedStand", "wardrobe", "sink", "leave", "lobby"].forEach(
     (k) => (where[k] = T.compAt(g, comp, h.spots[k]) === door),
   );
   where.kitchen = T.compAt(g, comp, h.spots.meal.kitchen) === door;
@@ -75,6 +75,7 @@ const ALL_REACHABLE = {
   flatDoorOut: true,
   bedStand: true,
   wardrobe: true,
+  sink: true,
   leave: true,
   lobby: true,
   kitchen: true,
@@ -210,7 +211,7 @@ test("leaning on a wall in the open does not move the hero (the safety net is on
   expect(r.dz).toBeLessThan(0.75);
 });
 
-/** Browser-side: what stands in the street lift's approach (2.5 m wide, 4 m deep) and which potted plants stand within 4.5 m of the flat door. */
+/** Browser-side: what stands in the street lift's approach (2.5 m wide, 4 m deep) and which potted plants stand before the flat door (1.2 m to each side: the corridor has plants since PLAY-037). */
 function entranceCheck() {
   const G = window.KQ.Game;
   const h = G.Home.home();
@@ -239,7 +240,7 @@ function entranceCheck() {
   const dx = h.origin.x + 8.6;
   const dz = h.origin.z;
   const plants = h.plants || [];
-  const atDoor = plants.filter((p) => Math.abs(p.x - dx) < 4.5 && p.z > dz - 4 && p.z < dz + 1.9);
+  const atDoor = plants.filter((p) => Math.abs(p.x - dx) < 1.2 && p.z > dz - 4 && p.z < dz + 1.9);
   return { colliders, planting, atDoor: atDoor.length, listed: Array.isArray(h.plants) };
 }
 

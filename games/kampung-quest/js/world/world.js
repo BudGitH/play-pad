@@ -167,17 +167,7 @@
     const streets = {};
     LIFTS.forEach(([block, id, poi]) => {
       const i = P.LAYOUT.blocks.findIndex((b) => b.id === block);
-      const { x, fz, s, depth } = areas.blocks[i].lift.home;
-      const spec = {
-        x,
-        fz,
-        s,
-        w: 1.4,
-        h: 2.15,
-        depth,
-        sign: { text: "BLK " + P.LAYOUT.blocks[i].num },
-      };
-      streets[id] = Object.assign(P.HomeStreet.create(scene, kit.mats, spec), { poi });
+      streets[id] = Object.assign(P.HomeStreet.create(scene, areas.blocks[i].lift.home), { poi });
     });
     P.Centre.ctx.homeStand = streets.home_door.stand; // for the walk graph (pasir-nav.js)
     return P.Home.create({

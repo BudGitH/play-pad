@@ -233,9 +233,9 @@ export const LEGS = [
   },
   {
     id: "towns",
-    name: "KQ the new towns: Pasir Ris, Ta'if and the cable car",
+    name: "KQ the new towns; the lift and the home",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet
-    steps: [kq({ taif: 90, pasir: 150 })],
+    steps: [kq({ taif: 90, pasir: 150, lift: 90, "home-play": 130 })],
   },
   {
     id: "startup",

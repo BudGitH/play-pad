@@ -189,8 +189,17 @@
     rig.hemi.color.setRGB(1, 0.97, 0.92);
     rig.hemi.groundColor.setRGB(0.62, 0.55, 0.48);
     rig.hemi.intensity = 0.8;
+    if (rig.lampsOff) dimmed(rig);
     rig.scene.fog.far = 340;
     placeSun(rig);
+  }
+
+  /** The hero's lamps are off: what comes through the windows, soft and a little blue, bright enough to find the switch. */
+  function dimmed(rig) {
+    rig.sun.color.setRGB(0.72, 0.8, 1);
+    rig.sun.intensity = 0.42;
+    rig.hemi.color.setRGB(0.7, 0.8, 1);
+    rig.hemi.intensity = 0.42;
   }
 
   P.Lighting = { create, apply, indoor, maybeBakeEnv, placeSun, applyShadowTier, TIERS };

@@ -2,7 +2,7 @@
  * FILE: missions-taif.js
  * PURPOSE: Six missions in Ta'if (PLAY-036): petals before the sun, a horse ride to the viewpoint, honey for the
  *          neighbours, the lost labels in the palace museum, a lift on the cable car and photos of the town. Their own
- *          area ("taif"), and the courses three of them are run on (added to KQ.Sim.COURSES).
+ *          area ("taif"), and the courses five of them are run on (added to KQ.Sim.COURSES).
  * BUSINESS CONTEXT: features/kampung-quest-towns/requirements.md. No fail state, halal food, gentle wording; only
  *   sure facts (the rose season is March to the end of April).
  * DEPENDENCIES: missions-flex.js (builders), missions-go.js (COURSES), helpers.js (Amm Salim, Khalah Huda,
@@ -46,6 +46,12 @@
       "paper",
       [[1157, -64], [1171, -64], [1171, -54], [1157, -54]], // prettier-ignore
       { mode: "any", r: 1.4 },
+    ),
+    course(
+      "taif_balloons",
+      "balloon",
+      [[1096, 1], [1117, -1], [1131, -18], [1131, -36], [1131, -54], [1131, 24], [1148, 1], [1170, 1], [1194, 0], [1216, -2]], // prettier-ignore
+      { mode: "any", ride: ["bike", "moto"], r: 2.6 },
     ),
   ];
   COURSES.forEach((c) => (KQ.Sim.COURSES[c.id] = c));
@@ -131,6 +137,26 @@
       HERE({ needs: ["palace_museum"] }),
     ),
     m(
+      "tf_bike",
+      "Balloons for the wedding",
+      "Belon untuk majlis kahwin",
+      "khalah_huda",
+      [
+        [
+          "Assalamualaikum! My niece's wedding is today, and the wind took the balloons!",
+          "Take a bicycle and catch them along the streets.",
+        ],
+        ["A bicycle from the street, then ride through every balloon."],
+        ["Masha'Allah, all of them! The hall will look beautiful."],
+      ],
+      [
+        step("mount", "bike", "Get on a bicycle", { ride: ["bike", "moto"] }),
+        run("taif_balloons", "Catch the balloons"),
+      ],
+      { coins: 10, stickers: ["sticker_balloonride"] },
+      HERE(),
+    ),
+    m(
       "tf_cable",
       "Up and down the mountain",
       "Naik turun gunung",
@@ -181,6 +207,7 @@
     ["sticker_taifride", "Mountain ride"],
     ["sticker_honey", "Honey"],
     ["sticker_labels", "Museum helper"],
+    ["sticker_balloonride", "Balloon ride"],
     ["sticker_cablecar", "Cable car"],
     ["sticker_postcards", "Postcards"],
   ].forEach((p) => KQ.Sim.STICKERS.push({ id: p[0], name: p[1] }));

@@ -311,12 +311,14 @@
 
   /** The meshes shown by distance: the near-only parts, and the far cells of small parts and of low houses. */
   function nearSet(group) {
+    P.FarInstances.split(group);
     const list = group.children.filter((m) => m.userData.near);
     list.forEach((m) => (m.visible = false));
     const cells = group.children.filter((m) => !m.userData.near && CELL.test(m.name));
     const small = cells.filter((m) => SMALL.test(m.name));
     const houses = houseCells(cells.filter((m) => !SMALL.test(m.name)));
-    return { group, list, small, houses, tier: "high", x: 1e9, z: 1e9, stale: false };
+    const halves = group.children.filter((m) => m.userData.span);
+    return { group, list, small, houses, halves, tier: "high", x: 1e9, z: 1e9, stale: false };
   }
 
   /** Show what is within the tier's distance of (x, z); cheap enough to call every frame. */
@@ -331,6 +333,7 @@
     const t = NEAR[tier] === undefined ? "med" : tier;
     s.list.forEach((m) => (m.visible = within(m, (m.userData.near === "shop" ? SHOP : NEAR)[t])));
     s.small.forEach((m) => (m.visible = within(m, FAR[t])));
+    P.FarInstances.show(s.halves, x, z);
     s.houses.forEach(function (h) {
       const dx = Math.max(h.box.min.x - x, x - h.box.max.x, 0);
       const dz = Math.max(h.box.min.z - z, z - h.box.max.z, 0);

@@ -28,7 +28,7 @@
     put(B, "b483_zone", 836.5, 0, -98.3, 0);
     K().col(ctx, 834.9, 838.1, -98.45, -98.15, "sign");
     board(B, { x: 836.5, y: 0.8, z: -98.22, w: 2.3, h: 0.36, text: "PASIR RIS ZONE 4", bg: "#8a4f2c", fg: "#f6e2b0" }); // prettier-ignore
-    board(B, { x: 822, y: 4.05, z: b.z1 + 0.6, w: 2.2, h: 0.62, text: "Pasir Ris", sub: "Drive 4", bg: "#1f2a4d", fg: "#e8c46a" }); // prettier-ignore
+    board(B, { x: 825.5, y: 2.45, z: b.z1 - 0.18, w: 2.2, h: 0.62, text: "Pasir Ris", sub: "Drive 4", bg: "#1f2a4d", fg: "#e8c46a" }); // prettier-ignore
     [814, 830].forEach((x) => {
       put(B, "bed_ixora", x, 0, b.z1 + 5.2, 0);
       K().col(ctx, x - 1.5, x + 1.5, b.z1 + 4.7, b.z1 + 5.7, "planter");

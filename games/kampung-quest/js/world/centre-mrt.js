@@ -161,6 +161,11 @@
         s: [side, 0.7, 1],
       }),
     );
+    // slim tie beams from column to column: they carry the lamps and the next-train displays
+    const [z0, z1] = [M.trackZ - 2.5, S.platform.z1 - 0.6];
+    BAYS.forEach((o) =>
+      B.box("metal", S.gate.x + o, eavesY(M) - 0.2, (z0 + z1) / 2, 0.14, 0.2, z1 - z0, 0xe6e9eb),
+    );
   }
 
   /** The station's own roof on its two rows of columns (north ones on the viaduct deck, south ones on the platform). */

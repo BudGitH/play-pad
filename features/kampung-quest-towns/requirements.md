@@ -39,7 +39,7 @@
 | Water park: raft slide, racer, splash bucket                 | Flower, honey and fruit stalls; the old souq with shops       |
 | Park: boardwalk, bird tower to climb, maze, kitchen garden   | Mosque with wudu; miqat stop                                  |
 | Playground, pony stable, play garden, beach and jetty        | Viewpoint with telescopes, garden, playground, horses, camels |
-| Eight missions on foot and three on the move                 | Missions on foot, on the bicycle and by cable car             |
+| Eight missions on foot and three on the move                 | Seven missions: on foot, horse, bicycle and by cable car      |
 
 ## Acceptance criteria
 

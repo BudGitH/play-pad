@@ -10,8 +10,8 @@ const KINDS = new Set(["talk", "deliver", "buy", "goto", "photo", "take", "mount
 
 const stepsOf = (m) => m.steps.flatMap((s) => s.of || [s]);
 
-test("six missions of the holy cities, offered from a person in Ta'if", () => {
-  assert.equal(LIST.length, 6);
+test("seven missions of the holy cities, offered from a person in Ta'if", () => {
+  assert.equal(LIST.length, 7);
   for (const m of LIST) {
     assert.equal(m.region, "haramain", m.id);
     assert.ok(HELPERS[m.giver] || GUIDES[m.giver], m.id + " giver " + m.giver);
@@ -37,7 +37,7 @@ test("every step is a known kind with a target that exists", () => {
 
 test("the Ta'if courses lie inside the town and can be run", () => {
   const mine = Object.values(COURSES).filter((c) => c.city === "taif");
-  assert.equal(mine.length, 4);
+  assert.equal(mine.length, 5);
   for (const c of mine) {
     for (const [x, z] of c.at) assert.ok(x > 1000 && x < 1240 && Math.abs(z) < 90, c.id);
     assert.ok(Course.create(c), c.id);

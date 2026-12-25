@@ -221,3 +221,25 @@ test("low tier: every place stays within the draw budget", async () => {
   expect(worst.calls, worst.where).toBeLessThanOrEqual(MAX_CALLS);
   expect(errors).toEqual([]);
 });
+
+test("a hero saved in Ta'if wakes up there", async () => {
+  test.setTimeout(240_000); // it boots a second time
+  const saved = await kq(page, () => {
+    const G = window.KQ.Game;
+    window.__kq.place(1164, -43, Math.PI, true); // before the palace
+    window.__kq.step(100, true);
+    G.Loop.save();
+    return { x: G.S.player.pos.x, z: G.S.player.pos.z };
+  });
+  await page.reload();
+  await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 120_000 }).toBe(true);
+  await page.locator("#kqStart").click();
+  await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
+  const now = await kq(page, () => {
+    const { S } = window.KQ.Game;
+    return { x: S.player.pos.x, z: S.player.pos.z, city: S.world.city(), locked: S.player.locked };
+  });
+  expect(Math.hypot(now.x - saved.x, now.z - saved.z)).toBeLessThan(3);
+  expect(now).toMatchObject({ city: "taif", locked: false });
+  expect(errors).toEqual([]);
+});

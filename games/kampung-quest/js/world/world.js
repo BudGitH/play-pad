@@ -191,12 +191,33 @@
     });
   }
 
-  /** Highest registered floor under (x, z); 0 (grass) when none. */
+  const TILE = 32;
+
+  /** The floors that touch each square of TILE metres, by "i,j". */
+  function floorTiles(floors) {
+    const tiles = new Map();
+    const at = (v) => Math.floor(v / TILE);
+    floors.forEach(function (f) {
+      for (let i = at(f.minX); i <= at(f.maxX); i += 1)
+        for (let j = at(f.minZ); j <= at(f.maxZ); j += 1) {
+          const key = i * 4096 + j;
+          if (!tiles.has(key)) tiles.set(key, []);
+          tiles.get(key).push(f);
+        }
+    });
+    return tiles;
+  }
+
+  /** Highest registered floor under (x, z); 0 (grass) when none. Floors may still be added while the town grows. */
   function makeHeightAt(floors) {
+    let tiles = null;
+    let known = -1;
     return function heightAt(x, z) {
+      if (known !== floors.length) [tiles, known] = [floorTiles(floors), floors.length];
       let y = 0;
-      for (let i = 0; i < floors.length; i++) {
-        const f = floors[i];
+      const near = tiles.get(Math.floor(x / TILE) * 4096 + Math.floor(z / TILE)) || [];
+      for (let i = 0; i < near.length; i++) {
+        const f = near[i];
         if (x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ && f.y > y) y = f.y;
       }
       return y;

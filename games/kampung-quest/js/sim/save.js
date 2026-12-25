@@ -41,8 +41,8 @@
   const WORLD_HALF = REGION ? 1000 : 70;
   /** Pasir Ris reaches farther north than the rest of the town (z to -262 m, from x 478 on; PLAY-036). */
   const NORTH = REGION ? null : { x: 478, z: -282 };
-  /** The kampung world grew east into the town centre Gelam Bay and Pasir Ris (x to 892 m). */
-  const WORLD_X = REGION ? 1000 : 890;
+  /** East: the kampung world ends behind Pasir Ris (x 892 m), the holy cities behind Ta'if (x 1240 m). */
+  const WORLD_X = REGION ? 1240 : 890;
   const MAX_REV = 1e9;
   /**
    * The revision this tab last loaded or wrote (tab-local: every page has its own copy of this

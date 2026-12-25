@@ -519,10 +519,13 @@ test("the kampung default still loads and plays: its own prayer times, cast and 
   expect(r.region).toBe("kampung");
   expect(r.zohor).toBe("12:54");
   expect(r.cast).toBe(16);
-  expect(r.helpers, "the kampung mission helpers (six, and three of Gelam Bay) are there").toBe(9);
+  expect(
+    r.helpers,
+    "the kampung mission helpers (six, three of Gelam Bay, five of Pasir Ris) are there",
+  ).toBe(14);
   expect(r.holy).toBeNull();
   expect(r.hawker).toBe(true);
-  expect(r.pos.x).toBeLessThan(0);
+  expect(r.pos.x).toBeGreaterThan(780); // at Block 483
   expect(errors).toEqual([]);
 });
 

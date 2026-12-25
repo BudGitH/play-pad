@@ -344,7 +344,7 @@ test("PLAY-035 Makkah: free ground, and the camel trail from the yard to its par
   });
 });
 
-test("PLAY-036 Ta'if: the ride on its own horse, the baskets, the honey round and the labels", async ({
+test("PLAY-036 Ta'if: the ride on its own horse, the bicycle, the baskets, the honey round and the labels", async ({
   page,
 }) => {
   await boot(page, "haramain");
@@ -353,7 +353,7 @@ test("PLAY-036 Ta'if: the ride on its own horse, the baskets, the honey round an
     window.__kq.place(1181, 56, 0, true);
     window.__kq.step(100); // (with a picture) the world notices the new town
   });
-  for (const id of ["tf_horse", "tf_petals", "tf_honey", "tf_labels"]) {
+  for (const id of ["tf_horse", "tf_bike", "tf_petals", "tf_honey", "tf_labels"]) {
     const r = await play(page, id);
     expect(r.party, JSON.stringify(r)).toBe(id);
     expect(r.seen).toContain("course");

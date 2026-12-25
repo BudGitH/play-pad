@@ -70,7 +70,10 @@
     roof(B, ctx, H);
     const tables = [617, 622, 627, 632, 636.6].flatMap((x) => [[x, -53.6], [x, -49]]); // prettier-ignore
     serve(B, ctx, "hawker", tables);
-    for (let x = 617; x < 640; x += 6) K().lampStrip(B, ctx, x, 4.1, -52, 2.6, 0.16, 1);
+    for (let x = 617; x < 640; x += 6) {
+      K().lampStrip(B, ctx, x, 4.1, -52, 2.6, 0.16, 1);
+      [-1.1, 1.1].forEach((o) => B.box("metal", x + o, 4.92, -52, 0.03, 1.62, 0.03, 0x8a9096)); // hung from the roof
+    }
   }
 
   P.PasirFood = { hawker, serve, STALLS, FLOOR };

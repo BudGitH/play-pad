@@ -413,6 +413,50 @@ test("low tier: every place stays within the draw budget", async () => {
   expect(errors).toEqual([]);
 });
 
+/** Page side: which halves of the trees, stools and pigeons are drawn at a place, by the x they begin at. */
+function halvesAt(poi) {
+  window.__kq.teleport(poi);
+  window.__kq.step(300);
+  const halves = window.KQ.Game.S.world.group.children.filter((m) => m.userData.span);
+  const drawn = (name) =>
+    halves.filter((m) => m.name === name && m.visible).map((m) => m.userData.span.x0 > 430);
+  return { trees: drawn("treeTrunks"), stools: drawn("stools"), n: halves.length };
+}
+
+test("each side of the world draws only its own trees and stools", async () => {
+  const old = await kq(page, halvesAt, "hawker");
+  expect(old.n).toBeGreaterThan(6);
+  expect(old).toMatchObject({ trees: [false], stools: [false] });
+  expect(await kq(page, halvesAt, "downtown_east")).toMatchObject({ trees: [true] });
+});
+
+test("the floor under one's feet is found by ground square, the same as by asking every floor", async () => {
+  const off = await kq(page, () => {
+    const floors = [
+      { minX: -10, maxX: 40, minZ: -40, maxZ: 5, y: 0.2 },
+      { minX: 30, maxX: 34, minZ: -33, maxZ: -31, y: 1 },
+    ];
+    const at = window.KQ.World.parts.makeHeightAt(floors);
+    const slow = (x, z) =>
+      Math.max(
+        0,
+        ...floors
+          .filter((f) => x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ)
+          .map((f) => f.y),
+      );
+    const bad = [];
+    const look = () => {
+      for (let x = -12; x <= 70; x += 1)
+        for (let z = -42; z <= 8; z += 1) if (at(x, z) !== slow(x, z)) bad.push([x, z]);
+    };
+    look();
+    floors.push({ minX: 60, maxX: 66, minZ: 0, maxZ: 4, y: 0.5 }); // the town grows
+    look();
+    return bad;
+  });
+  expect(off).toEqual([]);
+});
+
 test("a hero saved in Pasir Ris wakes up there", async () => {
   test.setTimeout(240_000); // it boots a second time
   await kq(page, () => {

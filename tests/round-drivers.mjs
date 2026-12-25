@@ -14,6 +14,7 @@
 //   testTimeoutMs optional whole-test budget for a slow-booting game (smoke.spec.mjs applies it)
 //   heartbeat    optional async (page) => number that must keep increasing while the round
 //                runs — proves the game loop is alive, not just that a screen is showing
+//   heartbeatTimeoutMs optional: how long that may take in a game whose frames are slow on CI
 //
 // Prefer the game's own debug hook (window.__claw / __decoder / __stride) when it has one;
 // otherwise assert on visible in-round DOM state. Nothing here uses a fixed sleep.
@@ -26,6 +27,8 @@ export const ROUND_TIMEOUT_MS = 15_000;
 const KQ_BOOT_TIMEOUT_MS = 90_000;
 /** ...and for its loop to start after Start is pressed. */
 const KQ_START_TIMEOUT_MS = 45_000;
+/** ...and for its frame counter to move: one question to the page takes 13-16 s there at 1366x800 (trace of PR #63). */
+const KQ_HEARTBEAT_TIMEOUT_MS = 45_000;
 
 export const ROUND_DRIVERS = {
   "colour-rush": {
@@ -142,5 +145,6 @@ export const ROUND_DRIVERS = {
         .toBe(true);
     },
     heartbeat: (page) => page.evaluate(() => window.__kq.stats().frames),
+    heartbeatTimeoutMs: KQ_HEARTBEAT_TIMEOUT_MS,
   },
 };

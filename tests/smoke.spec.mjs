@@ -201,9 +201,9 @@ function readLiveGamesFromRegistry() {
 }
 
 /** A counter the game must keep advancing while a round runs (proves the loop is alive). */
-async function expectHeartbeat(page, readCounter) {
+async function expectHeartbeat(page, readCounter, timeout = ROUND_TIMEOUT_MS) {
   const before = await readCounter(page);
-  await expect.poll(() => readCounter(page), { timeout: ROUND_TIMEOUT_MS }).toBeGreaterThan(before);
+  await expect.poll(() => readCounter(page), { timeout }).toBeGreaterThan(before);
 }
 
 /** Open a game, start a round through its real UI and wait until it is genuinely in-round. */
@@ -236,7 +236,7 @@ async function startRoundInGame(page, game, vp) {
   await (vp.touch ? start.tap() : start.click());
 
   await driver.waitForRound(page);
-  if (driver.heartbeat) await expectHeartbeat(page, driver.heartbeat);
+  if (driver.heartbeat) await expectHeartbeat(page, driver.heartbeat, driver.heartbeatTimeoutMs);
   await expectNoSidewaysScroll(page, vp); // the in-round screen
   expect(problems).toEqual([]);
 }

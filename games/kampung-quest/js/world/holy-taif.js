@@ -552,7 +552,10 @@
     return out;
   }
 
-  /** The rose-water house as a place to visit: where one stands to look, and where the rose water is made. */
+  /**
+   * The rose-water house as a place to visit: where one stands to look, and where the rose water is made: all in
+   * the right half, because the way round the things is found within 11 m (home-route.js).
+   */
   function roseVisit() {
     const F = { at: (a, d) => ({ x: a, z: d }) };
     const spot = P.ShopSpots.spot;
@@ -561,13 +564,14 @@
       sign: "ROSE HOUSE",
       region: "haramain",
       spots: {
-        front: spot(F, 1070.4, -27.4, 1069, -28, 0.4),
-        back: spot(F, 1080.5, -31.4, 1078, -34.6, 1.2),
+        front: spot(F, 1093.5, -29.4, 1095, -30, 0.4),
+        back: spot(F, 1086, -31.8, 1084, -34.6, 1.2),
         table: spot(F, 1091, -22, 1091, -24, 0.9),
-        till: spot(F, 1086, -30.6, 1084, -34.6, 1.1),
+        till: spot(F, 1089.6, -31.8, 1092, -37, 1.1),
       },
       make: spot(F, 1089, -24, 1091, -24, 0.9),
-      at: { x: 1086, z: -17 },
+      middle: { x: 1089.5, z: -27 },
+      at: { x: 1087, z: -21.9 },
     });
   }
 

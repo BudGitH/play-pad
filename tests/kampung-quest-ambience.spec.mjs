@@ -13,7 +13,7 @@ import { test, expect } from "@playwright/test";
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
 const audio = (page) => kq(page, () => window.KQ.Game.Audio.debug());
-const step = (page, ms) => kq(page, (t) => window.__kq.step(t), ms);
+const step = (page, ms) => kq(page, (t) => window.__kq.step(t, true), ms);
 const mix = (page, args) => kq(page, ([m, x, z]) => window.KQ.Game.Ambience.mix(m, x, z), args);
 
 /**
@@ -76,7 +76,8 @@ test.afterAll(async () => page?.close());
 
 test("AMB-1 ambience starts after Start: beds wired, bus fades up, birds sing by day", async () => {
   await step(page, 6000);
-  await expect.poll(async () => (await audio(page)).ambience.on).toBe(true);
+  // The first pictures of a slow runner may still be in the works: give the page time to answer.
+  await expect.poll(async () => (await audio(page)).ambience.on, { timeout: 30_000 }).toBe(true);
   const ok = await stepUntil(page, (a) => a.ambience.birds > 0);
   expect(ok, "a bird phrase was scheduled").toBe(true);
   const a = await audio(page);

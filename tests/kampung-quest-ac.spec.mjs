@@ -778,7 +778,7 @@ function watchNpcs() {
   let maxStuck = 0;
   let praying = 0;
   for (let i = 0; i < 80; i += 1) {
-    window.__kq.step(750);
+    window.__kq.step(750, true); // a minute of walking: nothing here looks at the picture
     s.npcs.agents.forEach((a) => (maxStuck = Math.max(maxStuck, a.stuckT || 0)));
     praying = Math.max(praying, s.npcs.agents.filter((a) => a.goal?.kind === "pray").length);
   }
@@ -1393,10 +1393,13 @@ test("AC-14 / AC-6 slow device: auto-downgrade without a recompile; the game day
   await open(page, "?q=high");
   const programs = () => kq(page, () => window.KQ.Game.S.renderer.info.programs.length);
   // the rest of the town, and the shaders of the lower tiers, come after Start (PLAY-039); no tier drops before
-  await expect
-    .poll(() => kq(page, () => window.__kq.stream().stage), { timeout: 100_000 })
-    .toBe("drawing");
-  expect(await kq(page, () => window.__kq.stats().downgrades)).toBe(0);
+  // (looked at frame by frame: between two questions from here the first drop may already have come)
+  const early = await page.waitForFunction(
+    () => window.__kq.stream().stage === "drawing" && { drops: window.__kq.stats().downgrades },
+    null,
+    { timeout: 100_000 },
+  );
+  expect(await early.jsonValue()).toEqual({ drops: 0 });
   const p0 = await programs();
   await expect
     .poll(() => kq(page, () => window.__kq.stats().downgrades), { timeout: 120_000 })

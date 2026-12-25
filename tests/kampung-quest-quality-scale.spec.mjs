@@ -99,7 +99,7 @@ function measureFurniture(page) {
     const world = G.S.world;
     const meshes = [];
     world.group.traverse((o) => {
-      const there = o.visible || /^batch:/.test(o.name); // cells of a far district are hidden, not gone
+      const there = o.visible || o.userData.span || /^batch:/.test(o.name); // cells of a far district are hidden, not gone
       if (o.isMesh && there && !/^(sky|shadow|lampPools|contactShadows)/i.test(o.name || ""))
         meshes.push(o);
     });

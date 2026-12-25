@@ -55,14 +55,28 @@
     return { x, y: TOP + 0.013, z, ry: a, sx: 0.11, sy: 0.026, sz: 0.075, color: tint };
   }
 
-  /** One merged pigeon (body, head, beak, tail), ~0.3 m long, facing +X. */
+  /** One merged pigeon (body, head, beak, tail), ~0.3 m long, facing +X. Coarse on purpose: a hundred of them stand about. */
   function pigeonGeo() {
     return P.cached("pigeon", () => {
       const B = new P.Batch();
-      const s = new THREE.SphereGeometry(1, 10, 8);
-      B.geo("p", s, P.compose(0, 0.12, 0, 0, 0.14, 0.085, 0.08), 0xffffff);
-      B.geo("p", s, P.compose(0.11, 0.2, 0, 0, 0.045, 0.045, 0.042), 0xd8dce4);
-      B.geo("p", s, P.compose(0.16, 0.2, 0, 0, 0.022, 0.01, 0.01), 0x404040);
+      B.geo(
+        "p",
+        new THREE.SphereGeometry(1, 9, 6),
+        P.compose(0, 0.12, 0, 0, 0.14, 0.085, 0.08),
+        0xffffff,
+      );
+      B.geo(
+        "p",
+        new THREE.SphereGeometry(1, 7, 5),
+        P.compose(0.11, 0.2, 0, 0, 0.045, 0.045, 0.042),
+        0xd8dce4,
+      );
+      B.geo(
+        "p",
+        new THREE.SphereGeometry(1, 4, 3),
+        P.compose(0.16, 0.2, 0, 0, 0.022, 0.01, 0.01),
+        0x404040,
+      );
       B.box("p", -0.15, 0.12, 0, 0.12, 0.02, 0.07, 0x707880, [0, 0, 0.25]);
       B.box("p", 0.0, 0.03, 0.025, 0.012, 0.06, 0.012, 0xc05050);
       B.box("p", 0.0, 0.03, -0.025, 0.012, 0.06, 0.012, 0xc05050);

@@ -382,6 +382,8 @@ function sweep(ids) {
   const k = window.__kq;
   const { S } = window.KQ.Game;
   let worst = { calls: 0, where: "" };
+  const size = S.renderer.getSize(new window.THREE.Vector2());
+  S.renderer.setSize(160, 90, false); // calls do not depend on the size, and a software renderer fills the frames one by one
   ids.forEach((id) => {
     k.teleport(id);
     [0, 1.57, 3.14, 4.71].forEach((yaw) => {
@@ -394,6 +396,7 @@ function sweep(ids) {
       if (calls > worst.calls) worst = { calls, where: id + " " + yaw };
     });
   });
+  S.renderer.setSize(size.x, size.y, false);
   return worst;
 }
 

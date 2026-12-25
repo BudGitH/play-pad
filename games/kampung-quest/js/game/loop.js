@@ -21,9 +21,11 @@
   const MAX_STEP = 0.1;
   /** A frame that took longer than this is caught up by at most this much game time (AC-6 on slow devices). */
   const MAX_CATCHUP = 3;
-  /** Real seconds under 40 fps before the quality drops a tier; a single frame longer than STALL is ignored. */
+  /** Real seconds under 40 fps before the quality drops a tier; a frame longer than STALL is ignored
+   * unless STALLS of them come in a row: that is no hiccup, that is how slow the device is. */
   const SLOW_SECONDS = 3;
   const STALL = 2.5;
+  const STALLS = 3;
   /** Low tier: only the hero and this many nearest neighbours cast a shadow (PERF-02). */
   const NEAR_SHADOWS = 3;
   /** Medium tier: the closest neighbours that cast a shadow, and the farthest (m) one still does. */
@@ -452,14 +454,15 @@
 
   /**
    * Drop one tier when the real frame rate stays under 40 fps for SLOW_SECONDS of wall time.
-   * A lone stall (tab switch, a shader compile) and the 2 s after a tier change are ignored.
+   * A lone stall (tab switch, a shader compile; not STALLS of them in a row) and the 2 s after a tier change are ignored.
    */
   function monitor(real) {
     const s = S();
     if (!s.started || s.paused || s.hidden || s.frozen || !G.Settings.prefs.autoQuality || !s.autoQ)
       return;
     if (G.BootStream.making()) s.graceT = 2; // the town is still being built: not the device's own pace
-    if (s.graceT > 0 || real > STALL) {
+    s.stalls = real > STALL && s.graceT <= 0 ? s.stalls + 1 : 0;
+    if (s.graceT > 0 || (s.stalls > 0 && s.stalls < STALLS)) {
       s.graceT = Math.max(0, s.graceT - real);
       s.slowT = 0;
       return;

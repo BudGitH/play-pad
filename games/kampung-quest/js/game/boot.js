@@ -61,6 +61,7 @@
       size: { w: 1, h: 1 },
       avgDt: 1 / 60,
       slowT: 0,
+      stalls: 0,
       graceT: 0,
       downgrades: 0,
       autoQ: params.get("autoq") !== "0",

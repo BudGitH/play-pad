@@ -508,7 +508,7 @@ export function installGroundingProbe() {
 /** Page side: show the cells of small parts that the world hides away from the hero (env-kit.js updateNear); no frame runs after. */
 function showAllCells() {
   window.KQ.Game.S.world.group.children.forEach((m) => {
-    if (/^batch:/.test(m.name)) m.visible = true;
+    if (/^batch:/.test(m.name) || m.userData.span) m.visible = true;
   });
 }
 

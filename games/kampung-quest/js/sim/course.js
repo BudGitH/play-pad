@@ -15,7 +15,7 @@
   "use strict";
   KQ.Sim = KQ.Sim || {};
 
-  /** Usual speeds a time is worked out from (m/s): the top speeds of Sim.Vehicle and Sim.Mount, and a run. */
+  /** Usual speeds a time is worked out from (m/s): copies of the top speeds in Sim.Vehicle and Sim.Mount, and a run. */
   const TOP = { car: 12.5, lorry: 9.6, moto: 10, bike: 7.4, camel: 7.9, foot: 4.4 };
   /** The share of the top speed a good driver keeps up through a course, and the seconds a checkpoint costs. */
   const PACE = 0.62;
@@ -70,8 +70,8 @@
     return best.d;
   }
 
-  /** What the hero moves on in this course: the first ride it asks for, or "foot". */
-  const paceOf = (def) => TOP[(def.ride && def.ride[0]) || "foot"] || TOP.foot;
+  /** The speed a time is worked out from: the slowest ride the course takes, so that no choice costs a star. */
+  const paceOf = (def) => Math.min(...(def.ride || ["foot"]).map((r) => TOP[r] || TOP.foot));
 
   /** The three-star and two-star times of a course in seconds (from its first checkpoint to its last). */
   function times(def) {
@@ -86,10 +86,10 @@
     return secs <= t.two ? 2 : 1;
   }
 
-  /** A course under way, with the first `passed` checkpoints behind the hero already (a loaded game). */
+  /** A course under way, with the `passed` checkpoints (indexes) behind the hero already (a loaded game). */
   function create(def, passed) {
-    const n = Math.max(0, Math.min(def.at.length, Math.floor(passed) || 0));
-    return { def, done: def.at.map((p, i) => i < n), rival: 0, rivalHome: false };
+    const seen = passed || [];
+    return { def, done: def.at.map((p, i) => seen.indexOf(i) !== -1), rival: 0, rivalHome: false };
   }
 
   /** The checkpoints to go to now: the next one, or in a free course all that are left (as indexes). */

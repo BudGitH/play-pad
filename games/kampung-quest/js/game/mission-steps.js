@@ -211,8 +211,8 @@
   }
 
   /**
-   * Per-step update (from Loop.stepActors): the bubble clock, the chip, the escort follow and the
-   * ride check.
+   * Per-step update (from Loop.stepActors): the bubble clock, the chip, the escort follow, the
+   * steps on the move (course, chase, lift), the party and the ride check.
    */
   function update(dt) {
     M.now += dt;

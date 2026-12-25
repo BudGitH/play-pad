@@ -57,7 +57,7 @@
       "Mission done! +" +
       res.reward.coins +
       " coins" +
-      (res.reward.bonus > 0 ? " (" + res.reward.bonus + " bonus for being quick!)" : "") +
+      (res.reward.bonus > 0 ? " (" + res.reward.bonus + " bonus!)" : "") +
       (names.length ? " and a sticker: " + names.join(", ") : "")
     );
   }
@@ -160,7 +160,8 @@
     }
     G.Audio.play("good");
     G.UI.dismissToast("nenek");
-    G.UI.toast("New mission: " + m.title, "gold", 4200);
+    const seen = sim().missions.completed().indexOf(m.id) !== -1;
+    G.UI.toast((seen ? "Once more: " : "New mission: ") + m.title, "gold", 4200);
     if (m.beat) G.UI.toast("Beat the bubble for a bonus. No rush, though!", "hint", 4200);
     S().hudDirty = true;
     if (A) G.Moves.pointWay(A);

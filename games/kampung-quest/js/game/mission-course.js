@@ -30,6 +30,7 @@
     wrongT: 0,
     rival: null,
     kids: [],
+    leaving: [],
     first: null,
   };
 
@@ -59,13 +60,13 @@
 
   /* ------------------------------ the course ------------------------------ */
 
-  /** Start (or go on with) a course that has `count` checkpoints behind it. */
-  function begin(id, count) {
+  /** Start (or go on with) a course that has the `passed` checkpoints (indexes) behind it. */
+  function begin(id, passed) {
     end();
     R.id = id;
-    R.run = Course().create(KQ.Sim.COURSES[id], count);
+    R.run = Course().create(KQ.Sim.COURSES[id], passed);
     R.giggleT = 1;
-    if (R.run.def.rival) beginRival(count);
+    if (R.run.def.rival) beginRival(passed.length);
     if (R.run.def.look === "kid") beginHiders();
   }
 
@@ -74,8 +75,12 @@
     if (!R.id) return;
     G.CourseLook.hide();
     G.LifeChip.clear("run");
-    if (R.rival) G.Actors.leave(R.rival);
-    R.kids.forEach((a) => a.busy && a.want && G.Actors.leave(a));
+    R.kids
+      .concat(R.rival || [])
+      .filter((a) => a.busy && a.want)
+      .forEach((a) => G.Actors.leave(a));
+    R.leaving = R.leaving.concat(R.kids, R.rival || []);
+    R.kids = [];
     R.id = R.run = R.rival = null;
   }
 
@@ -89,7 +94,7 @@
     G.Party.pop(done + " / " + total);
     if (R.run.def.look === "kid") foundHider(i);
     if (done === total) R.first = R.rival ? !R.run.rivalHome : null;
-    G.MissionFlow.notify({ type: "course", target: p.target });
+    G.MissionFlow.notify({ type: "course", target: p.target, who: i });
   }
 
   /** Riding through on the wrong ride (or on foot) counts for nothing: say what is missing, now and then. */
@@ -103,8 +108,7 @@
       .some((i) => U.dist(h.x, h.z, def.at[i][0], def.at[i][1]) <= def.r);
     if (!near) return;
     R.wrongT = 8;
-    const words = { car: "a car", bike: "a bicycle", moto: "a motorcycle", lorry: "the lorry" };
-    const need = def.ride ? words[def.ride[0]] || "a " + def.ride[0] : null;
+    const need = def.ride ? KQ.Sim.RIDE_WORD[def.ride[0]] : null;
     G.UI.toast(need ? "This one is for " + need + "!" : "This one is on foot!", "hint", 2600);
   }
 
@@ -221,18 +225,24 @@
     chip();
   }
 
+  /** Move the rival and the children, and those of a course that is over until they are gone. */
+  function stepActors(dt) {
+    R.leaving = R.leaving.filter((a) => a.busy && !a.want);
+    new Set(R.kids.concat(R.rival || [], R.leaving)).forEach((a) => a && G.Actors.step(a, dt));
+  }
+
   /** Per frame, with the tracker's progress (or null): start, run or put away the course. */
   function update(p, dt) {
     R.t += dt;
     G.CourseLook.update(dt);
-    [R.rival].concat(R.kids).forEach((a) => a && G.Actors.step(a, dt));
+    stepActors(dt);
     const o = p ? p.options.find((x) => x.type === "course") : null;
     if (!o) end();
     if (p && p.paused) return G.CourseLook.hide();
     if (p) checkMount(p);
     if (!o) return;
     const fresh = R.id !== o.target || R.run.done.filter(Boolean).length !== p.count;
-    if (fresh) begin(o.target, p.count);
+    if (fresh) begin(o.target, p.passed);
     step(p, dt);
   }
 
@@ -241,7 +251,6 @@
     if (o.type === "mount") return nearestRide(o.ride);
     const def = KQ.Sim.COURSES[o.target];
     if (def.ride && !Course().suits(def, rideNow())) return nearestRide(def.ride);
-    if (R.id !== o.target) return { x: def.at[0][0], z: def.at[0][1] }; // accepted this very frame
     if (R.id !== o.target) return { x: def.at[0][0], z: def.at[0][1] }; // accepted this very frame
     const near = nearestLeft();
     if (!near || (def.look === "kid" && near.d < WARM)) return null;
@@ -254,5 +263,5 @@
     return { id: R.id, left, ride: rideNow(), look: G.CourseLook.debug(), first: R.first };
   }
 
-  G.MissionCourse = { update, target, rideNow, debug, wonRace: () => R.first };
+  G.MissionCourse = { update, target, debug, wonRace: () => R.first };
 })((window.KQ = window.KQ || {}));

@@ -13,9 +13,9 @@
   text-shadow:
     0 0 6px rgba(0, 0, 0, 0.55),
     0 4px 0 rgba(120, 70, 0, 0.75);
-  animation: kq-pop 0.95s ease-out both;
+  animation: kq-party-pop 0.95s ease-out both;
 }
-@keyframes kq-pop {
+@keyframes kq-party-pop {
   0% {
     opacity: 0;
     transform: translate(-50%, -20%) scale(0.5);

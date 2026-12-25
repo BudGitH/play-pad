@@ -77,14 +77,22 @@ function installCompare() {
       const all = settled(slack);
       const game = shot({});
       const none = shot({ sphere: (x, y, z) => sphere(x, y, z, -4) });
-      const [diff, broken] = [game, none].map((p) => off(all, p, slack));
-      return { at: `${place} ${minute} ${yaw}`, diff, broken, saved: all.calls - game.calls };
+      const bare = shot({ box: () => false });
+      const [diff, broken, noShade] = [game, none, bare].map((p) => off(all, p, slack));
+      return {
+        at: `${place} ${minute} ${yaw}`,
+        diff,
+        broken,
+        noShade,
+        saved: all.calls - game.calls,
+      };
     });
   };
 }
 
 const PLACES = {
   Singapore: { url: GAME, views: [["hawker", 720], ["hawker", 450], ["hawker", 1110], ["bus_stop", 1110]] }, // prettier-ignore
+  "Singapore, medium": { url: GAME.replace("q=low", "q=med"), views: [["hawker", 1110]] },
   // the last steps of its easing light: one step of 255 is let pass there
   Makkah: {
     slack: 1, url: GAME + "&region=haramain", views: [[null, 720], [null, 1060]] }, // prettier-ignore
@@ -106,7 +114,14 @@ for (const [name, { url, views, slack = 0 }] of Object.entries(PLACES)) {
       "draw calls saved",
     ).toBeGreaterThan(0);
     if (name === "Singapore")
-      expect(rows.some((r) => r.broken > 0), "too little room is noticed").toBe(true); // prettier-ignore
+      expect(
+        rows.some((r) => r.broken > 0),
+        "too little room is noticed",
+      ).toBe(true);
+    expect(
+      rows.some((r) => r.noShade > 0),
+      "a missing shadow is noticed",
+    ).toBe(true);
     await page.close();
   });
 }
@@ -149,5 +164,27 @@ test("a frame leaves everything switched on, and joints that moved unseen are se
     };
   });
   expect(r).toEqual({ same: true, root: true, unseen: false, drawn: true });
+  await page.close();
+});
+
+test("the title backdrop's shadows, drawn once for all its views, leave out nothing", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const page = await boot(browser, GAME);
+  const asked = await kq(page, () => {
+    const { S, Loop } = window.KQ.Game;
+    const { Sight } = window.KQ.WorldParts;
+    const { box } = Sight;
+    let n = 0;
+    Sight.box = (b) => ((n += 1), box(b));
+    S.paused = true;
+    Loop.frame(0);
+    const inGame = n;
+    S.renderer.render(S.scene, S.camera); // as the backdrop does (boot.js titleOrbit)
+    Sight.box = box;
+    return { inGame: inGame > 0, outside: n - inGame };
+  });
+  expect(asked).toEqual({ inGame: true, outside: 0 });
   await page.close();
 });

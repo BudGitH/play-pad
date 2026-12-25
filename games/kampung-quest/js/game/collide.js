@@ -186,7 +186,7 @@
     const from = { x: pos.x, z: pos.z };
     const moved = resolve(near, pos, r);
     const far = Math.abs(pos.x - from.x) + Math.abs(pos.z - from.z) + r > SETTLE_REACH;
-    if (far) resolve(colliders, pos, r); // pushed out of the short list's ground
+    if (far) resolve(colliders, Object.assign(pos, from), r); // pushed off the short list's ground: once more with all
     if (!blockedAt(far ? colliders : near, pos.x, pos.z, r - 0.03)) return moved;
     const free = freeSpot(colliders, pos.x, pos.z, r);
     pos.x = free.x;

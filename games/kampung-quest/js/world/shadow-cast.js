@@ -48,8 +48,8 @@
       const shadow = lights[0].shadow;
       shadow.updateMatrices(lights[0]);
       const used = list.filter((it) => it.mesh.castShadow && it.mesh.visible);
-      if (map.autoUpdate) P.Sight.aim(camera, lights[0]);
-      const seen = map.autoUpdate ? P.Sight.box : () => true; // a map that is drawn once serves every later view
+      // only the game's own frames: the title backdrop draws its shadows once and looks at them from all sides
+      const seen = P.ShadowCast.forOneView ? P.Sight.box : () => true;
       used.forEach((it) => {
         it.mesh.castShadow = prepare(it, shadow.getFrustum(), shadow.mapSize.x, seen);
       });
@@ -61,5 +61,6 @@
     };
   }
 
-  P.ShadowCast = { add, drop, attach };
+  /** `forOneView`: the shadows are drawn for the view that P.Sight looks at, and anew for the next (draw-list.js). */
+  P.ShadowCast = { add, drop, attach, forOneView: false };
 })((window.KQ = window.KQ || {}));

@@ -158,8 +158,14 @@ test("escape: a body in a sealed room is put on open ground outside it, clear of
 test("settle in a whole town ends where a search through every collider ends", () => {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const town = Array.from({ length: 1500 }, () => {
-    const [x, z, w, d] = [rnd() * 60, rnd() * 60, 0.2 + rnd() * 1.2, 0.2 + rnd() * 1.2];
+  const town = Array.from({ length: 1500 }, (_, i) => {
+    const big = i % 150 ? 1 : 14; // a few whole buildings: out of one of them the way is longer than the short list
+    const [x, z] = [rnd() * 60, rnd() * 60];
+    const [w, d] = [0.2 + rnd() * 1.2 * big, 0.2 + rnd() * 1.2 * big];
+    if (i % 5 === 0) {
+      const a = rnd() * 3;
+      return C.orientedBox({ x, z, hx: w / 2, hz: d / 2, c: Math.cos(a), s: Math.sin(a) }, "car");
+    }
     return { minX: x, maxX: x + w, minZ: z, maxZ: z + d, kind: "table" };
   });
   let moved = 0;

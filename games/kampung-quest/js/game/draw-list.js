@@ -38,11 +38,12 @@
 
   /** Before a rendering: leave out what the picture cannot show. */
   function trim(s) {
-    const { Sight } = KQ.WorldParts;
+    const { Sight, ShadowCast } = KQ.WorldParts;
     Sight.aim(
       s.camera,
       s.scene.children.find((o) => o.isDirectionalLight),
     );
+    ShadowCast.forOneView = true;
     s.npcs.agents.forEach(trimPerson);
     s.scene.children.forEach(function (o) {
       if (!o.visible || !o.name.startsWith("vehicle-")) return;
@@ -55,6 +56,7 @@
   function restore() {
     off.forEach((o) => (o.visible = true));
     off.length = 0;
+    KQ.WorldParts.ShadowCast.forOneView = false;
   }
 
   G.DrawList = { trim, restore };

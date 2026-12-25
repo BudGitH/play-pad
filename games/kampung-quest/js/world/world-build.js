@@ -139,51 +139,85 @@
     fine: { storePlastic: 14 },
   };
 
+  /** Meshes made after Start join the town: the same surface, near-only lists and frozen places as the others. */
+  function letGrow(s) {
+    P.Stream.onAdded(function (mesh, part) {
+      if (P.Surface && s.surface) P.Surface.patch(mesh.material);
+      s.near.stale = true;
+      if (W.onGrow) W.onGrow(s.group, mesh, part);
+    });
+  }
+
+  /** The models that must be there before the instanced things (skyline, hens, swings) can be made. */
+  const INSTANCED = ["town", "green", "play"];
+
   /**
-   * Build the whole neighbourhood once: batched geometry, lights, sky, nav graph and the runtime
-   * handle.
+   * Build the neighbourhood: batched geometry, lights, sky, nav graph and the runtime handle. With P.Stream on, the
+   * meshes far from the hero are left to it. Resolves with the world; `opts.breathe` gives the page a frame in between.
    * @param scene the THREE scene to add the world to.
    * @param opts { quality, renderer } (quality defaults to 'high').
    * @returns the world object (update, heightAt, pois, colliders, walkGraph, ...).
    */
   function build(scene, opts) {
-    opts = opts || {};
-    if (KQ.region === "haramain" && KQ.Holy && KQ.Holy.buildWorld)
-      return KQ.Holy.buildWorld(scene, opts);
-    const tier = opts.quality || "high";
-    const kit = W.parts.makeKit(opts);
-    const L = P.LAYOUT;
-    const group = new THREE.Group();
-    group.name = "kampungWorld";
+    const o = opts || {};
+    const steps = KQ.region === "haramain" ? KQ.Holy.buildSteps : buildSteps;
+    return P.Stream.run(steps(scene, o), o.breathe);
+  }
+
+  /** What the area builders share: the plan, the lists they add to, and the kit's materials and sign sheets. */
+  function contextOf(L, kit) {
     const ctx = { L, colliders: [], lamps: [], pools: [], tables: [], atlas: kit.atlas };
     ctx.mats = kit.mats;
     ctx.atlas2 = kit.atlas2;
     ctx.win = kit.pat.windows;
     ctx.letterUV = kit.atlas.letterboxes();
+    return ctx;
+  }
+
+  /** The materials that glow at night, with how much. */
+  function glowing(mats) {
+    const { GLOW } = P.Materials;
+    return Object.keys(GLOW)
+      .filter((k) => mats[k])
+      .map((k) => ({ mat: mats[k], base: GLOW[k] }));
+  }
+
+  /** The build of the kampung in steps (see `build`). */
+  function* buildSteps(scene, opts) {
+    const tier = opts.quality || "high";
+    const kit = W.parts.makeKit(opts);
+    const L = P.LAYOUT;
+    const group = new THREE.Group();
+    group.name = "kampungWorld";
+    const ctx = contextOf(L, kit);
     const B = new P.Batch(P.Materials.UV_SCALES, CHUNK);
     B.floors = [];
-    const areas = W.parts.buildAreas(B, group, kit, ctx);
+    yield;
+    const areas = yield* W.parts.buildAreas(B, group, kit, ctx);
     areas.home = W.parts.makeHome(scene, kit, areas);
+    yield P.Stream.sets(INSTANCED);
     const inst = W.parts.buildInstanced(group, kit, ctx);
     kit.atlas.texture.needsUpdate = true;
     kit.atlas2.texture.needsUpdate = true;
-    B.build(kit.mats, group);
+    yield P.Stream.nearSets(B);
+    B.build(kit.mats, group, true);
+    yield;
     finishDetail(group, ctx, W.parts.makeHeightAt(B.floors));
     if (P.AOField && P.Surface) P.Surface.apply(group, P.AOField.build(L, ctx.colliders));
+    yield;
     freezeStatics(group);
     group.add(areas.centre.train.group, areas.centre.fountain.group, areas.centre.bay.group);
     scene.add(group);
     P.Sky.fromPrayerTimes();
     const rig = P.Lighting.create(scene, opts.renderer, tier);
-    rig.glow = Object.keys(P.Materials.GLOW)
-      .filter((k) => kit.mats[k])
-      .map((k) => ({
-        mat: kit.mats[k],
-        base: P.Materials.GLOW[k],
-      }));
+    rig.glow = glowing(kit.mats);
     const pl = pointLights(group, areas.mosque, L);
     const nav = P.Nav.build(L);
-    return W.runtime({ scene, group, kit, ctx, areas, inst, rig, nav, B, tier, pl });
+    const surface = Boolean(P.AOField && P.Surface);
+    const st = { scene, group, kit, ctx, areas, inst, rig, nav, B, tier, pl, surface };
+    letGrow(st);
+    yield;
+    return W.runtime(st);
   }
   /** Light pools, contact shadows, the kitchens' fire and smoke, and the map edge (need the final floors/colliders). */
   function finishDetail(group, ctx, heightAt) {
@@ -204,5 +238,5 @@
   }
 
   W.build = build;
-  W.helpers = { finishPois, lampPools };
+  W.helpers = { finishPois, lampPools, letGrow };
 })((window.KQ = window.KQ || {}));

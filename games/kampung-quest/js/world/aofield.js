@@ -70,13 +70,15 @@
   /** One blur pass along an axis: `step` between taps, `line` between lines. */
   function blurAxis(src, dst, r, step, line) {
     const inv = 1 / (2 * r + 1);
+    const end = RES - 1;
     for (let l = 0; l < RES; l++) {
       const base = l * line;
       let acc = 0;
       for (let k = -r; k <= r; k++) acc += src[base + clampI(k) * step];
       for (let i = 0; i < RES; i++) {
         dst[base + i * step] = acc * inv;
-        acc += src[base + clampI(i + r + 1) * step] - src[base + clampI(i - r) * step];
+        const [on, off] = [i + r + 1, i - r];
+        acc += src[base + (on > end ? end : on) * step] - src[base + (off < 0 ? 0 : off) * step];
       }
     }
   }

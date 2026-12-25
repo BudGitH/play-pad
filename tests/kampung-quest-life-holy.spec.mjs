@@ -21,8 +21,8 @@ test("a guide gives the missions and a hello to a pilgrim is the salaam", async 
     ]),
   );
   // Every mission on offer here is a Haramain one: h_ (the hotel guides), hj_ (the Hajj road), md_
-  // (Madinah) or hz_ (the Hijaz quarter). No kampung mission (sg_ or the older ids) reaches this world.
-  expect(r.missions.every((id) => /^(h|hj|md|hz)_/.test(id))).toBe(true);
+  // (Madinah) hz_ (the Hijaz quarter) or hg_ (on the move). No kampung mission (sg_ or the older ids) reaches this world.
+  expect(r.missions.every((id) => /^(h|hj|md|hz|hg)_/.test(id))).toBe(true);
   expect(r.target).toMatchObject({ kind: "npc", id: "guide_makkah" });
   expect(
     r.stars,

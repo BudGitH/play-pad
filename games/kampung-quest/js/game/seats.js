@@ -240,6 +240,18 @@
     return real;
   }
 
+  /**
+   * Try the seats again once the whole town is there (hedges far from the start are made after it, boot-stream.js):
+   * takes those in plants out of the list and returns them.
+   */
+  function recheck(world, seats) {
+    indexes.delete(world);
+    const good = new Set(validated(world, seats));
+    const gone = seats.filter((s) => !good.has(s));
+    if (gone.length) seats.splice(0, seats.length, ...good);
+    return gone;
+  }
+
   /** Claim the free seat nearest to (x, z) within maxDist for `who`, or null. */
   function claim(seats, x, z, maxDist, who) {
     let best = null;
@@ -260,5 +272,5 @@
     });
   }
 
-  G.Seats = { build, claim, release, onFoliage, seatInFoliage, rejected: [] };
+  G.Seats = { build, recheck, claim, release, onFoliage, seatInFoliage, rejected: [] };
 })((window.KQ = window.KQ || {}));

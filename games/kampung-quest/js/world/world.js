@@ -58,20 +58,26 @@
     return bins;
   }
 
-  /** Build all scenery into the batch / group. Returns per-area results. */
-  function buildAreas(B, group, kit, ctx) {
+  /** Build all scenery into the batch / group, pausing between areas (stream.js, `run`). Returns per-area results. */
+  function* buildAreas(B, group, kit, ctx) {
     const L = ctx.L;
     P.Roads.build(B, ctx);
-    const blocks = L.blocks.map((b) => P.HDB.block(B, b, ctx));
+    const blocks = [];
+    for (const b of L.blocks) {
+      blocks.push(P.HDB.block(B, b, ctx));
+      yield;
+    }
     const hawker = P.Hawker.build(B, ctx);
     group.add(hawker.fans.mesh);
     const mosque = P.MosqueInside.build(B, group, kit.mats, ctx);
+    yield;
     const S = L.shops;
     P.Shops.row(B, S, ctx);
     P.Shops.fronts(B, S, ctx);
     const mart = P.CornerShops.mart(B, L.shopUnits[0], S, ctx);
     const pole = P.Services.barberPole(B, L.shopUnits[1], S, group);
     const barber = { pole, chair: P.CornerShops.barber(B, L.shopUnits[1], S, ctx) };
+    yield;
     const clinic = P.Clinic.build(B, L.shopUnits[2], S, ctx);
     const library = P.Services.library(B, L.library, ctx);
     const tailor = P.Tailor.build(B, ctx, L.tailor, {
@@ -79,7 +85,9 @@
       sub: "Baju & kain · Clothes",
     });
     const bins = outdoors(B, ctx);
-    const centre = P.Centre.build(B, ctx, kit);
+    yield;
+    const centre = yield* P.Centre.build(B, ctx, kit);
+    yield;
     P.Detail.roadWear(B, L);
     ctx.potSpots = [];
     P.Clutter.pots(B, ctx.colliders, ctx.potSpots);

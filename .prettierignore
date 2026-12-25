@@ -15,5 +15,6 @@ playwright-report/
 **/villager-kit-data.js
 **/crowd-body-data.js
 **/env-data-*.js
+**/kampung-quest/js/data/file-tables.js
 crowd-pieces.json
 **/kampung-quest-villagers/models/traces.json

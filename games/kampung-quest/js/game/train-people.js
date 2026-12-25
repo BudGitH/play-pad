@@ -156,8 +156,29 @@
     });
   }
 
+  /** For the tests: how far each strap-holder's hand is from the grip of the strap as it is drawn (m). */
+  function grips() {
+    const { RAIL, GRIP } = Car();
+    const { straps } = train().cars;
+    return T.people
+      .filter((m) => m.place.strap)
+      .map(function ({ who, at, place }) {
+        const hand = new THREE.Vector3().copy(handOf(who));
+        hand.applyAxisAngle(new THREE.Vector3(0, 1, 0), at.heading).add(at);
+        const k = [...straps.held.keys()].find((i) => {
+          const s = straps.list[i];
+          return (
+            Math.abs(s.x - place.strap.x) < 0.01 && Math.sign(s.z) === Math.sign(place.strap.z)
+          );
+        });
+        const s = straps.list[k];
+        return hand.distanceTo(new THREE.Vector3(s.x, RAIL.y - GRIP * straps.held.get(k), s.z));
+      });
+  }
+
   G.TrainPeople = {
     draw,
+    grips,
     debug: () => ({ aboard: T.people ? T.people.length : 0, drawn: T.drawn, swaps: T.swaps }),
   };
 })((window.KQ = window.KQ || {}));

@@ -112,6 +112,84 @@ test("AC2 the straps lag, lean the other way at the brake and come to rest", asy
   expect(Math.max(...lean.map(Math.abs))).toBeLessThan(1); // never up to the ceiling
 });
 
+test("AC2 a train that comes near or is put elsewhere at full speed does not throw the straps", async () => {
+  const worst = await kq(page, () => {
+    const T = window.KQ.Game.S.world.train;
+    const near = (dt, far) => T.update(dt, { x: T.state().x + far, z: T.car.position.z });
+    T.hold(true, "mrt_bay");
+    T.setX(560);
+    for (let i = 0; i < 120; i += 1) near(0.05, 0); // at rest
+    let most = 0;
+    const watch = () => (most = Math.max(most, Math.abs(T.cars.straps.lean)));
+    for (let i = 0; i < 100; i += 1) {
+      T.setX(560 - i); // 20 m/s, out of sight for the first half
+      near(0.05, i < 50 ? 400 : 0);
+      if (i >= 50) watch();
+    }
+    T.setX(260);
+    for (let i = 0; i < 20; i += 1) near(0.05, 0), watch();
+    T.release("mrt_pasir");
+    return most;
+  });
+  expect(worst).toBeLessThan(0.05);
+});
+
+// Minutes: two for every leg the train still has to run, round by the end of the line when it goes the other way.
+test("AC3 after a ride to a stop in the middle the train goes on the same way, and the boards say so", async () => {
+  const seen = await kq(page, () => {
+    const T = window.KQ.Game.S.world.train;
+    const at = { x: 98, z: -40 };
+    const arrive = (from, to) => {
+      T.stopAt(from);
+      T.hold(true, to);
+      T.setX(T.stations.find((s) => s.id === to).x);
+      T.release(to);
+      const says = JSON.parse(T.screens.text());
+      for (let t = 0; t < 17; t += 0.1) T.update(0.1, at);
+      return {
+        last: says.last,
+        boards: says.boards.map((b) => b.line),
+        next: JSON.parse(T.screens.text()).stop.name,
+      };
+    };
+    return [arrive("mrt_kampung", "mrt_town"), arrive("mrt_pasir", "mrt_town")];
+  });
+  expect(seen[0]).toEqual({
+    last: "Pasir Ris",
+    boards: ["10 min", "At platform", "2 min", "4 min"],
+    next: "Gelam Bay",
+  });
+  expect(seen[1]).toEqual({
+    last: "Kampung",
+    boards: ["2 min", "At platform", "6 min", "8 min"],
+    next: "Kampung",
+  });
+});
+
+test("a train that waits at the platform stays there with its doors open for the hero", async () => {
+  await goTo("mrt_kampung");
+  const seen = await kq(page, () => {
+    const G = window.KQ.Game;
+    const T = G.S.world.train;
+    T.stopAt("mrt_kampung");
+    const home = T.state().x;
+    G.Mrt.ride("mrt_gate_kampung");
+    const rows = [];
+    for (let i = 0; i < 600 && !window.__kq.mrt().aboard; i += 1) {
+      if (!T.state().held) T.stopAt("mrt_kampung"); // it waits for him
+      window.__kq.step(50, true);
+      if (T.state().held) rows.push([Math.abs(T.state().x - home), T.state().doors]);
+    }
+    G.HomeSeq.skip();
+    return { rows, after: T.state(), riding: window.__kq.mrt().riding };
+  });
+  expect(seen.rows.length).toBeGreaterThan(5);
+  expect(Math.max(...seen.rows.map((r) => r[0]))).toBeLessThan(0.01);
+  expect(Math.min(...seen.rows.map((r) => r[1]))).toBe(1);
+  expect(seen.riding).toBe(false);
+  expect([seen.after.at, seen.after.held, seen.after.doors]).toEqual(["mrt_town", false, 1]);
+});
+
 test("AC4 people sit and hold the straps, and nobody is drawn when the train is far", async () => {
   const seen = await kq(page, () => {
     const G = window.KQ.Game;
@@ -126,11 +204,12 @@ test("AC4 people sit and hold the straps, and nobody is drawn when the train is 
     window.__kq.step(50);
     const near = G.TrainPeople.debug();
     const held = [...T.cars.straps.held.values()];
+    const grips = G.TrainPeople.grips();
     G.Camera.clearShot();
     G.Player.release(P);
     window.__kq.place(98, -40.8, 0, true);
     window.__kq.step(50);
-    return { near, held, far: G.TrainPeople.debug().drawn };
+    return { near, held, grips, far: G.TrainPeople.debug().drawn };
   });
   expect(seen.near.aboard).toBe(20);
   expect(seen.near.drawn).toBeGreaterThan(4);
@@ -139,6 +218,8 @@ test("AC4 people sit and hold the straps, and nobody is drawn when the train is 
   // a strap gives a little until its grip is in the hand: more than this and it would look like rubber
   for (const k of seen.held) expect(k).toBeGreaterThan(0.95);
   for (const k of seen.held) expect(k).toBeLessThan(1.34);
+  expect(seen.grips).toHaveLength(5);
+  expect(Math.max(...seen.grips)).toBeLessThan(0.03);
 });
 
 /** Ride and look at every phase: what the boards say and where the hero is on the screen. */

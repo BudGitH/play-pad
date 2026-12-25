@@ -106,9 +106,8 @@
           return this.skipIn ? 0.02 : 3.5;
         },
         start() {
+          this.skipIn = T().state().at === st.id; // asked before it is held: a held train is "at" no station
           T().hold(true, st.id);
-          const s = T().state();
-          this.skipIn = s.at === st.id && Math.abs(s.x - cx) < 0.5;
           if (!this.skipIn) {
             T().setDoors(0);
             T().setX(cx + (otherX > cx ? 1 : -1) * 40);
@@ -124,13 +123,23 @@
           T().setX(cx);
         },
       },
-      { dur: 1.1, tick: (k) => T().setDoors(k), end: () => T().setDoors(1) },
+      {
+        dur: 1.1,
+        start() {
+          this.k0 = T().state().doors; // open already when it was waiting here
+        },
+        tick(k) {
+          T().setDoors(Math.max(this.k0, k));
+        },
+        end: () => T().setDoors(1),
+      },
     ];
   }
 
   /**
    * Point the scene's camera (and let it see the floor the hero is on: the hall's walls must not stop it up on the
-   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance; `more` = other fields of the shot (`cut`: jump there; `open`: nothing pulls the camera in).
+   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance; `more` =
+   * other fields of the shot (`cut`: jump there; `open`: nothing pulls the camera in).
    */
   function look(yaw, pitch, dist, more) {
     return {

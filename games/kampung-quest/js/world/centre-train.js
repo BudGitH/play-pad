@@ -139,12 +139,13 @@
     S.doors = 0.01;
   }
 
-  /** Park the train dwelling in station `id` with the doors open (`place` redraws it). */
+  /** Park the train dwelling in station `id` with the doors open, going on the way it went (`place` redraws it). */
   function stopAtStation(S, st, id, place) {
     const i = st.findIndex((s) => s.id === id);
     if (i < 0) return;
     dwellAt(S, st, i);
-    S.dir = i === 0 ? 1 : -1;
+    if (i === 0) S.dir = 1;
+    if (i === st.length - 1) S.dir = -1;
     S.doors = 1;
     place();
   }
@@ -168,16 +169,16 @@
     return { i, next: i, moving: false, t: 0, x: st[i].x, dir: -1, held: false, doors: 1 };
   }
 
-  /** How hard the train pulls and how fast it runs, felt by the straps: measured from where it was last frame. */
-  function motion(o, dt) {
+  /** How hard the train pulls and how fast it runs, measured from where it was last frame; seen by the straps when `near`. */
+  function motion(o, dt, near) {
     const F = o.felt;
     if (dt <= 0) return;
     let v = (o.S.x - F.x) / dt;
-    if (Math.abs(v) > 90) v = 0; // it was put somewhere else
+    if (Math.abs(v) > 90) F.v = F.pull = v = 0; // it was put somewhere else: nobody felt that
     const pull = (v - F.v) / dt;
     F.pull += (pull - F.pull) * Math.min(1, dt * 8);
     Object.assign(F, { x: o.S.x, v });
-    o.cars.straps.swing(dt, F.pull, v);
+    if (near) o.cars.straps.swing(dt, F.pull, v);
   }
 
   /** The parts worth drawing from `at` (the hero): the furnished train or its plain version, a platform's moving things. */
@@ -193,7 +194,7 @@
     );
     o.psd.mesh.visible = o.fans.mesh.visible = o.screens.platform.visible = by;
     if (by) o.fans.spin(dt);
-    if (near) motion(o, dt);
+    motion(o, dt, near);
   }
 
   /**

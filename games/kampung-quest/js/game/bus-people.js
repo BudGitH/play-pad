@@ -20,6 +20,8 @@
   /** The way through the bus is along this line (lateral m), between the poles. */
   const AISLE = 0;
   const GAP = 0.9;
+  /** After this many seconds of the stop nobody sets off for the door any more, but for the first one (s). */
+  const LATEST = 9;
   const S = () => G.S;
 
   /** The pavement spot outside the front door, in the world. */
@@ -27,7 +29,28 @@
     return G.Rig.toWorld(m.B.car, m.OUTSIDE, 0, m.DOOR);
   }
 
-  /** Crowd people waiting at the stop and close enough to walk to the door in time. */
+  /** Is the straight way from a to b free? The first bit does not count while it is taken: the bench he sits on. */
+  function free(a, b) {
+    const n = Math.max(1, Math.ceil(U.dist(a.x, a.z, b.x, b.z) / 0.2));
+    let up = false;
+    for (let i = 0; i <= n; i += 1) {
+      const x = a.x + ((b.x - a.x) * i) / n;
+      const z = a.z + ((b.z - a.z) * i) / n;
+      const clear = G.CrowdZones.clear(S().world, x, z, 0.25);
+      if (up && !clear) return false;
+      up = up || clear;
+    }
+    return up;
+  }
+
+  /** The way of a waiting person to the door: straight, or to the kerb first and along it. Null: something is in the way. */
+  function wayTo(p, to) {
+    if (free(p, to)) return [{ x: to.x, z: to.z }];
+    const kerb = { x: p.x, z: to.z };
+    return free(p, kerb) && free(kerb, to) ? [kerb, { x: to.x, z: to.z }] : null;
+  }
+
+  /** Crowd people waiting at the stop, close enough to walk to the door in time and with a free way there. */
   function waitingNow(m) {
     const C = S().crowd;
     if (!C) return [];
@@ -39,7 +62,8 @@
         !p.gone &&
         !p.leaving &&
         p.show > 0.6 &&
-        U.dist(p.x, p.z, at.x, at.z) < m.BOARD_REACH,
+        U.dist(p.x, p.z, at.x, at.z) < m.BOARD_REACH &&
+        wayTo(p, at) !== null,
     );
   }
 
@@ -60,10 +84,25 @@
     for (let i = 0; i < n.off; i += 1) B.plan.push({ at: OFF_AT + i * GAP, type: "off" });
     for (let i = 0; i < n.on; i += 1) B.plan.push({ at: ON_AT + i * GAP, type: "on" });
     B.pending = n.on;
+    B.sent = 0; // how many of them have set off
+    B.coming = []; // who is on the way to the door: { p, idx }
+  }
+
+  /** Somebody on the way who gave up (held up by a bicycle, say, and gone since): the bus does not wait for them. */
+  function dropLost(B) {
+    (B.coming || []).filter((c) => c.p.leaving).forEach((c) => settle(B, c.idx));
+  }
+
+  /** One of those who set off is aboard, or never will be: the seat is no longer kept for them. */
+  function settle(B, idx) {
+    B.coming = B.coming.filter((c) => c.idx !== idx);
+    B.reserved = (B.reserved || []).filter((i) => i !== idx);
+    B.pending = Math.max(0, B.pending - 1);
   }
 
   /** Fire the events that are due (the doors must be open enough to step through). */
   function step(B) {
+    dropLost(B);
     if (!B.plan.length || B.doors < 0.6) return;
     const m = G.Bus.model();
     while (B.plan.length && B.plan[0].at <= B.elapsed) {
@@ -123,11 +162,12 @@
     return free.length ? free[Math.floor(G.Occupants.rng() * free.length)] : -1;
   }
 
-  /** A waiting person walks up to the front door; on arrival they step in and sit down. */
+  /** A waiting person walks up to the front door; on arrival they step in and sit down. Too late: the next bus. */
   function board(m) {
     const waiting = waitingNow(m);
     const idx = freeSeat(m);
-    if (!waiting.length || idx < 0) {
+    const late = m.B.elapsed > LATEST && m.B.sent > 0;
+    if (!waiting.length || idx < 0 || late) {
       m.B.pending = Math.max(0, m.B.pending - 1);
       return;
     }
@@ -136,18 +176,17 @@
       (a, b) => U.dist(a.x, a.z, to.x, to.z) - U.dist(b.x, b.z, to.x, to.z),
     )[0];
     m.B.reserved.push(idx);
-    G.CrowdWalkers.redirect(S().crowd, p, [{ x: to.x, z: to.z }], () => arrive(m, p, idx));
+    m.B.sent += 1;
+    m.B.coming.push({ p, idx });
+    G.CrowdWalkers.redirect(S().crowd, p, wayTo(p, to), () => arrive(m, p, idx));
   }
 
   /** The waiting person is at the door: they leave the crowd and walk in. */
   function arrive(m, p, idx) {
     const B = m.B;
-    const release = () => (B.reserved = (B.reserved || []).filter((i) => i !== idx));
-    if (B.state !== "stop") {
-      release();
-      B.pending = Math.max(0, B.pending - 1);
-      return; // the bus has gone: they go on their way (crowd-walkers lingers and re-routes them)
-    }
+    if (!B.coming.some((c) => c.p === p)) return; // that stop is over: they go on their way
+    if (B.state !== "stop") return settle(B, idx); // the bus has gone (crowd-walkers lingers and re-routes them)
+    B.coming = B.coming.filter((c) => c.p !== p); // at the door: from here on they get in
     p.leaving = true;
     p.show = 0;
     p.gone = true;
@@ -155,8 +194,7 @@
     const seat = G.Occupants.seatsOf(B.car)[idx];
     G.Occupants.walkIn(B.car, person, inPath(m, seat), m.WALK, function () {
       G.Occupants.seat(B.car, person, idx);
-      release();
-      B.pending = Math.max(0, B.pending - 1);
+      settle(B, idx);
       B.boarded += 1;
     });
   }

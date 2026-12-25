@@ -27,6 +27,7 @@
     if (!btn) make();
     onTap = on ? fn : null;
     btn.style.display = on ? "block" : "none";
+    G.S.root.classList.toggle("kq-can-skip", Boolean(on)); // the Jump button steps aside (hud-ui.css)
     if (!on) return;
     btn.textContent = word || "Skip ride";
     btn.setAttribute("aria-label", line);

@@ -349,7 +349,7 @@ def bay_size(x):
 
 @model("pr_station_rib", ground=False, ao=2.0, ao_gain=0.5)
 def pr_station_rib(m):
-    """One 4.2 m bay of the caterpillar barrel roof (x -2.1..2.1), springing at z = 0, crown 6.6 m, pink hump panels."""
+    """One 4.2 m bay of the caterpillar barrel roof (x -2.1..2.1), springing at z = 0, crown 6.6 m, grey-blue hump panels (colour slot hump)."""
     half = [0, 7, 14, 20, 25, 29, 32, 34, 44, 58, 74, 90]
     degs = half + [180 - d for d in reversed(half[:-1])]
 
@@ -374,7 +374,7 @@ def pr_station_rib(m):
         for a, b in ((0, cut), (n - cut, n)):
             part = skin[a:b + 1]
             grid(m, metal, [r[:4] for r in part], flip)
-            grid(m, "paint:e7a0b5", [r[3:6] for r in part], flip)
+            grid(m, "paint:@hump=a9b7c4", [r[3:6] for r in part], flip)
             grid(m, metal, [r[5:] for r in part], flip)
         grid(m, metal, skin[cut:n - cut + 1], flip)
     for i, flip in ((0, False), (n, True)):  # the underside of the two springing edges
@@ -398,7 +398,7 @@ def pr_station_end(m):
     grid(m, "metal:f1f3f4", [[r[-1] for r in outer], [r[-1] for r in inner]])  # the lip
     for i, flip in ((0, False), (-1, True)):
         grid(m, "metal:aeb6bb", [outer[i], inner[i]], flip)
-    m.sweep("paint:e7a0b5", [(x, y, z + 0.008) for x, y, z in (section(6.79, 6.39, d, 1.31) for d in degs)], 0.075, 6, up=(1, 0, 0))
+    m.sweep("paint:@hump=a9b7c4", [(x, y, z + 0.008) for x, y, z in (section(6.79, 6.39, d, 1.31) for d in degs)], 0.075, 6, up=(1, 0, 0))
 
 
 # ---------------------------------------------------------------------------------------------- the water park

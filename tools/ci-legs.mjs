@@ -240,8 +240,8 @@ export const LEGS = [
   {
     id: "startup",
     name: "KQ start-up",
-    // 166 s in CI for the first six tests (2026-12-25); four more since (PLAY-041), estimated.
-    steps: [kq({ startup: 270 })],
+    // 166 s in CI for the first six start-up tests (2026-12-25); four more since (PLAY-041), estimated.
+    steps: [kq({ startup: 270, mrt: 200 })],
   },
   {
     id: "nightly",

@@ -34,8 +34,11 @@
   const DWELL = 8;
   /** With the hero aboard and staying on, the doors stay open only this long (s). */
   const DWELL_RIDER = 3.5;
-  /** The bus waits at most this long (s) beyond DWELL for people still walking up to it. */
-  const WAIT_MORE = 6;
+  /**
+   * The bus waits for everybody who has set off for its door or is getting out; this many seconds beyond DWELL is only
+   * the net under somebody who is stuck. Who may still set off: LATEST in bus-people.js.
+   */
+  const WAIT_MORE = 24;
   /** Held this long (s) by someone beside its path, the bus creeps past at CREEP m/s (see creepCap). */
   const CREEP_AFTER = 6;
   const CREEP = 0.8;
@@ -76,6 +79,7 @@
     elapsed: 0,
     plan: [],
     pending: 0,
+    sent: 0,
     leaving: 0,
     trip: -1,
     alighted: 0,

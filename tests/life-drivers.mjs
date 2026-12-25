@@ -212,7 +212,6 @@ export function salaamRuleScenario() {
   for (const m of greetable().slice(0, 14)) {
     const key = m.outfit.group + m.kid;
     if (groups.has(key) || !G.S.crowd.byId.get(m.id)) continue;
-    groups.add(key);
     run(2); // the gap between hellos
     if (!G.S.crowd.byId.get(m.id)) continue; // walked off meanwhile
     const before = k.hi().count;
@@ -220,7 +219,9 @@ export function salaamRuleScenario() {
     const said = k.hi().last;
     // judge the rule by the person actually greeted (a nearer neighbour may answer instead), and only new hellos
     const who = said && k.hi().count > before && G.S.crowd.byId.get(said.id);
-    if (who) seen.push({ group: who.outfit.group, muslim: who.outfit.group === "malay", said });
+    if (!who) continue; // a shop counter or a car was nearer: try the next one of this kind
+    groups.add(who.outfit.group + who.kid);
+    seen.push({ group: who.outfit.group, muslim: who.outfit.group === "malay", said });
   }
   return seen;
 }

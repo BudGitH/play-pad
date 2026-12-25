@@ -18,3 +18,15 @@
 | PM, AC6: fans seen at Pasir Ris only                                                            | Not a defect: four fans hang at every station (`centre-mrt.js` `fansOf`); in the other pictures the blades are seen edge on           |
 | Skip covered the Jump button on an upright phone                                                | Jump steps aside while Skip is up: it does nothing on a ride                                                                          |
 | The carriage is 11.5 m with two doors a side; a real one has four                               | Accepted: the train was scaled to the game's platforms; four doors is in `docs/IDEAS.md`                                              |
+
+## Rounds 2 and 3
+
+| Role        | Baseline | Value | Satisfaction            | Verdict                          |
+| ----------- | -------- | ----- | ----------------------- | -------------------------------- |
+| Senior PM   | -        | -     | -                       | NEEDS_REVISION, on evidence only |
+| Priya & kid | met      | met   | medium (interim)        | -                                |
+| Maya        | met      | met   | low to medium (interim) | -                                |
+
+Added for these rounds and accepted: the ride on a desktop (1366 x 768) and a tablet from gate to exit, the fans at all four stations, and how the time was measured (the game's own loop in steps of 50 ms, from the tap on the gate until the hero is free).
+
+After the third and last round the PM had two points open, both because no picture showed them. Both are held by tests: the minutes to the next train on the boards (`kampung-quest-mrt.spec.mjs`, "the boards say so") and at most 400 draw calls during the ride and at every station (same file, and `-quality-mrt`). **Gate:** baseline and value are met for both personas. Not checked: a real phone, and how the spoken stop sounds.

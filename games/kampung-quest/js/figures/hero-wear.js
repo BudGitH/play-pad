@@ -94,11 +94,11 @@
   });
 
   const plainBuild = F.build;
-  /** The heroes are built in their own look; not with `undressed`: then the caller dresses the rig (as Dani). */
+  /** The heroes are built in their own look. */
   F.build = function (spec) {
     const s = typeof spec === "string" ? F.CAST[spec] : spec;
     const group = plainBuild(s);
-    if (!s || !s.heroBody || s.undressed) return group;
+    if (!s || !s.heroBody) return group;
     const { rig } = group.userData;
     F.dressHumanHero(rig, null, s);
     F.setHeadPiece(rig, s.head);

@@ -150,7 +150,6 @@
     P.Stream.onAdded(function (mesh, part) {
       if (P.Surface && s.surface) P.Surface.patch(mesh.material);
       s.near.stale = true;
-      if (s.tune) s.tune(mesh);
       if (W.onGrow) W.onGrow(s.group, mesh, part);
     });
   }
@@ -199,7 +198,6 @@
     const ctx = contextOf(L, kit);
     const B = new P.Batch(P.Materials.UV_SCALES, CHUNK);
     B.floors = [];
-    B.rest = [];
     yield;
     const areas = yield* W.parts.buildAreas(B, group, kit, ctx);
     areas.home = W.parts.makeHome(scene, kit, areas);
@@ -211,7 +209,7 @@
     B.build(kit.mats, group, true);
     yield;
     finishDetail(group, ctx, W.parts.makeHeightAt(B.floors));
-    if (P.AOField && P.Surface) P.Surface.apply(group, () => P.AOField.build(L, ctx.colliders));
+    if (P.AOField && P.Surface) P.Surface.apply(group, P.AOField.build(L, ctx.colliders));
     yield;
     freezeStatics(group);
     group.add(areas.centre.train.group, areas.centre.fountain.group, areas.centre.bay.group);

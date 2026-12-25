@@ -38,23 +38,6 @@
     return out;
   }
 
-  /** The things ({ x, z }) of the one and of the other side of the cut, as far as there are any. */
-  const sides = (list) =>
-    [list.filter((o) => o.x < CUT), list.filter((o) => o.x >= CUT)].filter((s) => s.length);
-
-  /** Note on a mesh that stands on one side only which ground it covers, so that `show` can leave it out. */
-  function span(im) {
-    const e = im.instanceMatrix.array;
-    const box = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
-    for (let i = 0; i < im.count; i += 1) {
-      const [x, z] = [e[i * 16 + 12], e[i * 16 + 14]];
-      Object.assign(box, { x0: Math.min(box.x0, x), x1: Math.max(box.x1, x) });
-      Object.assign(box, { z0: Math.min(box.z0, z), z1: Math.max(box.z1, z) });
-    }
-    im.userData.span = box;
-    return im;
-  }
-
   /** Cut every such mesh of the world's group in two; a mesh on one side only stays as it is. */
   function split(group) {
     group.children
@@ -83,5 +66,5 @@
     });
   }
 
-  P.FarInstances = { split, show, sides, span };
+  P.FarInstances = { split, show };
 })((window.KQ = window.KQ || {}));

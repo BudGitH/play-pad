@@ -210,7 +210,7 @@
       arrive(tex, standIn());
       mgr.itemEnd(url);
     };
-    P.Tex.turn.then(() => (img.src = url));
+    img.src = url;
   }
 
   /**
@@ -296,8 +296,6 @@
     anisotropy: 4,
     half: false,
     reliefLater: false,
-    /** The photos are asked for when this is fulfilled: boot.js lets the first models go before them. */
-    turn: Promise.resolve(),
     SETS,
     set,
     setAnisotropy,

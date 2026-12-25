@@ -216,18 +216,10 @@
    * stay one draw call. `fine[key]` = a smaller cell (metres) for a bucket the crowded town piles
    * tens of thousands of triangles into (a 72 m cell drew the whole street's shop fronts and
    * shelves to show one corner of it; AC-14 at 4x CPU throttle).
-   * `town` = the big batch in world coordinates: far meshes may be made after Start (stream.js), and so may the shapes
-   * that were put off (`later`): then the meshes are planned again when all shapes are there.
+   * `town` = the big batch in world coordinates: far meshes may be made after Start (stream.js).
    */
   Batch.prototype.build = function (materials, group, town) {
     const jobs = plan(this, materials);
-    const { rest } = this;
-    if (rest && rest.length)
-      return P.Stream.sortEarly(jobs, make, group, {
-        rest: rest.splice(0).map((fn) => () => fn(this)),
-        plan: () => plan(this, materials),
-        clear: () => this.buckets.clear(),
-      });
     this.buckets.clear();
     return P.Stream.sort(jobs, make, group, town);
   };

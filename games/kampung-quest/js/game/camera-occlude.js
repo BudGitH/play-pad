@@ -87,13 +87,11 @@
     return o.isInstancedMesh ? Boolean(o.userData.occluder) : true;
   }
 
-  const AT_ORIGIN = new THREE.Matrix4();
   /** The corners of a geometry as the matrix `m` places them, three numbers each. */
   function placedCorners(geo, m) {
     const pos = geo.attributes.position;
     const plain =
       pos.array && pos.itemSize === 3 && !pos.normalized && !pos.isInterleavedBufferAttribute;
-    if (plain && m.equals(AT_ORIGIN)) return pos.array; // the town's merged meshes are in world coordinates already
     const e = m.elements;
     const out = new Float64Array(pos.count * 3);
     for (let i = 0; i < pos.count; i += 1) {

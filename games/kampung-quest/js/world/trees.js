@@ -154,10 +154,6 @@
     group.add(trunk, canopy, leafCards);
     return { trunk, canopy, leafCards };
   }
-  /** The number of tree `i` among those of its kind: its leaves fall the same way however many trees are drawn. */
-  const byKindIndex = (trees, i) =>
-    trees.slice(0, i).filter((t) => (t.kind === "rain") === (trees[i].kind === "rain")).length;
-
   /** Realistic look: forked trunks per kind, a dark inner canopy volume, dense photo cards. */
   function foliageTrees(group, mats, trees, lists) {
     const F = P.Foliage;
@@ -168,12 +164,9 @@
       im.userData.occluder = true;
       return im;
     });
+    const cards = F.canopies(group, mats, trees);
     group.add(trunks[0], trunks[1]);
-    // 13 000 leaf cards, each worked out by itself: before Start only those of the trees near it
-    const numbered = trees.map((t, i) => Object.assign({ seed: byKindIndex(trees, i) }, t));
-    const leaves = (some) => F.canopies(group, mats, some).map(P.FarInstances.span);
-    P.FarInstances.sides(numbered).forEach((side) => P.Stream.place(side, group, leaves));
-    return { trunk: trunks[0] };
+    return { trunk: trunks[0], leafCards: cards[0], leafCardsStreet: cards[1] };
   }
 
   /** Shrub blobs (decoration, density-scaled on lower tiers, no colliders). */

@@ -103,16 +103,6 @@
     updateRoam(s);
   }
 
-  /** How much of an instanced plant or prop the tier shows, and whether it throws a shadow. */
-  function tune(s, im) {
-    if (!im.isInstancedMesh || !im.userData.density) return;
-    const d = HINTS[s.tier].propDensity;
-    const k = im.name.startsWith("treeLeaf") ? Math.max(0.65, d) : d; // keep canopies full
-    im.count = Math.round(im.userData.fullCount * k);
-    const lean = s.tier === "med" && MED_NO_SHADOW.test(im.name);
-    im.castShadow = s.tier !== "low" && !NO_SHADOW[im.name] && !lean;
-  }
-
   /**
    * Apply a quality tier: shadow size, prop density and the lite surface, without rebuilding the
    * world.
@@ -122,7 +112,14 @@
     s.rig.tier = s.tier;
     P.Lighting.applyShadowTier(s.rig.sun, s.tier);
     P.Lighting.placeSun(s.rig);
-    s.group.children.forEach((im) => tune(s, im));
+    s.group.children.forEach((im) => {
+      if (!im.isInstancedMesh || !im.userData.density) return;
+      const d = HINTS[s.tier].propDensity;
+      const k = im.name.startsWith("treeLeaf") ? Math.max(0.65, d) : d; // keep canopies full
+      im.count = Math.round(im.userData.fullCount * k);
+      const lean = s.tier === "med" && MED_NO_SHADOW.test(im.name);
+      im.castShadow = s.tier !== "low" && !NO_SHADOW[im.name] && !lean;
+    });
     if (P.Surface) P.Surface.setLite(s.tier === "low");
     setLightCount(s);
     P.Lighting.maybeBakeEnv(s.rig, s.minute, false);
@@ -202,7 +199,7 @@
 
   /** Build the public object from the internal state. */
   function runtime(st) {
-    const s = Object.assign(st, { fanAngle: 0, minute: 420, tune: (mesh) => tune(st, mesh) });
+    const s = Object.assign(st, { fanAngle: 0, minute: 420 });
     [s.pools, s.halos] = ["lampPools", "lampHalos"].map((n) => s.group.getObjectByName(n));
     s.roam = makeRoam(s.group, s.ctx);
     s.near = P.Env.nearSet(s.group);

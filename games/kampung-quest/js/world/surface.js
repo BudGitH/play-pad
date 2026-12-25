@@ -146,27 +146,11 @@
     return mat;
   }
 
-  /** One texel for a picture that is not worked out yet. */
-  function plain(...rgba) {
-    const t = new THREE.DataTexture(new Uint8Array(rgba), 1, 1, THREE.RGBAFormat);
-    t.needsUpdate = true;
-    return t;
-  }
-
-  /**
-   * Patch every opaque standard material under `root` and bind the shared textures. These come first thing after Start
-   * when the town streams (stream.js); until then: open sky, no contact shade, no roofs, even plaster.
-   * @param field a function that works out the occlusion field (AOField.build).
-   */
+  /** Patch every opaque standard material under `root` and bind the shared textures. */
   function apply(root, field) {
-    SHARED.kqAo.value = plain(255, 255, 0, 0);
-    SHARED.kqGrunge.value = plain(128, 0, 128, 0);
-    P.Stream.after(function () {
-      const f = field();
-      SHARED.kqAo.value = f.texture;
-      SHARED.kqAoO.value.copy(f.origin);
-    });
-    P.Stream.after(() => (SHARED.kqGrunge.value = P.Grunge.texture()));
+    SHARED.kqAo.value = field.texture;
+    SHARED.kqAoO.value.copy(field.origin);
+    SHARED.kqGrunge.value = P.Grunge.texture();
     const seen = new Set();
     root.traverse((o) => {
       const list = Array.isArray(o.material) ? o.material : [o.material];

@@ -87,18 +87,8 @@
   const gable = (b, i) =>
     b.diamond ? { wall: DIAMOND.brick[i % 2], band: 0xf4f3ee } : colours(b, 0);
 
-  /** The block's number as it stands on the end walls and on the core, painted on the sheet of signs. */
-  function numbers(f, ctx) {
-    const { num, band, core: wall, diamond } = f.b;
-    const [ink, ground] = diamond ? ["#d07f93", "#f4f3ee"] : ["#ffffff", band];
-    return {
-      gable: ctx.atlas.blockNumber(num, ink, ground),
-      core: ctx.atlas.coreNumber(num, wall, ink),
-    };
-  }
-
   /** The end walls: ribs, small windows, and on the town side of a `mural` block a rainbow relief. */
-  function gables(B, f, numbers) {
+  function gables(B, f, ctx) {
     const b = f.b;
     const zm = (f.zw + f.zb) / 2;
     const { VOID_H, FLOOR_H } = P.HDB;
@@ -112,8 +102,11 @@
       }
       if (art) E().put(B, "hdb_mural", x, VOID_H + FLOOR_H, zm, rot);
       corridorEnd(B, f, x, side);
+      const uv = b.diamond
+        ? ctx.atlas.blockNumber(b.num, "#d07f93", "#f4f3ee")
+        : ctx.atlas.blockNumber(b.num, "#ffffff", b.band);
       B.box("plaster", x + side * 0.2, f.top - 1.5, zm, 0.4, 2.7, 3.4, b.diamond ? TRIM : b.band);
-      B.plane("decal", x + side * 0.41, f.top - 1.5, zm, 3.1, 2.3, rot, numbers.gable);
+      B.plane("decal", x + side * 0.41, f.top - 1.5, zm, 3.1, 2.3, rot, uv);
     });
   }
 
@@ -128,9 +121,10 @@
   }
 
   /** The core: louvred stair floors on both faces, the number under the roof, the motor room's crown. */
-  function core(B, f, numbers) {
+  function core(B, f, ctx) {
     const b = f.b;
     const { VOID_H, FLOOR_H } = P.HDB;
+    const uv = ctx.atlas.coreNumber(b.num, b.core, b.diamond ? "#d07f93" : "#ffffff");
     const [za, zb] = [Math.min(f.zc, f.zw), Math.max(f.zc, f.zw)];
     B.aabb("plaster", f.xc - 2.7, VOID_H, za, f.xc + 2.7, f.top + 2.8, zb, b.core);
     [
@@ -144,7 +138,7 @@
       }
       B.box("plaster", f.xc, f.top + 1.4, z, CORE, 2.8, 0.24, b.core);
       B.box("plaster", f.xc, f.top + 2.86, z, CORE + 0.3, 0.16, 0.6, TRIM);
-      B.plane("decal", f.xc, f.top + 1.35, z + d * 0.13, 1.8, 2.6, rot, numbers.core);
+      B.plane("decal", f.xc, f.top + 1.35, z + d * 0.13, 1.8, 2.6, rot, uv);
     });
   }
 
@@ -171,5 +165,5 @@
     });
   }
 
-  P.HdbFaces = { numbers, bays, corridor, windows, gables, core, roof };
+  P.HdbFaces = { bays, corridor, windows, gables, core, roof };
 })((window.KQ = window.KQ || {}));

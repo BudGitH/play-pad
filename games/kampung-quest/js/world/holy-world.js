@@ -475,7 +475,6 @@
     const kit = holyKit(opts);
     const B = new P.Batch(Object.assign({}, P.Materials.UV_SCALES, P.HolyKit.UV), CHUNK);
     B.floors = [];
-    B.rest = [];
     const group = new THREE.Group();
     group.name = "holyWorld";
     const ctx = { B, colliders: [], plays: [], lamps: [], mats: kit.mats, atlas: kit.atlas };

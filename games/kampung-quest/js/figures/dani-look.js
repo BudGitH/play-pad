@@ -15,13 +15,11 @@
   // ---------- the head piece on his skull ----------
   const OLD_Y = 0.097;
   /** His skull's sections and centre in head units (origin = the neck joint), from the model. */
-  let measured = null;
-  const skull = function () {
-    if (measured) return measured; // (his body is loaded by itself, js/data/files.js: not there yet while scripts run)
+  const skull = (function () {
     const D = F.DaniBodyData;
     const k = 0.105 / D.head.radii[0];
     const [, y0, z0] = D.joints.head;
-    measured = {
+    return {
       cy: (D.head.centre[1] - y0) * k,
       top: (D.head.crown - y0) * k,
       rows: D.head.sections.map((s) => [
@@ -31,12 +29,11 @@
         (s.cz - z0) * k + 0.0012,
       ]),
     };
-    return measured;
-  };
+  })();
 
   /** The skull's section at a height: [rx, rz, cz], closing to a point at the crown. */
   function sectionAt(y) {
-    const R = skull().rows;
+    const R = skull.rows;
     if (y <= R[0][0]) return R[0].slice(1);
     for (let i = 1; i < R.length; i += 1) {
       if (y > R[i][0]) continue;
@@ -44,13 +41,13 @@
       return [1, 2, 3].map((c) => R[i - 1][c] * (1 - f) + R[i][c] * f);
     }
     const last = R[R.length - 1];
-    const s = Math.sqrt(Math.max(0, (skull().top - y) / (skull().top - last[0])));
+    const s = Math.sqrt(Math.max(0, (skull.top - y) / (skull.top - last[0])));
     return [last[1] * s, last[2] * s, last[3]];
   }
 
   /** Is a point inside his skull? */
   function inside(x, y, z) {
-    if (y >= skull().top) return false;
+    if (y >= skull.top) return false;
     const [rx, rz, cz] = sectionAt(y);
     return (x / rx) ** 2 + ((z - cz) / rz) ** 2 < 1;
   }
@@ -132,7 +129,7 @@
     const out = splitCrown(splitCrown(geo));
     const pos = out.attributes.position;
     const d = new THREE.Vector3();
-    const cz = skull().rows[4][3];
+    const cz = skull.rows[4][3];
     for (let i = 0; i < pos.count; i += 1) {
       d.set(pos.getX(i), pos.getY(i) - OLD_Y, pos.getZ(i));
       const len = d.length();
@@ -140,9 +137,9 @@
       d.divideScalar(len);
       const was = reach(inOld, d, OLD_Y, 0);
       raiseFront(d);
-      const now = reach(inside, d, skull().cy, cz);
+      const now = reach(inside, d, skull.cy, cz);
       const r = (len / was) * now + (len > was * 0.97 ? LIFT : 0);
-      pos.setXYZ(i, d.x * r, skull().cy + d.y * r, cz + d.z * r);
+      pos.setXYZ(i, d.x * r, skull.cy + d.y * r, cz + d.z * r);
     }
     if (pos.count) out.computeVertexNormals();
     out.computeBoundingSphere();
@@ -185,7 +182,7 @@
     if (hatted[key]) return hatted[key];
     const D = F.DaniBodyData;
     const k = 0.105 / D.head.radii[0];
-    const helmet = F.helmetGeometry(spec, { k, y: skull().cy, z: -D.joints.head[2] * k });
+    const helmet = F.helmetGeometry(spec, { k, y: skull.cy, z: -D.joints.head[2] * k });
     const hair = spec.hair || F.DANI.head.colour;
     const crop = F.daniHeadPiece(longer(hair));
     // the plain spot of the picture the hair is drawn with
@@ -210,7 +207,7 @@
       F.headPieceGeometry({ type: "human_crop", colour: F.DANI.head.colour }),
     );
     hat.computeBoundingBox();
-    const rim = F.Hats.wide(spec.type) ? skull().cy + 0.05 : hat.boundingBox.min.y;
+    const rim = F.Hats.wide(spec.type) ? skull.cy + 0.05 : hat.boundingBox.min.y;
     hatted[key] = F.Geo.merge([hat.clone(), nape(crop, rim + TUCK)]);
     return hatted[key];
   };

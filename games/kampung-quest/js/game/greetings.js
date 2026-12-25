@@ -279,6 +279,8 @@
     if (hits) p.px = Math.max(half + 4, box.left - 8 - half);
   }
 
+  /** Seconds between two looks at where the HUD cards are: each one makes the browser lay the page out. */
+  const HUD_EVERY = 0.15;
   const HUD_SELECTORS = ".kq-tl > *:not([hidden]), .kq-topright > *, .kq-pill, .kq-min-chip";
 
   /** The HUD cards a bubble must not sit on, in stage pixels. */
@@ -340,8 +342,9 @@
     const lay = layout(list);
     lay.hidden.forEach((p) => (p.b.node.el.hidden = true));
     if (!lay.shown.length) return; // measuring the HUD makes the browser lay the page out
-    const box = actionBox(s);
-    const hud = hudBoxes(s);
+    if (!st.hud || st.now - st.hud.at > HUD_EVERY)
+      st.hud = { at: st.now, box: actionBox(s), cards: hudBoxes(s) };
+    const { box, cards: hud } = st.hud;
     lay.shown.forEach((p) => (clearOfAction(p, box), clearOfHud(p, hud, s), put(s, st, p)));
   }
 

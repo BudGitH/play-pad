@@ -54,20 +54,24 @@
     return list;
   }
 
-  /** Build the district into the shared batch; returns { train, fountain, bay, list }. */
-  function build(B, ctx, kit) {
+  /** Build the district into the shared batch, in steps; returns { train, fountain, bay, list }. */
+  function* build(B, ctx, kit) {
     const L = ctx.L;
     P.CentreKit.TREES.length = 0;
     P.Centre.ctx = ctx;
     const before = ctx.atlas.y + ctx.atlas.rowH;
     P.CentreRoads.build(B, ctx);
     P.CentreMrt.build(B, ctx);
+    yield;
     P.CentreMall.build(B, ctx);
     P.CentreLibrary.build(B, ctx);
     P.CentreBazaar.build(B, ctx);
+    yield;
     P.CentrePark.build(B, ctx);
     P.BusPark.build(B, ctx);
+    yield;
     P.Gelam.build(B, ctx);
+    yield;
     const bay = P.GelamBay.build(B, ctx, kit);
     P.PasirShore.build(B, ctx);
     P.Pasir.build(B, ctx);

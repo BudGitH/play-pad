@@ -184,6 +184,7 @@
     m.visible = on;
     if (on) m.position.set(at.x, at.y - 0.1, at.z);
     if (on) m.rotation.set(at.slope || 0, at.heading || 0, 0, "YXZ");
+    KQ.WorldParts.Env.moved(m);
   }
 
   /** A long climb can be skipped: the button ends the whole scene, and the hero stands at its end. */

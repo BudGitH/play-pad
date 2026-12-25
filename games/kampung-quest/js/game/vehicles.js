@@ -224,7 +224,7 @@
 
   /** Build the parked vehicles once the world exists (lazily, from the first update). */
   function ensure() {
-    prepare(null);
+    if (!V.wait) prepare(null);
   }
 
   /**
@@ -244,7 +244,10 @@
       return;
     }
     spots.forEach((spot) => defer.add(() => void spawn(spot), "vehicle " + spot.kind));
-    if (G.Bus) defer.add(() => G.Bus.update(0), "bus");
+    defer.add(() => {
+      V.wait = false;
+      if (G.Bus) G.Bus.update(0);
+    }, "bus");
     G.Traffic.prepare(defer);
   }
 
@@ -894,6 +897,9 @@
   G.Vehicles = {
     update,
     prepare,
+    /** Build nothing yet: the models are still being loaded; `prepare(queue)` ends this (boot-stream.js). */
+    hold: () => (V.wait = true),
+    waiting: () => Boolean(V.wait),
     groundGaps,
     target,
     press,

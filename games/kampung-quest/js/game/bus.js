@@ -131,6 +131,7 @@
   /** Build the bus once the kampung world exists. */
   function ensure() {
     const s = S();
+    if (G.Vehicles.waiting()) return;
     if (B.ready || !s || !s.world || !s.scene || G.VehicleSpots.region() !== "kampung") return;
     if (!KQ.WorldParts || !KQ.WorldParts.LAYOUT) return;
     B.ready = true;

@@ -46,10 +46,11 @@
     if (P.AOField) P.AOField.res = lite ? 512 : 1024;
   }
 
-  /** Every texture the scene's materials use (each once). */
+  /** Every texture the materials of a scene (or of a list of objects) use (each once). */
   function sceneTextures(scene) {
     const seen = new Set();
-    scene.traverse(function (o) {
+    const each = scene.isObject3D ? (fn) => scene.traverse(fn) : (fn) => scene.forEach(fn);
+    each(function (o) {
       [].concat(o.material || []).forEach(function (m) {
         Object.keys(m).forEach((k) => m[k] && m[k].isTexture && seen.add(m[k]));
       });

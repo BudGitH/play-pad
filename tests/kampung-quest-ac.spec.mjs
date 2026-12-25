@@ -212,6 +212,14 @@ async function checkMission(page) {
   expect(s.completed).toContain("prata_for_nenek");
   expect(s.stickers).toContain("sticker_prata");
   expect(s.coins).toBeGreaterThanOrEqual(coins - 2 + 5);
+  await endParty(page);
+}
+
+/** The celebration opens by itself once the talk is over (PLAY-035); its big button goes on with the day. */
+async function endParty(page) {
+  await step(page, 600);
+  await page.locator(".kq-party-acts button.primary").click();
+  expect((await state(page)).ui.modal, "the party is over").toBeNull();
 }
 
 /** Being served at a counter is a short scene since PLAY-033: press its Skip button, if it plays. */
@@ -1364,6 +1372,11 @@ test("AC-14 / AC-6 slow device: auto-downgrade without a recompile; the game day
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
   await open(page, "?q=high");
   const programs = () => kq(page, () => window.KQ.Game.S.renderer.info.programs.length);
+  // the rest of the town, and the shaders of the lower tiers, come after Start (PLAY-039); no tier drops before
+  await expect
+    .poll(() => kq(page, () => window.__kq.stream().stage), { timeout: 100_000 })
+    .toBe("drawing");
+  expect(await kq(page, () => window.__kq.stats().downgrades)).toBe(0);
   const p0 = await programs();
   await expect
     .poll(() => kq(page, () => window.__kq.stats().downgrades), { timeout: 120_000 })

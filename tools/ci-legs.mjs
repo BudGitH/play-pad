@@ -238,6 +238,12 @@ export const LEGS = [
     steps: [kq({ taif: 75 })],
   },
   {
+    id: "startup",
+    name: "KQ start-up",
+    // 166 s in CI on 2026-12-25 (one run, so rounded up). Room for the next specs of the boot.
+    steps: [kq({ startup: 200 })],
+  },
+  {
     id: "nightly",
     name: "Nightly: KQ Makkah east road, slow tests",
     when: "nightly",

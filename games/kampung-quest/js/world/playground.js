@@ -214,6 +214,18 @@
 
   /** The moving parts as one skinned mesh, a bone for each. */
   function movers(group, mat, play) {
+    play.props = {};
+    const paint = { vertexColors: true, roughness: 0.5, metalness: 0.08 };
+    const skin = mat || new THREE.MeshStandardMaterial(paint);
+    held(group, skin, play);
+    if (!play.movers.length) return play;
+    const late = play.movers.map((m) => P.Env.setOf(m.kind.parts[0])).find((s) => s !== "play");
+    P.Stream.whenSet(late || "play", group, () => moving(group, skin, play));
+    return play;
+  }
+
+  /** The mesh of the moving parts, bone by bone. */
+  function moving(group, mat, play) {
     const bones = play.movers.map((m) => {
       const b = new THREE.Bone();
       b.position.set(m.at.x, m.at.y, m.at.z);
@@ -222,11 +234,7 @@
       m.bone = b;
       return b;
     });
-    const paint = { vertexColors: true, roughness: 0.5, metalness: 0.08 };
-    const mesh = new THREE.SkinnedMesh(
-      rigid(play.movers),
-      mat || new THREE.MeshStandardMaterial(paint),
-    );
+    const mesh = new THREE.SkinnedMesh(rigid(play.movers), mat);
     bones.forEach((b) => mesh.add(b));
     mesh.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4()); // prettier-ignore
@@ -237,23 +245,20 @@
     mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x / n, 1.2, c.z / n), 14);
     group.add(mesh);
     play.mesh = mesh;
-    play.props = held(group, mesh.material, play);
-    return play;
   }
 
-  /** What a rider takes along (a swim ring, a mat): ride id -> a hidden mesh of its own, shown by play-ride.js. */
+  /** What a rider takes along (a swim ring, a mat): play.props[ride id], a hidden mesh, shown by play-ride.js. */
   function held(group, mat, play) {
-    const out = {};
-    Object.values(play.rides).forEach((r) => {
-      if (!r.prop) return;
+    const some = Object.values(play.rides).filter((r) => r.prop);
+    const one = (r) => {
       const m = new THREE.Mesh(P.Env.geometry(r.prop), mat);
       m.name = "playProp:" + r.id;
       m.visible = false;
       m.castShadow = true;
       group.add(m);
-      out[r.id] = m;
-    });
-    return out;
+      play.props[r.id] = m;
+    };
+    some.forEach((r) => P.Stream.whenSet(P.Env.setOf(r.prop), group, () => one(r)));
   }
 
   /** The parts' geometry joined, every vertex tied to its own bone. */

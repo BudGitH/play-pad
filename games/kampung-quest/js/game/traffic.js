@@ -91,7 +91,7 @@
   /** Build the pool: one car per allowed slot of the best tier (queued behind the loading bar when given a Defer). */
   function prepare(defer) {
     const s = S();
-    if (T.ready || !s || !s.world || !s.scene) return;
+    if (T.ready || !s || !s.world || !s.scene || (!defer && G.Vehicles.waiting())) return;
     T.ready = true;
     const n = ST().countFor("high", G.VehicleSpots.region());
     for (let i = 0; i < n; i += 1) {

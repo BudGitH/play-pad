@@ -192,12 +192,15 @@
   /** The turning chicken of every shawarma spit of the world, one instanced mesh; returns its per-frame update. */
   function spits(group, mats, list) {
     if (!list.length) return () => undefined;
-    const geo = P.Env.geometry("cook_spit_meat");
-    const mesh = P.instanced(geo, mats.paint, list, {});
-    mesh.name = "cookSpits";
-    group.add(mesh);
+    let mesh = null;
+    P.Stream.whenSet("cook", group, function () {
+      mesh = P.instanced(P.Env.geometry("cook_spit_meat"), mats.paint, list, {});
+      mesh.name = "cookSpits";
+      group.add(mesh);
+    });
     let a = 0;
     return function (dt) {
+      if (!mesh) return;
       a = (a + dt * 0.7) % (Math.PI * 2);
       list.forEach((p, i) => mesh.setMatrixAt(i, P.compose(p.x, p.y, p.z, a + i, 1, 1, 1)));
       mesh.instanceMatrix.needsUpdate = true;

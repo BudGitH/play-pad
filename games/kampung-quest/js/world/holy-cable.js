@@ -135,32 +135,17 @@
     valley(c);
   }
 
-  /** The red cabin drawn plainly (floor, corner posts, waist-high sides, roof and hanger), while the model is missing. */
-  function cabinStand(group) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.5 });
-    const add = (w, h, d, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      group.add(m);
-    };
-    add(2.8, 0.1, 2, 0, -0.05, 0);
-    add(2.9, 0.16, 2.1, 0, 2.35, 0);
-    add(0.1, 1.6, 0.1, 0, 3.2, 0);
-    [-1, 1].forEach((x) => [-1, 1].forEach((z) => add(0.09, 2.3, 0.09, x * 1.36, 1.15, z * 0.96)));
-    add(2.8, 0.75, 0.07, 0, 0.375, -0.98);
-    [-1.38, 1.38].forEach((x) => add(0.07, 0.75, 2, x, 0.375, 0));
-  }
-
   /** The cabin group with `park(city)`: it waits at that city's station. */
   function cabin(kit) {
     const group = new THREE.Group();
     group.name = "cableCabin";
-    if (has("tf_cabin"))
+    P.Stream.whenSet("taif", group, () => {
       P.Env.pieces("tf_cabin").forEach((p) => {
-        group.add(new THREE.Mesh(p.geometry, kit.mats[p.key] || kit.mats.paint));
+        const m = new THREE.Mesh(p.geometry, kit.mats[p.key] || kit.mats.paint);
+        m.castShadow = m.receiveShadow = true;
+        group.add(m);
       });
-    else cabinStand(group);
-    group.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+    });
     const api = {
       group,
       held: false,

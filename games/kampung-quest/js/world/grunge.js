@@ -10,38 +10,6 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const N = 512;
 
-  /** Periodic value noise: lattice of `period` cells over the whole tile, smooth-stepped. */
-  function periodic(seed) {
-    const r = P.rng(seed);
-    const g = new Float32Array(256 * 256).map(() => r());
-    return function (u, v, period) {
-      const x = u * period;
-      const y = v * period;
-      const xi = Math.floor(x);
-      const yi = Math.floor(y);
-      let fx = x - xi;
-      let fy = y - yi;
-      fx = fx * fx * (3 - 2 * fx);
-      fy = fy * fy * (3 - 2 * fy);
-      const at = (a, b) => g[(b % period & 255) * 256 + (a % period & 255)];
-      const top = at(xi, yi) * (1 - fx) + at(xi + 1, yi) * fx;
-      const bot = at(xi, yi + 1) * (1 - fx) + at(xi + 1, yi + 1) * fx;
-      return top * (1 - fy) + bot * fy;
-    };
-  }
-  /** Fractal sum of periodic octaves starting at `base` cells. */
-  function fbm(noise, u, v, base, oct) {
-    let s = 0;
-    let a = 0.5;
-    let p = base;
-    for (let i = 0; i < oct; i++) {
-      s += a * noise(u, v, p);
-      p *= 2;
-      a *= 0.5;
-    }
-    return s / (1 - Math.pow(0.5, oct));
-  }
-
   /** Vertical streak field (wrapping in both axes). */
   function streakField() {
     const f = new Float32Array(N * N);
@@ -62,24 +30,59 @@
     return f;
   }
 
+  /** For every texel along one side: its cell, the next cell and the smooth step between them, `period` cells a side. */
+  function cellsOf(period) {
+    const cells = { a: new Uint16Array(N), b: new Uint16Array(N), f: new Float64Array(N) };
+    for (let i = 0; i < N; i++) {
+      const x = (i / N) * period;
+      const xi = Math.floor(x);
+      const f = x - xi;
+      cells.a[i] = xi % period;
+      cells.b[i] = (xi + 1) % period;
+      cells.f[i] = f * f * (3 - 2 * f);
+    }
+    return cells;
+  }
+
+  /** Add one octave of the noise lattice `g` to the whole tile. */
+  function addOctave(out, g, period, amp) {
+    const { a, b, f } = cellsOf(period);
+    for (let y = 0; y < N; y++) {
+      const [top, low, fy] = [a[y] * 256, b[y] * 256, f[y]];
+      for (let x = 0; x < N; x++) {
+        const fx = f[x];
+        const up = g[top + a[x]] * (1 - fx) + g[top + b[x]] * fx;
+        const down = g[low + a[x]] * (1 - fx) + g[low + b[x]] * fx;
+        out[y * N + x] += amp * (up * (1 - fy) + down * fy);
+      }
+    }
+  }
+
+  /** Fractal sum of `oct` periodic octaves, the first of `base` cells a side, for the whole tile. */
+  function field(seed, base, oct) {
+    const r = P.rng(seed);
+    const g = new Float32Array(256 * 256).map(() => r());
+    const out = new Float64Array(N * N);
+    for (let i = 0; i < oct; i++) addOctave(out, g, base * 2 ** i, 0.5 ** (i + 1));
+    const whole = 1 - Math.pow(0.5, oct);
+    for (let i = 0; i < out.length; i++) out[i] /= whole;
+    return out;
+  }
+
   /** Fill the RGBA bytes. */
   function fill(data, streaks) {
-    const nA = periodic(11);
-    const nB = periodic(23);
-    const nC = periodic(37);
+    const macro = field(11, 4, 4);
+    const fine = field(23, 16, 3);
+    const wet = field(37, 3, 3);
     const sp = P.rng(5);
-    for (let y = 0; y < N; y++) {
-      for (let x = 0; x < N; x++) {
-        const u = x / N;
-        const v = y / N;
-        const i = (y * N + x) * 4;
-        const macro = fbm(nA, u, v, 4, 4);
-        const fine = fbm(nB, u, v, 16, 3) * 0.8 + (sp() < 0.04 ? sp() * 0.2 : 0.1);
-        data[i] = Math.round(Math.min(1, Math.max(0, (macro - 0.5) * 1.6 + 0.5)) * 255);
-        data[i + 1] = Math.round(Math.min(1, streaks[y * N + x] * 0.7) * 255);
-        data[i + 2] = Math.round(Math.min(1, fine) * 255);
-        data[i + 3] = Math.round(fbm(nC, u, v, 3, 3) * 255);
-      }
+    const byte = (v) => Math.round(Math.min(1, v) * 255);
+    for (let k = 0; k < N * N; k++) {
+      const i = k * 4;
+      const speck = sp() < 0.04 ? sp() * 0.2 : 0.1;
+      data[i] = byte(Math.max(0, (macro[k] - 0.5) * 1.6 + 0.5));
+      data[i + 1] = byte(streaks[k] * 0.7);
+      data[i + 2] = byte(fine[k] * 0.8 + speck);
+      data[i + 3] = byte(wet[k]);
     }
   }
 
@@ -101,5 +104,5 @@
     return t;
   }
 
-  P.Grunge = { texture, periodic, fbm };
+  P.Grunge = { texture };
 })((window.KQ = window.KQ || {}));

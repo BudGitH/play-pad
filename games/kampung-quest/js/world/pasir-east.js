@@ -191,6 +191,7 @@
   function tip(m, [x, z], y, lean, k) {
     m.rotation.set(-k * 1.45, 0, -lean * k * 0.9);
     m.position.set(x + lean * k * 0.3, y + k * 0.05, z - k * 0.35);
+    P.Env.moved(m);
   }
 
   /** The ball and the ten pins of the hero's lane, as meshes of their own (game/bowling.js moves them). */
@@ -216,6 +217,7 @@
         ball.position.set(x + side, y + r, start - d);
         ball.rotation.x = -turn;
         ball.visible = start - d > z - 5.6;
+        P.Env.moved(ball);
       },
       /** The falling pins `t` seconds after the ball reached them; then they are swept away. */
       tumble(fallen, t) {

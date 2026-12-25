@@ -38,7 +38,7 @@
     ["mpv", 2],
     ["sedan", 3],
     ["mpv", 6],
-    ["sedan", 16],
+    ["sedan", 1],
     ["taxi", 2],
     ["mpv", 10],
     ["sedan", 7],

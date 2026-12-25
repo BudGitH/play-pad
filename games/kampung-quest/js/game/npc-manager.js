@@ -29,12 +29,13 @@
 
   /**
    * Build the NPC manager: the shared path graph, seats and goal slots, plus one hidden agent per
-   * cast member.
+   * cast member. With `few` only the first of them; the others follow one by one (`grow`) while the game already
+   * runs, or at once when somebody asks for one by name.
    * @param scene the THREE scene agents are added to; world the built neighbourhood; sim the pure
    *   sim.
    * @returns the manager object M that the other functions here take as their first argument.
    */
-  function create(scene, world, sim) {
+  function create(scene, world, sim, few) {
     const holy = KQ.region === "haramain"; // the kampung cast stays home: pilgrims are the crowd
     const pathP = G.Path.build(world);
     const M = {
@@ -46,21 +47,45 @@
       slots: holy ? { men: [], women: [] } : G.NpcGoals.buildSlots(world),
       agents: [],
       byId: {},
+      todo: [],
       lastMinute: -1,
       dirty: true,
     };
     const ids = holy ? Object.keys(KQ.Sim.GUIDES) : KQ.Sim.NPC_IDS;
     const helpers = KQ.Sim.helpersOf(holy ? "haramain" : "kampung");
-    ids.concat(helpers, G.Villagers.cast(1)).forEach(function (id) {
-      const A = G.NpcAgent.create(scene, id, KQ.Sim.NPC_PROFILE[id].name);
-      A.group.visible = false;
-      M.agents.push(A);
-      M.byId[id] = A;
-      if (G.Villagers.isOne(id)) A.villager = true;
-      else if (holy || KQ.Sim.HELPERS[id]) placeGuide(M, A);
-      if (holy && A.villager) G.Villagers.settle(M, A, "makkah", placeAt);
-    });
+    M.todo = ids.concat(helpers, G.Villagers.cast(1));
+    M.order = M.todo.slice();
+    M.order.forEach((id) =>
+      Object.defineProperty(M.byId, id, { get: () => arrive(M, id), configurable: true }),
+    );
+    if (few) arrive(M, M.todo[0]);
+    else while (grow(M));
     return M;
+  }
+
+  /** Make one member of the cast. In a game that runs already they are put where their day has them now. */
+  function arrive(M, id) {
+    M.todo.splice(M.todo.indexOf(id), 1); // first: somebody who cannot be made is not tried for ever
+    const A = G.NpcAgent.create(M.scene, id, KQ.Sim.NPC_PROFILE[id].name);
+    const holy = KQ.region === "haramain";
+    A.group.visible = false;
+    M.agents.push(A);
+    Object.defineProperty(M.byId, id, { value: A, enumerable: true });
+    if (G.Villagers.isOne(id)) A.villager = true;
+    else if (holy || KQ.Sim.HELPERS[id]) placeGuide(M, A);
+    if (holy && A.villager) G.Villagers.settle(M, A, "makkah", placeAt);
+    if (M.onArrive) M.onArrive(A);
+    if (!M.sim) return A;
+    if (A.villager) G.Villagers.dressAll(M);
+    evaluate(M, true, [A]);
+    A.show = 0; // fades in, like somebody who comes out of a door
+    return A;
+  }
+
+  /** Make the next member of the cast; false when everybody is here. */
+  function grow(M) {
+    if (M.todo.length) arrive(M, M.todo[0]);
+    return M.todo.length > 0;
   }
 
   /** Where a guide or helper stands: its place plus an offset, and the way it faces. */
@@ -190,7 +215,7 @@
    */
   function stepOut(M, A, x, z, facing) {
     const h = G.Collide.openHeading(M.world.colliders, x, z, facing, FACE_REACH);
-    const i = M.agents.indexOf(A);
+    const i = M.order.indexOf(A.id);
     const k = A.villager ? 1 + (i % (QUEUE_SLOTS - 1)) : i % QUEUE_SLOTS; // the first place is the cast's
     const out = k * QUEUE_GAP;
     const side = (k % 2 ? -1 : 1) * (k ? QUEUE_SWAY : 0);
@@ -216,12 +241,12 @@
 
   /**
    * Ask the schedule what each NPC should be doing now and re-plan only the agents whose routine
-   * changed.
+   * changed (of everybody, or of `some`).
    */
-  function evaluate(M, instant) {
+  function evaluate(M, instant, some) {
     const minute = M.sim.clock.minute;
     const state = M.sim.prayer.state();
-    M.agents.forEach(function (A) {
+    (some || M.agents).forEach(function (A) {
       // a guide stands still, a villager in a holy city strolls; an escorted kid follows the hero
       if (A.guide || A.roams || A.escort) return;
       const r = KQ.Sim.Schedule.routineFor(A.id, minute, state);
@@ -360,8 +385,18 @@
     return best;
   }
 
+  /** Drop the seats that turn out to stand in plants, now that the whole town is there; who sat there moves on. */
+  function recheckSeats(M) {
+    G.Seats.recheck(M.world, M.seats).forEach(function (s) {
+      M.agents.forEach((A) => A.id === s.taken && (A.routineKey = ""));
+      M.dirty = true;
+    });
+  }
+
   G.Npcs = {
     create,
+    grow,
+    recheckSeats,
     update,
     snapAll,
     nearest,

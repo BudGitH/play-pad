@@ -135,6 +135,17 @@
     withoutReading(renderer, () => renderer.compile(view, camera));
   }
 
+  /**
+   * The same for materials in use, under other lights than those of the picture (a quality tier not in play yet).
+   * three takes the lights of a material for settled when it has compiled it: make it look again at the next draw.
+   */
+  function linkOther(renderer, scene, camera, objects) {
+    link(renderer, scene, camera, objects);
+    objects.forEach((o) =>
+      [].concat(o.material).forEach((m) => (renderer.properties.get(m).lightsStateVersion = -1)),
+    );
+  }
+
   /** Resolves when the driver has finished (or cannot tell); the page keeps drawing meanwhile. */
   async function linked(renderer, breathe) {
     const gl = renderer.getContext();
@@ -170,5 +181,14 @@
     return true;
   }
 
-  G.Warm = { inView, seen, link, linked, hold, show, waiting: () => [...waiting.values()].flat() };
+  G.Warm = {
+    inView,
+    seen,
+    link,
+    linkOther,
+    linked,
+    hold,
+    show,
+    waiting: () => [...waiting.values()].flat(),
+  };
 })((window.KQ = window.KQ || {}));

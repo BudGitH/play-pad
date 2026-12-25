@@ -137,7 +137,20 @@
     s.roam.lights.forEach((l, i) => (l.visible = i < (low ? 2 : ROAM)));
   }
 
-  /** Sunrise / sunset in clock minutes (defaults: Syuruk / Maghrib from KQ.PRAYER_TIMES). */
+  /** Run `fn` with the lights of another tier: all that a tier changes in a shader. Nothing is drawn meanwhile. */
+  function withLightsOf(s, tier, fn) {
+    const keep = s.tier;
+    s.tier = tier;
+    setLightCount(s);
+    try {
+      fn();
+    } finally {
+      s.tier = keep;
+      setLightCount(s);
+    }
+  }
+
+  /** The lights: sunrise / sunset in clock minutes (defaults: Syuruk / Maghrib from KQ.PRAYER_TIMES), and other tiers'. */
   function sunApi(s) {
     return {
       setSunTimes(rise, set) {
@@ -147,6 +160,7 @@
         return r;
       },
       sunTimes: () => ({ rise: P.Sky.sun.rise, set: P.Sky.sun.set }),
+      withLightsOf: (tier, fn) => withLightsOf(s, tier, fn),
     };
   }
 

@@ -93,6 +93,25 @@
     G.Crowd.prune(s.crowd);
   }
 
+  /**
+   * The shaders of the low tier (it has fewer lights), so that an automatic step down on a slow device builds none
+   * (AC-14). A few at a time; the driver works on them beside the game.
+   */
+  function* lowTier(s) {
+    const kinds = new Map(); // one object for each material and way of drawing it
+    s.scene.traverse(function (o) {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+      const key = [].concat(o.material).map((m) => m.uuid);
+      kinds.set([key, o.isInstancedMesh, Boolean(o.instanceColor), o.isSkinnedMesh].join(), o);
+    });
+    const todo = [...kinds.values()];
+    while (todo.length) {
+      const some = todo.splice(0, TOGETHER);
+      s.world.withLightsOf("low", () => G.Warm.linkOther(s.renderer, s.scene, s.camera, some));
+      yield "frame";
+    }
+  }
+
   /** Everything that is left to do after Start is enabled, in order. */
   function* work(s) {
     const { Files } = KQ;
@@ -109,6 +128,7 @@
     if (Files.vehicles().every(Files.has)) yield* vehicles(s);
     St.stage = "shaders";
     while (St.cold.length || G.Warm.waiting().length) yield "frame";
+    if (s.quality !== "low" && s.world.withLightsOf) yield* lowTier(s); // (the holy cities keep their lights)
   }
 
   /** What has just been made is drawn once wherever it is, so its buffers do not wait for a turn of the camera. */

@@ -2902,7 +2902,7 @@ kbd {
   height: 24px;
   filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);
 }
-/* the footer stays in view while the panel scrolls: saved looks on one row, Turn / Save / Cancel on the next */
+/* the footer (Turn / Save / Cancel) stays in view while the saved looks and the panel scroll above it (.kq-wd-scroll) */
 .kq-wd-foot {
   flex: 0 0 auto;
   display: flex;

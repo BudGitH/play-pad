@@ -14,9 +14,9 @@ yourself: architecture, ambiguous decisions, specs, final review.
 Subagents use only these two models:
 
 - Claude Haiku 5.5 → `model: haiku` (ID: `claude-haiku-5-5`)
-- Claude Sonnet 5.5 → `model: sonnet` (ID: `claude-sonnet-5-5`)
+- Claude Sonnet 5.6 → `model: sonnet` (ID: `claude-sonnet-5-6`)
 
-Never spawn Opus or any model above Sonnet 5.5. Never rely on defaults; subagents may inherit
+Never spawn Opus or any model above Sonnet 5.6. Never rely on defaults; subagents may inherit
 your model otherwise. If the tool accepts full model IDs, pass the ID; otherwise pass the alias.
 
 | Task                                                                           | Model             | Params                                         |
@@ -24,21 +24,21 @@ your model otherwise. If the tool accepts full model IDs, pass the ID; otherwise
 | Codebase search, simple lookups                                                | Claude Haiku 5.5  | Explore, model: haiku, effort: medium          |
 | Broad/tricky search (many naming patterns)                                     | Claude Haiku 5.5  | Explore, model: haiku, effort: high            |
 | Mechanical code: boilerplate, renames, test scaffolds, format/lint fixes, docs | Claude Haiku 5.5  | general-purpose, model: haiku, effort: high    |
-| Feature coding, refactors, bug fixes                                           | Claude Sonnet 5.5 | general-purpose, model: sonnet, effort: medium |
-| 3D model generation (code-based)                                               | Claude Sonnet 5.5 | general-purpose, model: sonnet, effort: high   |
+| Feature coding, refactors, bug fixes                                           | Claude Sonnet 5.6 | general-purpose, model: sonnet, effort: medium |
+| 3D model generation (code-based)                                               | Claude Sonnet 5.6 | general-purpose, model: sonnet, effort: high   |
 
-Effort ceilings: Haiku 5.5 max `xhigh`. Sonnet 5.5 max `high`.
+Effort ceilings: Haiku 5.5 max `xhigh`. Sonnet 5.6 max `high`.
 If the alias resolves to a different version than listed, or a model is unavailable, **stop and
 tell the user. No silent fallback.**
 
 ## Escalation ladder (one rung at a time; pass prior attempt summary)
 
-Haiku 5.5 medium → Haiku 5.5 high → Haiku 5.5 xhigh → Sonnet 5.5 medium → Sonnet 5.5 high →
+Haiku 5.5 medium → Haiku 5.5 high → Haiku 5.5 xhigh → Sonnet 5.6 medium → Sonnet 5.6 high →
 you (inline, no spawn)
 
 - Tasks start at their routing row above, not the bottom.
 - Skip a rung only if the failure is clearly reasoning depth, not missing context.
-- 3D starts at Sonnet 5.5 high; next step is you.
+- 3D starts at Sonnet 5.6 high; next step is you.
 
 ## When to spawn
 
@@ -81,8 +81,8 @@ summary, at the same or next rung. Never re-run with an unchanged brief.
 
 - **Code:** run tests/build/lint (`docs/CONVENTIONS.md` → Dev commands). Failing = not done; escalate.
 - **Haiku 5.5-written code:** review the diff yourself. If you'd have to fix it, route that task
-  type to Sonnet 5.5 for the rest of the session.
+  type to Sonnet 5.6 for the rest of the session.
 - **3D:** subagent returns renders from 3+ angles (front, side, iso) plus bounding-box dimensions
   vs spec. Printable models also get a mesh check (watertight, manifold, normals) if a tool
   exists. "Code runs" is not done.
-- **Auth, money, data migrations, security, final integration:** Sonnet 5.5 minimum, and you review.
+- **Auth, money, data migrations, security, final integration:** Sonnet 5.6 minimum, and you review.

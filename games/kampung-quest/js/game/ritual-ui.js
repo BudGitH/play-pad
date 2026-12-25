@@ -257,7 +257,20 @@
   /** A line of words. On a phone it is cut to one line so the hero stays in view; a tap shows all of it. */
   function howLine(text) {
     const p = el("p", { cls: "kq-step-how", text });
-    p.addEventListener("click", () => p.classList.toggle("kq-how-open"));
+    const flip = () => p.setAttribute("aria-expanded", String(p.classList.toggle("kq-how-open")));
+    p.addEventListener("click", () => p.hasAttribute("role") && flip());
+    p.addEventListener("keydown", function (e) {
+      if (!p.hasAttribute("role") || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      flip();
+    });
+    requestAnimationFrame(function () {
+      if (p.scrollHeight <= p.clientHeight + 1) return; // all of it shows: just words
+      p.setAttribute("role", "button");
+      p.setAttribute("aria-expanded", "false");
+      p.tabIndex = 0;
+    });
     return p;
   }
 

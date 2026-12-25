@@ -178,7 +178,7 @@
 
   /**
    * Show a beacon at a position (bobbing and pulsing unless motion is reduced), or hide it when
-   * there is none.
+   * there is none. With `hero` given its beam grows with the distance: seen over the roofs from far, slim close by.
    */
   function placeBeacon(beacon, pos, y, t, still, hero) {
     if (!pos) {
@@ -193,7 +193,7 @@
     const s = still ? 1 : 1 + Math.sin(t * 3) * 0.08;
     u.ring.scale.set(s, s, 1);
     const far = hero ? Math.hypot(pos.x - hero.x, pos.z - hero.z) : 0;
-    const wide = U.clamp(far / 25, 1, 4); // seen over the roofs from far away, slim close by
+    const wide = U.clamp(far / 25, 1, 4);
     const tall = U.clamp(far / 18, 1, 5);
     u.beam.scale.set(wide, tall, wide);
     u.beam.position.y = 4.5 * tall;

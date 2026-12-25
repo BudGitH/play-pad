@@ -97,7 +97,7 @@
     const h = s.player.pos;
     const byCar = G.Vehicles.mounted() ? Nav().drive(g.roads, g.paths, h, to) : null;
     N.plans += 1;
-    return { mode: G.Vehicles.mounted() ? "drive" : "walk", pts: byCar || Nav().walk(g.paths, h, to), to }; // prettier-ignore
+    return { mode: G.Vehicles.mounted() ? "drive" : "walk", pts: byCar || Nav().walk(g.paths, h, to), to, streets: Boolean(byCar) }; // prettier-ignore
   }
 
   /** Does the route still hold: same way of going, same goal, and the hero still on it? */
@@ -141,8 +141,8 @@
   function trail() {
     const r = lead();
     if (!r) return null;
-    const a = ARROWS[r.mode];
-    return { color: r.color, big: r.mode === "drive", list: Nav().arrows(r.rest, a.gap, a.max, a.skip) }; // prettier-ignore
+    const a = ARROWS[r.streets ? "drive" : "walk"];
+    return { color: r.color, big: r.streets, list: Nav().arrows(r.rest, a.gap, a.max, a.skip) }; // prettier-ignore
   }
 
   /** Draw the routes with `at(x, z)` -> canvas point; `w` = the line's width: a white edge, then the colour. */
@@ -183,5 +183,5 @@
     return { lead: brief(r), lines: lines().map(brief), zoom: N.zoom, plans: N.plans };
   }
 
-  G.NavGuide = { graphs, update, lines, lead, trail, draw, debug, zoom: () => N.zoom };
+  G.NavGuide = { graphs, update, lead, trail, draw, debug, zoom: () => N.zoom };
 })((window.KQ = window.KQ || {}));

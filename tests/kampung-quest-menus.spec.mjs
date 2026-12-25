@@ -147,6 +147,7 @@ for (const view of [
     for (const open of ["Wardrobe", "PrayerMatSheet"]) {
       await kq(page, (o) => void window.KQ.Game[o].open("bag"), open);
       const tabs = page.locator(".kq-wd-tab");
+      expect(await tabs.count()).toBeGreaterThan(1);
       for (let i = 0; i < (await tabs.count()); i += 1) {
         const tab = await tabs.nth(i).evaluate((e) => (e.click(), e.textContent));
         bad.push(...(await kq(page, auditSheet)).map((f) => `${open} ${tab}: ${f}`));

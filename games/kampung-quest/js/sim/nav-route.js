@@ -187,7 +187,7 @@
       { x: from.x, z: from.z },
       { x: to.x, z: to.z },
     ];
-    if (dist(from, to) <= DIRECT) return ends;
+    if (dist(from, to) <= DIRECT && (!g.clear || g.clear(from, to))) return ends;
     const mid = over(g, from, to);
     return clean([ends[0]].concat(mid || [], [ends[1]]));
   }

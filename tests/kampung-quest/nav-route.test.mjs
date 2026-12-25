@@ -46,6 +46,14 @@ test("walk: a goal within reach is pointed at directly", () => {
   assert.equal(N.walk(SQUARE, { x: 50, z: 50 }, { x: 53, z: 52 }).length, 2);
 });
 
+test("walk: a goal near by but behind a wall is not pointed at through the wall", () => {
+  const g = N.graph([{ x: 0, z: 0 }, { x: 20, z: 0 }, { x: 20, z: 6 }, { x: 0, z: 6 }], [[0, 1], [1, 2], [2, 3]]); // prettier-ignore
+  const go = () => N.length(N.walk(g, { x: 0, z: 0 }, { x: 0, z: 6 }));
+  near(go(), 6);
+  g.clear = (a, b) => (a.z - 3) * (b.z - 3) >= 0; // a wall along z = 3
+  near(go(), 46);
+});
+
 test("walk: no way over the graph falls back to a straight line", () => {
   const split = N.graph([{ x: 0, z: 0 }, { x: 9, z: 0 }, { x: 50, z: 0 }, { x: 59, z: 0 }], [[0, 1], [2, 3]]); // prettier-ignore
   assert.equal(N.over(split, { x: 0, z: 0 }, { x: 59, z: 0 }), null);
@@ -110,7 +118,7 @@ test("metres: round words", () => {
   assert.deepEqual([1, 7, 12, 44, 251].map(N.metres), ["5 m", "5 m", "10 m", "40 m", "250 m"]);
 });
 
-test("mend joins paths that never met, and makes a short cut where the way round is long, but not over a street", () => {
+test("mend joins paths that never met, and makes a short cut where the way round is long; a street is crossed only when nothing else joins them", () => {
   // a U of paths (its open ends 10 m apart), and a path of its own 6 m away
   const nodes = [{ x: 0, z: 0 }, { x: 0, z: 40 }, { x: 10, z: 40 }, { x: 10, z: 0 }, { x: 16, z: 0 }, { x: 30, z: 0 }]; // prettier-ignore
   const u = N.graph(nodes, [[0, 1], [1, 2], [2, 3], [4, 5]]); // prettier-ignore

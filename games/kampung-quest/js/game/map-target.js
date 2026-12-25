@@ -30,7 +30,7 @@
     G.S.hudDirty = true;
     const to = pos(G.S);
     const h = G.S.player.pos;
-    const far = !G.Vehicles.mounted() && Math.hypot(to.x - h.x, to.z - h.z) > FAR;
+    const far = to && !G.Vehicles.mounted() && Math.hypot(to.x - h.x, to.z - h.z) > FAR;
     G.UI.toast(
       say ||
         "Going to " +

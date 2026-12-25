@@ -70,7 +70,8 @@
 
   /** Start the unroll (and the hero's step onto the mat) at a prayer spot. `y` is the floor height. */
   function lay(spot, y, instant, preview) {
-    if (K.laid) return;
+    if (isLaid()) return;
+    if (K.laid) finishRoll(); // laid again while it was still rolling up
     K.spot = { x: spot.x, z: spot.z, heading: spot.heading };
     K.lift = KQ.region !== "haramain" && carpeted(spot) ? CARPET : 0;
     K.baseY = y + K.lift;
@@ -79,7 +80,10 @@
     K.laid = true;
     K.preview = Boolean(preview);
     place(instant ? 1 : MIN_SCALE);
-    if (instant) return K.preview ? undefined : raiseHero(1);
+    if (instant) {
+      if (!K.preview) raiseHero(1);
+      return;
+    }
     K.anim = { kind: "lay", t: 0 };
     stepOnStart();
     G.Audio.play("tap");
@@ -119,12 +123,17 @@
     P.pos.x = a.from.x + (K.spot.x - a.from.x) * k;
     P.pos.z = a.from.z + (K.spot.z - a.from.z) * k;
     raiseHero(Math.min(1, k * 4)); // the first step is onto its edge
-    if (k >= 1) {
-      P.pos.x = K.spot.x;
-      P.pos.z = K.spot.z;
-      if (P.forcedPose === "walk") P.forcedPose = a.pose || null;
-      a.walked = true;
-    }
+    if (k >= 1) arrive(a);
+    else G.Player.sync(P);
+  }
+
+  /** The walk onto the mat is over (or cut short): the hero stands on the spot in the pose of their step. */
+  function arrive(a) {
+    const P = S().player;
+    P.pos.x = K.spot.x;
+    P.pos.z = K.spot.z;
+    if (P.forcedPose === "walk") P.forcedPose = a.pose || null;
+    a.walked = true;
     G.Player.sync(P);
   }
 
@@ -155,8 +164,10 @@
   function rollUp(instant) {
     if (!K.laid) return;
     if (!K.preview) raiseHero(0);
+    const laying = K.anim && K.anim.kind === "lay" ? K.anim : null;
+    if (laying && !laying.walked) arrive(laying);
     if (instant || !K.mesh) return finishRoll();
-    K.anim = { kind: "roll", t: 0 };
+    K.anim = { kind: "roll", t: laying ? Math.max(0, UNROLL_S - laying.t) : 0 }; // from the length it has now
   }
 
   /**

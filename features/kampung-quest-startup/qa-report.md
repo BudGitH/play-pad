@@ -21,3 +21,19 @@ Date 2026-12-25. Two Claude Haiku 5.5 agents read the diff (accuracy + risk, qua
 | LOW  | No time limit for a file that hangs                                                                                          | Accepted: Start waits only for the sets near the hero, as it waited for every script before                       |
 
 Found by the building session: a model batch made before its data arrived lost three small meshes in `?still=1` (fixed, census equal to `main`); scenery held back for its shader took a minute to appear at 1.5 frames a second (fixed: more per frame where frames are slow).
+
+# PLAY-041 QA report (second round)
+
+Date 2026-12-25. One Claude Sonnet 5.6 agent (accuracy + risk) and one Claude Haiku 5.5 agent (quality + compliance) read the diff; the building session ran the specs.
+
+**Result:** no open CRITICAL, HIGH or MED.
+
+| Sev  | Finding                                                                                                     | Resolution                                                                                     |
+| ---- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| HIGH | Found by the wider specs: lab pages that build figures from the script tags had no kit (11 tests)           | Fixed: `LATE` in `audit-lib.mjs`                                                               |
+| MED  | The camera test checked the distance only, not that the camera is behind                                    | Fixed: it checks the bearing too                                                               |
+| MED  | The kit of the people is an exception to "a lost file costs its models, not the game", not written anywhere | Documented (requirements, spec header); four tries, then the error card, as before             |
+| MED  | A comment in `geo.js` named the wrong maker of a kind of prim                                               | Fixed                                                                                          |
+| LOW  | Wood in the home stayed without relief when the player went home before the photo had come                  | Reproduced (1x1 on the GPU for good), fixed: `P.Tex.copy`; checked by reading the texture back |
+| LOW  | Four statements in the docs that were loose or did not agree                                                | Fixed                                                                                          |
+| LOW  | `blockedBy` would not end for a collider without limits                                                     | Accepted: there is none; the map edge is made of finite ones                                   |

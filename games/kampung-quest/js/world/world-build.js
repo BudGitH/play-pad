@@ -225,6 +225,28 @@
     yield;
     return W.runtime(st);
   }
+  /**
+   * A test whether a spot is on (or within 10 cm of) a collider. The colliders are put into squares first: thousands of
+   * grass tufts ask, and each needs only the few colliders of its own square.
+   */
+  function blockedBy(colliders) {
+    const SIDE = 8;
+    const cell = (v) => Math.floor(v / SIDE);
+    const cells = new Map();
+    colliders.forEach(function (c) {
+      for (let i = cell(c.minX - 0.1); i <= cell(c.maxX + 0.1); i += 1)
+        for (let j = cell(c.minZ - 0.1); j <= cell(c.maxZ + 0.1); j += 1) {
+          const key = i + "," + j;
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key).push(c);
+        }
+    });
+    return (x, z) =>
+      (cells.get(cell(x) + "," + cell(z)) || []).some(
+        (c) => x > c.minX - 0.1 && x < c.maxX + 0.1 && z > c.minZ - 0.1 && z < c.maxZ + 0.1,
+      );
+  }
+
   /** Light pools, contact shadows, the kitchens' fire and smoke, and the map edge (need the final floors/colliders). */
   function finishDetail(group, ctx, heightAt) {
     const spots = ctx.lamps.map((p) => ({ x: p.x, z: p.z, s: 1 })).concat(ctx.pools);
@@ -234,9 +256,7 @@
     P.Detail.contactShadows(group, ctx.colliders, heightAt, []);
     ctx.cooking = P.Cook.finish(group, ctx.mats, ctx);
     if (P.Foliage) {
-      const C = ctx.colliders;
-      const blocked = (x, z) =>
-        C.some((c) => x > c.minX - 0.1 && x < c.maxX + 0.1 && z > c.minZ - 0.1 && z < c.maxZ + 0.1);
+      const blocked = blockedBy(ctx.colliders);
       const spots = P.Foliage.tuftSpots(P.Town.treeList(), ctx.L);
       P.Foliage.tufts(group, ctx.mats.tuft, spots, heightAt, blocked);
     }

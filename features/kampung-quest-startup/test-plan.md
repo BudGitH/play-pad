@@ -2,7 +2,7 @@
 
 | Criterion  | How it is checked                                                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1, S2, S6 | `tests/kampung-quest-startup.spec.mjs`: Start before the stream ends, nothing missing within 45 m, census equal to `?stream=0`, aborted files |
+| S1, S2, S6 | `tests/kampung-quest-startup.spec.mjs`: Start before the stream ends, nothing missing within 40 m, census equal to `?stream=0`, aborted files |
 | S3, S4     | Measured by hand (below). No spec: software GL on a shared runner says nothing about a phone                                                  |
 | S5         | same spec: a save 150 m from the default spot                                                                                                 |
 | S7         | census of `?still=1` against `main`; every other KQ spec                                                                                      |
@@ -21,3 +21,19 @@
 Fetched before Start: 8.6 MB zipped before, about 3.4 MB now. The local server has no network delay; on a 10 Mbit/s line 3.4 MB alone is 2.7 s of a first visit (later visits have it in the cache). **Not measured: a real phone or tablet.**
 
 `__kq.stream()` shows how far the stream is; `KQ.Game.BootPerf.timings` holds the marks of the start.
+
+## Second round (PLAY-041)
+
+| Criterion | How it is checked                                                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S8        | Measured by hand: `main` and the branch in turns, local HTTP/2 server with 60 ms delay, Brotli, 10 Mbit/s, 3x slower CPU (below)                         |
+| S9        | Measured by hand: a hash of every attribute of every mesh of a full build against `main`: 2,231 (Singapore) and 2,686 (Makkah / Madinah), none different |
+| S10       | startup spec: "what comes before Start stays within its budget"                                                                                          |
+| S11       | startup spec: "a returning player sees the hero from behind" (fails on `main` at both places: 0.6 m and 2.4 m)                                           |
+
+| Visit (Singapore, s to an enabled Start) | `main`     | PLAY-041   |
+| ---------------------------------------- | ---------- | ---------- |
+| First                                    | 11.8, 10.5 | 8.2, 8.3   |
+| Return                                   | 7.5 to 8.6 | 6.3 to 7.0 |
+
+Software GL, so the picture part is slower than on a real device. **Not measured: a real phone or tablet.**

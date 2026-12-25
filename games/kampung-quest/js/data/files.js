@@ -10,9 +10,14 @@
   "use strict";
   /** How long (ms) to wait before each new try of a file that did not come: a phone in a lift loses its line for a moment. */
   const AGAIN = [0, 600, 2500];
-  /** The model sets round the place where a new game starts: fetched first (a hint; the stream asks for what it needs). */
+  /** The kit all people are made of: nobody can be built without it. It comes while the town is laid out (PLAY-041). */
+  const PEOPLE = "figures/villager-kit-data";
+  /**
+   * The model sets round the place where a new game starts, fetched at once. A set that is missing here is asked for
+   * only after the town is laid out, one that is too many makes the others wait: the start-up spec checks the list.
+   */
   const FIRST = {
-    kampung: ["town", "green", "street", "play"],
+    kampung: ["b483", "town", "street", "green", "play", "lift"],
     haramain: ["haram", "hijaz", "play"],
   };
   const asked = {}; // name -> Promise<boolean>
@@ -81,6 +86,7 @@
     settled: (name) => Boolean(state[name]),
     vehicles: () => Object.keys(KQ.FileHash).filter((n) => /^figures\/vehicle-/.test(n)),
     crowd: "figures/crowd-body-data",
+    people: PEOPLE,
   };
-  (FIRST[KQ.region] || []).forEach((set) => load(envFile(set)));
+  (FIRST[KQ.region] || []).map(envFile).concat(PEOPLE).forEach(load);
 })((window.KQ = window.KQ || {}));

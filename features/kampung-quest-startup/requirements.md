@@ -33,6 +33,6 @@ The new towns (PLAY-036) made a start in Singapore about 28% slower on a slow de
 | S10 | What is fetched and what stands before Start has a budget (code, models, photos, corners) that a test holds; a model set that the start needs and that is asked for late fails the same test.              |
 | S11 | A returning player sees the hero from behind: at least 3 m of room for the camera at a save with a wall to the south (a void deck, the door of Block 483). Facing north stays the choice where it is free. |
 
-How: a batch notes its shapes and writes their corners only when the mesh is made (far meshes: after Start); the kit all people are made of is fetched beside the models instead of before the scripts run; relief photos (normals, roughness) come after Start, a flat stand-in until then; only models within 40 m are waited for.
+How: a batch notes its shapes and writes their corners only when the mesh is made (far meshes: after Start); the kit all people are made of is fetched beside the models instead of before the scripts run; relief photos (normals, roughness) come after Start, a flat stand-in until then; only models within 40 m are waited for (S1 said 45 m in the first round). The kit of the people is the exception to S6: without it nobody can be built, so after four tries the error card with "Reload" is shown, as when its script tag failed.
 
 Looked at and left out: one packed script file (about 0.5 to 1 s on a slow line, but a generated file that every branch changes) and hashed addresses for the scripts (0.1 to 0.3 s on a return visit).

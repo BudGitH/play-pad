@@ -46,8 +46,8 @@
    * looks like is worked out when its mesh is made (batch-build.js), so a street that is built after Start costs next to
    * nothing before it (PLAY-041). Three kinds:
    *   { geo, m, rgb, scale } a geometry with its matrix and tint (`shapeOf`), written by `writeShape`;
-   *   { part, m, ... }       a modelled asset's piece (env-kit.js);
-   *   { first }              corners that their maker has put into pos / nor / uv / col (facade-kit.js, home-soft.js).
+   *   { part, m, ... }       a modelled asset's piece (env-kit.js) or a block's walls (facade-kit.js);
+   *   { first }              corners that their maker has put into pos / nor / uv / col (home-soft.js).
    * So a geometry given to a Batch must not be changed afterwards (to dispose of it is fine: the arrays stay).
    */
   function Bucket() {

@@ -132,13 +132,25 @@
 
   /** Photos still on their way: texture -> the colour that stands in for it. */
   const late = new Map();
+  /** Copies of such a texture (`copy`): texture -> [copies]. */
+  const copies = new Map();
 
   /** The picture of a texture is here. */
   function arrive(tex, image) {
+    const all = [tex].concat(copies.get(tex) || []);
     late.delete(tex);
-    if (tex.image) tex.dispose(); // a stand-in of another size is on the GPU
-    tex.image = image;
-    tex.needsUpdate = true;
+    copies.delete(tex);
+    // a stand-in of another size is on the GPU, once for the texture and its copies: it goes when all let go of it
+    if (tex.image) all.forEach((t) => t.dispose());
+    tex.image = image; // the copies share it
+    all.forEach((t) => (t.needsUpdate = true));
+  }
+
+  /** A copy of a texture (for another repeat) that also gets the photo when it comes later. */
+  function copy(tex) {
+    const twin = tex.clone();
+    if (late.has(tex)) copies.set(tex, (copies.get(tex) || []).concat(twin));
+    return twin;
   }
 
   /** The game starts now: photos that are not here yet show one plain colour until they are (else three draws black). */
@@ -291,5 +303,6 @@
     image,
     standInLate,
     fetchRelief,
+    copy,
   };
 })((window.KQ = window.KQ || {}));

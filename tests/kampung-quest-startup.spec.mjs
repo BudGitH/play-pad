@@ -5,7 +5,7 @@
 // - the stream ends: every mesh, neighbour, seat, crowd spot, car and the bus are there, with no error on the way;
 // - a saved game far from the default spot starts where the player was, with that place built;
 // - there the camera has room behind the hero, also when a wall is to the south;
-// - a model file that cannot be loaded costs its models, not the game.
+// - a model file that cannot be loaded costs its models, not the game (but for the kit all people are made of).
 // - what is fetched and drawn before Start stays within a budget, and the models it needs are asked for at once.
 // Times are not checked here: software GL on a shared runner says nothing about a phone. The order of things is.
 // Run: npx playwright test tests/kampung-quest-startup.spec.mjs
@@ -161,14 +161,19 @@ for (const [where, spot] of Object.entries(TIGHT))
     // the arm of the camera comes to rest within seconds of the game's clock, however few frames the machine draws
     const start = await page.evaluate(() => window.KQ.Game.S.t);
     await page.waitForFunction((t) => window.KQ.Game.S.t > t + 5, start, { timeout: 60_000 });
-    const { hero, away } = await page.evaluate(function () {
+    const { hero, away, behind } = await page.evaluate(function () {
       const { S } = window.KQ.Game;
       const { x, z } = S.player.pos;
       const cam = S.camera.position;
-      return { hero: [x, z], away: Math.hypot(cam.x - x, cam.z - z) };
+      const away = Math.hypot(cam.x - x, cam.z - z);
+      const h = S.player.heading;
+      // 1 = the camera is straight behind the way the hero faces
+      const behind = ((x - cam.x) * Math.sin(h) + (z - cam.z) * Math.cos(h)) / away;
+      return { hero: [x, z], away, behind };
     });
     expect(Math.hypot(hero[0] - spot[0], hero[1] - spot[1]), "starts at the save").toBeLessThan(3);
     expect(away, "metres behind the hero").toBeGreaterThan(3);
+    expect(behind, "straight behind").toBeGreaterThan(0.95);
   });
 
 const LOST = {
@@ -239,6 +244,7 @@ for (const region of ["kampung", "haramain"]) {
     console.warn(region, JSON.stringify(kb), sets.map((s) => s.set).join(" "));
     for (const [what, most] of Object.entries(BUDGET[region]))
       expect(kb[what], `${what} before Start`).toBeLessThanOrEqual(most);
+    expect(sets.length, "model sets are fetched before Start").toBeGreaterThan(0);
     const first = Math.min(...sets.map((s) => s.at));
     const late = sets.filter((s) => s.at > first + 50).map((s) => s.set);
     expect(

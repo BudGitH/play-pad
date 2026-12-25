@@ -42,8 +42,13 @@
   }
 
   /**
-   * Per-material vertex buckets (`prims` remembers each primitive's slice and XZ footprint). A prim with a `part` is a
-   * modelled asset's piece (env-kit.js): only its matrix is kept until `build`, so big models never sit in JS arrays.
+   * Per-material buckets. `prims` = the primitives, each with its XZ centre and longest side (for chunking). What a prim
+   * looks like is worked out when its mesh is made (batch-build.js), so a street that is built after Start costs next to
+   * nothing before it (PLAY-041). Three kinds:
+   *   { geo, m, rgb, scale } a geometry with its matrix and tint (`shapeOf`), written by `writeShape`;
+   *   { part, m, ... }       a modelled asset's piece (env-kit.js);
+   *   { first }              corners that their maker has put into pos / nor / uv / col (facade-kit.js, home-soft.js).
+   * So a geometry given to a Batch must not be changed afterwards (to dispose of it is fine: the arrays stay).
    */
   function Bucket() {
     this.pos = [];
@@ -53,83 +58,71 @@
     this.prims = [];
   }
 
-  /**
-   * Record where a primitive's vertices start, its triangles (`ix`, null = corners in order) and its XZ centre / longest
-   * side (for chunking).
-   */
-  function noteFootprint(bucket, p, first, ix) {
-    let x0 = Infinity;
-    let x1 = -Infinity;
-    let z0 = Infinity;
-    let z1 = -Infinity;
+  /** The box round a geometry's corners after `m`: [x0, x1, y0, y1, z0, z1], in the precision of the mesh. */
+  function reach(g, m) {
+    const p = g.attributes.position.array;
+    const e = m.elements;
+    const r = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
     for (let i = 0; i < p.length; i += 3) {
-      x0 = Math.min(x0, p[i]);
-      x1 = Math.max(x1, p[i]);
-      z0 = Math.min(z0, p[i + 2]);
-      z1 = Math.max(z1, p[i + 2]);
+      for (let a = 0; a < 3; a += 1) {
+        const v = Math.fround(e[a] * p[i] + e[a + 4] * p[i + 1] + e[a + 8] * p[i + 2] + e[a + 12]);
+        if (v < r[a * 2]) r[a * 2] = v;
+        if (v > r[a * 2 + 1]) r[a * 2 + 1] = v;
+      }
     }
-    bucket.prims.push({
-      first,
-      count: p.length / 3,
-      ix,
+    return r;
+  }
+
+  /** A geometry in its place, as a prim. `ix` = its triangles (null = corners in order), `size` = its three sides. */
+  function shapeOf(geo, m, color, scale) {
+    const [x0, x1, y0, y1, z0, z1] = reach(geo, m);
+    const c = tmpC.set(color === undefined ? 0xffffff : color);
+    return {
+      geo,
+      m: m.elements.slice(),
+      rgb: [c.r, c.g, c.b],
+      scale,
+      count: geo.attributes.position.count,
+      ix: geo.index ? geo.index.array : null,
+      size: [x1 - x0, y1 - y0, z1 - z0],
       cx: (x0 + x1) / 2,
       cz: (z0 + z1) / 2,
       ext: Math.max(x1 - x0, z1 - z0),
-    });
+    };
   }
 
   const tmpN = new THREE.Matrix3();
-  /**
-   * Transform positions by `m` and normals by its normal matrix (normalised), like
-   * BufferGeometry.applyMatrix4, into new arrays, without cloning the geometry per primitive (the
-   * clone + toNonIndexed per box was a large share of the boot; notes-ipad.md).
-   */
-  function transformed(g, m) {
-    const sp = g.attributes.position.array;
-    const sn = g.attributes.normal.array;
-    const e = m.elements;
-    const ne = tmpN.getNormalMatrix(m).elements;
-    const p = new Float32Array(sp.length);
-    const n = new Float32Array(sn.length);
-    for (let i = 0; i < sp.length; i += 3) {
-      const x = sp[i];
-      const y = sp[i + 1];
-      const z = sp[i + 2];
-      const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
-      p[i] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
-      p[i + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
-      p[i + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
-      const a = sn[i];
-      const b = sn[i + 1];
-      const c = sn[i + 2];
-      const nx = ne[0] * a + ne[3] * b + ne[6] * c;
-      const ny = ne[1] * a + ne[4] * b + ne[7] * c;
-      const nz = ne[2] * a + ne[5] * b + ne[8] * c;
-      const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-      n[i] = nx / len;
-      n[i + 1] = ny / len;
-      n[i + 2] = nz / len;
+  const place = { p: [0, 0, 0], n: [0, 0, 0], uv: [0, 0] };
+  /** One corner in its place: position by `e`, normal by the normal matrix `ne` (normalised), like applyMatrix4. */
+  function cornerAt(sp, sn, i, e, ne) {
+    const { p, n } = place;
+    const f = Math.fround;
+    for (let a = 0; a < 3; a += 1) {
+      p[a] = f(e[a] * sp[i] + e[a + 4] * sp[i + 1] + e[a + 8] * sp[i + 2] + e[a + 12]);
+      n[a] = ne[a] * sn[i] + ne[a + 3] * sn[i + 1] + ne[a + 6] * sn[i + 2];
     }
-    return { p, n };
+    const len = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+    for (let a = 0; a < 3; a += 1) n[a] = f(n[a] / len);
   }
 
-  /** Append a transformed geometry's triangles into a bucket. */
-  function appendGeo(bucket, geo, matrix, color, uvScale) {
-    const { p, n } = transformed(geo, matrix);
-    const uv = geo.attributes.uv ? geo.attributes.uv.array : null;
-    const c = tmpC.set(color === undefined ? 0xffffff : color);
-    const own = geo.attributes.color ? geo.attributes.color.array : null; // baked light: tints the colour
-    const out = [0, 0];
-    const first = bucket.pos.length / 3;
-    noteFootprint(bucket, p, first, geo.index ? geo.index.array : null);
-    for (let i = 0, v = 0; i < p.length; i += 3, v += 2) {
-      bucket.pos.push(p[i], p[i + 1], p[i + 2]);
-      bucket.nor.push(n[i], n[i + 1], n[i + 2]);
-      if (uvScale) worldUV(p[i], p[i + 1], p[i + 2], n[i], n[i + 1], n[i + 2], uvScale, out);
-      else if (uv) (out[0] = uv[v]), (out[1] = uv[v + 1]);
-      bucket.uv.push(out[0], out[1]);
-      if (own) bucket.col.push(c.r * own[i], c.g * own[i + 1], c.b * own[i + 2]);
-      else bucket.col.push(c.r, c.g, c.b);
+  /** Write the corners of a `shapeOf` prim into packed arrays (batch-build.js) from corner `at` on. */
+  function writeShape(pr, out, at) {
+    const { position, normal, uv, color } = pr.geo.attributes;
+    const ne = tmpN.getNormalMatrix(tmpM.fromArray(pr.m)).elements;
+    const own = color ? color.array : null; // baked light: tints the colour
+    const [r, g, b] = pr.rgb;
+    const { p, n, uv: t } = place;
+    t[0] = t[1] = 0;
+    for (let k = 0; k < pr.count; k += 1) {
+      const i = k * 3;
+      cornerAt(position.array, normal.array, i, pr.m, ne);
+      out.pos.set(p, (at + k) * 3);
+      if (own) out.put(at + k, n[0], n[1], n[2], r * own[i], g * own[i + 1], b * own[i + 2]);
+      else out.put(at + k, n[0], n[1], n[2], r, g, b);
+      if (!out.uv) continue;
+      if (pr.scale) worldUV(p[0], p[1], p[2], n[0], n[1], n[2], pr.scale, t);
+      else if (uv) (t[0] = uv.array[k * 2]), (t[1] = uv.array[k * 2 + 1]);
+      out.uv.set(t, (at + k) * 2);
     }
   }
 
@@ -176,7 +169,7 @@
   };
   /** Add any geometry with a ready matrix. */
   Batch.prototype.geo = function (key, geo, matrix, color) {
-    appendGeo(this.bucket(key), geo, matrix, color, this.uvScales[key]);
+    this.bucket(key).prims.push(shapeOf(geo, matrix, color, this.uvScales[key]));
   };
   /** Axis-aligned (or Y-rotated) box by centre and size. */
   Batch.prototype.box = function (key, x, y, z, sx, sy, sz, color, rot) {
@@ -275,6 +268,7 @@
   P.collide = (list, minX, maxX, minZ, maxZ, kind) => list.push({ minX, maxX, minZ, maxZ, kind });
 
   P.worldUV = worldUV;
+  P.writeShape = writeShape;
   P.compose = compose;
   P.Batch = Batch;
   P.rng = rng;

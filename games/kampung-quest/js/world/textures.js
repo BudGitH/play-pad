@@ -156,12 +156,36 @@
    * never renders black: the procedural texture for colour maps, a neutral 1x1 for the rest.
    */
   function loadPhoto(file, srgb, standIn, neutral) {
-    const url = P.Tex.base + "textures/" + (P.Tex.half && HALF.has(file) ? "half/" : "") + file;
     const tex = new THREE.Texture();
+    late.set(tex, neutral);
+    fetchPhoto(tex, file, standIn);
+    return prep(tex, srgb);
+  }
+
+  /** Relief photos that are asked for when the game can be started. */
+  const relief = [];
+
+  /** The same for a photo that only adds relief (normals, roughness): with `Tex.reliefLater` it does not hold up Start. */
+  function loadRelief(file, standIn, neutral) {
+    if (!P.Tex.reliefLater) return loadPhoto(file, false, standIn, neutral);
+    const tex = new THREE.Texture();
+    late.set(tex, neutral);
+    relief.push(() => fetchPhoto(tex, file, standIn));
+    return prep(tex, false);
+  }
+
+  /** Start is there: fetch the relief too, from now on at once. */
+  function fetchRelief() {
+    P.Tex.reliefLater = false;
+    relief.splice(0).forEach((fetchIt) => fetchIt());
+  }
+
+  /** Ask for a photo and put it into `tex` when it is here. */
+  function fetchPhoto(tex, file, standIn) {
+    const url = P.Tex.base + "textures/" + (P.Tex.half && HALF.has(file) ? "half/" : "") + file;
     const mgr = THREE.DefaultLoadingManager; // boot.js waits on it and shows its progress
     const img = new Image();
     mgr.itemStart(url);
-    late.set(tex, neutral);
     img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () =>
@@ -175,7 +199,6 @@
       mgr.itemEnd(url);
     };
     img.src = url;
-    return prep(tex, srgb);
   }
 
   /**
@@ -228,8 +251,8 @@
     if (KQ.CAN_FETCH) {
       const f = standIns(name, s);
       if (s.colour !== false) out.map = loadPhoto(name + ".jpg", !s.linear, f.colour, plain(s));
-      if (s.n) out.normalMap = loadPhoto(name + "_n.jpg", false, f.n, NEUTRAL.n);
-      if (s.r) out.roughnessMap = loadPhoto(name + "_r.jpg", false, f.r, NEUTRAL.r);
+      if (s.n) out.normalMap = loadRelief(name + "_n.jpg", f.n, NEUTRAL.n);
+      if (s.r) out.roughnessMap = loadRelief(name + "_r.jpg", f.r, NEUTRAL.r);
       if (s.a) out.alphaMap = loadPhoto(name + "_a.jpg", false, f.a, NEUTRAL.a);
     } else if (s.fb) {
       out.map = prep(new THREE.CanvasTexture(drawFallback(name, s.fb)), true);
@@ -260,11 +283,13 @@
     base: "assets/",
     anisotropy: 4,
     half: false,
+    reliefLater: false,
     SETS,
     set,
     setAnisotropy,
     valueNoise,
     image,
     standInLate,
+    fetchRelief,
   };
 })((window.KQ = window.KQ || {}));

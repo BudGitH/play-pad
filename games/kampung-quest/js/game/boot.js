@@ -115,6 +115,7 @@
     G.BootPerf.worldBudget(tier);
     s.bootSpot = saved.state.pos || startSpot();
     s.bootHeading = saved.state.pos ? 0 : startHeading();
+    KQ.WorldParts.Tex.reliefLater = s.stream;
     KQ.WorldParts.Stream.begin({ on: s.stream, at: s.bootSpot });
     s.world = await KQ.World.build(s.scene, {
       quality: tier,
@@ -134,6 +135,7 @@
   async function buildActors(s, saved) {
     BU().setStep(1, "now");
     await nextFrame();
+    if (!(await KQ.Files.load(KQ.Files.people))) throw new Error("the people could not be loaded");
     s.player = G.Player.create(s.scene);
     s.player.group.visible = false;
     if (s.stream) linkTown(s, saved);
@@ -354,6 +356,7 @@
     mgr.onProgress = (url, loaded, total) =>
       BU().setProgress(0.5 + 0.16 * (loaded / Math.max(1, total)), "Painting the town...");
     await waitUntil(() => !mgr.isLoading, s.stream ? PHOTO_WAIT : 20000);
+    mgr.onProgress = undefined; // photos that come later do not move the bar back
     KQ.WorldParts.Tex.standInLate();
     G.BootPerf.mark("textures-loaded");
     BU().setStep(2, "done");

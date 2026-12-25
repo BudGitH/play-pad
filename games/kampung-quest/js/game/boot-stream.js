@@ -272,6 +272,7 @@
       last: performance.now(),
       cold: coldMeshes(s),
     });
+    P().Tex.fetchRelief();
     fetchRest();
     next();
   }

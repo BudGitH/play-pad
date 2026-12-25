@@ -50,15 +50,17 @@
   /** How many of a primitive's index entries throw a shadow: a small or thin plain one none (as in models/pack.py). */
   function castOf(b, pr) {
     if (pr.part) return pr.part.cast;
-    const size = [0, 1, 2].map((a) => {
-      let lo = Infinity;
-      let hi = -Infinity;
-      for (let i = pr.first; i < pr.first + pr.count; i += 1) {
-        lo = Math.min(lo, b.pos[i * 3 + a]);
-        hi = Math.max(hi, b.pos[i * 3 + a]);
-      }
-      return hi - lo;
-    });
+    const size = pr.size
+      ? pr.size.slice()
+      : [0, 1, 2].map((a) => {
+          let lo = Infinity;
+          let hi = -Infinity;
+          for (let i = pr.first; i < pr.first + pr.count; i += 1) {
+            lo = Math.min(lo, b.pos[i * 3 + a]);
+            hi = Math.max(hi, b.pos[i * 3 + a]);
+          }
+          return hi - lo;
+        });
     size.sort((x, y) => y - x);
     return size[0] >= 0.35 && size[1] >= 0.07 ? cornersOf(pr) : 0;
   }
@@ -71,9 +73,10 @@
     return box;
   }
 
-  /** Write a plain primitive (its corners are in the bucket's arrays) at corner `at`, index entry `ai`. */
+  /** Write a plain primitive (a geometry, or corners in the bucket's arrays) at corner `at`, index entry `ai`. */
   function writePlain(b, pr, out, at, ai) {
-    for (let i = 0; i < pr.count; i += 1) {
+    if (pr.geo) P.writeShape(pr, out, at);
+    for (let i = 0; !pr.geo && i < pr.count; i += 1) {
       const s = (pr.first + i) * 3;
       for (let a = 0; a < 3; a += 1) out.pos[(at + i) * 3 + a] = b.pos[s + a];
       out.put(at + i, b.nor[s], b.nor[s + 1], b.nor[s + 2], b.col[s], b.col[s + 1], b.col[s + 2]);

@@ -269,7 +269,7 @@ test.describe("jump on a phone", () => {
   test("the Jump button is a 48 px target and a tap makes the hero hop", async ({ page }) => {
     await page.goto(GAME);
     await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 90_000 }).toBe(true);
-    await page.getByRole("button", { name: "Start", exact: true }).tap();
+    await page.getByRole("button", { name: "Play", exact: true }).tap();
     await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 30_000 }).toBe(true);
     await kq(page, () => window.__kq.step(300));
     const box = await page.locator("#kqJump").boundingBox();

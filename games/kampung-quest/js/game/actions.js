@@ -86,18 +86,25 @@
         G.Settings.save(S().storage),
         document.body.classList.toggle("kq-less-motion", G.Settings.reduced())
       ),
-      onHowTo: () => G.Screens.howTo({ onClose: openPause }),
+      onGo: goFromPause,
+      onBack: openPause,
       onSaveExit() {
         G.Loop.save();
         location.href = "../../index.html";
       },
       onStartOver: confirmStartOver,
-      onChangeRegion() {
-        G.Region.openSheet({ onClose: (why) => why !== "replaced" && openPause() });
-        G.Loop.setPaused(true);
-      },
       onClose: () => G.Loop.setPaused(false),
     };
+  }
+
+  /** Pause menu -> Map, Missions, Bag or Clothes: the game goes on and that screen opens. */
+  function goFromPause(id) {
+    G.UI.closeSheet("go");
+    if (id !== "clothes") return dock(id);
+    // the wardrobe turns the hero to us, so he must stand free: not riding, praying or in a scene
+    if (G.Vehicles.mounted() || G.Mounts.riding() || S().player.locked || G.HomeSeq.busy())
+      return G.UI.toast("Get off first, then change your clothes.", "hint", 3000);
+    return G.Wardrobe.open();
   }
 
   /** Ask before clearing the saved game; confirming restarts at 07:00 on day 1. */
@@ -118,6 +125,7 @@
       ],
       onClose: () => G.Loop.setPaused(false),
     });
+    G.Loop.setPaused(true);
   }
 
   /** Pause the game loop and open the Pause screen. */

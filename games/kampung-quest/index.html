@@ -25,6 +25,8 @@
     <link rel="stylesheet" href="games.css" />
     <link rel="stylesheet" href="lift.css" />
     <link rel="stylesheet" href="home-play.css" />
+    <!-- the look of all menus (PLAY-038): stays last -->
+    <link rel="stylesheet" href="signs.css" />
     <!-- The biggest script, fetched first while the HTML and styles are still being read (AC-P22). -->
     <link rel="preload" href="three.min.js" as="script" />
 
@@ -54,46 +56,83 @@
 
       <section
         id="kqTitle"
-        class="kq-title"
+        class="kq-title is-loading"
         role="dialog"
         aria-modal="true"
         aria-labelledby="kqTitleH"
       >
         <div class="kq-title-card">
-          <h1 id="kqTitleH">Kampung Quest</h1>
-          <p id="kqLead" class="kq-lead">A day in the neighbourhood: help, eat, pray.</p>
-          <div
-            class="kq-progress"
-            role="progressbar"
-            aria-label="Loading"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="0"
-          >
-            <i id="kqBar"></i>
+          <!-- loading: the hero walks along a line of five stops (names and pictures: js/data/menu-pics.js) -->
+          <div class="kq-load">
+            <p class="kq-sign">
+              <i class="kq-code" aria-hidden="true">KQ1</i
+              ><b id="kqNextStop">Next stop: Block 483</b>
+            </p>
+            <div class="kq-load-line">
+              <div
+                class="kq-progress"
+                role="progressbar"
+                aria-label="Loading"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <i id="kqBar"></i>
+              </div>
+              <ol id="kqLoadSteps" class="kq-load-steps">
+                <li><i></i><b>Town</b></li>
+                <li><i></i><b>Mosque</b></li>
+                <li><i></i><b>Beach</b></li>
+                <li><i></i><b>Play</b></li>
+                <li><i></i><b>Home</b></li>
+              </ol>
+              <span id="kqWalker" class="kq-walker" aria-hidden="true"></span>
+            </div>
+            <p id="kqLoadStatus" class="kq-load-status" role="status">Building the town... 0%</p>
           </div>
-          <p id="kqLoadStatus" class="kq-load-status" role="status">Building the town... 0%</p>
-          <ol id="kqLoadSteps" class="kq-load-steps"></ol>
+
+          <!-- ready: the station, three heroes, Play -->
+          <h1 id="kqTitleH" class="kq-sign">
+            <i class="kq-code" aria-hidden="true">KQ1</i><b>Kampung Quest</b>
+          </h1>
           <div id="kqHeroPick" class="kq-hero-pick" hidden></div>
+          <div id="kqMe" class="kq-me" aria-hidden="true" hidden></div>
           <div class="kq-title-actions">
             <button id="kqStart" class="kq-btn primary kq-big" type="button" disabled>
-              <span>Start</span>
+              <span>Play</span><small id="kqDay" hidden></small>
             </button>
             <button id="kqNew" class="kq-btn" type="button" hidden><span>New game</span></button>
           </div>
-          <div id="kqRegions"></div>
+          <button id="kqPlace" class="kq-corner is-place" type="button"><span></span></button>
+          <button id="kqTitleSound" class="kq-corner is-sound" type="button"></button>
           <p id="kqLoadNote" class="kq-small"></p>
-          <p class="kq-small kq-credit">
-            Azan: "The Adhan - Muslim Call to Prayer - Aaqib Azeez" by Atcovi,
-            <a
-              href="https://creativecommons.org/licenses/by-sa/4.0/"
-              target="_blank"
-              rel="noopener noreferrer"
-              >CC BY-SA 4.0</a
-            >, via Wikimedia Commons (volume-adjusted, re-encoded). Photo textures: ambientCG, CC0.
-            <a href="assets/CREDITS.md">All credits</a>
-          </p>
-          <p class="kq-small"><a href="../../index.html">Back to PlayPad</a></p>
+
+          <!-- the place button: another region, the credits, back to PlayPad -->
+          <div id="kqPlaces" class="kq-places" role="group" aria-label="Where to?" hidden>
+            <div class="kq-sheet-head">
+              <i class="kq-code" aria-hidden="true">KQ1</i>
+              <h2 class="kq-sheet-title">Where to?</h2>
+              <button
+                id="kqPlacesClose"
+                class="kq-btn kq-icon-btn kq-sheet-close"
+                type="button"
+              ></button>
+            </div>
+            <p id="kqLead" class="kq-lead">A day in the neighbourhood: help, eat, pray.</p>
+            <div id="kqRegions"></div>
+            <p class="kq-small"><a class="kq-btn" href="../../index.html">Back to PlayPad</a></p>
+            <p class="kq-small kq-credit">
+              Azan: "The Adhan - Muslim Call to Prayer - Aaqib Azeez" by Atcovi,
+              <a
+                href="https://creativecommons.org/licenses/by-sa/4.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >CC BY-SA 4.0</a
+              >, via Wikimedia Commons (volume-adjusted, re-encoded). Photo textures: ambientCG,
+              CC0.
+              <a href="assets/CREDITS.md">All credits</a>
+            </p>
+          </div>
         </div>
       </section>
 
@@ -139,28 +178,52 @@
       window.KQ = window.KQ || {};
       window.KQ.ASSET_BASE = "assets/";
       window.KQ.CAN_FETCH = location.protocol !== "file:";
-      // The bar moves from the first file on, before any of the game's own code is there (PLAY-039); boot-ui.js goes on.
+      // The hero walks from the first file on, before any of the game's own code is there (PLAY-039); boot-ui.js goes on.
       (function () {
+        const title = document.getElementById("kqTitle");
         const bar = document.getElementById("kqBar");
         const say = document.getElementById("kqLoadStatus");
-        const all = 470; // about how many scripts there are; only the pace of the bar depends on it
+        const stops = document.getElementById("kqLoadSteps").children;
+        let at = 0;
+        /** Move the loading line on to `pct` (never back) and say `text`. */
+        window.KQ.loadTo = function (pct, text) {
+          at = Math.max(at, Math.min(100, Math.round(pct)));
+          bar.style.width = at + "%";
+          bar.parentElement.setAttribute("aria-valuenow", String(at));
+          title.style.setProperty("--kq-at", String(at / 100));
+          for (let i = 0; i < stops.length; i += 1)
+            stops[i].classList.toggle("is-lit", at >= (i * 100) / (stops.length - 1));
+          if (at >= 50) title.classList.add("is-near"); // now fetch the picture of the start screen
+          say.textContent = text + " " + at + "%";
+        };
+        /** Put this region's five stops on the line, as soon as menu-pics.js is there. */
+        function nameStops() {
+          const line = window.KQ.MenuPics && window.KQ.MenuPics.LINE[window.KQ.region];
+          if (!line || title.dataset.region) return;
+          title.dataset.region = window.KQ.region; // signs.css shows the pictures from now on
+          document.getElementById("kqNextStop").textContent = "Next stop: " + line.to;
+          for (let i = 0; i < stops.length; i += 1)
+            stops[i].lastElementChild.textContent = line.stops[i];
+        }
+        const all = 470; // about how many scripts there are; only the pace depends on it
         let n = 0;
         document.addEventListener(
           "load",
           function (e) {
             if (e.target.tagName !== "SCRIPT" || window.KQ.Game?.Boot?.ready) return;
+            nameStops();
             const pct = Math.min(30, Math.round((++n / all) * 30));
-            if (pct <= (parseFloat(bar.style.width) || 0)) return;
-            bar.style.width = pct + "%";
-            say.textContent = "Opening the kampung... " + pct + "%";
+            if (pct > at) window.KQ.loadTo(pct, "Opening the kampung...");
           },
           true,
         );
       })();
     </script>
+    <!-- first and never packed with others (data-own): the loading line names its stops with these two -->
+    <script src="js/data/region.js" data-own></script>
+    <script src="js/data/menu-pics.js" data-own></script>
     <script src="three.min.js"></script>
     <!-- data -->
-    <script src="js/data/region.js"></script>
     <!-- the big generated files (js/*-data*.js) have no tag here: KQ.Files loads them; after adding one: npm run kq:files -->
     <script src="js/data/file-tables.js"></script>
     <script src="js/data/files.js"></script>
@@ -554,6 +617,7 @@
     <script src="js/game/names.js"></script>
     <script src="js/game/sheet-scroll.js"></script>
     <script src="js/game/ui-core.js"></script>
+    <script src="js/game/ui-line.js"></script>
     <script src="js/game/minimap-centre.js"></script>
     <script src="js/game/minimap-gelam.js"></script>
     <script src="js/game/minimap-pasir.js"></script>
@@ -576,6 +640,7 @@
     <script src="js/game/ui-dialogue.js"></script>
     <script src="js/game/ui-menus.js"></script>
     <script src="js/game/ui-screens.js"></script>
+    <script src="js/game/ui-boards.js"></script>
     <script src="js/game/collectibles.js"></script>
     <script src="js/game/markers.js"></script>
     <script src="js/game/ritual-min.js"></script>

@@ -361,8 +361,9 @@ test("a new line replaces the one being said (no queue stacks up behind it)", as
   expect((await voice(page)).speaking).toBe(false);
 });
 
-test("the Pause menu has a Character voices switch, and Off silences the dialogue", async () => {
+test("the settings have a Character voices switch, and Off silences the dialogue", async () => {
   await kq(page, () => window.__kq.action("pause"));
+  await page.getByRole("button", { name: "Settings" }).click(); // PLAY-038: a stop of the pause line
   const group = page.getByRole("group", { name: "Character voices" });
   await expect(group).toBeVisible();
   await expect(group.getByRole("button", { name: "On" })).toHaveAttribute("aria-pressed", "true");

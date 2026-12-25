@@ -241,7 +241,13 @@ export const LEGS = [
     id: "startup",
     name: "KQ start-up",
     // 166 s in CI for the first six start-up tests (2026-12-25); four more since (PLAY-041), estimated.
-    steps: [kq({ startup: 270, mrt: 200 })],
+    steps: [kq({ startup: 270 })],
+  },
+  {
+    id: "signs",
+    name: "KQ menus as signs, MRT",
+    // local seconds x 1.5 (2026-12-25), not measured in CI yet
+    steps: [kq({ signs: 180, mrt: 200 })],
   },
   {
     id: "nightly",

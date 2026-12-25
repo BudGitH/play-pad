@@ -50,7 +50,9 @@
 
   /** The visible, tabbable elements inside a container (the candidates for the focus trap). */
   function focusables(container) {
-    return Array.from(container.querySelectorAll(FOCUSABLE)).filter((n) => n.offsetParent !== null);
+    return Array.from(container.querySelectorAll(FOCUSABLE)).filter(
+      (n) => n.offsetParent !== null && !n.closest("[inert]"),
+    );
   }
 
   /** The box Tab is kept inside: the open sheet, else the title card while it is up. */
@@ -370,7 +372,10 @@
    *  extras drop to their own row so the Close button always stays on screen (A11Y2-02). */
   function header(title, opts) {
     const o = opts || {};
-    const kids = [U.el("h2", { cls: "kq-sheet-title", text: title })];
+    const kids = [
+      U.el("i", { cls: "kq-code", "aria-hidden": "true", text: "KQ1" }),
+      U.el("h2", { cls: "kq-sheet-title", text: title }),
+    ];
     const extras = U.el("div", { cls: "kq-row kq-sheet-extras" });
     (o.extras || []).forEach((x) => extras.appendChild(x));
     if (extras.childNodes.length) kids.push(extras);

@@ -49,6 +49,11 @@ The meshes in `js/world/env-data-*.js` were made for this project in Blender (`f
 
 The layout of the Pasir Ris district (`js/world/layout-pasir.js`) was worked out from open map data and then simplified and compressed by hand: "**© OpenStreetMap contributors**", available under the [Open Database Licence](https://www.openstreetmap.org/copyright); and, from data.gov.sg under the [Open Data Licence](https://data.gov.sg/open-data-licence), HDB "Existing Building" and "Property Information", LTA station exits and NParks parks. No map tile or data file is in the game. Pasir Ris 8, Downtown East and Pasir Ris Park are named to depict the real places; this project is not connected with or endorsed by their owners or operators.
 
+## Menus (PLAY-038)
+
+- **Font on the signs:** `menu/overpass-latin-700-normal.woff2`, `menu/overpass-latin-900-normal.woff2`: **Overpass**, Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass), **SIL Open Font License 1.1** (`menu/OFL.txt`); the Latin subset, otherwise unchanged.
+- **Pictures** (`menu/*.webp`): taken in the game itself with `features/kampung-quest-menus/tools/`; nothing of anyone else's is in them. The line and its code "KQ1" belong to the game; they stand for no real operator.
+
 ## Audio
 
 | File(s)                            | Work                                                                                                                                                     | Author                                                               | Licence                                                                                                                                | Changes                                                                                                                         |

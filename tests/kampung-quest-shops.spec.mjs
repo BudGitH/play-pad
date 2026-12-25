@@ -281,7 +281,7 @@ async function keepsakeIsKept(page, { shop, keep }) {
   expect(await coinsOf(page), "the second one is not sold").toBe(left);
   await kq(page, () => window.KQ.Game.UI.closeSheet("test"));
   await page.locator("#kqDock-bag").click();
-  await expect(page.getByText(/^Keepsakes 1 of \d+$/)).toBeVisible();
+  await expect(page.locator('.kq-good.is-mine[aria-label$=", keepsake"]')).toHaveCount(1); // PLAY-038: found things first
   await kq(page, () => window.KQ.Game.UI.closeSheet("test"));
 }
 

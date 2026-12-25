@@ -381,7 +381,7 @@ test("phone landscape (touch): Drive, Exit and Honk fit, and the joystick drives
   ph.on("pageerror", (e) => errors.push(e.message));
   await ph.goto("/games/kampung-quest/index.html?still=1&autoq=0");
   await expect.poll(() => kq(ph, () => window.__kq?.loaded), { timeout: 90_000 }).toBe(true);
-  await ph.getByRole("button", { name: "Start", exact: true }).tap();
+  await ph.getByRole("button", { name: "Play", exact: true }).tap();
   await expect.poll(() => kq(ph, () => window.__kq.ready), { timeout: 30_000 }).toBe(true);
   await standAt(ph, -22, 4.1, Math.PI);
   const talk = ph.locator("#kqTalk");

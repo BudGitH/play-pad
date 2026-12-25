@@ -205,15 +205,15 @@ for (const [what, lost] of Object.entries(LOST))
  */
 const BUDGET = {
   // PLAY-042: 350 KB went from code to models (Dani's body and the helmets are fetched beside them), fewer corners
-  kampung: { codeKB: 5550, modelKB: 4350, photoKB: 1000, corners: 640000 },
-  haramain: { codeKB: 5550, modelKB: 3850, photoKB: 1200, corners: 285000 },
+  kampung: { codeKB: 5550, modelKB: 4350, photoKB: 1000, titleKB: 220, corners: 640000 },
+  haramain: { codeKB: 5550, modelKB: 3850, photoKB: 1200, titleKB: 220, corners: 285000 },
 };
 
 /** What was fetched and what stands when Start is there. */
 function costs(page) {
   return page.evaluate(() => {
     const ready = performance.getEntriesByName("kq:ready")[0].startTime;
-    const kb = { codeKB: 0, modelKB: 0, photoKB: 0, corners: 0 };
+    const kb = { codeKB: 0, modelKB: 0, photoKB: 0, titleKB: 0, corners: 0 };
     const sets = [];
     for (const r of performance.getEntriesByType("resource")) {
       if (r.startTime > ready) continue;
@@ -226,7 +226,9 @@ function costs(page) {
           ? "codeKB"
           : /textures\//.test(r.name)
             ? "photoKB"
-            : null;
+            : /assets\/menu\//.test(r.name) // pictures and letters of the loading and start screens
+              ? "titleKB"
+              : null;
       if (kind) kb[kind] += Math.round(r.decodedBodySize / 1024);
     }
     window.KQ.Game.S.world.group.traverse(function (o) {

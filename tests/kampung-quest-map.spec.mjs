@@ -151,7 +151,7 @@ test("AC-P1: the radar shows establishment icons in range (tailor, shops, food),
   expect(ink, "icon rims (ink) are drawn on the radar").toBeGreaterThan(50);
 });
 
-test("AC-P2: tap the radar or press M opens the full map; M, Escape, Close and the backdrop close it", async ({
+test("AC-P2: tap the radar or press M opens the full map; M, Escape and Close close it", async ({
   browser,
 }) => {
   const { page } = await region(browser, "kampung");
@@ -166,9 +166,11 @@ test("AC-P2: tap the radar or press M opens the full map; M, Escape, Close and t
   await openMap(page);
   await button(page, "Close").click();
   expect((await state(page)).ui.modal).toBeNull();
+  // PLAY-038: the map is a full board, so there is no backdrop beside it that could be tapped by mistake
   await openMap(page);
-  await page.mouse.click(2, 410); // the thin backdrop ring beside the sheet
-  expect((await state(page)).ui.modal).toBeNull();
+  await page.mouse.click(2, 410);
+  expect((await state(page)).ui.modal).toBe("Map");
+  await page.keyboard.press("Escape");
 });
 
 test("AC-P1 / P2: every registry place the kampung has is on the full map, with its name", async ({

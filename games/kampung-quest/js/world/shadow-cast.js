@@ -18,6 +18,12 @@
     list.push({ mesh, cast });
   }
 
+  /** Forget a mesh that has left the town. */
+  function drop(mesh) {
+    const i = list.findIndex((it) => it.mesh === mesh);
+    if (i !== -1) list.splice(i, 1);
+  }
+
   /** Set one mesh up for the shadow pass. Returns: false when it has nothing to throw into the sun's view. */
   function prepare(it, frustum, full) {
     const n = full ? it.mesh.geometry.index.count : it.cast.n;
@@ -47,5 +53,5 @@
     };
   }
 
-  P.ShadowCast = { add, attach };
+  P.ShadowCast = { add, drop, attach };
 })((window.KQ = window.KQ || {}));

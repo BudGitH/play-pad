@@ -174,10 +174,19 @@
     g.fillStyle = c;
     g.textAlign = align || "center";
     g.textBaseline = "middle";
-    do {
+    /** The width of the text at size `s`, which is also the size it will be drawn in. */
+    const width = function () {
       g.font = `${weight || 700} ${Math.round(s)}px ${FONT}`;
-      s *= 0.92;
-    } while (g.measureText(text).width > maxW && s > 6);
+      return g.measureText(text).width;
+    };
+    const over = width() / maxW;
+    if (over > 1) {
+      // width goes with size: skip the steps that cannot fit, then try the last few
+      const smallest = 6 / 0.92;
+      const steps = Math.floor(Math.log(Math.min(over, px / smallest)) / -Math.log(0.92)) - 1;
+      s *= 0.92 ** Math.max(0, steps);
+      while (width() > maxW && s > smallest) s *= 0.92;
+    }
     g.fillText(text, x, y);
   }
 

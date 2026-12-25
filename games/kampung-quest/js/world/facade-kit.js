@@ -9,51 +9,97 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
 
-  /** Triangles under construction for one material, in world metres. */
+  /**
+   * Quads under construction for one material, in world metres: four corners each, every number in a list of its own.
+   * Typed arrays that double when full: a holy city has 300 of these buildings and all are made before Start.
+   */
   function Skin() {
-    Object.assign(this, { pos: [[], [], []], nor: [[], [], []], ao: [], pal: [], uv: [[], []] });
-    this.idx = [];
+    const list = (Type) => new Type(4096);
+    this.n = 0; // corners so far
+    this.pos = [0, 1, 2].map(() => list(Float32Array));
+    this.nor = [0, 1, 2].map(() => list(Float32Array));
+    this.uv = [0, 1].map(() => list(Float32Array));
+    this.ao = list(Float32Array);
+    this.pal = list(Uint8Array);
+    this.casts = list(Uint8Array); // per quad: does it throw a visible shadow?
   }
+  /** Make every list twice as long. */
+  Skin.prototype.grow = function () {
+    const twice = function (a) {
+      const b = new a.constructor(a.length * 2);
+      b.set(a);
+      return b;
+    };
+    ["pos", "nor", "uv"].forEach((k) => (this[k] = this[k].map(twice)));
+    ["ao", "pal", "casts"].forEach((k) => (this[k] = twice(this[k])));
+  };
+
+  /** Is a quad big enough to throw a visible shadow: 35 cm along its longest side, 7 cm along the next? */
+  function castsShadow(c) {
+    const [p, q, r, s] = c;
+    const side = (k) => Math.max(p[k], q[k], r[k], s[k]) - Math.min(p[k], q[k], r[k], s[k]);
+    const [x, y, z] = [side(0), side(1), side(2)];
+    const long = Math.max(x, y, z);
+    const next = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z));
+    return long >= 0.35 && next >= 0.07;
+  }
+
   /** One flat quad: four corners anticlockwise from outside, its normal, a colour index, occlusion per corner, UVs. */
   Skin.prototype.quad = function (c, n, pal, ao, uv) {
-    const at = this.ao.length;
+    if (this.n + 4 > this.ao.length) this.grow();
+    const [px, py, pz] = this.pos;
+    const [nx, ny, nz] = this.nor;
+    const [u, v] = this.uv;
+    const even = typeof ao === "number";
+    this.casts[this.n / 4] = castsShadow(c) ? 1 : 0;
     for (let i = 0; i < 4; i += 1) {
-      for (let k = 0; k < 3; k += 1) {
-        this.pos[k].push(c[i][k]);
-        this.nor[k].push(n[k]);
-      }
-      this.ao.push(255 * (typeof ao === "number" ? ao : ao[i]));
-      this.pal.push(pal);
-      this.uv[0].push(uv ? 65535 * uv[i][0] : 0);
-      this.uv[1].push(uv ? 65535 * uv[i][1] : 0);
+      const at = this.n + i;
+      px[at] = c[i][0];
+      py[at] = c[i][1];
+      pz[at] = c[i][2];
+      nx[at] = n[0];
+      ny[at] = n[1];
+      nz[at] = n[2];
+      this.ao[at] = 255 * (even ? ao : ao[i]);
+      this.pal[at] = pal;
+      u[at] = uv ? 65535 * uv[i][0] : 0;
+      v[at] = uv ? 65535 * uv[i][1] : 0;
     }
-    this.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    this.n += 4;
   };
   /** The index with the quads that throw a visible shadow first (batch-build.js), and how many entries those are. */
   Skin.prototype.castersFirst = function () {
-    const big = [];
-    const small = [];
-    for (let q = 0; q < this.idx.length; q += 6) {
-      const at = this.idx[q]; // a quad has four corners in a row
-      const size = this.pos.map((a) => {
-        const c = a.slice(at, at + 4);
-        return Math.max(...c) - Math.min(...c);
-      });
-      size.sort((a, b) => b - a);
-      (size[0] >= 0.35 && size[1] >= 0.07 ? big : small).push(...this.idx.slice(q, q + 6));
+    const quads = this.n / 4;
+    const idx = new Uint32Array(quads * 6);
+    let to = 0;
+    let cast = 0;
+    for (let big = 1; big >= 0; big -= 1) {
+      for (let q = 0; q < quads; q += 1) {
+        if (this.casts[q] !== big) continue;
+        const at = q * 4;
+        idx.set([at, at + 1, at + 2, at, at + 2, at + 3], to);
+        to += 6;
+      }
+      if (big) cast = to;
     }
-    return { cast: big.length, idx: Uint32Array.from(big.concat(small)) };
+    return { cast, idx };
   };
   /** Hand the quads to the batch as one part under material `key`; `cols` = the hex palette, `foot` = its ground box. */
   Skin.prototype.flush = function (B, key, cols, foot) {
-    if (!this.idx.length) return;
-    const flat = (a) => Float32Array.from(a[0].concat(a[1], a[2] || []));
+    const { n } = this;
+    if (!n) return;
+    /** Lists behind one another: all x, all y, all z. */
+    const flat = function (lists) {
+      const all = new Float32Array(n * lists.length);
+      lists.forEach((a, i) => all.set(a.subarray(0, n), n * i));
+      return all;
+    };
     const c = new Float32Array(cols.length * 3);
     const t = new THREE.Color();
     cols.forEach((hex, i) => t.set(hex).toArray(c, i * 3));
-    const part = { nv: this.ao.length, ni: this.idx.length, k: 1, ...this.castersFirst() };
+    const part = { nv: n, ni: (n / 4) * 6, k: 1, ...this.castersFirst() };
     Object.assign(part, { pos: flat(this.pos), nor: flat(this.nor), uv: flat(this.uv) });
-    Object.assign(part, { ao: Float32Array.from(this.ao), pal: Uint8Array.from(this.pal) });
+    Object.assign(part, { ao: this.ao.slice(0, n), pal: this.pal.slice(0, n) });
     const b = B.bucket(key);
     const pr = { part, m: new THREE.Matrix4(), cols: c, count: part.nv, scale: B.uvScales[key] };
     pr.rect = key === "facade" ? [0, 0, 1, 1] : null;

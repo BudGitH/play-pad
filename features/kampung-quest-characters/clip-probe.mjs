@@ -5,10 +5,11 @@
 // Usage: node features/kampung-quest-characters/clip-probe.mjs [--json out.json] [--sheet out.png]
 //   PW_CHROMIUM_PATH=<chromium> (optional)   the game is served by tools/serve.mjs on PW_PORT (default 5871)
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { figureScripts } from "../kampung-quest-playability/figures/audit-lib.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -23,13 +24,7 @@ const CM = 160; // figure units -> cm (a 1.07 unit adult is ~1.7 m)
 
 const server = spawn("node", ["tools/serve.mjs", PORT], { cwd: root, stdio: "ignore" });
 await new Promise((r) => setTimeout(r, 1200));
-const html = readFileSync(path.join(root, "games/kampung-quest/index.html"), "utf8");
-const KEEP = /^(three\.min\.js|js\/(data|sim|figures)\/)/;
-const tags = [...html.matchAll(/<script src="([^"]+)"/g)]
-  .map((m) => m[1])
-  .filter((s) => KEEP.test(s))
-  .map((s) => `<script src="${BASE}/games/kampung-quest/${s}"></script>`)
-  .join("\n");
+const tags = figureScripts(BASE).join("\n");
 const browser = await chromium.launch({
   executablePath: process.env.PW_CHROMIUM_PATH || undefined,
   args: [

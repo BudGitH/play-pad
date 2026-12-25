@@ -167,6 +167,14 @@
     return idx;
   }
 
+  /** A mesh has joined (or taken the place of `old` in) scenery that is already indexed: index it too. */
+  function grow(root, mesh, old) {
+    const idx = CACHE.get(root);
+    if (!idx) return;
+    if (old) idx.boxes.forEach((b) => b.mesh === old && (b.mesh = mesh));
+    if (isOccluder(mesh)) addMesh(idx, mesh);
+  }
+
   /** Slab test: entry distance of the ray (origin o, unit dir d) into a box, or -1 if it misses or starts inside. */
   function enter(box, o, d, len) {
     let t0 = 0;
@@ -251,6 +259,7 @@
 
   G.CamOcclude = {
     indexFor,
+    grow,
     firstHit,
     blocking,
     tick,

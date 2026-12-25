@@ -55,10 +55,18 @@
   /** Fit text into a box, shrinking the font until it fits. */
   function fitText(ctx, text, x, y, maxW, px, weight) {
     let size = px;
-    do {
+    /** The width of the text at `size`, which is also the size it will be drawn in. */
+    const width = function () {
       ctx.font = `${weight || 800} ${size}px "Trebuchet MS", "Segoe UI", Arial, sans-serif`;
-      size -= 2;
-    } while (ctx.measureText(text).width > maxW && size > 8);
+      return ctx.measureText(text).width;
+    };
+    const over = width() / maxW;
+    if (over <= 1) return ctx.fillText(text, x, y);
+    // width goes with size: skip the steps that cannot fit, then try the last few
+    const smallest = 10;
+    const steps = Math.floor((px - Math.max(px / over, smallest)) / 2) - 1;
+    size -= 2 * Math.max(0, steps);
+    while (width() > maxW && size > smallest) size -= 2;
     ctx.fillText(text, x, y);
   }
 

@@ -22,6 +22,10 @@
   const KAMPUNG_START = { x: -42.6, z: 22.4 };
   /** Where a new game starts: the void deck (kampung) or the hotel forecourt (Haramain). */
   const startSpot = () => (KQ.region === "haramain" ? KQ.HOLY.spawn : KAMPUNG_START);
+  /** The longest (ms) Start waits for the photos when the rest of the town is built later; one that is late fills in. */
+  const PHOTO_WAIT = 1200;
+  /** May the game start before the whole town is built (boot-stream.js)? Tests that hold the clock want it complete. */
+  const mayStream = (s) => !s.frozen && params.get("stream") !== "0";
 
   /** True when WebGL works; also notes a software renderer (SwiftShader / llvmpipe) in G.Env. */
   function webglOk() {
@@ -103,15 +107,19 @@
   }
 
   /** Build the neighbourhood behind the loading screen (step 1). */
-  async function buildWorld(s, tier) {
+  async function buildWorld(s, tier, saved) {
     BU().setStep(0, "now");
     BU().setProgress(0.04);
     await nextFrame();
     G.BootPerf.worldBudget(tier);
-    s.world = KQ.World.build(s.scene, {
+    s.bootSpot = saved.state.pos || startSpot();
+    s.bootHeading = saved.state.pos ? 0 : startHeading();
+    KQ.WorldParts.Stream.begin({ on: s.stream, at: s.bootSpot });
+    s.world = await KQ.World.build(s.scene, {
       quality: tier,
       renderer: s.renderer,
       assetBase: KQ.ASSET_BASE,
+      breathe: nextFrame,
     });
     s.quality = tier;
     G.Loop.resize();
@@ -122,18 +130,25 @@
   }
 
   /** Create the hero, NPCs, markers and collectibles (step 2). */
-  async function buildActors(s) {
+  async function buildActors(s, saved) {
     BU().setStep(1, "now");
     await nextFrame();
     s.player = G.Player.create(s.scene);
     s.player.group.visible = false;
-    s.npcs = G.Npcs.create(s.scene, s.world, null);
-    s.crowd = G.Crowd.create(s.scene, s.world, s.npcs, s.renderer, s.camera);
+    if (s.stream) linkTown(s, saved);
+    await nextFrame();
+    s.npcs = G.Npcs.create(s.scene, s.world, null, s.stream);
+    if (!s.stream) await KQ.Files.loadAll(KQ.Files.vehicles().concat(KQ.Files.crowd));
+    s.crowd = G.Crowd.create(s.scene, s.world, s.npcs, s.renderer, s.camera, s.stream);
     s.markers = G.Markers.create(s.scene);
     s.collect = G.Collectibles.create(s.scene, s.world);
-    G.Vehicles.prepare(G.Defer); // queued, drained behind the loading bar (before the crowd's first prune)
-    G.Defer.add(() => G.Crowd.prune(s.crowd), "crowd prune"); // after every vehicle job above
+    if (s.stream) G.Vehicles.hold();
+    else {
+      G.Vehicles.prepare(G.Defer); // queued, drained behind the loading bar (before the crowd's first prune)
+      G.Defer.add(() => G.Crowd.prune(s.crowd), "crowd prune"); // after every vehicle job above
+    }
     G.Loop.studioShine(s);
+    if (s.stream) linkPeople(s);
     BU().setStep(1, "done");
     BU().setProgress(0.5, "Waking up the neighbours...");
     G.BootPerf.mark("actors");
@@ -169,11 +184,86 @@
     G.Markers.starFor(s.markers, s.npcs.agents[0]);
   }
 
+  /** Put the camera where the game will begin: behind the hero, who stands at the start spot. */
+  function startView(s, clock) {
+    const at = s.bootSpot;
+    G.Player.place(s.player, at.x, at.z, s.bootHeading, s.world.heightAt);
+    G.Camera.snapBehind(s.bootHeading);
+    const still = { x: 0, y: 0, mag: 0, run: false };
+    const { colliders, group } = s.world;
+    const hero = {
+      pos: s.player.pos,
+      heading: s.bootHeading,
+      move: still,
+      groundY: s.player.pos.y,
+    };
+    G.Camera.update(0, Object.assign(hero, { colliders, occluders: group }), true);
+    s.camera.updateMatrixWorld(true);
+    s.world.setShadowTarget(at);
+    s.world.update(0, { minute: clock.minute });
+  }
+
+  /**
+   * The town is there: find out what of it makes up the first picture and hand those shaders to the graphics driver,
+   * which works on them while the rest is still being made (warm.js). What is hidden behind something else, or tiny,
+   * gets its shader a moment after Start is enabled.
+   */
+  function linkTown(s, saved) {
+    const { Warm } = G;
+    s.world.setQuality(s.quality);
+    startView(s, saved.state.clock);
+    const view = Warm.inView(s.scene, s.camera);
+    const main = Warm.seen(s.renderer, s.camera, view);
+    s.firstView = view.filter((o) => main.has(o.material));
+    Warm.hold(view.filter((o) => !main.has(o.material)));
+    Warm.link(s.renderer, s.scene, s.camera, s.firstView);
+    G.BootPerf.mark("link-town");
+  }
+
+  /** The hero and the first neighbour are there: their shaders too. */
+  function linkPeople(s) {
+    rehearse(s);
+    const people = [];
+    s.player.group.visible = s.npcs.agents[0].group.visible = true;
+    [s.player.group, s.npcs.agents[0].group].forEach((g) =>
+      g.traverseVisible((o) => o.material && people.push(o)),
+    );
+    s.firstView.push(...people);
+    G.Warm.link(
+      s.renderer,
+      s.scene,
+      s.camera,
+      people.filter((o) => o.layers.test(s.camera.layers)),
+    );
+    s.player.group.visible = false;
+    G.BootPerf.mark("link-people");
+  }
+
+  /**
+   * The same when the town streams (PLAY-039): only what the first view shows, drawn small. The rest is drawn once
+   * bit by bit while the player reads the title card (boot-stream.js).
+   */
+  async function warmStartView(s) {
+    BU().setProgress(0.86, "Making everything shiny...");
+    await nextFrame();
+    await G.Warm.linked(s.renderer, nextFrame);
+    G.BootPerf.mark("linked");
+    s.player.group.visible = true;
+    G.Loop.figureShadows(s);
+    s.renderer.setSize(2, 2, false);
+    s.renderer.render(s.scene, s.camera);
+    G.BootPerf.mark("first-view");
+    s.player.group.visible = false;
+    G.Loop.resize();
+    await nextFrame();
+    G.BootPerf.mark("shaders");
+  }
+
   /**
    * Compile the shader programs the auto-downgrade can reach behind the loading screen: the start
    * tier and every tier BELOW it (Loop.monitor only ever drops tiers), so Start, the first walk to
    * a new area and a downgrade never freeze on a compile (PERF-08, R2-PERF-01, R2-PERF-04). Higher
-   * tiers are only reached by a manual settings change and are built later by compileAbove, which
+   * tiers are only reached by a manual settings change and are built later by compileRest, which
    * keeps the loader short (R3-PERF-01: compiling all three tiers tripled the load time). The
    * canvas is shrunk while doing it (programs do not depend on size) and the hero, hidden until
    * Start, is shown so its meshes are drawn too. One frame is yielded between tiers so the loading
@@ -187,7 +277,7 @@
     s.player.group.visible = true;
     rehearse(s);
     s.renderer.setSize(2, 2, false);
-    const order = TIERS.slice(0, TIERS.indexOf(start)).concat(start);
+    const order = s.stream ? [start] : TIERS.slice(0, TIERS.indexOf(start)).concat(start);
     for (const tier of order) {
       compileTier(s, tier);
       await nextFrame();
@@ -213,16 +303,17 @@
   }
 
   /**
-   * Build the tiers ABOVE the start tier after Start, one per tick, only while the Pause menu is
-   * open (the game is stopped, so the one-off compile is hidden behind the menu) or never at all if
+   * Build the tiers the loader skipped (those above the start tier, and all others when the town streams) after
+   * Start, one per tick, only while the Pause menu is open (the game is stopped, so the one-off compile is hidden behind the menu) or never at all if
    * the player stays in the game. A manual upgrade made before that just compiles on the spot.
    * Stops by itself once every tier is built.
    */
-  function compileAbove(s, start) {
-    const todo = TIERS.slice(TIERS.indexOf(start) + 1);
+  function compileRest(s, start) {
+    const todo = TIERS.filter((t, i) => i > TIERS.indexOf(start) || (s.stream && t !== start));
     const timer = setInterval(function () {
       if (!todo.length) clearInterval(timer);
-      else if (s.started && s.paused && !s.hidden) compileOther(s, todo.shift());
+      else if (s.started && s.paused && !s.hidden && !G.BootStream.busy())
+        compileOther(s, todo.shift());
     }, 500);
   }
 
@@ -242,14 +333,14 @@
    * upload every texture a few per frame so the shader step does not do it in one long task.
    */
   async function loadTextures(s) {
-    await fetchTextures();
-    await G.BootPerf.uploadTextures(s.renderer, s.scene, (f) =>
+    await fetchTextures(s);
+    await G.BootPerf.uploadTextures(s.renderer, s.stream ? s.firstView : s.scene, (f) =>
       BU().setProgress(0.66 + 0.2 * f, "Painting the town..."),
     );
   }
 
   /** The photo downloads (bar 50 -> 66 %), or the file:// note. */
-  async function fetchTextures() {
+  async function fetchTextures(s) {
     if (!G.Env.canFetch) {
       BU().setStep(2, "skip", "drawn in code");
       BU().note(
@@ -261,18 +352,19 @@
     const mgr = THREE.DefaultLoadingManager;
     mgr.onProgress = (url, loaded, total) =>
       BU().setProgress(0.5 + 0.16 * (loaded / Math.max(1, total)), "Painting the town...");
-    await waitUntil(() => !mgr.isLoading, 20000);
+    await waitUntil(() => !mgr.isLoading, s.stream ? PHOTO_WAIT : 20000);
+    KQ.WorldParts.Tex.standInLate();
     G.BootPerf.mark("textures-loaded");
     BU().setStep(2, "done");
   }
 
   /** Check the azan recording loads; if not, the chime and captions stand in. */
-  async function loadAzan() {
+  async function loadAzan(s) {
     BU().setStep(3, "now");
     const ok = await G.Audio.probeAzan();
     if (ok) BU().setStep(3, "done");
     else BU().setStep(3, "skip", "chime and captions instead");
-    BU().setProgress(0.9);
+    if (!s.stream) BU().setProgress(0.9); // else Start may be enabled already
   }
 
   /**
@@ -309,6 +401,8 @@
       if (s.frozen) return;
       s.orbitSkip = (s.orbitSkip || 0) + 1;
       if (s.orbitSkip % ORBIT_EVERY) return;
+      // while the town is still being built the backdrop is the place where the game begins: that is there already
+      if (G.BootStream.busy()) return void s.renderer.render(s.scene, s.camera);
       a += 0.01 * ORBIT_EVERY * 0.33;
       const cam = G.Region.titleCamera(a);
       if (cam) {
@@ -387,6 +481,7 @@
     const state = isNew ? KQ.Sim.Save.defaultState() : saved.state;
     if (fresh) state.settings.quality = s.quality;
     if (isNew) Object.assign(state, KQ.Sim.Hero.start(G.Hero.choice(), saved.state.hero));
+    if (fresh && s.stream) G.BootStream.hurry(startSpot());
     launch(s, state);
     G.HudLayout.armTurnHint();
   }
@@ -410,6 +505,39 @@
     G.Hero.initPicker(!old, old && old.gender);
   }
 
+  /** The controls: HUD, touch, keyboard, and a first touch that lets the browser play sound. */
+  function attachControls(s) {
+    G.Hud.build(s.hudHost, G.Actions.handle);
+    G.LifeChip.init(); // an empty status region from the start, so the first event hint is announced
+    G.Input.attach({ stage: s.stage, joystick: G.Hud.refs.joy, knob: G.Hud.refs.knob });
+    G.Input.setHandler((name) => G.Actions.handle(name));
+    window.addEventListener("keydown", G.UI.trap);
+    document.body.classList.toggle("kq-less-motion", G.Settings.reduced());
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    ["pointerdown", "touchend", "keydown"].forEach((ev) =>
+      window.addEventListener(ev, () => s.started && G.Audio.unlock(), { passive: true }),
+    );
+  }
+
+  /**
+   * Build what must be there before Start: everything, or (streaming) the first view only; then the rest follows
+   * while the player is on the title card or plays already (boot-stream.js).
+   */
+  async function buildAll(s, saved) {
+    s.stream = mayStream(s);
+    await buildWorld(s, pickTier(saved), saved);
+    await buildActors(s, saved);
+    await loadTextures(s);
+    if (s.stream) {
+      await warmStartView(s);
+      loadAzan(s);
+    } else {
+      await precompile(s);
+      await loadAzan(s);
+    }
+    renderPictures(s);
+  }
+
   /** The boot sequence: bind the title, read prefs and save, build everything, then wait for Start. */
   async function run(root) {
     BU().bind();
@@ -424,22 +552,8 @@
     G.Speech.init();
     createRenderer(s, pickTier(saved));
     G.BootPerf.watchContext(s);
-    G.Hud.build(s.hudHost, G.Actions.handle);
-    G.LifeChip.init(); // an empty status region from the start, so the first event hint is announced
-    G.Input.attach({ stage: s.stage, joystick: G.Hud.refs.joy, knob: G.Hud.refs.knob });
-    G.Input.setHandler((name) => G.Actions.handle(name));
-    window.addEventListener("keydown", G.UI.trap);
-    document.body.classList.toggle("kq-less-motion", G.Settings.reduced());
-    document.addEventListener("contextmenu", (e) => e.preventDefault());
-    ["pointerdown", "touchend", "keydown"].forEach((ev) =>
-      window.addEventListener(ev, () => s.started && G.Audio.unlock(), { passive: true }),
-    );
-    await buildWorld(s, pickTier(saved));
-    await buildActors(s);
-    await loadTextures(s);
-    await precompile(s);
-    await loadAzan();
-    renderPictures(s);
+    attachControls(s);
+    await buildAll(s, saved);
     if (!storage)
       BU().note("Saving is off in this browser, so your progress lasts until you close the tab.");
     BU().ready(savedLabel(saved));
@@ -448,9 +562,10 @@
     refs.start.addEventListener("click", () => begin(s, saved, false));
     // New game with a save: the first press puts up "Who are you?", the next one starts
     refs.newGame.addEventListener("click", () => G.Hero.reveal() || begin(s, saved, true));
-    compileAbove(s, s.quality);
+    compileRest(s, s.quality);
     G.BootPerf.mark("ready");
     G.Boot.ready = true;
+    if (s.stream) G.BootStream.start(s);
   }
 
   /** Clear the save and reload for a brand-new game (pause menu). */

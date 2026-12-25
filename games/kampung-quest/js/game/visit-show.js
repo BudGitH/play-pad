@@ -12,7 +12,7 @@
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const S = () => G.S;
-  const FILE = "js/world/env-data-try.js";
+  const FILE = "world/env-data-try";
   /** Things drawn on a canvas: what is drawn, what carries it, its width (m). */
   const FLAT = {
     try_cloth: { art: "batik", on: "try_bar", w: 0.5 },
@@ -67,11 +67,8 @@
   /** The models' file, once: a classic script tag, which also works from the disk. `done(ok)`. */
   function load(done) {
     if (KQ.EnvData && KQ.EnvData.try) return done(true);
-    const tag = document.createElement("script");
-    tag.src = FILE;
-    tag.onload = () => done(true);
-    tag.onerror = () => done(false); // the visit goes on without the little models
-    document.head.appendChild(tag);
+    // without the file the visit goes on without the little models
+    KQ.Files.load(FILE).then(done);
     return undefined;
   }
 

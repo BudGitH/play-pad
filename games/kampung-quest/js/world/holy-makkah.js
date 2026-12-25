@@ -300,14 +300,15 @@
     return { inner, back };
   }
 
-  /** Build all of Makkah outside the Haram. Returns what the world needs (palms, hills, lot test). */
-  function build(c) {
+  /** Build all of Makkah outside the Haram, in steps. Returns what the world needs (palms, hills, lot test). */
+  function* build(c) {
     const hills = [];
     const free = P.HolyLots.make("makkah");
     ground(c);
     ROADS.forEach((r) => road(c, r));
     clockTower(c);
     hotels(c, free);
+    yield;
     busStop(c);
     homeBlock(c, free);
     salon(c);
@@ -317,20 +318,23 @@
     const araf = P.HolyArafah.build(c, hills);
     P.HolyHajj.promenade(c);
     P.HolyHajj.hillRing().forEach((h) => hills.push(h));
+    yield;
     const outskirts = P.HolyOutskirts.build(c);
     P.HolyShuttle.build(c);
+    yield;
     const quarter = P.HolyHijaz.build(c, free);
+    yield;
     P.HolyRail.station(c, P.RAIL.makkah);
     P.HolyRail.desert(c);
     P.HolyWater.basins(c);
     P.HolyCamels.yard(c);
     P.HolyCamels.AREAS.forEach((a) => free.addBuilt(a[0], a[1], a[2], a[3]));
     if (P.Stables) P.Stables.makkah.build(c, free); // camel & horse rides (AC-P5, AC-P6)
+    yield;
     cityFill(c, free);
     for (let x = -100; x <= 110; x += 30) K().lamp(c.B, c, x, -96, 8);
-    const palms = palmSpots().concat(oasisPalms());
     return {
-      palms: palms.concat(araf.palms, outskirts.palms, quarter.palms),
+      palms: palmSpots().concat(oasisPalms(), araf.palms, outskirts.palms, quarter.palms),
       hills,
       free,
       tents: mina.tents.concat(araf.tents),

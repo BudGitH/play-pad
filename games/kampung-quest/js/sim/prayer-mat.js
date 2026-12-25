@@ -55,7 +55,7 @@
     hall: false,
   };
   /** The mat's size in metres (about 70 x 115 cm), its thickness and the tassel length at each short end. */
-  const SIZE = { width: 0.7, length: 1.15, thick: 0.012, tassel: 0.07 };
+  const SIZE = { width: 0.7, length: 1.15, thick: 0.03, tassel: 0.07 };
   /** The mat lies a little ahead of the hero's feet: the toes at the foot end, the forehead near the head end. */
   const AHEAD_M = 0.05;
   /** The hero walks onto the mat from this far behind it, in metres. */

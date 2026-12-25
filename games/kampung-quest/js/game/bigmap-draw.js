@@ -110,31 +110,6 @@
     });
   }
 
-  /** The route to the go-here target: a dashed blue line with a white edge. */
-  function drawRoute(ctx, view, s) {
-    const pts = G.MapTarget.route(s);
-    if (!pts || pts.length < 2) return;
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    [
-      ["#ffffff", 8, []],
-      [G.MapTarget.COLOR, 4.5, [10, 8]],
-    ].forEach(function (pass) {
-      ctx.strokeStyle = pass[0];
-      ctx.lineWidth = pass[1];
-      ctx.setLineDash(pass[2]);
-      ctx.beginPath();
-      pts.forEach(function (p, i) {
-        const q = MV().toScreen(view, p.x, p.z);
-        if (i) ctx.lineTo(q.x, q.y);
-        else ctx.moveTo(q.x, q.y);
-      });
-      ctx.stroke();
-    });
-    ctx.restore();
-  }
-
   /** A triangle on the window's edge pointing at an off-screen point (the mission objective). */
   function edgePointer(ctx, view, pt, color) {
     const cx = view.w / 2;
@@ -192,7 +167,7 @@
    * showHero }. Returns { hits: the layout items on screen (for taps), kept: their layout entries }.
    */
   function render(ctx, view, s, city, ui) {
-    drawRoute(ctx, view, s);
+    if (ui.showHero) G.NavGuide.draw(ctx, (x, z) => MV().toScreen(view, x, z), 5);
     const items = placeItems(ctx, view, s, city, ui.sel);
     const kept = MV().layout(items, 3, view);
     drawPlaces(ctx, kept);

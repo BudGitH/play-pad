@@ -422,7 +422,7 @@ test("AC-P1 / P2: Makkah's full map shows the Kaaba, tailor, camels, oasis, Safa
   await button(page, "Centre on me").click();
 });
 
-test("Makkah / Madinah switch: Madinah shows the Prophet's Mosque, tailor, bus stop; no Go here across cities", async ({
+test("Makkah / Madinah switch: Madinah shows the Prophet's Mosque, tailor, bus stop; Go here leads to the ride", async ({
   browser,
 }) => {
   const { page } = await region(browser, "holy");
@@ -433,8 +433,8 @@ test("Makkah / Madinah switch: Madinah shows the Prophet's Mosque, tailor, bus s
   expect(ids).toEqual(expect.arrayContaining(["nabawi", "tailor", "quba", "bus", "rawdah"]));
   await expectEveryPlaceVisible(page);
   await focusOn(page, "tailor");
-  await expect(page.locator(".kq-bm-card")).toContainText("Take the bus");
-  await expect(button(page, "Go here")).toHaveCount(0);
+  await expect(page.locator(".kq-bm-card")).toContainText("the bus or the train");
+  await expect(button(page, "Go here"), "PLAY-034: the way there starts here").toBeVisible();
   await button(page, "Makkah").click();
   expect((await map(page)).city).toBe("makkah");
   await button(page, "Centre on me").click();

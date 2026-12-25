@@ -254,10 +254,17 @@
     return row;
   }
 
+  /** A line of words. On a phone it is cut to one line so the hero stays in view; a tap shows all of it. */
+  function howLine(text) {
+    const p = el("p", { cls: "kq-step-how", text });
+    p.addEventListener("click", () => p.classList.toggle("kq-how-open"));
+    return p;
+  }
+
   /** The body of a card: art, title, lines, choices, recitation, counter, note. */
   function bodyOf(card, rs, h) {
     const kids = [art(card), el("h3", { cls: "kq-step-title", text: card.title })];
-    (card.how || []).forEach((t) => kids.push(el("p", { cls: "kq-step-how", text: t })));
+    (card.how || []).forEach((t) => kids.push(howLine(t)));
     if (card.choices) kids.push(choicesOf(card, h.onChoose));
     const texts = card.texts || [];
     if (texts.length) {

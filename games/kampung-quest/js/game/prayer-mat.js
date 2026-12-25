@@ -22,13 +22,17 @@
   /** The kampung mosque's carpeted hall: this close to its centre (m) the floor is already carpet. */
   const HALL_CARPET_M = 9;
 
+  /** The hall's carpet lies this far above the floor the hero stands on (m); a mat laid there lies on the carpet. */
+  const CARPET = 0.012;
+
   const K = {
     mesh: null,
     laid: false,
     anim: null,
     spot: null,
     baseY: 0,
-    raised: false,
+    lift: 0,
+    raised: 0, // metres the hero stands above the floor
     preview: false,
   };
 
@@ -68,25 +72,26 @@
   function lay(spot, y, instant, preview) {
     if (K.laid) return;
     K.spot = { x: spot.x, z: spot.z, heading: spot.heading };
-    K.baseY = y;
+    K.lift = KQ.region !== "haramain" && carpeted(spot) ? CARPET : 0;
+    K.baseY = y + K.lift;
     ensureMesh();
     if (!K.mesh.parent) S().scene.add(K.mesh);
     K.laid = true;
     K.preview = Boolean(preview);
     place(instant ? 1 : MIN_SCALE);
-    if (!K.preview) raiseHero(true);
-    if (instant) return;
+    if (instant) return K.preview ? undefined : raiseHero(1);
     K.anim = { kind: "lay", t: 0 };
     stepOnStart();
     G.Audio.play("tap");
   }
 
-  /** Stand the hero on the mat's thickness (a soft mat is 1 cm), and back down when it is gone. */
-  function raiseHero(up) {
+  /** Stand the hero on the mat (a padded mat is 3 cm): `k` 0 = on the floor, 1 = on top of it, between = stepping up. */
+  function raiseHero(k) {
     const P = S().player;
-    if (up === K.raised) return;
+    const up = (M().SIZE.thick + K.lift) * k;
+    const dy = up - K.raised;
+    if (!dy) return;
     K.raised = up;
-    const dy = up ? M().SIZE.thick : -M().SIZE.thick;
     P.pos.y += dy;
     P.base = (P.base || 0) + dy;
     G.Player.sync(P);
@@ -113,6 +118,7 @@
     const k = ease(Math.min(1, Math.max(0, (a.t - UNROLL_S * 0.5) / STEP_S)));
     P.pos.x = a.from.x + (K.spot.x - a.from.x) * k;
     P.pos.z = a.from.z + (K.spot.z - a.from.z) * k;
+    raiseHero(Math.min(1, k * 4)); // the first step is onto its edge
     if (k >= 1) {
       P.pos.x = K.spot.x;
       P.pos.z = K.spot.z;
@@ -148,7 +154,7 @@
   /** Roll the mat up (animated; instantly when `instant`). The hero's feet come back down. */
   function rollUp(instant) {
     if (!K.laid) return;
-    if (!K.preview) raiseHero(false);
+    if (!K.preview) raiseHero(0);
     if (instant || !K.mesh) return finishRoll();
     K.anim = { kind: "roll", t: 0 };
   }
@@ -158,7 +164,7 @@
    * child chose it before ("automatic"), else leave the offer on the card.
    */
   function begin(spot, y) {
-    K.raised = false; // the new lock put the hero on the floor again
+    K.raised = 0; // the new lock put the hero on the floor again
     if (K.laid) finishRoll();
     if (M().wantsAuto(spec(), carpeted(spot))) lay(spot, y);
   }

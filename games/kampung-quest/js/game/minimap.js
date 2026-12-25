@@ -226,27 +226,60 @@
     }
   }
 
-  /** A triangle on the rim pointing at an off-radar target (the objective, a due mosque). */
+  /** How far it still is, on a pill in the route's colour at the foot of the radar. */
+  function wayPill(ctx, cw) {
+    const r = G.NavGuide.lead();
+    if (!r) return;
+    const h = cw * 0.15;
+    const y = cw - h * 0.95;
+    ctx.font = "800 " + Math.round(cw * 0.105) + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const text = KQ.Sim.Nav.metres(r.left);
+    const w = ctx.measureText(text).width + h * 0.9;
+    ctx.fillStyle = PAL.ink;
+    pill(ctx, cw / 2, y, w + cw * 0.03, h + cw * 0.03);
+    ctx.fillStyle = r.color;
+    pill(ctx, cw / 2, y, w, h);
+    ctx.fillStyle = PAL.ink;
+    ctx.fillText(text, cw / 2, y + h * 0.05);
+    ctx.textBaseline = "alphabetic";
+  }
+
+  /** A filled rounded bar centred at (x, y). */
+  function pill(ctx, x, y, w, h) {
+    ctx.beginPath();
+    ctx.arc(x - w / 2 + h / 2, y, h / 2, Math.PI / 2, -Math.PI / 2);
+    ctx.arc(x + w / 2 - h / 2, y, h / 2, -Math.PI / 2, Math.PI / 2);
+    ctx.fill();
+  }
+
+  /**
+   * An off-radar target (the go-here place, the objective, a due mosque) on the rim: its own round pin with a small
+   * beak that points the way. Never an arrow alone, which read as a second hero.
+   */
   function edgeArrow(ctx, f, m, cw) {
     const p = project(f, m.x, m.z);
     const ang = Math.atan2(p.y - f.c, p.x - f.c);
-    const rim = f.c - cw * 0.07;
-    const s = cw * 0.075;
+    const r = cw * 0.068;
+    const rim = f.c - cw * 0.125;
+    const x = f.c + Math.cos(ang) * rim;
+    const y = f.c + Math.sin(ang) * rim;
     ctx.save();
-    ctx.translate(f.c + Math.cos(ang) * rim, f.c + Math.sin(ang) * rim);
+    ctx.translate(x, y);
     ctx.rotate(ang);
     ctx.fillStyle = m.color;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = Math.max(1.5, cw * 0.012);
     ctx.beginPath();
-    ctx.moveTo(s, 0);
-    ctx.lineTo(-s * 0.8, s * 0.9);
-    ctx.lineTo(-s * 0.4, 0);
-    ctx.lineTo(-s * 0.8, -s * 0.9);
+    ctx.moveTo(r * 1.65, 0);
+    ctx.lineTo(r * 0.7, r * 0.75);
+    ctx.lineTo(r * 0.7, -r * 0.75);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+    blipAt(ctx, { x, y }, m, r);
   }
 
   /** A word label under a blip (the full map only). */
@@ -390,14 +423,16 @@
     ctx.fillStyle = PAL.void;
     ctx.fillRect(0, 0, cw, cw);
     inWorld(ctx, f, region() === "haramain" ? paintHoly : paintTown);
+    if (round) G.NavGuide.draw(ctx, (x, z) => project(f, x, z), cw * 0.035);
     drawMarkers(ctx, f, view.markers, cw, round);
     heroArrow(ctx, f, cw);
     northMark(ctx, f, cw);
+    if (round) wayPill(ctx, cw);
     ctx.restore();
   }
 
   /** How many metres across the radar and the full map show in this region. */
-  const radarSpan = () => SPANS[region()].radar;
+  const radarSpan = () => SPANS[region()].radar * G.NavGuide.zoom();
   const fullSpan = () => SPANS[region()].full;
 
   /** The full map's view options: word labels, and in the Kampung centred on the whole town (not on the hero). */

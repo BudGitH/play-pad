@@ -72,7 +72,7 @@
   function renderPanel() {
     const ui = W.ui;
     const key = document.activeElement && document.activeElement.getAttribute("data-key");
-    const at = ui.shown === W.tab ? ui.panel.scrollTop : 0; // a tap must not throw the list back to the top
+    const at = ui.shown === W.tab ? ui.panel.parentNode.scrollTop : 0; // a tap must not throw the list back to the top
     ui.shown = W.tab;
     U.clear(ui.panel);
     const tab = ui.tabs.find((t) => t.def.id === W.tab);
@@ -86,7 +86,7 @@
     });
     const again = key && ui.panel.querySelector('[data-key="' + key + '"]');
     if (again && !again.disabled) again.focus({ preventScroll: true });
-    ui.panel.scrollTop = at;
+    ui.panel.parentNode.scrollTop = at;
   }
 
   /** Update the "Wearing" line and the saved-look buttons, then the open panel. */
@@ -310,7 +310,7 @@
     };
   }
 
-  /** The footer: Surprise me and the saved looks, then Turn, Save and Cancel. */
+  /** The footer: Turn, Save and Cancel. */
   function footer() {
     const turnBtn = (label, by, icon) =>
       U.el(
@@ -336,10 +336,10 @@
         onClick: () => G.UI.closeSheet("cancel"),
       }),
     );
-    return U.el("div", { cls: "kq-wd-foot" }, looksRow(), acts);
+    return U.el("div", { cls: "kq-wd-foot" }, acts);
   }
 
-  /** The sheet's content: the "Wearing" line, tabs, the open panel, then the sticky footer. */
+  /** The sheet's content: the "Wearing" line, tabs, what scrolls (the saved looks, then the open panel), the sticky footer. */
   function build() {
     const ui = {
       status: U.el("p", { cls: "kq-note", role: "status" }),
@@ -354,7 +354,7 @@
       G.UI.header("Wardrobe"),
       ui.status,
       bar.bar,
-      ui.panel,
+      U.el("div", { cls: "kq-wd-scroll" }, looksRow(), ui.panel),
       foot,
     ]);
   }

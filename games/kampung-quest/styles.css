@@ -2802,7 +2802,8 @@ kbd {
   border-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary, #fff);
 }
-/* the panel is the scroll area (header, tabs and footer stay put), so no row hides behind the footer */
+/* the saved looks and the panel scroll together (header, tabs and footer stay put): on a phone every row that does not
+   scroll is a row of clothes less (PLAY-034). The mat's sheet has no looks: there the panel itself scrolls. */
 .kq-sheet-box:has(.kq-wd) {
   display: flex;
   flex-direction: column;
@@ -2812,18 +2813,23 @@ kbd {
   flex: 1 1 auto;
   min-height: 0;
 }
-.kq-wd-panel {
+.kq-wd-panel,
+.kq-wd-scroll {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 10px;
+}
+.kq-wd-scroll > * {
+  flex: none;
+}
+.kq-wd-scroll,
+.kq-mat .kq-wd-panel {
+  flex: 1 1 auto;
   min-height: 120px;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 2px 14px;
   scrollbar-width: thin;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 .kq-wd-outfits {
   display: grid;

@@ -44,8 +44,12 @@
   /** Fetch the missing models, those of the nearest scenery first, then the crowd and the vehicles. */
   async function fetchRest() {
     const { Files } = KQ;
-    const envs = P().Stream.wanted().map(Files.envFile);
-    await Files.loadAll(envs.concat(Files.crowd, Files.vehicles()), LANES);
+    const { Stream } = P();
+    for (let left = Stream.wanted(); left.length || Stream.unlaid(); left = Stream.wanted()) {
+      if (left.length) await Files.loadAll(left.map(Files.envFile), LANES);
+      else await new Promise((next) => setTimeout(next, WAIT)); // the far places name theirs when they are laid out
+    }
+    await Files.loadAll([Files.crowd].concat(Files.vehicles()), LANES);
   }
 
   /** One thing that fails costs itself, not the rest of the town. */
@@ -66,7 +70,7 @@
     const { Stream } = P();
     Stream.look(spot.x, spot.z);
     KQ.Files.loadAll(Stream.wanted().slice(0, SOON).map(KQ.Files.envFile), SOON);
-    while (Stream.missing(AT_HAND).length && Stream.step() === "more");
+    while ((Stream.unlaid() || Stream.missing(AT_HAND).length) && Stream.step() === "more");
   }
 
   /** The scenery and the cast in turns: one mesh, one neighbour. */
@@ -122,6 +126,9 @@
   /** Everything that is left to do after Start is enabled, in order. */
   function* work(s) {
     const { Files } = KQ;
+    St.stage = "seats";
+    G.Npcs.recheckSeats(s.npcs); // against the plants near the start; the others once they stand
+    yield;
     yield* town(s);
     G.BootPerf.mark("town-streamed");
     St.stage = "seats";

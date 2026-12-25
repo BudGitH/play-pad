@@ -235,7 +235,8 @@
     });
     (world.seatSpots || []).forEach((s) => seats.push(Object.assign({ kind: "chair" }, s)));
     G.Seats.rejected.length = 0;
-    const real = validated(world, seats);
+    // while the town streams most of its hedges are still to come: `recheck` looks when all of them stand
+    const real = KQ.WorldParts && KQ.WorldParts.Stream.pending() ? seats : validated(world, seats);
     real.forEach((s) => (s.taken = null));
     return real;
   }

@@ -9,7 +9,8 @@ const GAME = resolve(HERE, "../../../games/kampung-quest");
 const KEEP = /^(three\.min\.js|js\/(data|sim|figures)\/)/;
 /** The loader of the big generated files: a lab page has them as plain tags instead (LATE). */
 const LOADER = "js/data/files.js";
-const LATE = /^(vehicle-data-\w+|vehicle-atlas-data|crowd-body-data|villager-kit-data)\.js$/;
+const LATE =
+  /^(vehicle-data-\w+|vehicle-atlas-data|crowd-body-data|villager-kit-data|dani-body-data|helmet-data)\.js$/;
 
 /**
  * <script> tags (absolute URLs on `base`) for three.js and the data, sim and figures layers, in index.html order, then

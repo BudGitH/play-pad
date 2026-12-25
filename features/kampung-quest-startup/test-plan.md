@@ -37,3 +37,18 @@ Fetched before Start: 8.6 MB zipped before, about 3.4 MB now. The local server h
 | Return                                   | 7.5 to 8.6 | 6.3 to 7.0 |
 
 Software GL, so the picture part is slower than on a real device. **Not measured: a real phone or tablet.**
+
+## Third round (PLAY-042)
+
+| Criterion | How it is checked                                                                                                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| S12       | Measured by hand, the packed copy before and after in turns, three rounds (below)                                                                                                                                                                |
+| S13       | startup spec: the budget                                                                                                                                                                                                                         |
+| S14       | startup spec: "ends as the same town as a full build", now with the repeated things. By hand: a hash of every mesh of the town, streamed against full: Singapore 932 names, none different; Makkah 1107, one different (the pigeons, which move) |
+
+| Visit (Singapore, s to an enabled Start) | Packed only   | Packed and later |
+| ---------------------------------------- | ------------- | ---------------- |
+| First                                    | 7.3, 6.5, 7.3 | 5.2, 5.8, 5.3    |
+| Return                                   | 7.1, 6.3, 5.7 | 4.0, 4.9, 4.6    |
+
+At a quieter moment of the same machine: 4.9 to 5.2 s and 3.9 to 4.8 s. Makkah, measured once: 5.4 s and 4.6 s. So a return is under 5 s and a first visit is at the line, not safely below it. **Not measured: a real phone or tablet.**

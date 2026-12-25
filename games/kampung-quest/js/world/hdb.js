@@ -238,8 +238,8 @@
     }
   }
 
-  /** Everything above the void deck (the modules are in hdb-faces.js). */
-  function faces(B, f, ctx, rnd) {
+  /** Everything above the void deck (the modules are in hdb-faces.js); `numbers` = HdbFaces.numbers. */
+  function faces(B, f, numbers, rnd) {
     const b = f.b;
     const box = { x0: b.x0, z0: Math.min(f.zw, f.zb), x1: b.x1, z1: Math.max(f.zw, f.zb) };
     const skins = P.Facade.skins();
@@ -251,8 +251,8 @@
       washing(B, f, y, rnd);
     }
     P.Facade.commit(B, skins, [0xffffff], box);
-    P.HdbFaces.gables(B, f, ctx);
-    P.HdbFaces.core(B, f, ctx);
+    P.HdbFaces.gables(B, f, numbers);
+    P.HdbFaces.core(B, f, numbers);
     P.HdbFaces.roof(B, f);
   }
 
@@ -273,7 +273,9 @@
       Math.max(f.zw, f.zb),
       spec.wall,
     );
-    faces(B, f, ctx, rnd);
+    const numbers = P.HdbFaces.numbers(f, ctx); // painted now: the sign sheet is sent to the graphics chip at Start
+    const { x0, z0, x1, z1 } = spec;
+    B.later({ x0: x0 - 3, z0: z0 - 3, x1: x1 + 3, z1: z1 + 3 }, () => faces(B, f, numbers, rnd));
     const zt = (spec.z0 + spec.z1) / 2;
     const stones = [
       { x: bayX(f, 1), z: zt, stone: true },

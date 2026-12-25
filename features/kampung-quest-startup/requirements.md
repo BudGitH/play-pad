@@ -36,3 +36,15 @@ The new towns (PLAY-036) made a start in Singapore about 28% slower on a slow de
 How: a batch notes its shapes and writes their corners only when the mesh is made (far meshes: after Start); the kit all people are made of is fetched beside the models instead of before the scripts run; relief photos (normals, roughness) come after Start, a flat stand-in until then; only models within 40 m are waited for (S1 said 45 m in the first round). The kit of the people is the exception to S6: without it nobody can be built, so after four tries the error card with "Reload" is shown, as when its script tag failed.
 
 Looked at and left out: one packed script file (about 0.5 to 1 s on a slow line, but a generated file that every branch changes) and hashed addresses for the scripts (0.1 to 0.3 s on a return visit).
+
+## Third round (PLAY-042, 2026-12-25)
+
+The owner: "we need to hit 5 seconds". Together with the packed scripts (`features/kampung-quest-publish-pack/`).
+
+| #   | Criterion                                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S12 | On the simulated slow phone a start takes about 5 s on a first visit and less on a return.                                                                                          |
+| S13 | Scenery nobody can see at Start is not worked out before it: the floors of far tower blocks, the finish of shop rooms, the leaves of far trees, the shade under roofs, wall stains. |
+| S14 | The finished town is the same as a full build, mesh for mesh, trees and other repeated things included.                                                                             |
+
+How: `Batch.later(box, fn)` keeps such shapes, `Stream.sortEarly` has them done first after Start and plans the meshes anew. Dani's body and the helmets come beside the models instead of in the scripts; photos are asked for after the first models; the default hero is dressed once, not twice.

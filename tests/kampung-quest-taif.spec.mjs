@@ -1,0 +1,190 @@
+// Kampung Quest, PLAY-036: Ta'if, the third town of the "haramain" world. One booted page:
+//   - it loads without errors and the modelled Ta'if assets stand in it;
+//   - every place is clear of walls and can be walked to from the cable car station;
+//   - the cable car goes down to Makkah and back up, and "Skip" ends it at once, never leaving the hero held;
+//   - the prayer in the mosque faces west (Makkah lies to the west of Ta'if);
+//   - the Ta'if courses run over free ground; low tier stays at 400 draw calls or fewer.
+// Run: PW_PORT=5861 npx playwright test tests/kampung-quest-taif.spec.mjs --project=kampung-quest
+import { test, expect } from "@playwright/test";
+
+const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low&region=haramain";
+const kq = (page, fn, arg) => page.evaluate(fn, arg);
+const MAX_CALLS = 400;
+const errors = [];
+/** Outside the cable car station (teleport() only knows the places of the town the hero is in). */
+const STATION = [1043.2, -19.8];
+let page;
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+  await page.goto(GAME);
+  await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 120_000 }).toBe(true);
+  await page.locator("#kqStart").click();
+  await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
+  await kq(page, () => window.__kq.setMinute(600));
+});
+
+test.afterAll(async () => page.close());
+
+/** Page side: flood the free ground of Ta'if from the station and list the places it does not come within 2.5 m of. */
+function unreachable() {
+  const G = window.KQ.Game;
+  const w = G.S.world;
+  const CELL = 0.5;
+  const free = (x, z) => !G.Collide.blockedAt(w.colliders, x, z, 0.3);
+  const pois = w.poisOf("taif");
+  const start = pois.taif_station.pos;
+  const seen = new Set();
+  const open = [[Math.round(start.x / CELL), Math.round(start.z / CELL)]];
+  const reached = [];
+  while (open.length) {
+    const [i, k] = open.pop();
+    const key = i + ":" + k;
+    const x = i * CELL;
+    const z = k * CELL;
+    if (seen.has(key) || x < 1028 || x > 1240 || z < -90 || z > 90) continue;
+    seen.add(key);
+    if (!free(x, z)) continue;
+    reached.push([x, z]);
+    open.push([i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]);
+  }
+  return Object.keys(pois).filter((id) => {
+    const p = pois[id].pos;
+    return !free(p.x, p.z) || !reached.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 2.5);
+  });
+}
+
+/** Page side: ride from where the hero stands; step until it ends (or `skipAt` seconds, then skip). */
+function ride(skipAt) {
+  const G = window.KQ.Game;
+  if (!G.CableRide.ride()) return { started: false };
+  let t = 0;
+  const step = (n) => {
+    for (let i = 0; i < n && G.CableRide.busy(); i += 1, t += 0.1) window.__kq.step(100, true);
+  };
+  step(skipAt ? skipAt * 10 : 600);
+  const skippable = G.CableRide.busy();
+  if (skipAt && skippable) {
+    G.HomeSeq.skip();
+    step(20);
+  }
+  const p = G.S.player;
+  return {
+    started: true,
+    skippable,
+    busy: G.CableRide.busy(),
+    locked: p.locked,
+    city: G.S.world.city(),
+    blocked: Boolean(G.Collide.blockedAt(G.S.world.colliders, p.pos.x, p.pos.z, 0.3)),
+  };
+}
+
+test("Ta'if loads and is built from its models", async () => {
+  const missing = await kq(page, () => {
+    const E = window.KQ.WorldParts.Env;
+    const inside = ["tf_window", "tf_crest", "tf_bottle", "tf_cabin"]; // used inside others / moved by hand
+    return Object.keys(window.KQ.EnvData.taif.t).filter((k) => !E.count(k) && !inside.includes(k));
+  });
+  expect(missing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("every place is free and can be walked to", async () => {
+  expect(await kq(page, unreachable)).toEqual([]);
+});
+
+test("the cable car goes down and up, and can be skipped", async () => {
+  await kq(page, ([x, z]) => window.__kq.place(x, z, 0), STATION);
+  const down = await kq(page, ride, 0);
+  expect(down).toMatchObject({ started: true, busy: false, locked: false, city: "makkah" });
+  expect(down.blocked).toBe(false);
+  const up = await kq(page, ride, 8);
+  expect(up).toMatchObject({ started: true, skippable: true, busy: false, locked: false });
+  expect(up.city).toBe("taif");
+  expect(up.blocked).toBe(false);
+});
+
+test("the courses of the Ta'if missions run over free ground", async () => {
+  const bad = await kq(page, () => {
+    const G = window.KQ.Game;
+    const list = Object.values(window.KQ.Sim.COURSES).filter((c) => c.city === "taif");
+    return list.flatMap((c) =>
+      c.at
+        .filter(([x, z]) => G.Collide.blockedAt(G.S.world.colliders, x, z, 0.4))
+        .map((p) => c.id + " " + p),
+    );
+  });
+  expect(bad).toEqual([]);
+});
+
+test("the prayer in the mosque faces west", async () => {
+  const facing = await kq(page, () => {
+    const G = window.KQ.Game;
+    window.__kq.place(1043.2, -19.8, 0);
+    window.__kq.step(100);
+    window.__kq.place(1176.5, 16.2, Math.PI); // at the men's second tap
+    window.__kq.forcePrayer("zohor");
+    window.__kq.step(500);
+    G.PrayerFlow.next();
+    for (let i = 0; i < 40 && G.PrayerFlow.wuduNeeded(); i += 1) {
+      window.__kq.step(1500, true);
+      G.PrayerFlow.pickTile(0);
+    }
+    window.__kq.step(3000, true);
+    window.__kq.teleport("taif_hall");
+    G.PrayerFlow.next();
+    window.__kq.step(1500, true);
+    const h = G.S.player.heading;
+    return { wudu: G.PrayerFlow.wuduNeeded(), x: Math.sin(h), z: Math.cos(h) };
+  });
+  expect(facing.wudu).toBe(false);
+  expect(facing.x).toBeCloseTo(-1, 2);
+  expect(facing.z).toBeCloseTo(0, 2);
+});
+
+/** Page side: the most draw calls from a few places, four ways each. */
+function sweep(ids) {
+  const k = window.__kq;
+  const G = window.KQ.Game;
+  const r = G.S.renderer;
+  let worst = { calls: 0, where: "" };
+  k.place(1043.2, -19.8, 0);
+  k.step(100);
+  ids.forEach((id) => {
+    k.teleport(id);
+    [0, 1.57, 3.14, 4.71].forEach((yaw) => {
+      const at = k.state().pos;
+      k.place(at.x, at.z, yaw);
+      k.step(100);
+      r.info.reset();
+      r.render(G.S.scene, G.S.camera);
+      if (r.info.render.calls > worst.calls)
+        worst = { calls: r.info.render.calls, where: id + " " + yaw };
+    });
+  });
+  return worst;
+}
+
+test("low tier: every place stays within the draw budget", async () => {
+  await page.reload();
+  await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 120_000 }).toBe(true);
+  await page.locator("#kqStart").click();
+  await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
+  await kq(page, () => window.__kq.setMinute(600));
+  const worst = await kq(page, sweep, [
+    "taif_station",
+    "viewpoint",
+    "rose_house",
+    "taif_souq",
+    "palace_museum",
+    "shubra_palace",
+    "taif_hall",
+    "taif_garden",
+  ]);
+  expect(worst.calls, worst.where).toBeLessThanOrEqual(MAX_CALLS);
+  expect(errors).toEqual([]);
+});

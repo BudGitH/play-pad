@@ -201,8 +201,9 @@
     atlantis(B, ctx);
     mosque(B, ctx);
     TREES.forEach(([x, z, s]) => K().tree(x, z, s, "rain"));
-    if (P.PasirEast) P.PasirEast.build(B, ctx);
-    if (P.PasirPark) P.PasirPark.build(B, ctx);
+    P.PasirFood.hawker(B, ctx);
+    P.PasirEast.build(B, ctx);
+    P.PasirPark.build(B, ctx);
   }
 
   P.Pasir = { build, pondAt };

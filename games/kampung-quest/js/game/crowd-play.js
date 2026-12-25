@@ -46,7 +46,7 @@
     const down = all.filter((r) => r.kind === "slide" && r.back);
     [0, 1].forEach((n) => {
       const r = down[n % down.length];
-      add(r.id + ":" + n, p.use[r.id], { slide: n, r });
+      if (r) add(r.id + ":" + n, p.use[r.id], { slide: n, r });
     });
     all.filter((r) => r.kind === "climb").forEach((r) => add(r.id, p.use[r.id], { r }));
     return out;

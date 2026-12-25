@@ -48,17 +48,26 @@
         [w, L.pasir.zone.z1],
       ].forEach(([a, b]) => {
         K().col(ctx, x - 0.6, x + 0.6, a, b, "rail");
-        bankRail(B, x + s * 0.35, Math.max(a, S.north - 4), b);
+        rail(B, ctx, { axis: "z", at: x + s * 0.35, a: Math.max(a, S.north - 4), b });
       });
     });
   }
 
-  /** A low steel railing along z. */
-  function bankRail(B, x, a, b) {
+  /** A low steel railing that also stops walkers. o: { axis (of its run), at, a, b, tint }. */
+  function rail(B, ctx, { axis, at, a, b, tint }) {
+    const c = tint || 0x8fa3a0;
     const n = Math.max(1, Math.round((b - a) / 3));
-    for (let i = 0; i <= n; i += 1)
-      B.box("metal", x, 0.5, a + ((b - a) * i) / n, 0.06, 1, 0.06, 0x8fa3a0);
-    [0.55, 0.98].forEach((y) => B.aabb("metal", x - 0.025, y, a, x + 0.025, y + 0.05, b, 0x8fa3a0));
+    const box = (a0, a1, y0, y1, w) =>
+      axis === "x"
+        ? B.aabb("metal", a0, y0, at - w, a1, y1, at + w, c)
+        : B.aabb("metal", at - w, y0, a0, at + w, y1, a1, c);
+    for (let i = 0; i <= n; i += 1) {
+      const t = a + ((b - a) * i) / n;
+      box(t - 0.03, t + 0.03, 0, 1, 0.03);
+    }
+    [0.55, 0.98].forEach((y) => box(a, b, y, y + 0.05, 0.025));
+    if (axis === "x") K().col(ctx, a, b, at - 0.1, at + 0.1, "rail");
+    else K().col(ctx, at - 0.1, at + 0.1, a, b, "rail");
   }
 
   /** Coconut palms on the sand: [x, z, turn, scale]. */
@@ -136,5 +145,5 @@
     waterline(ctx, L);
   }
 
-  P.PasirShore = { build };
+  P.PasirShore = { build, rail };
 })((window.KQ = window.KQ || {}));

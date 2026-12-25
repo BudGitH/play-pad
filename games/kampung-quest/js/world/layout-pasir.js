@@ -108,7 +108,10 @@
       { axis: "x", at: -200, from: 556, to: 641 },
       { axis: "z", at: 560, from: -246, to: -112 },
       { axis: "z", at: 659, from: -246, to: -112 }, // the river walk
-      { axis: "z", at: 725, from: -246, to: -156 },
+      { axis: "z", at: 725, from: -246, to: -157 },
+      { axis: "x", at: -150, from: 560, to: 604 }, // to the boardwalk and the bird tower
+      { axis: "x", at: -182, from: 537, to: 560 }, // to the ponies
+      { axis: "x", at: -142.5, from: 659, to: 725 }, // between Downtown East and the water park
     ],
     crossings: [
       { axis: "x", at: 520 },

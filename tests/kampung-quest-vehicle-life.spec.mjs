@@ -275,6 +275,16 @@ async function checkBusPeople(page) {
   expect(walkers, "the people who got off joined the crowd").toBeGreaterThan(0);
 }
 
+/** The same stop with other people on board and at the stop: the bench, the kerb, and the queue behind the post. */
+async function checkNobodyLeftBehind(page) {
+  for (let i = 1; i <= 8; i += 1) {
+    await kq(page, (n) => { for (let k = 0; k < n; k += 1) window.KQ.Game.Occupants.rng(); }, i * 7); // prettier-ignore
+    const r = await kq(page, D.busStop);
+    expect(r.pending, `round ${i}: ${JSON.stringify(r)}`).toBe(0);
+    expect(r.boarded, `round ${i}: ${JSON.stringify(r)}`).toBeGreaterThan(0);
+  }
+}
+
 async function checkBusLights(page) {
   expect(await kq(page, D.busLights)).toEqual({ L: true, R: true, brake: true });
 }
@@ -282,6 +292,8 @@ async function checkBusLights(page) {
 function busTests(getPage) {
   test("the bus: seated passengers, doors open at the stop, 1-3 get off and walk away, 1-3 get on", () =>
     checkBusPeople(getPage()));
+  test("the bus: whoever sets off for the door gets in before it goes, eight times over", () =>
+    checkNobodyLeftBehind(getPage()));
   test("the bus: brake lights at the stop, the left indicator pulling in, the right pulling out", () =>
     checkBusLights(getPage()));
 }

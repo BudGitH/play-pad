@@ -240,8 +240,10 @@
   function holdIfBlocked(C, m, from, dt) {
     if (G.CrowdZones.clear(C.world, m.x, m.z, 0.25, solidNear(C, m, dt))) {
       m.stuck = 0;
+      m.rising = false;
       return;
     }
+    if (m.rising) return; // up from the bench, whose box he sat in: until the first free spot
     m.x = from.x;
     m.z = from.z;
     m.stuck = (m.stuck || 0) + dt;
@@ -324,6 +326,7 @@
       prop: null,
       onArrive,
       leaving: false,
+      rising: true,
     });
     C.cool = C.cool || {};
     if (m.slot && m.slot.id) C.cool[m.slot.id] = C.clock + 75;

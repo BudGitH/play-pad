@@ -447,7 +447,7 @@
     const s = S();
     if (!s.started || s.paused || s.hidden || s.frozen || !G.Settings.prefs.autoQuality || !s.autoQ)
       return;
-    if (G.BootStream.busy()) s.graceT = 2; // the town is still being built: not the device's own pace
+    if (G.BootStream.making()) s.graceT = 2; // the town is still being built: not the device's own pace
     if (s.graceT > 0 || real > STALL) {
       s.graceT = Math.max(0, s.graceT - real);
       s.slowT = 0;

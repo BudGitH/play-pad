@@ -1362,8 +1362,8 @@ test("AC-14 / AC-6 slow device: auto-downgrade without a recompile; the game day
   const programs = () => kq(page, () => window.KQ.Game.S.renderer.info.programs.length);
   // the rest of the town, and the shaders of the lower tiers, come after Start (PLAY-039); no tier drops before
   await expect
-    .poll(() => kq(page, () => window.__kq.stream().state), { timeout: 100_000 })
-    .toBe("done");
+    .poll(() => kq(page, () => window.__kq.stream().stage), { timeout: 100_000 })
+    .toBe("drawing");
   expect(await kq(page, () => window.__kq.stats().downgrades)).toBe(0);
   const p0 = await programs();
   await expect

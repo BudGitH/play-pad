@@ -94,10 +94,12 @@
   }
 
   /**
-   * The shaders of the low tier (it has fewer lights), so that an automatic step down on a slow device builds none
-   * (AC-14). A few at a time; the driver works on them beside the game.
+   * The shaders that no picture has needed yet: those of the tier in play, and those of the low tier (it has fewer
+   * lights), so that an automatic step down on a slow device builds none (AC-14). The driver works on them beside
+   * the game.
    */
-  function* lowTier(s) {
+  function* shaders(s) {
+    const lower = s.quality !== "low" && s.world.withLightsOf; // (the holy cities keep their lights)
     const kinds = new Map(); // one object for each material and way of drawing it
     s.scene.traverse(function (o) {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
@@ -107,8 +109,10 @@
     const todo = [...kinds.values()];
     while (todo.length) {
       const some = todo.splice(0, TOGETHER);
-      s.world.withLightsOf("low", () => G.Warm.linkOther(s.renderer, s.scene, s.camera, some));
-      yield "frame";
+      G.Warm.link(s.renderer, s.scene, s.camera, some);
+      yield;
+      if (lower) lower("low", () => G.Warm.linkOther(s.renderer, s.scene, s.camera, some));
+      yield;
     }
   }
 
@@ -127,8 +131,9 @@
     while (!Files.vehicles().every(Files.settled)) yield "wait";
     if (Files.vehicles().every(Files.has)) yield* vehicles(s);
     St.stage = "shaders";
+    yield* shaders(s);
+    St.stage = "drawing";
     while (St.cold.length || G.Warm.waiting().length) yield "frame";
-    if (s.quality !== "low" && s.world.withLightsOf) yield* lowTier(s); // (the holy cities keep their lights)
   }
 
   /** What has just been made is drawn once wherever it is, so its buffers do not wait for a turn of the camera. */
@@ -281,5 +286,9 @@
     };
   }
 
-  G.BootStream = { start, hurry, debug, busy: () => St.state === "busy" };
+  const busy = () => St.state === "busy";
+  /** Still making things: the frame rate is not the device's own yet. Drawing them once afterwards costs little. */
+  const making = () => busy() && St.stage !== "drawing";
+
+  G.BootStream = { start, hurry, debug, busy, making };
 })((window.KQ = window.KQ || {}));

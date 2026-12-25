@@ -8,6 +8,7 @@
  *   change the camera angles as it goes along").
  * HOW: a ride says `offer({ at, length })` when it begins and `end()` when it is over. camera.js calls `film` at the
  *   end of its own step while the view is on, so the ride's inside shot is there again at once when it is turned off.
+ *   With reduced motion an angle does not glide along the vehicle; it only goes with it.
  * DEPENDENCIES: ride-ui.js (the button), camera-occlude.js (is the vehicle in sight?), world.heightAt.
  * ========================================================================== */
 (function (KQ) {
@@ -36,9 +37,10 @@
    * left, z ahead, y up. `stand: true` = the camera stays where it stood when the angle began and pans.
    */
   const ANGLES = {
-    behind: { at: (k, half) => ({ x: 3 + 5 * k, y: 6.5, z: -half - 11 }) },
+    // these two stand high: with the horizon in the picture they drew two whole towns (421 draw calls)
+    behind: { at: (k, half) => ({ x: 3 + 4 * k, y: 14, z: -half - 7 }) },
     beside: { at: (k, half) => ({ x: 14 - 2 * k, y: 2.6, z: half * (0.9 - 1.3 * k) }) },
-    ahead: { at: (k, half) => ({ x: -7 - 2 * k, y: 2.2, z: half + 9 }) },
+    ahead: { at: (k, half) => ({ x: -5 - 3 * k, y: 15, z: half + 6 }) },
     roadside: { stand: true, at: (k, half, way) => ({ x: 8, y: 2.4, z: half + way }) },
     above: { at: (k, half) => ({ x: -16 + 22 * k, y: 24, z: -half - 9 }) },
     farside: { at: (k, half) => ({ x: -15, y: 4.4, z: -half * 0.6 + 6 * k }) },
@@ -140,9 +142,11 @@
     V.inside = Math.max(0, V.inside - dt);
     if (V.inside) return null;
     const far = V.stand && Math.hypot(V.stand.x - at.x, V.stand.z - at.z) > 34;
-    if (!V.name || V.t > LASTS || V.hidden > HIDDEN || far) next(at);
+    if (!V.name || V.t >= LASTS || V.hidden > HIDDEN || far) next(at);
     if (V.inside) return null;
-    const cam = V.stand ? V.stand.clone() : spotOf(V.name, at, U.clamp(V.t / LASTS, 0, 1));
+    const cam = V.stand
+      ? V.stand.clone()
+      : spotOf(V.name, at, G.Settings.reduced() ? 0.3 : V.t / LASTS);
     const free = clear(at, cam);
     V.hidden = free < SEEN ? V.hidden + (free < 0.4 ? HIDDEN : dt) : 0; // a roof right in front: at once
     return cam;

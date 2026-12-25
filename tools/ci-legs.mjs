@@ -207,7 +207,7 @@ export const LEGS = [
   {
     id: "camera",
     name: "KQ camera, map, HUD move",
-    steps: [kq({ camera: 245, "camera-scenes": 45, map: 159, "hud-move": 119 })],
+    steps: [kq({ camera: 245, map: 159, "hud-move": 119 })],
   },
   {
     id: "ac-shared",
@@ -239,9 +239,9 @@ export const LEGS = [
   },
   {
     id: "startup",
-    name: "KQ start-up",
+    name: "KQ start-up, camera in scenes",
     // 166 s in CI for the first six start-up tests (2026-12-25); four more since (PLAY-041), estimated.
-    steps: [kq({ startup: 270 })],
+    steps: [kq({ startup: 270, "camera-scenes": 110 })],
   },
   {
     id: "signs",

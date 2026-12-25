@@ -46,12 +46,12 @@ function helpers() {
   window.__cam = { run, film, face };
 }
 
-async function boot(browser, options) {
+async function boot(browser, { region = "kampung", ...options }) {
   const ctx = await browser.newContext(options);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(URL);
+  await page.goto(`${URL}&region=${region}`);
   await expect
     .poll(() => page.evaluate(() => window.__kq?.loaded), { timeout: 150_000 })
     .toBe(true);
@@ -260,9 +260,10 @@ function toTheRide(kind) {
 /** Page side: film for so many seconds: the angles seen, how far off the camera is, and how much of the way is seen. */
 function scenicFilm(seconds) {
   const G = window.KQ.Game;
-  const seen = { angles: [], least: 99, most: 0, middle: 0, n: 0 };
+  const seen = { angles: [], least: 99, most: 0, middle: 0, n: 0, calls: 0 };
   for (let i = 0; i < seconds * 30 && G.Scenic.on(); i += 1) {
-    window.__cam.run(1);
+    G.Loop.frame(1 / 30, i % 60 !== 59); // a picture every two seconds, for the draw calls
+    if (i % 60 === 59) seen.calls = Math.max(seen.calls, window.__kq.stats().calls);
     const { angle } = G.Scenic.debug();
     if (angle === "inside" || !G.Scenic.on()) continue;
     if (!seen.angles.includes(angle)) seen.angles.push(angle);
@@ -288,6 +289,8 @@ test("scenic view of the bus: one tap goes outside, the angle changes, a drag tu
   expect(seen.least).toBeGreaterThan(6);
   expect(seen.most).toBeLessThan(60);
   expect(seen.middle / seen.n, "the bus is in the picture").toBeGreaterThan(0.95);
+  expect(seen.calls, "draw calls on the low tier").toBeGreaterThan(50);
+  expect(seen.calls).toBeLessThan(400);
   const before = await face(page);
   await swipe(page, -160, 0);
   await run(page, 2);
@@ -338,6 +341,36 @@ test("scenic view of the train: it goes outside, and the ride ends as ever", asy
     return { busy: G.Mrt.busy(), on: G.Scenic.on(), cls: G.S.root.classList.contains("kq-scenic") };
   });
   expect(end).toEqual({ busy: false, on: false, cls: false });
+});
+
+test("scenic view of the shuttle in Makkah: outside, and off again at the stop", async ({
+  browser,
+}) => {
+  const holy = await boot(browser, {
+    viewport: SIDEWAYS,
+    hasTouch: true,
+    isMobile: true,
+    region: "haramain",
+  });
+  const got = await holy.page.evaluate(() => {
+    const G = window.KQ.Game;
+    const { stand } = window.KQ.WorldParts.HolyShuttle.byId("haram");
+    window.__kq.place(stand.x, stand.z, 0, true);
+    G.Shuttle.ride("haram", "mina");
+    for (let i = 0; i < 2000 && !G.Scenic.debug().offered; i += 1) window.__cam.run(1);
+    return G.Scenic.debug().offered;
+  });
+  expect(got).toBe(true);
+  await holy.page.getByRole("button", { name: /^Scenic view/ }).tap();
+  const seen = await holy.page.evaluate(scenicFilm, 20);
+  expect(seen.n).toBeGreaterThan(30);
+  expect(seen.least).toBeGreaterThan(6);
+  expect(await holy.page.evaluate(() => window.KQ.Game.Scenic.debug())).toMatchObject({
+    on: false,
+    offered: false,
+  });
+  expect(holy.errors).toEqual([]);
+  await holy.ctx.close();
 });
 
 /** Page side: buy the first thing in this shop; the pictures of the first four seconds at the till. */

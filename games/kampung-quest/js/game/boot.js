@@ -114,7 +114,6 @@
     await nextFrame();
     G.BootPerf.worldBudget(tier);
     s.bootSpot = saved.state.pos || startSpot();
-    s.bootHeading = saved.state.pos ? 0 : startHeading();
     KQ.WorldParts.Tex.reliefLater = s.stream;
     KQ.WorldParts.Stream.begin({ on: s.stream, at: s.bootSpot });
     s.world = await KQ.World.build(s.scene, {
@@ -187,9 +186,21 @@
     G.Markers.starFor(s.markers, s.npcs.agents[0]);
   }
 
+  /**
+   * The way the hero faces when a game begins at `saved` (a saved place), or at the start spot when there is none. A save
+   * holds no heading: with a wall behind the hero the camera would hang over their head, so they face where it has room.
+   */
+  function headingAt(s, saved) {
+    if (!saved) return startHeading();
+    const { colliders, group, heightAt } = s.world;
+    const groundY = heightAt(saved.x, saved.z);
+    return G.Camera.openHeading(0, saved, { colliders, occluders: group, groundY });
+  }
+
   /** Put the camera where the game will begin: behind the hero, who stands at the start spot. */
-  function startView(s, clock) {
+  function startView(s, clock, saved) {
     const at = s.bootSpot;
+    s.bootHeading = headingAt(s, saved.state.pos);
     G.Player.place(s.player, at.x, at.z, s.bootHeading, s.world.heightAt);
     G.Camera.snapBehind(s.bootHeading);
     const still = { x: 0, y: 0, mag: 0, run: false };
@@ -214,7 +225,7 @@
   function linkTown(s, saved) {
     const { Warm } = G;
     s.world.setQuality(s.quality);
-    startView(s, saved.state.clock);
+    startView(s, saved.state.clock, saved);
     const view = Warm.inView(s.scene, s.camera);
     const main = Warm.seen(s.renderer, s.camera, view);
     s.firstView = view.filter((o) => main.has(o.material));
@@ -439,7 +450,7 @@
     G.Player.applyOutfit(s.player, s.sim.outfit);
     G.Npcs.attachSim(s.npcs, s.sim);
     const pos = s.sim.pos || startSpot();
-    G.Player.place(s.player, pos.x, pos.z, s.sim.pos ? 0 : startHeading(), s.world.heightAt);
+    G.Player.place(s.player, pos.x, pos.z, headingAt(s, s.sim.pos), s.world.heightAt);
     s.player.group.visible = true;
     G.Camera.snapBehind(s.player.heading);
     s.sim.prayer.update(s.sim.clock.minute, s.sim.clock.day);

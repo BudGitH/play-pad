@@ -4,6 +4,7 @@
 // - pressing Start at once gives a complete first view: ground, walls, the first neighbour, no missing piece near by;
 // - the stream ends: every mesh, neighbour, seat, crowd spot, car and the bus are there, with no error on the way;
 // - a saved game far from the default spot starts where the player was, with that place built;
+// - there the camera has room behind the hero, also when a wall is to the south;
 // - a model file that cannot be loaded costs its models, not the game.
 // - what is fetched and drawn before Start stays within a budget, and the models it needs are asked for at once.
 // Times are not checked here: software GL on a shared runner says nothing about a phone. The order of things is.
@@ -139,6 +140,36 @@ test("a saved game starts where the player was, with that place built", async ({
   });
   expect(errors).toEqual([]);
 });
+
+/** Saved places with something right behind a hero who faces north: a void deck, and the door of Block 483. */
+const TIGHT = { "a void deck": [-42.6, 22.4], "Block 483": [817.4, -64.4] };
+for (const [where, spot] of Object.entries(TIGHT))
+  test(`a returning player sees the hero from behind, not from above: ${where}`, async ({
+    page,
+  }) => {
+    await page.goto(GAME);
+    await loaded(page);
+    await page.evaluate(function ([x, z]) {
+      document.getElementById("kqStart").click();
+      const { S, Loop, Player } = window.KQ.Game;
+      Player.place(S.player, x, z, 0, S.world.heightAt);
+      Loop.save();
+    }, spot);
+    await page.goto(GAME);
+    await loaded(page);
+    await page.evaluate(() => document.getElementById("kqStart").click());
+    // the arm of the camera comes to rest within seconds of the game's clock, however few frames the machine draws
+    const start = await page.evaluate(() => window.KQ.Game.S.t);
+    await page.waitForFunction((t) => window.KQ.Game.S.t > t + 5, start, { timeout: 60_000 });
+    const { hero, away } = await page.evaluate(function () {
+      const { S } = window.KQ.Game;
+      const { x, z } = S.player.pos;
+      const cam = S.camera.position;
+      return { hero: [x, z], away: Math.hypot(cam.x - x, cam.z - z) };
+    });
+    expect(Math.hypot(hero[0] - spot[0], hero[1] - spot[1]), "starts at the save").toBeLessThan(3);
+    expect(away, "metres behind the hero").toBeGreaterThan(3);
+  });
 
 const LOST = {
   "scenery and vehicles": /env-data-(gelam|green|town|play)\.js|vehicle-data-seal\.js/,

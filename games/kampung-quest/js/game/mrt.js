@@ -130,14 +130,15 @@
 
   /**
    * Point the scene's camera (and let it see the floor the hero is on: the hall's walls must not stop it up on the
-   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance; `cut` = jump there (a half turn beside a wall).
+   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance; `more` = other fields of the shot (`cut`: jump there; `open`: nothing pulls the camera in).
    */
-  function look(yaw, pitch, dist, cut) {
+  function look(yaw, pitch, dist, more) {
     return {
       dur: 0.01,
       start() {
         G.EscalatorRide.updateLevel(S().player);
-        G.Camera.shot({ target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4, cut });
+        const at = { target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4 };
+        G.Camera.shot(Object.assign(at, more));
       },
     };
   }
@@ -296,9 +297,9 @@
     const t = e.to.gate.x;
     const dn = lane(e.to, "down");
     return [
-      look(-PI / 2 - 0.12, 0.62, 3.6, true), // steeper than the treads that rise behind her
+      look(-PI / 2 - 0.12, 0.62, 3.6, { cut: true, open: true }), // steeper than the treads that rise behind her
       G.EscalatorRide.rideStep(dn),
-      look(0.35, 0.14, 4, true),
+      look(0.35, 0.14, 4, { cut: true }),
       path(
         [
           pt(t - 1.5, G0 + 0.02, dn.z),

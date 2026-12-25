@@ -71,6 +71,12 @@
     line(10.9, () => G.Greetings.say(who, item.keep ? BYE[region] : ENJOY[region], 0, 1.9)); // prettier-ignore
   }
 
+  /** In a shop there is no room beside the counter: from the door side, past the hero, at the person behind the till. */
+  function filmShop(p, spot, from) {
+    const at = { x: spot.x, y: p.y, z: spot.z };
+    G.CamScene.along([at, at], from + Math.PI, 2.6, 0.85);
+  }
+
   /**
    * The camera on the stove's side of the counter, looking along it: the cook at work in front, the person at the till
    * and the hero face to face, the queue behind them.
@@ -81,6 +87,7 @@
     const [ux, uz] = [Math.cos(out), -Math.sin(out)];
     const side = Math.sign((stove.x - spot.x) * ux + (stove.z - spot.z) * uz) || -1;
     const [cx, cz] = [ux * side + Math.sin(out) * 0.8, uz * side + Math.cos(out) * 0.8]; // from the counter to the camera
+    if (p.c.kind === "shop") return filmShop(p, spot, out + side * 0.55);
     const target = { x: spot.x + ux * side * 0.45, y: p.y, z: spot.z + uz * side * 0.45 }; // never inside the counter
     G.Camera.shot({ target, yaw: Math.atan2(-cx, -cz), pitch: 0.2, dist: 3.1, lift: 0.85, rate: 3, seek: () => undefined }); // prettier-ignore
   }

@@ -18,8 +18,8 @@
   const S = () => G.S;
   const Q = () => G.HomeSeq;
   const PI = Math.PI;
-  /** Seconds of a ride: the longer the way the longer, at about 18 m/s; the hero's pace on foot and on the escalator (m/s). */
-  const RIDE = { min: 8, max: 17, pace: 18 };
+  /** Seconds of a ride: the longer the way the longer, at about 13 m/s; the hero's pace on foot and on the escalator (m/s). */
+  const RIDE = { min: 10, max: 26, pace: 13 };
   const WALK = 1.9;
   /** Hall floor height, and the platform strip (z) the hero walks along between the escalator opening and the screen doors. */
   const GROUND = 0.12;
@@ -146,7 +146,7 @@
       dur: 0.01,
       start() {
         G.EscalatorRide.updateLevel(S().player);
-        const at = { target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4 };
+        const at = { target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4, near: 2.6 };
         G.Camera.shot(Object.assign(at, more));
       },
     };
@@ -162,6 +162,7 @@
       lift: 1.0,
       rate: 8,
       follow: true, // the train is faster than the camera's own easing
+      hold: 15, // a long look out of the window
       open: true, // what the train passes is no wall behind the hero
     });
   }
@@ -202,7 +203,7 @@
         ],
         WALK,
       ),
-      look(PI / 2 + 0.12, 0.02, 3.4),
+      look(PI / 2 + 0.12, 0.02, 3.4, { open: true }), // the hall's ceiling is no wall: he rides up through it
       G.EscalatorRide.rideStep(up),
     ];
   }
@@ -257,6 +258,9 @@
         info.aboard = true;
         insideShot();
         G.Audio.play("ding");
+        const heading = t > f ? PI / 2 : -PI / 2;
+        const at = () => ({ x: train().state().x, y: floorY(), z: M().trackZ, heading });
+        G.Scenic.offer({ at, length: 34, lift: 3.5 }); // over the hedges and the station roofs
       },
       tick(k) {
         const x = f + (t - f) * (k * k * (3 - 2 * k));
@@ -266,7 +270,10 @@
         P.base = P.pos.y;
         G.Player.sync(P);
       },
-      end: () => train().setX(t),
+      end() {
+        train().setX(t);
+        G.Scenic.end();
+      },
     };
   }
 

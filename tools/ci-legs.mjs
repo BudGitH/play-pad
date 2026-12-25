@@ -244,6 +244,11 @@ export const LEGS = [
     steps: [kq({ startup: 270, "draw-list": 230 })], // draw-list: local seconds x 1.5, not measured in CI yet
   },
   {
+    id: "camera-scenes",
+    name: "KQ camera in scenes, scenic rides",
+    steps: [kq({ "camera-scenes": 350 })], // 366 s in CI with one retry (2026-12-25)
+  },
+  {
     id: "signs",
     name: "KQ menus as signs, MRT",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet

@@ -348,7 +348,7 @@
     return U.el("div", { cls: "kq-touch" }, R.joy, R.jump);
   }
 
-  /** Build the keyboard hint strip (WASD, Shift, Space, E, drag) shown to keyboard players. */
+  /** Build the keyboard hint strip (WASD, Shift, Space, E, click to look round) shown to keyboard players. */
   function buildHints() {
     const k = (t) => U.el("kbd", { text: t });
     R.keys = U.el(
@@ -358,7 +358,7 @@
       U.el("span", {}, k("Shift"), " run"),
       U.el("span", {}, k("Space"), " jump"),
       U.el("span", {}, k("E"), " interact"),
-      U.el("span", {}, k("Drag"), " look"),
+      U.el("span", {}, k("Drag"), " or ", k("Click"), " look"),
       U.el("span", {}, k("?"), " this help"),
     );
     return R.keys;

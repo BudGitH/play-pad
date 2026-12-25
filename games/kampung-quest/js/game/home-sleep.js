@@ -76,6 +76,8 @@
           dist: 3.1,
           lift: 0.4,
           rate: 3,
+          open: true,
+          near: 3.4, // the flat's walls are cut away on the camera's side
         });
       },
       tick(k) {

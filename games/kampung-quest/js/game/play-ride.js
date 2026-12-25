@@ -171,10 +171,8 @@
   const here = () => ({ x: S().player.pos.x, y: S().player.pos.y, z: S().player.pos.z });
   const ground = (p) => ({ x: p.x, y: S().world.heightAt(p.x, p.z), z: p.z });
 
-  /** A side view of the hero at `yaw` round from the back, following. */
-  function film(yaw, dist, lift) {
-    G.Camera.shot({ target: S().player.pos, yaw, pitch: 0.14, dist, lift: lift || 0.9, rate: 3 });
-  }
+  /** Film the hero along the points `pts` from about `yaw`: the camera takes the nearest side with a free sight. */
+  const film = (pts, yaw, dist, lift) => G.CamScene.along(pts, yaw, dist, lift);
 
   // ------------------------------------------------------------------ the slide and the dome
   /** What the rider takes along sits under him (a ring, a mat); shown from the first step down. */
@@ -201,7 +199,7 @@
         tilt: (at) => at.slope * 0.6,
         each: (at) => prop(r, true, at),
         start() {
-          film(r.rot + PI * 0.8, 11, 1.4);
+          film(r.down, r.rot + PI * 0.8, 7.6, 1.1);
           G.Audio.play("whee");
           G.Expr.flash("laugh", r.downTime);
           G.UI.toast(r.line, "good", 2600);
@@ -232,7 +230,7 @@
     const top = r.down[0];
     const side = r.rot + (r.climb === "climb" ? PI + 0.9 : PI * 0.92);
     const steps = [
-      way(first, walkTime(first), { pose: "walk", start: () => film(side, 7.4, 1.1) }),
+      way(first, walkTime(first), { pose: "walk", start: () => film(r.up, side, 5.4, 1) }),
       way(r.up, r.upTime || walkTime(r.up, 1.25), {
         pose: r.climb,
         start() {
@@ -246,6 +244,7 @@
     const sit = () => ({ x: top.x, y: top.y, z: top.z, heading: face, tilt: 0 });
     steps.push(glide(sit, 0.7, "sit_legs"));
     if (r.prop) return steps.concat(whoosh(r));
+    // down: from the side of the chute's foot, so he comes towards the picture and never into it
     return steps.concat([
       way(r.down, 1.7, {
         pose: "slide",
@@ -253,6 +252,7 @@
         heading: face,
         tilt: (at) => at.slope * 0.85,
         start() {
+          film(r.down, face + PI * 0.72, 5, 0.9);
           G.Audio.play("whee");
           G.Expr.flash("laugh", 2.2);
         },
@@ -274,7 +274,7 @@
     if (r.look) return towerScene(r, first, back);
     const o = { pose: "climb", heading: face };
     return [
-      way(first, walkTime(first), { pose: "walk", start: () => film(face + 0.7, 6.2, 1) }),
+      way(first, walkTime(first), { pose: "walk", start: () => film(up, face + 0.7, 5.6, 1) }),
       way(up, 2.6, Object.assign({ start: () => G.Audio.play("jump") }, o)),
       {
         dur: 1.6,
@@ -300,7 +300,7 @@
   function towerScene(r, first, back) {
     const top = r.up[r.up.length - 1];
     return [
-      way(first, walkTime(first), { pose: "walk", start: () => film(r.rot + 0.7, 12, 1) }),
+      way(first, walkTime(first), { pose: "walk", start: () => film(r.up, r.rot + 0.7, 8, 1) }),
       way(r.up, r.upTime, { pose: "walk", start: () => skippable(r) }),
       {
         dur: 5,
@@ -311,10 +311,10 @@
         },
         tick(k) {
           const at = { x: top.x, y: top.y + 0.6, z: top.z };
-          G.Camera.shot({ target: at, yaw: -0.6 + k * 2.2, pitch: 0.12, dist: 5, lift: 0.8, rate: 3 });
+          G.Camera.shot({ target: at, yaw: -0.6 + k * 2.2, pitch: 0.12, dist: 5, lift: 0.8, rate: 3, open: true, near: G.CamScene.NEAR });
         },
       },
-      way(back, r.upTime * 0.7, { pose: "walk", start: () => film(r.rot + 0.7, 12, 1) }),
+      way(back, r.upTime * 0.7, { pose: "walk", start: () => film(back, r.rot + 0.7, 8, 1) }),
     ]; // prettier-ignore
   }
 
@@ -336,7 +336,10 @@
     const to = 6 * PI + (quarter * PI) / 2;
     const face = Math.atan2(p.movers[i].at.x - first[1].x, p.movers[i].at.z - first[1].z);
     return [
-      way(first, walkTime(first), { pose: "walk", start: () => film(face + 0.55, 4.2, 1.1) }),
+      way(first, walkTime(first), {
+        pose: "walk",
+        start: () => film(first, face + 0.55, 4.2, 1.1),
+      }),
       {
         dur: 2.6,
         start() {
@@ -388,7 +391,9 @@
   /** On the seat: the buttons appear and the equipment does the rest. */
   function ride(id) {
     run.phase = "on";
-    run.yaw0 = S().player.heading;
+    const r = RIDES[id];
+    const at = here();
+    film([at, at], S().player.heading + (r.yaw === null ? 0.6 : r.yaw), r.dist);
     G.Audio.play("sit");
     G.Expr.flash("laugh", 2);
     G.UI.toast(RIDES[id].say, "good", 2800);
@@ -484,9 +489,6 @@
     put(seated());
     const at = phase();
     if (at !== null) S().player.anim.setPhase(at);
-    const r = RIDES[run.id];
-    const h = run.yaw0;
-    film(r.yaw === null ? h + 0.6 + clock * 0.12 : h + r.yaw, r.dist);
   }
 
   /** The hero's animation phase on a seat follows the equipment (0..1), or null when not riding. */

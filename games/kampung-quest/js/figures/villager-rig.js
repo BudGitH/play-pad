@@ -502,7 +502,16 @@
     const bones = F.VillagerKit.bones.map((n) => rig[n]);
     const skeleton = new THREE.Skeleton(bones, L.inverses);
     const plainUpdate = skeleton.update;
-    skeleton.update = () => rig.still || plainUpdate.call(skeleton); // npc-agent.js: no joint has moved
+    // npc-agent.js: no joint has moved; draw-list.js: but it moved unseen, so the picture of the joints is old
+    skeleton.update = function () {
+      if (rig.still && !rig.unsent) return;
+      rig.unsent = false;
+      plainUpdate.call(skeleton);
+    };
+    const joints = bones.concat(rig.holdL, rig.holdR);
+    const hung = () => joints.reduce((n, o) => n + o.children.length, 0);
+    const bare = hung();
+    rig.bareJoints = () => hung() === bare; // nothing hangs on them: they need not be drawn
     mesh.bind(skeleton, new THREE.Matrix4());
     const parts = PARTS.map((k) => rig[k]);
     mesh.onBeforeRender = () => (mesh.castShadow = parts.some((o) => o.castShadow));

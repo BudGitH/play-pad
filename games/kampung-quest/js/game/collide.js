@@ -100,6 +100,16 @@
   const apart = (c, pos, r) =>
     pos.x + r <= c.minX || pos.x - r >= c.maxX || pos.z + r <= c.minZ || pos.z - r >= c.maxZ;
 
+  /** The colliders whose bounds overlap the ground from `lo` to `hi`. A plain loop: it runs over the whole town. */
+  function within(colliders, lo, hi) {
+    const out = [];
+    for (let i = 0; i < colliders.length; i += 1) {
+      const c = colliders[i];
+      if (c.maxX > lo.x && c.minX < hi.x && c.maxZ > lo.z && c.minZ < hi.z) out.push(c);
+    }
+    return out;
+  }
+
   /** Slide `pos` out of every collider (a few passes settle corners). Returns true if pushed. */
   function resolve(colliders, pos, r) {
     let moved = false;
@@ -162,13 +172,22 @@
     return { x, z };
   }
 
+  /** More colliders than this (the whole town) are first cut down to those within SETTLE_REACH metres. */
+  const MANY = 100;
+  const SETTLE_REACH = 4;
+
   /**
    * Like resolve, but if the circle is still inside something afterwards (a pinched corner, a
    * thin wall it was shoved into) move it to the nearest free spot. Returns true if it moved.
    */
   function settle(colliders, pos, r) {
-    const moved = resolve(colliders, pos, r);
-    if (!blockedAt(colliders, pos.x, pos.z, r - 0.03)) return moved;
+    const near =
+      colliders.length > MANY ? around(colliders, pos.x, pos.z, SETTLE_REACH) : colliders;
+    const from = { x: pos.x, z: pos.z };
+    const moved = resolve(near, pos, r);
+    const far = Math.abs(pos.x - from.x) + Math.abs(pos.z - from.z) + r > SETTLE_REACH;
+    if (far) resolve(colliders, pos, r); // pushed out of the short list's ground
+    if (!blockedAt(far ? colliders : near, pos.x, pos.z, r - 0.03)) return moved;
     const free = freeSpot(colliders, pos.x, pos.z, r);
     pos.x = free.x;
     pos.z = free.z;
@@ -181,9 +200,7 @@
 
   /** The colliders whose bounds come within `reach` metres of (x, z): a short list for the pocket search. */
   function around(colliders, x, z, reach) {
-    return colliders.filter(
-      (c) => c.maxX > x - reach && c.minX < x + reach && c.maxZ > z - reach && c.minZ < z + reach,
-    );
+    return within(colliders, { x: x - reach, z: z - reach }, { x: x + reach, z: z + reach });
   }
 
   /**
@@ -290,9 +307,7 @@
     const ez = pz + dz * len;
     const lo = { x: Math.min(px, ex) - r, z: Math.min(pz, ez) - r };
     const hi = { x: Math.max(px, ex) + r, z: Math.max(pz, ez) + r };
-    const near = colliders.filter(
-      (c) => TALL.has(c.kind) && c.maxX > lo.x && c.minX < hi.x && c.maxZ > lo.z && c.minZ < hi.z,
-    );
+    const near = within(colliders, lo, hi).filter((c) => TALL.has(c.kind));
     if (!near.length) return len;
     const steps = Math.ceil(len / ARM_STEP);
     for (let i = 1; i <= steps; i += 1) {

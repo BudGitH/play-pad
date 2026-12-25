@@ -154,3 +154,23 @@ test("escape: a body in a sealed room is put on open ground outside it, clear of
   const inside = out.x > 0 && out.x < 3 && out.z > 0 && out.z < 3;
   assert.equal(inside, false, "outside the room");
 });
+
+test("settle in a whole town ends where a search through every collider ends", () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const town = Array.from({ length: 1500 }, () => {
+    const [x, z, w, d] = [rnd() * 60, rnd() * 60, 0.2 + rnd() * 1.2, 0.2 + rnd() * 1.2];
+    return { minX: x, maxX: x + w, minZ: z, maxZ: z + d, kind: "table" };
+  });
+  let moved = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const a = { x: rnd() * 60, z: rnd() * 60 };
+    const b = { ...a };
+    const was = C.settle(town, a, R);
+    C.resolve(town, b, R); // the same rule, without the short list
+    const end = C.blockedAt(town, b.x, b.z, R - 0.03) ? C.freeSpot(town, b.x, b.z, R) : b;
+    assert.deepEqual([a.x, a.z], [end.x, end.z]);
+    moved += was ? 1 : 0;
+  }
+  assert.ok(moved > 50, "the walk did meet things");
+});

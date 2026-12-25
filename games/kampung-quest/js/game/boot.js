@@ -490,17 +490,18 @@
     const isNew = fresh || saved.status !== "loaded";
     const state = isNew ? KQ.Sim.Save.defaultState() : saved.state;
     if (fresh) state.settings.quality = s.quality;
+    state.settings.muted = BU().refs.muted; // as the sound button of the start screen shows it, a new game too
     if (isNew) Object.assign(state, KQ.Sim.Hero.start(G.Hero.choice(), saved.state.hero));
     if (fresh && s.stream) G.BootStream.hurry(startSpot());
     launch(s, state);
     G.HudLayout.armTurnHint();
   }
 
-  /** The "Continue · day N, HH:MM" title-button text, empty for a new game. */
+  /** The day and time of the saved game for the Play button ("Day 3, 09:40"), empty for a new game. */
   function savedLabel(saved) {
     if (saved.status !== "loaded") return "";
     const c = saved.state.clock;
-    return "Continue \u00b7 " + KQ.Sim.Clock.dayTimeLabel(c.day, c.minute);
+    return KQ.Sim.Clock.dayTimeLabel(c.day, c.minute).replace("day", "Day");
   }
 
   /** The saved game (untrusted, cleaned by KQ.Sim.Save), or a fresh one when storage is blocked. */
@@ -566,7 +567,7 @@
     await buildAll(s, saved);
     if (!storage)
       BU().note("Saving is off in this browser, so your progress lasts until you close the tab.");
-    BU().ready(savedLabel(saved));
+    BU().ready(savedLabel(saved), saved.state.settings.muted);
     titleOrbit(s);
     const refs = BU().refs;
     refs.start.addEventListener("click", () => begin(s, saved, false));

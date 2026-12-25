@@ -841,10 +841,10 @@ test("AC-1 boots over http and over file:// with zero console errors", async ({ 
   expect(problems).toEqual([]);
 });
 
-/** After a save: the primary, focused button says Continue (day and time inside); New game is quieter. */
+/** After a save: the primary, focused button says Play with the saved day and time; New game is quieter. */
 async function expectContinueTitle(page) {
   const primary = page.locator("#kqStart");
-  await expect(primary).toHaveText(/^\s*Continue · day \d+, \d\d:\d\d\s*$/);
+  await expect(primary).toHaveText(/^\s*Play\s*Day \d+, \d\d:\d\d\s*$/);
   await expect(primary).toBeFocused();
   await expect(primary).toHaveClass(/primary/);
   await expect(page.locator("#kqNew")).toBeVisible();
@@ -881,8 +881,8 @@ test.describe("AC-13 save", () => {
       await load(page);
       await kq(page, (v) => localStorage.setItem("kampung-quest:v1", v), raw);
       await load(page);
-      // unreadable JSON is no save at all, so no Continue (a clamped, readable one still resumes)
-      if (label === "broken JSON") await expect(page.locator("#kqStart")).toHaveText("Start");
+      // unreadable JSON is no save at all, so no day on Play (a clamped, readable one still resumes)
+      if (label === "broken JSON") await expect(page.locator("#kqStart")).toHaveText("Play");
       await start(page);
       const s = await state(page);
       expect(s.hhmm).toBe("07:00");

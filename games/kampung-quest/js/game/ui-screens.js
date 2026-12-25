@@ -1,129 +1,16 @@
 /* ============================================================================
  * FILE: ui-screens.js
- * PURPOSE: The dock screens: My missions board, Bag (stickers, carrying, look), Map (with the
- *          five-prayer day strip), How to play, and the Pause dialog with its settings.
- * BUSINESS CONTEXT: AC-11 (a mission board of >= 8 missions), AC-15 (mute, pause, caption size,
+ * PURPOSE: The screens behind Pause: the line of six stops, the settings, How to play, Credits; the map's opener, the
+ *          keepsake shelf at home and the five-prayer day strip. Missions and Bag are in ui-boards.js.
+ * BUSINESS CONTEXT: PLAY-038 (Pause is "Where to?", a line of stops); AC-15 (mute, pause, caption size,
  *   read-to-me, less motion; every control >= 48 px), design D ("day of prayers" strip in the
  *   map / pause screen).
- * DEPENDENCIES: ui-core.js, pictures.js, names.js, minimap.js, KQ.Sim state passed in `ctx`.
+ * DEPENDENCIES: ui-core.js, ui-line.js, pictures.js, names.js, minimap.js, KQ.Sim state passed in `ctx`.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
-
-  /** A mission tile's small line: done, doing now, or who gives it; a timed one shows its best time and stars. */
-  function missionMark(m, status, best) {
-    if (status === "active") return "Doing now";
-    if (status === "waiting") return "Kept, waiting";
-    if (best) {
-      const n = KQ.Sim.Course.stars(KQ.Sim.COURSES[m.medal], best);
-      return "★".repeat(n) + "☆".repeat(3 - n) + " " + Math.round(best) + " s";
-    }
-    return status === "done" ? "Done" : G.Names.npc(m.giver);
-  }
-
-  /** One mission: a button that says what a tap does (`go`), or a plain picture when there is nothing to do. */
-  function missionTile(m, status, best, go) {
-    const mark = missionMark(m, status, best);
-    const done = status === "done";
-    const spoken = best ? "Best time " + Math.round(best) + " seconds" : mark;
-    const hint = go ? (done ? ". Play again" : ". Show me the way") : "";
-    return U.el(
-      go ? "button" : "div",
-      {
-        cls: "kq-tile is-" + status + (go ? "" : " kq-static"),
-        type: go ? "button" : null,
-        tabindex: go ? null : "0",
-        role: go ? null : "group",
-        "aria-label": m.title + ". " + spoken + hint,
-        on: go ? { click: go } : null,
-      },
-      U.el(
-        "span",
-        { cls: "kq-tile-ic" },
-        done ? G.Pictures.icon("check", "kq-ic-lg") : G.Pictures.missionIcon(m.id),
-      ),
-      U.el("b", { text: m.title }),
-      U.el("span", { cls: "kq-small", text: mark }),
-    );
-  }
-
-  /** Go to the person who gives a mission: they offer that one first, and the way there is shown. */
-  function goToGiver(m) {
-    const at = G.MissionFlow.npcPos(m.giver);
-    if (!at) return;
-    const name = G.Names.npc(m.giver);
-    G.S.sim.missions.want(m.id);
-    G.UI.closeSheet("choice");
-    const place = { id: "giver:" + m.id, label: name, x: at.x, z: at.z, reach: 3 };
-    place.city = G.MapPlaces.cityNow(G.S);
-    G.MapTarget.set(place, "To " + name + " for " + m.title + ". Follow the blue line!");
-  }
-
-  /** What a tap on a mission does now: play it again, go to its giver, or nothing (null). */
-  function missionTap(m, status, sim) {
-    if (sim.missions.active() || sim.missions.isPausedNow() || G.Home.state.inside) return null;
-    if (status === "new") return () => goToGiver(m);
-    if (!m.again) return null;
-    return () => {
-      G.UI.closeSheet("choice");
-      G.MissionFlow.accept(m);
-    };
-  }
-
-  /** The line over the missions: what to do now. */
-  function missionNote(left, all, sim) {
-    if (sim.missions.isPausedNow()) return "Missions wait while we pray. Your mission is kept.";
-    if (left === 0) return "All " + all + " done. Masya-Allah! New ones come tomorrow at 07:00.";
-    if (sim.missions.active()) return "Finish the one you are doing first. No rush!";
-    return "Tap a picture and I show you the way.";
-  }
-
-  /** My missions. ctx: { sim, onClose } */
-  function missions(ctx) {
-    const sim = ctx.sim;
-    const done = sim.missions.completed();
-    const activeId = sim.missions.active() && sim.missions.active().id;
-    const paused = sim.missions.isPausedNow();
-    const grid = U.el("div", { cls: "kq-grid kq-grid-missions" });
-    const all = sim.missions.board();
-    const statusOf = (m) =>
-      m.id === activeId ? (paused ? "waiting" : "active") : done.indexOf(m.id) !== -1 ? "done" : "new"; // prettier-ignore
-    const rank = (m) =>
-      ({ active: 0, waiting: 0, new: m.area === "go" ? 1 : 2, done: 3 })[statusOf(m)];
-    const shown = all.slice().sort((a, b) => rank(a) - rank(b)); // rides and races first, done ones last
-    shown.forEach(function (m) {
-      const status = statusOf(m);
-      const best = sim.missions.bestOf(m.id);
-      grid.appendChild(missionTile(m, status, best, missionTap(m, status, sim)));
-    });
-    const left = all.filter((m) => done.indexOf(m.id) === -1).length;
-    const msg = missionNote(left, all.length, sim);
-    const note = U.el("p", { cls: "kq-note" + (paused ? " is-prayer" : ""), text: msg });
-    const read = G.UI.readButton(() => msg);
-    const title = "My missions · " + (all.length - left) + " of " + all.length + " done";
-    const head = G.UI.header(title, { extras: [read] });
-    const box = U.el("div", { cls: "kq-menu" }, head, note, grid);
-    return G.UI.openSheet({ el: box, label: "My missions", onClose: ctx.onClose });
-  }
-
-  /**
-   * Build one sticker cell; collected stickers show a star, others a faded placeholder, both
-   * labelled for screen readers.
-   */
-  function stickerCell(s, owned) {
-    return U.el(
-      "span",
-      {
-        cls: "kq-sticker" + (owned ? " is-owned" : ""),
-        title: s.name,
-        "aria-label": s.name + (owned ? ", collected" : ", not yet"),
-      },
-      G.Pictures.icon(owned ? "star" : "sticker"),
-      U.el("span", { cls: "kq-small", text: s.name }),
-    );
-  }
 
   /** What the hero bought in the shops of this region: a picture each, and how many there are to find. */
   function keepsakeShelf(sim) {
@@ -150,62 +37,6 @@
             text: "Look into the shops of " + where + " to find some.",
           }),
     ];
-  }
-
-  /** The shops of this region the hero has explored (shop-visit.js): a stamp each, and how many there are. */
-  function shopStamps(sim) {
-    const all = KQ.Sim.Visit.all(KQ.region);
-    const mine = all.filter((s) => sim.visits.has(s.id));
-    const row = U.el("div", { cls: "kq-stickers kq-stamps" });
-    mine.forEach((s) =>
-      row.appendChild(
-        U.el(
-          "span",
-          { cls: "kq-sticker is-owned", title: G.ShopVisit.nice(s.sign) },
-          U.el("span", { cls: "kq-stamp", "aria-hidden": "true", text: s.emoji }),
-          U.el("span", { cls: "kq-small", text: G.ShopVisit.nice(s.sign) }),
-        ),
-      ),
-    );
-    return [
-      U.el("h3", { cls: "kq-h3", text: "Places explored " + mine.length + " of " + all.length }),
-      mine.length
-        ? row
-        : U.el("p", { cls: "kq-small", text: "Tap Explore inside a shop to look round and make something. The clinic counts too." }), // prettier-ignore
-    ];
-  }
-
-  /** Bag. ctx: { sim, carrying: string|null, outfitName } */
-  function bag(ctx) {
-    const have = ctx.sim.missions.stickers();
-    const grid = U.el("div", { cls: "kq-stickers" });
-    KQ.Sim.STICKERS.forEach((s) => grid.appendChild(stickerCell(s, have.indexOf(s.id) !== -1)));
-    const carrying = ctx.carrying
-      ? "You are carrying: " + ctx.carrying + "."
-      : "You are not carrying anything for a mission.";
-    const box = U.el(
-      "div",
-      { cls: "kq-menu" },
-      G.UI.header("My bag"),
-      U.el("p", { cls: "kq-note", text: carrying }),
-      U.el("p", {
-        cls: "kq-small",
-        text: "Look: " + ctx.outfitName + " · Coins: " + ctx.sim.economy.coins,
-      }),
-      U.el("h3", {
-        cls: "kq-h3",
-        text: "Stickers " + have.length + " of " + KQ.Sim.STICKERS.length,
-      }),
-      grid,
-      ...keepsakeShelf(ctx.sim),
-      ...shopStamps(ctx.sim),
-      G.UI.btn("My prayer mat", {
-        cls: "kq-bag-mat",
-        icon: "mat",
-        onClick: () => (G.UI.closeSheet("button"), G.PrayerMatSheet.open("bag")),
-      }),
-    );
-    return G.UI.openSheet({ el: box, label: "My bag", onClose: ctx.onClose });
   }
 
   /** The five-prayer day strip: name, time, raka'at, status. */
@@ -402,53 +233,79 @@
     });
   }
 
-  /** Credits from the pause menu: the game stays paused, and closing returns to the pause menu. */
-  function openCredits(ctx) {
-    credits({ onClose: (why) => why !== "replaced" && (pause(ctx), G.Loop.setPaused(true)) });
+  /** A sheet opened from the settings: the game stays paused, and closing it comes back to the settings. */
+  function fromSettings(ctx, open) {
+    open({ onClose: (why) => why !== "replaced" && (settings(ctx), G.Loop.setPaused(true)) });
     G.Loop.setPaused(true);
   }
 
-  /**
-   * Build the Pause screen's buttons: Resume, How to play, Credits, Save and go to PlayPad, Start
-   * over.
-   */
-  function pauseButtons(ctx) {
-    const resume = G.UI.btn("Resume", {
-      cls: "primary kq-big",
-      icon: "play",
-      onClick: () => G.UI.closeSheet("button"),
-    });
+  /** The buttons beside the settings: how to play, credits, another place, leave, start over. */
+  function settingButtons(ctx) {
     return U.el(
       "div",
       { cls: "kq-col" },
-      resume,
-      G.UI.btn("How to play", { icon: "book", onClick: ctx.onHowTo }),
-      G.UI.btn("Credits", { icon: "star", onClick: () => openCredits(ctx) }),
-      G.UI.btn("Change region", { icon: "mosque", onClick: ctx.onChangeRegion }),
-      G.UI.btn("Save and go to PlayPad", { icon: "home", onClick: ctx.onSaveExit }),
+      G.UI.btn("How to play", { icon: "book", onClick: () => fromSettings(ctx, howTo) }),
+      G.UI.btn("Change region", {
+        icon: "pin",
+        onClick: () => fromSettings(ctx, G.Region.openSheet),
+      }),
+      G.UI.btn("Credits", { icon: "star", onClick: () => fromSettings(ctx, credits) }),
+      G.UI.btn("Save and go to PlayPad", { icon: "exit", onClick: ctx.onSaveExit }),
       G.UI.btn("Start over", { icon: "refresh", onClick: ctx.onStartOver }),
       U.el("p", { cls: "kq-small", text: ctx.status }),
     );
   }
 
-  /** Pause dialog. ctx: { settings handlers..., onHowTo, onSaveExit, onStartOver, onClose } */
+  /** The settings, one stop further than Pause. Closing goes back to Pause. */
+  function settings(ctx) {
+    const rows = U.el("div", { cls: "kq-col" }, settingRows(ctx));
+    const box = U.el(
+      "div",
+      { cls: "kq-menu kq-settings" },
+      G.UI.header("Settings"),
+      U.el("div", { cls: "kq-pause-grid" }, rows, settingButtons(ctx)),
+    );
+    const onClose = (why) => (why === "replaced" ? ctx.onClose() : ctx.onBack());
+    G.UI.openSheet({ el: box, label: "Settings", variant: "full", onClose });
+    G.Loop.setPaused(true); // closing Pause let the game go on
+  }
+
+  /** The stops of the pause menu: [name, icon, what `ctx.onGo` is told]. */
+  const STOPS = [
+    ["Map", "map", "map"],
+    ["Missions", "missions", "missions"],
+    ["Bag", "backpack", "bag"],
+    ["Clothes", "shirt", "clothes"],
+    ["Settings", "gear", "settings"],
+  ];
+
+  /** Pause: a line of six stops. ctx: { settings handlers..., onGo(id), onBack, onSaveExit, onStartOver, onClose } */
   function pause(ctx) {
-    const right = U.el("div", { cls: "kq-col" }, settingRows(ctx));
+    const on = G.Line.stop({
+      name: "Play on",
+      icon: "play",
+      cls: "is-go",
+      go: () => G.UI.closeSheet("button"),
+    });
+    const stops = STOPS.map(([name, icon, id]) =>
+      G.Line.stop({ name, icon, go: () => (id === "settings" ? settings(ctx) : ctx.onGo(id)) }),
+    );
     const box = U.el(
       "div",
       { cls: "kq-menu kq-pausebox" },
-      G.UI.header("Paused", { close: false }),
-      U.el("div", { cls: "kq-pause-grid" }, pauseButtons(ctx), right),
+      G.UI.header("Where to?"),
+      G.Line.line([on].concat(stops)),
     );
-    // a stray tap outside must not resume the game: Pause closes from its Resume button (or Esc)
+    // a stray tap outside must not resume the game: Pause closes from Play on, the cross or Esc
     return G.UI.openSheet({
       el: box,
       label: "Paused",
+      variant: "full",
       onClose: ctx.onClose,
-      focus: ".kq-big",
+      focus: ".kq-stop",
       dismissible: false,
     });
   }
 
-  G.Screens = { missions, bag, keepsakeShelf, map, howTo, pause, credits, dayStrip };
+  G.Screens = { keepsakeShelf, map, howTo, pause, settings, credits, dayStrip };
 })((window.KQ = window.KQ || {}));

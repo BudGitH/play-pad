@@ -1,14 +1,14 @@
 /* ============================================================================
  * FILE: hero.js
  * PURPOSE: Who the hero is, for the game layer: the current choice (Dani, boy or girl) and its
- *          wardrobe rules, plus the "Who are you?" picker on the title card (three big picture cards). The picker shows on a first run and, with a save, after New game is pressed.
+ *          wardrobe rules, plus the "Who are you?" picker on the start screen (three figures on the platform). The picker shows on a first run and, with a save, after New game is pressed.
  * BUSINESS CONTEXT: AC-P8 (features/kampung-quest-playability/requirements.md): on New game the
- *   player picks a hero with big picture cards, by touch or keyboard (arrow keys move the
+ *   player picks a hero among three figures, by touch or keyboard (arrow keys move the
  *   choice, Tab stays inside the title card's focus trap); the choice is saved (KQ.Sim.Save cleans
  *   it) and can be changed later at the tailor. Dani is pre-selected (features/kampung-quest-dani-default/,
  *   AC-3), so pressing Start straight away starts the game with him. `?hero=girl` or `?hero=boy`
  *   pre-selects another card (tests, screenshots).
- * DEPENDENCIES: KQ.Sim.Hero (rules), util.js (U.el, U.svgFrom), ui-core.js (announce, optional).
+ * DEPENDENCIES: KQ.Sim.Hero (rules), util.js (U.el), boot-ui.js (askNew), ui-core.js (announce, optional).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -16,7 +16,7 @@
   const U = G.U;
   const Rules = () => KQ.Sim.Hero;
 
-  /** The two card pictures (24 x 24, our own constants, never player text). */
+  /** The small pictures of the tailor's Boy / Girl switch (24 x 24, our own constants, never player text). */
   const PICTURES = {
     boy:
       '<path fill="#1d4fc6" d="M5 24v-5.5C5 16 7 14.6 9.5 14.6h5c2.5 0 4.5 1.4 4.5 3.9V24z"/>' +
@@ -48,7 +48,7 @@
     FACE_FEATURES;
   const LABELS = { boy: "Boy", girl: "Girl", dani: "Dani" };
   const CHOICES = ["dani", "boy", "girl"];
-  const P = { choice: "dani", host: null, cards: {} };
+  const P = { choice: "dani", host: null, me: null, cards: {} };
 
   /** The hero choice now (the live game's, else a boy). */
   function current() {
@@ -65,9 +65,21 @@
   /** The wardrobe rules for the current hero (or for `gender`). */
   const rules = (gender) => Rules().wardrobeFor(gender || current().gender);
 
-  /** A big picture card for one gender (a radio button in the "Who are you?" group). */
+  /** The hero as a whole figure (a picture of the model itself): "stand" waves, "walk" walks to the right. */
+  function figure(gender, how) {
+    const who = CHOICES.indexOf(gender) !== -1 ? gender : CHOICES[0];
+    return U.el("img", {
+      cls: "kq-hero-figure",
+      fetchpriority: how === "walk" ? null : "low", // before src: what the town needs goes first
+      src: "assets/menu/" + how + "-" + who + ".webp",
+      alt: "",
+      draggable: "false",
+    });
+  }
+
+  /** One hero on the platform (a radio button in the "Who are you?" group): the figure over a name plate. */
   function card(gender) {
-    const pic = U.svgFrom(PICTURES[gender], "kq-hero-pic");
+    const pic = figure(gender, "stand");
     const el = U.el(
       "button",
       {
@@ -137,21 +149,21 @@
       { cls: "kq-hero-cards", role: "radiogroup", "aria-labelledby": "kqHeroH" },
       ...CHOICES.map(card),
     );
-    host.append(
-      U.el("h2", { id: "kqHeroH", cls: "kq-hero-h", text: "Who are you?" }),
-      group,
-      U.el("p", { cls: "kq-small", text: "You can change your hero at the tailor's later." }),
-    );
+    host.append(U.el("h2", { id: "kqHeroH", cls: "kq-hero-h", text: "Who are you?" }), group);
     pick(fromUrl() || initial || CHOICES[0]);
     host.hidden = !show;
+    document.getElementById("kqWalker").append(figure(P.choice, "walk"));
+    P.me = document.getElementById("kqMe"); // a returning player finds his own hero waiting
+    P.me.append(figure(initial, "stand"));
+    P.me.hidden = show;
   }
 
   /** Put the picker up (New game with a save). Returns true when it was hidden and is now shown. */
   function reveal() {
     if (!P.host || !P.host.hidden) return false;
     P.host.hidden = false;
-    const btn = G.BootUI && G.BootUI.refs.newGame;
-    if (btn && btn.lastElementChild) btn.lastElementChild.textContent = "Start new game";
+    P.me.hidden = true;
+    G.BootUI.askNew();
     P.cards[P.choice].focus({ preventScroll: true });
     return true;
   }

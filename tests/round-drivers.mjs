@@ -123,7 +123,7 @@ export const ROUND_DRIVERS = {
   },
 
   "kampung-quest": {
-    start: "Start",
+    start: "Play",
     // The 3D boot is ~13-16 s here on 2 CPUs and ~3x that on a shared CI runner, so this game has its own
     // test budget (the generic 45 s covered the whole test, boot included, and flaked on PRs #27 / #28).
     testTimeoutMs: 180_000,

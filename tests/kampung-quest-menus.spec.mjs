@@ -4,40 +4,10 @@
 // Feature record: features/kampung-quest-navigation/. Run: npx playwright test tests/kampung-quest-menus.spec.mjs
 import { test, expect } from "@playwright/test";
 import { auditSheet } from "./kq-menu-audit.mjs";
+import { SHEETS, VIEWS } from "./kq-menu-sheets.mjs";
 
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
-const VIEWS = {
-  "phone upright": [390, 664],
-  "phone sideways": [844, 340],
-  "small phone upright": [360, 560],
-  "small phone sideways": [667, 331],
-  tablet: [820, 1106],
-  laptop: [1366, 620],
-};
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
-
-/** How each sheet is opened (runs in the page). */
-const SHEETS = {
-  pause: () => window.KQ.Game.Actions.handle("pause"),
-  missions: () => window.KQ.Game.Actions.handle("missions"),
-  bag: () => window.KQ.Game.Actions.handle("bag"),
-  map: () => window.KQ.Game.Actions.handle("map"),
-  "how to play": () => window.KQ.Game.Screens.howTo({}),
-  credits: () => window.KQ.Game.Screens.credits({}),
-  region: () => window.KQ.Game.Region.openSheet({}),
-  "prayer day": () => window.KQ.Game.PrayerUI.dayCard({ sim: window.KQ.Game.S.sim }),
-  "food stall": () => window.KQ.Game.Services.stall("counter_prata"),
-  minimart: () => window.KQ.Game.Services.minimart("minimart"),
-  dialogue: () =>
-    window.KQ.Game.Dialogue.open({
-      name: "Pakcik Ghani",
-      lines: ["Assalamualaikum! ".repeat(14)],
-      choices: ["Yes, I will help", "Tell me more first", "Not now, thank you"].map((label) => ({
-        label,
-      })),
-    }),
-  "shop visit": () => window.KQ.Game.ShopVisit.start("clinic"),
-};
 
 /** Every console error and page error, as text. */
 function watch(page) {
@@ -174,13 +144,15 @@ async function wardrobeScrolls(page) {
 test("a finger scrolls the long sheets of a phone held sideways", async ({ browser }) => {
   const { page } = await play(browser);
   await resize(page, "phone sideways");
-  for (const name of ["pause", "missions", "bag", "minimart"]) {
+  // the missions and the bag have pages instead (tests/kampung-quest-signs.spec.mjs)
+  for (const [name, part] of [
+    ["settings", ".kq-settings"],
+    ["minimart", ".kq-sheet-box"],
+  ]) {
     await kq(page, `(${SHEETS[name].toString()})(); 0`);
-    await expect(page.locator(".kq-sheet-box"), name).toHaveClass(/kq-can-down/);
-    await swipeUp(page, ".kq-sheet-box");
-    await expect
-      .poll(() => scrollTop(page, ".kq-sheet-box"), { message: name })
-      .toBeGreaterThan(20);
+    await expect(page.locator(part), name).toHaveClass(/kq-can-down/);
+    await swipeUp(page, part);
+    await expect.poll(() => scrollTop(page, part), { message: name }).toBeGreaterThan(20);
     await close(page);
   }
 });

@@ -1072,9 +1072,6 @@ kbd {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
 }
-.kq-grid-missions {
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-}
 /* the barber: two columns of larger style previews, a comfortable width on any screen */
 .kq-menu-looks {
   width: min(560px, calc(100vw - 48px));
@@ -1116,24 +1113,6 @@ kbd {
 }
 .kq-tile.is-done {
   opacity: 0.75;
-}
-.kq-tile.kq-static {
-  cursor: default;
-}
-.kq-tile-ic {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--md-sys-color-surface-container-highest);
-}
-.kq-tile.is-done .kq-tile-ic {
-  background: #0f4d2a;
-  color: #c9f7d8;
-}
-.kq-tile.is-active .kq-tile-ic {
-  background: var(--md-sys-color-primary-container);
 }
 .kq-pips {
   display: inline-flex;
@@ -1547,10 +1526,6 @@ kbd {
 .kq-load-steps li.is-now {
   color: var(--md-sys-color-tertiary);
   font-weight: 700;
-}
-.kq-li-mark {
-  width: 14px;
-  text-align: center;
 }
 .kq-title-actions {
   display: flex;
@@ -3071,7 +3046,7 @@ kbd {
   border-radius: 999px;
   background: var(--kq-hud-strong);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-  color: #fff;
+  color: var(--md-sys-color-on-surface);
   font-size: 14px;
   font-weight: 700;
   pointer-events: none;

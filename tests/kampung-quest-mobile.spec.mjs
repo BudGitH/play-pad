@@ -33,7 +33,7 @@ const kq = (page, fn, arg) => page.evaluate(fn, arg);
 async function startGame(page) {
   await page.goto("/games/kampung-quest/index.html?still=1&autoq=0");
   await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 60_000 }).toBe(true);
-  await page.getByRole("button", { name: "Start", exact: true }).tap();
+  await page.getByRole("button", { name: "Play", exact: true }).tap();
   await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 15_000 }).toBe(true);
   await kq(page, () => window.__kq.step(300));
 }
@@ -623,7 +623,7 @@ async function checkPauseFits(page) {
   await expectTouchTargets(page);
   await page.mouse.click(3, 3);
   expect(await modalName(page), "pause stays open on a stray tap").toBe("Paused");
-  await page.getByRole("button", { name: "Resume" }).click();
+  await page.getByRole("button", { name: "Play on" }).click();
   expect(await modalName(page)).toBeNull();
 }
 
@@ -755,6 +755,10 @@ test.describe("accessibility: pause dialog and credits (A11Y-08, COMP-002)", () 
     const pauseDialog = page.getByRole("dialog", { name: "Paused" });
     await expect(pauseDialog).toBeVisible();
     await expectTouchTargets(page);
+    await page.getByRole("button", { name: "Settings" }).tap(); // PLAY-038: a stop of the pause line
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await expect(settings).toBeVisible();
+    await expectTouchTargets(page);
     await page.getByRole("button", { name: "Credits" }).tap();
     const credits = page.getByRole("dialog", { name: "Credits" });
     await expect(credits).toBeVisible();
@@ -770,6 +774,8 @@ test.describe("accessibility: pause dialog and credits (A11Y-08, COMP-002)", () 
     await expect(credits.getByRole("link", { name: /commons\.wikimedia\.org/ })).toBeVisible();
     await expectTouchTargets(page);
     expect(await kq(page, () => window.__kq.state().paused)).toBe(true);
+    await page.getByRole("button", { name: "Close" }).tap();
+    await expect(settings).toBeVisible();
     await page.getByRole("button", { name: "Close" }).tap();
     await expect(pauseDialog).toBeVisible();
   });

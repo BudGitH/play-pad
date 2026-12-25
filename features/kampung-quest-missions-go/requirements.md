@@ -38,14 +38,14 @@
 | Runaway balloons               | catch               | on foot                |
 | Hide and seek                  | find                | on foot                |
 | Keep it cold!                  | round, in order     | motorcycle or bicycle  |
-| Moving day                     | gates, then a talk  | van                    |
+| Moving day                     | gates, then a talk  | delivery lorry         |
 | Drive to the sea               | gates, then a photo | car, van or motorcycle |
 | Stop that trolley!             | chase               | on foot                |
 | Where does Mimi go?            | follow              | on foot                |
 | A lift to the clinic           | passenger           | car                    |
-| The water car (Makkah)         | round               | car, van or motorcycle |
+| The water car (Makkah)         | gates               | car, van or motorcycle |
 | The camel trail (Makkah)       | gates               | camel or horse         |
-| Round the old quarter (Makkah) | gates               | bicycle or motorcycle  |
+| To the big coffee pot (Makkah) | gates               | bicycle or motorcycle  |
 | A morning ride in Madinah      | gates               | bicycle or motorcycle  |
 
 `js/sim/missions-go.js` holds the places and words.
@@ -57,15 +57,16 @@
 3. **AC-3** Gates are visible from the wheel; each one taken gives a sound, a count and a burst.
 4. **AC-4** A timed run shows its time and the time to beat, clear of the other cards at every size.
 5. **AC-5** In a race the other child runs the same way and never makes the mission impossible.
-6. **AC-6** A runaway waits when the hero falls far behind.
+6. **AC-6** Nothing can get away: the runaway trolley tires until it is caught, and Mimi waits when the hero falls far behind.
 7. **AC-7** A passenger gets in at the kerb, is seen on the seat under the roof, and gets out at the place.
-8. **AC-8** The end shows the hero cheering, stars, coins, the sticker and the time, with "Again!" and one big button. It fits phones held both ways, and Escape closes it.
+8. **AC-8** The end shows the hero cheering, stars, coins, the sticker and the time, with "Again!" and one big button; a mission without a clock shows no time. It fits phones held both ways, and Escape closes it.
 9. **AC-9** In "My missions" a tap on a new mission leads to its giver, and a tap on a finished run starts it again. Stars and the best time are kept in the save.
 10. **AC-10** Low quality stays under 400 draw calls at the wheel with gates in view.
 
 ## Design routing
 
 - UI surface? **small** (one card, two chips) · Reuse-only? **yes** → **Path: lite**. The look of the menus is PLAY-038.
+- **Lite check** against `docs/DESIGN-SYSTEM.md` (2026-12-25): the card is the game's own sheet (`G.UI.sheet`, its buttons, focus and Escape); text is dark on light at 4.5:1 or better; targets are 48 px or more; reduced motion shows no confetti and no bouncing. The gold, the rosette and the confetti use fixed colours on purpose: they are a prize, the same in light and dark. Looked at on phones held both ways, a tablet and a desktop (`screens/`).
 - **Crosses FE/BE seam?** **no**
 
 ## Out of scope

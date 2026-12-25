@@ -191,7 +191,7 @@
     return added;
   }
 
-  /** The stars for the run that just ended, and whether it is the best time so far (which is kept). */
+  /** The stars for the run that just ended (without a clock, done is three), and whether it beat an older best time. */
   function rate(M, mission) {
     const def = courseOf(mission);
     if (!def) return { stars: 3, secs: null, best: null, record: false };
@@ -199,8 +199,10 @@
     const before = M.best[mission.id] || null;
     const record = before === null || secs < before;
     if (record) M.best[mission.id] = secs;
+    const three = (time) => KQ.Sim.Course.stars(def, time) === 3;
     return {
       stars: KQ.Sim.Course.stars(def, secs),
+      gold: three(secs) && !(before && three(before)),
       secs,
       best: before,
       record: record && before !== null,
@@ -209,7 +211,7 @@
 
   /** Coins for a mission done again on the same day (the fun is the time, not the purse). */
   const AGAIN_COINS = 2;
-  /** Extra coins for three stars on a timed course. */
+  /** Extra coins for the first time a timed course earns three stars. */
   const STAR_COINS = 3;
 
   /** Finish the active mission: record it, grant the reward stickers and describe the result for the UI. */
@@ -222,7 +224,7 @@
     if (M.completed.indexOf(mission.id) === -1) M.completed.push(mission.id);
     if (mission.repeat) M.plays[mission.id] = today(M);
     const newStickers = grantStickers(M, mission.reward.stickers);
-    const bonus = (fast ? mission.beat.coins : 0) + (run.secs && run.stars === 3 ? STAR_COINS : 0);
+    const bonus = (fast ? mission.beat.coins : 0) + (run.gold ? STAR_COINS : 0);
     return {
       changed: true,
       stepDone: true,
@@ -451,6 +453,7 @@
       pick: hinted ? M.active.pick : null,
       spot: M.active.pick || null,
       follow: step.follow || null,
+      passed: step.type === "course" ? (M.active.seen || []).slice() : null,
       side: mission.side ? { label: mission.side.label, done: M.active.side } : null,
     };
   }
@@ -546,6 +549,13 @@
     return out;
   }
 
+  /** The lowest whole number that is not in the list. */
+  function firstMissing(list) {
+    let n = 0;
+    while (list.indexOf(n) !== -1) n += 1;
+    return n;
+  }
+
   /** Validate a saved active mission: known id, not already done, step and count clamped into range. */
   function cleanActive(raw, completed) {
     const mission =
@@ -561,6 +571,11 @@
     const out = { id: mission.id, step: stepIndex, count };
     if (raw.side === true) out.side = true;
     if (courseOf(mission) && cleanSecs(raw.clock)) out.clock = cleanSecs(raw.clock);
+    if (step.type === "course") {
+      const seen = indexSet(Array.isArray(raw.seen) ? raw.seen : [], need);
+      while (seen.length < count) seen.push(firstMissing(seen)); // a save from before the places were kept
+      out.seen = seen.slice(0, count);
+    }
     if (!Flex.isGroup(step)) return out;
     const group = cleanGroup(raw, step);
     if (group.done.length) out.done = group.done;
@@ -610,6 +625,7 @@
     if (a && a.done.length) out.active.done = a.done.slice();
     if (a && Object.keys(a.sub).length) out.active.sub = Object.assign({}, a.sub);
     if (a && a.side) out.active.side = true;
+    if (a && currentStep(M).type === "course" && a.count) out.active.seen = (a.seen || []).slice();
     if (a && a.clock >= 1 && courseOf(missionById(a.id))) out.active.clock = Math.round(a.clock);
     if (Object.keys(M.best).length) out.best = Object.assign({}, M.best);
     if (Object.keys(M.plays).length) out.plays = Object.assign({}, M.plays);

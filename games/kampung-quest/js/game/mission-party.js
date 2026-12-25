@@ -5,7 +5,7 @@
  *          and the giver's thanks. Also the small number that pops up at every checkpoint.
  * BUSINESS CONTEXT: PLAY-035, the owner: completing a mission "is very boring, it just shows something that pops up at
  *   the top". It is a sheet like the others (Escape, focus, screen reader), so nothing runs into the hero meanwhile.
- * RULES: every word through textContent; nothing moves with reduced motion; it fits a phone held either way without
+ * RULES: every word through textContent; with reduced motion no star, coin or confetti flies (the camera still comes round); it fits a phone held either way without
  *   scrolling (party.css) and leaves the hero in view.
  * DEPENDENCIES: ui-core.js (openSheet, btn), camera.js (shot), player.js (lockFor), audio.js, pictures.js, settings.js.
  * ========================================================================== */
@@ -229,11 +229,11 @@
     if (onFoot) G.Player.lockFor(H, CHEER, G.Settings.reduced() ? "wave" : "clap");
   }
 
-  /** The buttons: play again for a timed one, and on with the day. */
+  /** The buttons: play it again (the missions on the move), and on with the day. */
   function buttons(res, close) {
     const row = U.el("div", { cls: "kq-party-acts" });
     const again = () => (close(), G.MissionFlow.accept(res.mission));
-    if (res.run.secs) row.appendChild(G.UI.btn("Again!", { icon: "arrow", onClick: again }));
+    if (res.mission.again) row.appendChild(G.UI.btn("Again!", { icon: "arrow", onClick: again }));
     row.appendChild(G.UI.btn("Yay!", { cls: "primary", icon: "check", onClick: close }));
     return row;
   }

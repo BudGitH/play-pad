@@ -5,8 +5,20 @@ import assert from "node:assert/strict";
 import { loadSim, plain } from "./load-sim.mjs";
 
 const KQ = loadSim();
-const { Course, COURSES, Missions, MISSIONS_FLEX, NPC_IDS, HELPERS, GUIDES, POI_IDS } = KQ.Sim;
+const {
+  Course,
+  COURSES,
+  Missions,
+  MISSIONS_FLEX,
+  NPC_IDS,
+  HELPERS,
+  GUIDES,
+  POI_IDS,
+  STICKERS,
+  RIDE_WORD,
+} = KQ.Sim;
 const GO = MISSIONS_FLEX.filter((m) => m.area === "go");
+const STEPS = ["mount", "course", "chase", "lift", "talk", "photo"];
 const near = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
 const LINE = { id: "line", mode: "gates", r: 2, at: [[0, 0], [10, 0], [10, 20]] }; // prettier-ignore
 
@@ -35,12 +47,12 @@ test("along and placeOn: a point on the line, its direction, its end, and back a
 });
 
 test("a course in order takes only the next checkpoint; in any order takes each once", () => {
-  const c = Course.create(LINE, 0);
+  const c = Course.create(LINE);
   assert.equal(Course.pass(c, 10, 0, null), -1, "the second one is not next");
   assert.equal(Course.pass(c, 0.5, 0.5, null), 0);
   assert.deepEqual(plain(Course.live(c)), [1]);
   assert.equal(Course.pass(c, 0.5, 0.5, null), -1);
-  const any = Course.create({ ...LINE, mode: "any" }, 1);
+  const any = Course.create({ ...LINE, mode: "any" }, [0]);
   assert.deepEqual(plain(Course.live(any)), [1, 2]);
   assert.equal(Course.pass(any, 10, 20, null), 2);
   assert.deepEqual(plain(Course.live(any)), [1]);
@@ -48,9 +60,9 @@ test("a course in order takes only the next checkpoint; in any order takes each 
 
 test("a course for a bicycle counts only on a bicycle, one on foot only on foot", () => {
   const bike = { ...LINE, ride: ["bike"] };
-  assert.equal(Course.pass(Course.create(bike, 0), 0, 0, null), -1);
-  assert.equal(Course.pass(Course.create(bike, 0), 0, 0, "car"), -1);
-  assert.equal(Course.pass(Course.create(bike, 0), 0, 0, "bike"), 0);
+  assert.equal(Course.pass(Course.create(bike), 0, 0, null), -1);
+  assert.equal(Course.pass(Course.create(bike), 0, 0, "car"), -1);
+  assert.equal(Course.pass(Course.create(bike), 0, 0, "bike"), 0);
   assert.equal(Course.suits(LINE, "bike"), false);
   assert.equal(Course.suits(LINE, null), true);
 });
@@ -65,7 +77,7 @@ test("stars: three for a good pace, two for a relaxed one, one for getting there
 
 test("the rival waits when far ahead, hurries when far behind, and gets home", () => {
   const def = { ...LINE, at: [[0, 0], [100, 0]], rival: { speed: 4 } }; // prettier-ignore
-  const c = Course.create(def, 0);
+  const c = Course.create(def);
   c.rival = 50;
   Course.runRival(c, 1, 0, 0);
   near(c.rival, 52.2);
@@ -99,8 +111,13 @@ test("the missions on the move: known people and places, a course per timed step
     assert.ok(NPC_IDS.includes(m.giver) || HELPERS[m.giver] || GUIDES[m.giver], m.giver);
     assert.ok(m.again && !m.daily, m.id + " can always be played");
     if (m.medal) assert.ok(COURSES[m.medal], m.medal);
+    assert.ok(STICKERS.some((s) => s.id === m.reward.stickers[0]), m.id + " sticker"); // prettier-ignore
+    assert.ok(m.reward.coins <= 10, m.id + " coins");
     m.steps.forEach(function (s) {
       kinds.add(s.type);
+      assert.ok(STEPS.includes(s.type) && s.label.length > 5, m.id + " " + s.type);
+      if (s.type === "talk") assert.ok(NPC_IDS.includes(s.target) || HELPERS[s.target], s.target);
+      (s.ride || []).forEach((r) => assert.ok(RIDE_WORD[r], r));
       if (s.type === "course") assert.equal(s.count, COURSES[s.target].at.length);
       if (s.type === "chase") assert.ok(COURSES[s.target].lead);
       if (s.type === "photo") assert.ok(POI_IDS.includes(s.target));
@@ -140,7 +157,7 @@ test("the clock runs from the first checkpoint, gives the stars, and keeps the b
   assert.equal(quick.run.stars, 3);
   assert.equal(quick.run.record, true);
   assert.ok(t.bestOf("go_race") < first);
-  assert.equal(quick.reward.coins, 5, "two coins again today, three for the stars");
+  assert.equal(quick.reward.coins, 5, "two coins again today, three for the first gold run");
 });
 
 test("a giver offers the mission the player came for first, and a done race again", () => {
@@ -174,4 +191,52 @@ test("best times and a running clock survive a save; broken ones are dropped", (
   });
   assert.equal(u.bestOf("go_race"), null);
   assert.equal(u.bestOf("prata_dash"), null);
+});
+
+test("a prayer stops the clock and takes no checkpoint", () => {
+  let praying = false;
+  const t = Missions.create({ region: "kampung", hasPoi: () => true, isPaused: () => praying });
+  t.accept("go_race");
+  t.notify({ type: "course", target: t.progress().target });
+  t.tick(5);
+  const before = t.runClock().secs;
+  praying = true;
+  t.tick(60);
+  t.notify({ type: "course", target: "pond_race" });
+  praying = false;
+  assert.equal(t.progress().count, 1);
+  near(t.runClock().secs, before);
+  t.tick(1);
+  assert.ok(t.runClock().secs > before);
+});
+
+test("a round in any order goes on after a reload with the places that are really left", () => {
+  const opts = { region: "kampung", hasPoi: () => true };
+  const t = Missions.create(opts);
+  t.accept("go_papers");
+  t.notify({ type: "mount", target: t.progress().target });
+  [4, 6, 4].forEach((who) => t.notify({ type: "course", target: "paper_round", who }));
+  const saved = JSON.parse(JSON.stringify(t.snapshot()));
+  const back = Missions.create(opts);
+  back.restore(saved);
+  assert.equal(back.progress().count, 2, "the same place twice counts once");
+  assert.deepEqual(plain(back.progress().passed), [4, 6]);
+  const run = Course.create(COURSES.paper_round, back.progress().passed);
+  assert.deepEqual(plain(Course.live(run)), [0, 1, 2, 3, 5]);
+  delete saved.active.seen;
+  back.restore(saved);
+  assert.deepEqual(plain(back.progress().passed), [0, 1], "an older save still loads");
+});
+
+test("a second go on the same day pays the small sum, however fast", () => {
+  const t = Missions.create({ region: "kampung", hasPoi: () => true });
+  const play = function () {
+    t.accept("go_race");
+    return doStep(t, 0.1);
+  };
+  const [first, second] = [play(), play()];
+  assert.equal(first.run.stars, 3);
+  assert.equal(second.run.stars, 3);
+  assert.ok(first.reward.coins > 10);
+  assert.equal(second.reward.coins, 2);
 });

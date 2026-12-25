@@ -75,6 +75,20 @@ test.afterAll(async () => {
   await phone.ctx.close();
 });
 
+/** A finger dragged over the free part of the scene. */
+async function swipe(page, dx, dy) {
+  const cdp = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize();
+  const at = (k) => [{ x: width * 0.5 + dx * k, y: height * 0.55 + dy * k }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let k = 1; k <= 5; k += 1)
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(k / 5) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const face = (page) => page.evaluate(() => window.__cam.face());
+const run = (page, n) => page.evaluate((k) => window.__cam.run(k), n);
+
 /** Page side: use every slide, climb and tower of every playground once; what each looked like. */
 function everyRide() {
   const G = window.KQ.Game;
@@ -177,19 +191,215 @@ test("the MRT's escalator and the boat: no close-up, always in the picture", asy
   }
 });
 
-/** A finger dragged over the free part of the scene. */
-async function swipe(page, dx, dy) {
-  const cdp = await page.context().newCDPSession(page);
-  const { width, height } = page.viewportSize();
-  const at = (k) => [{ x: width * 0.5 + dx * k, y: height * 0.55 + dy * k }];
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
-  for (let k = 1; k <= 5; k += 1)
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(k / 5) });
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+/** Page side: bus 21 from the town centre: on board, four seconds in the seat, the bell, and out again. */
+function rideTheBus() {
+  const G = window.KQ.Game;
+  window.__kq.place(114, 5, Math.PI, true);
+  window.__kq.summonBus(-1);
+  const there = () => window.__kq.busRide().bus;
+  for (let i = 0; i < 2200 && !(there().here === "bus_town" && there().doors > 0.9); i += 1)
+    window.__kq.step(100, true);
+  window.__kq.interact();
+  const phase = () => window.__kq.busRide().phase;
+  const inside = () => {
+    const car = G.Bus.model().B.car.sim; // the camera in the bus's own frame: metres to its side
+    const c = G.Camera.state.cam.position;
+    return Math.abs((c.x - car.x) * Math.cos(car.heading) - (c.z - car.z) * Math.sin(car.heading));
+  };
+  const aboard = window.__cam.film(() => phase() !== "wait", 30);
+  let side = 0;
+  let sat = 0;
+  const seat = window.__cam.film(() => {
+    side = Math.max(side, inside());
+    sat += 1;
+    return sat < 120;
+  }, 5);
+  return { aboard, seat, side };
 }
-const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-const face = (page) => page.evaluate(() => window.__cam.face());
-const run = (page, n) => page.evaluate((k) => window.__cam.run(k), n);
+
+test("the bus: one sees him get in, and the camera rides inside with him", async () => {
+  const { page } = phone;
+  await page.setViewportSize(UPRIGHT);
+  const ride = await page.evaluate(rideTheBus);
+  expect(ride.aboard.n).toBeGreaterThan(60);
+  expect(ride.aboard.off).toBe(0);
+  expect(ride.aboard.near).toBeGreaterThan(1.8); // the aisle has no more room
+  expect(ride.seat.off).toBe(0);
+  expect(ride.seat.near).toBeGreaterThan(1.8);
+  expect(ride.side, "metres from the middle of the bus: inside its walls").toBeLessThan(1.15);
+  await page.getByRole("button", { name: /Ring the bell/ }).click();
+  const out = await page.evaluate(() => {
+    const busy = () => window.__kq.busRide().phase !== "idle";
+    for (let i = 0; i < 9000 && window.__kq.busRide().phase !== "out"; i += 1) window.__cam.run(1);
+    return window.__cam.film(busy, 30);
+  });
+  expect(out.off).toBe(0);
+  expect(out.near).toBeGreaterThan(1.8);
+});
+
+/** Page side: a ride until the scenic view is offered. */
+function toTheRide(kind) {
+  const G = window.KQ.Game;
+  if (kind === "mrt") {
+    const gate = G.S.world.interactables.find((q) => q.id === "mrt_gate_bay");
+    window.__kq.place(gate.pos.x, gate.pos.z, 0, true);
+    G.Mrt.ride(gate.id);
+  } else {
+    window.__kq.place(114, 5, Math.PI, true);
+    window.__kq.summonBus(-1);
+    const there = () => window.__kq.busRide().bus;
+    for (let i = 0; i < 2200 && !(there().here === "bus_town" && there().doors > 0.9); i += 1)
+      window.__kq.step(100, true);
+    window.__kq.interact();
+  }
+  for (let i = 0; i < 3000 && !G.Scenic.debug().offered; i += 1) window.__cam.run(1);
+  window.__cam.run(kind === "mrt" ? 60 : 240);
+  return G.Scenic.debug();
+}
+
+/** Page side: film for so many seconds: the angles seen, how far off the camera is, and how much of the way is seen. */
+function scenicFilm(seconds) {
+  const G = window.KQ.Game;
+  const seen = { angles: [], least: 99, most: 0, middle: 0, n: 0 };
+  for (let i = 0; i < seconds * 30 && G.Scenic.on(); i += 1) {
+    window.__cam.run(1);
+    const { angle } = G.Scenic.debug();
+    if (angle === "inside" || !G.Scenic.on()) continue;
+    if (!seen.angles.includes(angle)) seen.angles.push(angle);
+    const P = G.S.player.pos;
+    const cam = G.Camera.state.cam;
+    const d = cam.position.distanceTo(P);
+    seen.least = Math.min(seen.least, d);
+    seen.most = Math.max(seen.most, d);
+    const at = P.clone().project(cam);
+    if (at.z < 1 && Math.abs(at.x) < 1.6 && Math.abs(at.y) < 1) seen.middle += 1;
+    seen.n += 1;
+  }
+  return seen;
+}
+
+test("scenic view of the bus: one tap goes outside, the angle changes, a drag turns it, one tap goes back", async () => {
+  const { page } = phone;
+  await page.setViewportSize(SIDEWAYS);
+  expect(await page.evaluate(toTheRide, "bus")).toMatchObject({ offered: true, on: false });
+  await page.getByRole("button", { name: /^Scenic view/ }).tap();
+  const seen = await page.evaluate(scenicFilm, 26);
+  expect(seen.angles.length, seen.angles.join()).toBeGreaterThanOrEqual(3);
+  expect(seen.least).toBeGreaterThan(6);
+  expect(seen.most).toBeLessThan(60);
+  expect(seen.middle / seen.n, "the bus is in the picture").toBeGreaterThan(0.95);
+  const before = await face(page);
+  await swipe(page, -160, 0);
+  await run(page, 2);
+  expect(await page.evaluate(() => window.KQ.Game.Scenic.debug().angle)).toBe("hand");
+  await swipe(page, -160, 0);
+  await run(page, 2);
+  expect(turn((await face(page)).yaw, before.yaw)).toBeGreaterThan(0.5);
+  await run(page, 30 * 8);
+  expect(await page.evaluate(() => window.KQ.Game.Scenic.debug().angle)).not.toBe("hand");
+  await page.waitForTimeout(600); // the browser takes a tap right after a fast swipe as "stop the fling", not as a click
+  await page.getByRole("button", { name: /^Back inside/ }).tap();
+  await run(page, 5);
+  expect(await page.evaluate(() => window.KQ.Game.Scenic.on())).toBe(false);
+  const inside = await page.evaluate(() => window.__cam.film(() => window.KQ.Game.S.t > 0, 1));
+  expect(inside.near).toBeLessThan(4);
+  expect(inside.off).toBe(0);
+});
+
+test("in his seat a finger looks out of the window, and it stays there for a while", async () => {
+  const { page } = phone;
+  const before = await face(page);
+  await swipe(page, 200, 0);
+  await run(page, 30 * 8);
+  expect(turn((await face(page)).yaw, before.yaw)).toBeGreaterThan(0.4);
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: /Ring the bell/ }).tap();
+  const left = await page.evaluate(() => {
+    for (let i = 0; i < 9000 && window.__kq.busRide().phase !== "idle"; i += 1) window.__cam.run(1);
+    return { phase: window.__kq.busRide().phase, scenic: window.KQ.Game.Scenic.debug() };
+  });
+  expect(left).toEqual({ phase: "idle", scenic: { on: false, offered: false, angle: "" } });
+  await expect(page.getByRole("button", { name: /Scenic|Back inside/ })).toHaveCount(0);
+});
+
+test("scenic view of the train: it goes outside, and the ride ends as ever", async () => {
+  const { page } = phone;
+  await page.setViewportSize(UPRIGHT);
+  expect(await page.evaluate(toTheRide, "mrt")).toMatchObject({ offered: true });
+  await page.getByRole("button", { name: /^Scenic view/ }).tap();
+  const seen = await page.evaluate(scenicFilm, 30);
+  expect(seen.angles.length).toBeGreaterThanOrEqual(1);
+  expect(seen.n).toBeGreaterThan(60);
+  expect(seen.least).toBeGreaterThan(6);
+  const end = await page.evaluate(() => {
+    window.KQ.Game.HomeSeq.skip();
+    window.__cam.run(10);
+    const G = window.KQ.Game;
+    return { busy: G.Mrt.busy(), on: G.Scenic.on(), cls: G.S.root.classList.contains("kq-scenic") };
+  });
+  expect(end).toEqual({ busy: false, on: false, cls: false });
+});
+
+/** Page side: buy the first thing in this shop; the pictures of the first four seconds at the till. */
+function buyAt(id) {
+  const G = window.KQ.Game;
+  const it = G.S.world.interactables.find((q) => q.id === id);
+  window.__kq.place(it.pos.x, it.pos.z, 0, true);
+  window.__cam.run(20);
+  G.Interact.activate({ kind: "obj", id, enabled: true });
+  window.__cam.run(10);
+  document.querySelector(".kq-tile").click();
+  const film = window.__cam.film(G.OrderFlow.busy, 4);
+  for (let i = 0; i < 600 && G.OrderFlow.busy(); i += 1) window.__cam.run(1);
+  if (G.UI.modalOpen()) G.UI.closeSheet("test");
+  window.__cam.run(30);
+  return film;
+}
+
+test("buying in a small shop: the hero and the person behind the till both fit", async () => {
+  const { page } = phone;
+  const ids = await page.evaluate(() => {
+    window.KQ.Game.S.sim.economy.add(200);
+    window.__kq.setMinute(12 * 60);
+    const all = window.KQ.Game.S.world.interactables.map((q) => q.id);
+    return ["buku-pena", "basikal", "farmasi"].map((t) => all.find((i) => i.startsWith("shop_" + t))); // prettier-ignore
+  });
+  for (const id of ids) {
+    const film = await page.evaluate(buyAt, id);
+    expect(film.n, id).toBeGreaterThan(60);
+    expect(film.off, id).toBe(0);
+    expect(film.near, id).toBeGreaterThan(1.3);
+  }
+});
+
+test("nobody who walks between the camera and the hero is drawn there", async () => {
+  const { page } = phone;
+  await page.evaluate(() => window.__kq.teleport("bus_stop"));
+  const drawn = await page.evaluate(() => {
+    const G = window.KQ.Game;
+    window.__cam.run(30);
+    const P = G.S.player.pos;
+    const c = G.Camera.state.cam.position;
+    const seen = [];
+    const m = G.S.crowd.members[0];
+    const owner = m.walker ? G.CrowdWalkers : G.CrowdMembers;
+    const { update } = owner;
+    const keep = { x: m.x, z: m.z };
+    owner.update = (...a) => (a.includes(m) ? undefined : update(...a)); // this one stands where he is put
+    try {
+      for (const k of [0.5, 1.4]) {
+        Object.assign(m, { show: 1, x: c.x + (P.x - c.x) * k, z: c.z + (P.z - c.z) * k });
+        window.__cam.run(1);
+        seen.push(G.S.crowd.vis.includes(m));
+      }
+    } finally {
+      owner.update = update;
+      Object.assign(m, keep);
+    }
+    return seen;
+  });
+  expect(drawn).toEqual([false, true]);
+});
 
 test("a finger looks round during a ride, up as well, and the view goes back by itself", async () => {
   const { page } = phone;

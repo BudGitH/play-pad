@@ -78,5 +78,26 @@
     });
   }
 
-  G.CamScene = { plan, along, NEAR };
+  /**
+   * In a seat of the bus: from the other side of the aisle, a little ahead of him, so he and the road going by his
+   * window show. `x` = his side in the bus frame; `cut` = jump there.
+   */
+  function seat(heading, x, cut) {
+    const side = x < 0 ? -1 : 1;
+    G.Camera.shot({
+      target: G.S.player.pos,
+      yaw: heading + side * (Math.PI / 2 + 0.92),
+      pitch: 0.24,
+      dist: 1.75,
+      lift: 0.44,
+      minDist: 1.8,
+      rate: 8,
+      cut,
+      follow: true,
+      open: true,
+      hold: 15, // a long look out of the window
+    });
+  }
+
+  G.CamScene = { plan, along, seat, NEAR };
 })((window.KQ = window.KQ || {}));

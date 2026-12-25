@@ -1144,7 +1144,9 @@
 
 /* The bus ride's buttons (js/game/ride-ui.js): a row of pills at the bottom right, wrapping on a narrow phone. */
 /* while Skip ride is up the hero is carried: Jump does nothing and would lie under it */
-#kq.kq-can-skip #kqJump {
+#kq.kq-can-skip #kqJump,
+#kq.kq-has-ride-bar #kqJump,
+#kq.kq-has-ride-bar #kqJoy {
   visibility: hidden;
 }
 .kq-ride-bar {
@@ -1157,6 +1159,13 @@
   justify-content: flex-end;
   gap: 8px;
   max-width: min(560px, calc(100% - 28px));
+}
+.kq-ride-bar.beside-skip {
+  right: 144px; /* beside the Skip button */
+}
+/* the scenic view: of the instruments only the clock, the map, sound and Pause stay */
+#kq.kq-scenic :is(#kqMission, #kqNeeds, #kqAction, #kqPointer, .kq-dock, .kq-life-chip) {
+  visibility: hidden;
 }
 .kq-ride-bar[hidden] {
   display: none;

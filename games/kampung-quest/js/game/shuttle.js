@@ -40,9 +40,6 @@
   const SWING_WAY = 20;
   /** The pilgrims' bus is plain white, left-hand drive with its door on the right, without the marks of a Singapore bus. */
   const LIVERY = 0xf2f3f1;
-  /** How far ahead of the hero the inside camera may stand in the aisle, best first (m): a sight line clear of the poles wins. */
-  const PITCH = 0.6;
-  const AISLE_AHEAD = [1.7, 2.1, 1.3, 2.5, 1.0];
   const T = {
     car: null,
     active: false,
@@ -235,64 +232,16 @@
   const easeIn = (k) => k * k;
   const smooth = (k) => k * k * (3 - 2 * k);
 
-  /** The camera looks from the stop towards the door while the hero boards. */
+  /** The camera on the stop's side, past the shelter: he gets in and out of the door before one's eyes. */
   function boardShot(st) {
     const yaw = Math.atan2(st.door.x - st.stand.x, st.door.z - st.stand.z);
-    G.Camera.shot({ target: S().player.pos, yaw, pitch: 0.42, dist: 4.6, lift: 0.9, rate: 4 });
+    G.CamScene.along([st.stand, st.door], yaw + 1.05, 3.6, 0.9);
   }
 
-  /** How far (m) the sight line from `cam` to `hero` (bus frame {x, z}) passes from the nearest aisle pole where it crosses the pole planes. */
-  function poleClearance(hero, cam) {
-    const { x, z } = KQ.Figures.VehicleSpecs.bus.poles;
-    let best = 1;
-    [-x, x].forEach(function (px) {
-      const t = (px - hero.x) / (cam.x - hero.x || 1e-6);
-      if (t <= 0 || t >= 1) return;
-      const crossing = hero.z + t * (cam.z - hero.z);
-      z.forEach((pole) => (best = Math.min(best, Math.abs(pole - crossing))));
-    });
-    return best;
-  }
-
-  /** How far ahead of the hero the camera stands: the first of AISLE_AHEAD with a clear sight line past the poles. */
-  function aisleAhead(seat) {
-    const hero = { x: seat.x, z: seat.z };
-    let best = AISLE_AHEAD[0];
-    let bestClear = -1;
-    AISLE_AHEAD.some(function (ahead) {
-      const clear = poleClearance(hero, { x: 0, z: seat.z + ahead });
-      if (clear > bestClear) {
-        bestClear = clear;
-        best = ahead;
-      }
-      return clear >= 0.15;
-    });
-    return best;
-  }
-
-  /**
-   * Inside the bus: a three-quarter view from the middle of the aisle, a little ahead of the seated hero and above,
-   * looking back at him. The camera stands in the aisle (the seats are at the sides), at a spot whose sight line
-   * to his head slips between the yellow poles, so neither a seat back nor a pole is in the way.
-   */
-  function insideShot() {
-    const car = T.car;
-    const seat = G.Occupants.seatsOf(car)[T.seat];
-    const h = car.sim.heading;
-    const ox = -seat.x; // from him to the aisle's middle (bus frame, +x left)
-    const oz = aisleAhead(seat);
-    const wx = ox * Math.cos(h) + oz * Math.sin(h);
-    const wz = -ox * Math.sin(h) + oz * Math.cos(h);
-    G.Camera.shot({
-      target: S().player.pos,
-      yaw: Math.atan2(-wx, -wz),
-      pitch: PITCH,
-      dist: Math.hypot(wx, wz) / Math.cos(PITCH) / G.Camera.FIG, // Camera.shot scales dist and lift by FIG
-      lift: 0.4,
-      minDist: 1.8, // the aisle is no place for the default 3.2 m arm
-      rate: 8,
-      follow: true,
-    });
+  /** The hero in his seat, and the road outside his window. */
+  function insideShot(cut) {
+    const seat = G.Occupants.seatsOf(T.car)[T.seat];
+    G.CamScene.seat(T.car.sim.heading, seat.x, cut === true);
   }
 
   /** The way from the door along the aisle to the hero's seat (bus frame: lateral, z, height). */
@@ -348,7 +297,7 @@
           const sp = seatSpot();
           G.Player.lock(S().player, sp, "sit");
           T.seated = true;
-          insideShot();
+          insideShot(true);
         },
       },
       Q().doors(() => T.dr, 0, 0.7, false),
@@ -385,6 +334,8 @@
         start() {
           T.riding = true;
           showSkip(true);
+          const at = () => Object.assign({ y: T.car.y }, T.car.sim);
+          G.Scenic.offer({ at, length: 18 });
         },
         tick(k) {
           const s = r.s0 + dir * len * smooth(k);
@@ -394,6 +345,7 @@
         end() {
           T.riding = false;
           showSkip(false);
+          G.Scenic.end();
         },
       },
       Q().fade(true, 0.3),
@@ -417,7 +369,7 @@
           put(st.bus.x, st.bus.z, st.bus.heading);
           T.dr.set(1);
           standUp();
-          boardShot({ door: st.stand, stand: st.door });
+          boardShot(st);
         },
       },
       Q().fade(false, 0.3),

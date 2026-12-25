@@ -402,6 +402,7 @@
     const shot = G.Shots.frame("front", spot, "qiyam");
     shot.seek = turn;
     shot.fixed = true; // a drag turns the hero here
+    shot.near = 2; // on the way round the hero: never through a face in close-up
     if (G.RitualUI.variant() === "bottom")
       shot.dist = window.innerHeight > window.innerWidth ? 2.7 : 2.6; // a slight zoom: the whole hero fits in the top 60 % above the sheet
     G.Camera.shot(shot);

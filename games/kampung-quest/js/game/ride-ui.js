@@ -36,15 +36,32 @@
   let row = null;
   /** Is there a button of a ride to press? */
   const open = () => Boolean((btn && btn.style.display === "block") || (row && !row.hidden));
+  let list = null;
+  let more = null;
   /** Show a row of pills [{ word, line (spoken), fn, lit }], wrapping on a narrow phone; null hides it. */
-  function bar(list) {
+  function bar(pills) {
+    list = pills;
+    draw();
+  }
+
+  /** One more pill beside whatever the ride shows (scenic.js); null takes it away. */
+  function extra(pill) {
+    more = pill;
+    draw();
+  }
+
+  /** Draw the row anew. */
+  function draw() {
+    const all = (more ? [more] : []).concat(list || []);
     if (!row) {
       row = G.U.el("div", { cls: "kq-ride-bar" });
       G.S.root.appendChild(row);
     }
     row.textContent = "";
-    row.hidden = !list;
-    (list || []).forEach((b) => {
+    row.hidden = !all.length;
+    row.classList.toggle("beside-skip", !list); // alone it stands beside the Skip button
+    G.S.root.classList.toggle("kq-has-ride-bar", Boolean(all.length)); // stick and Jump step aside
+    all.forEach((b) => {
       const pill = G.U.el("button", {
         cls: b.lit ? "lit" : "",
         type: "button",
@@ -63,5 +80,5 @@
     G.S.root.appendChild(c);
   }
 
-  G.RideUI = { open, skip, bar, curtain };
+  G.RideUI = { open, skip, bar, extra, curtain };
 })((window.KQ = window.KQ || {}));

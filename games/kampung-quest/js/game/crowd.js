@@ -26,6 +26,8 @@
    * about 2.3k triangles a person, so the low tier stays near 220k triangles of crowd on a phone.
    */
   const DRAW_CAP = { low: 96, med: 170, high: 320 };
+  /** Half the width (m) of the lane between the camera and the hero that is kept clear of people. */
+  const WAY_HALF = 0.55;
   /** A shopkeeper takes a place in the crowd before a passer-by who is this much nearer (m): no stall without a cook. */
   const STAFF_FIRST = 26;
   const RECONCILE_S = 0.4;
@@ -354,6 +356,19 @@
     });
   }
 
+  /**
+   * Somebody who walks between the camera and the hero, near the camera: a back that fills the picture. They walk on,
+   * they are just not drawn for that moment (whoever stands beside the hero, or waves at him, always is).
+   */
+  function inTheWay(m, hero) {
+    const c = G.Camera.state.cam.position;
+    const [ux, uz] = [hero.x - c.x, hero.z - c.z];
+    const len = Math.hypot(ux, uz) || 1;
+    const along = ((m.x - c.x) * ux + (m.z - c.z) * uz) / len;
+    if (along < -0.5 || along > len - (m.waveT > 0 ? 1.6 : 0.7)) return false;
+    return Math.abs((m.x - c.x) * uz - (m.z - c.z) * ux) / len < WAY_HALF;
+  }
+
   /** Step every person and draw the nearest of the ones in view (up to the tier's draw cap). */
   function stepAndDraw(C, dt, hero) {
     const vis = C.vis;
@@ -364,7 +379,14 @@
         G.Hi.hold(C, m, dt); // greeted: stands still and waves (say-hi.js)
       else if (m.walker) G.CrowdWalkers.update(C, m, dt);
       else G.CrowdMembers.update(m, dt, C);
-      if (m.show < 0.03 || !canSee(C, m.x, m.z) || !inPicture(m) || G.VisitStage.veils(m)) return;
+      if (
+        m.show < 0.03 ||
+        !canSee(C, m.x, m.z) ||
+        !inPicture(m) ||
+        G.VisitStage.veils(m) ||
+        inTheWay(m, hero)
+      )
+        return;
       m.d2 = U.dist2(m.x, m.z, C.view.x, C.view.z);
       vis.push(m);
     });

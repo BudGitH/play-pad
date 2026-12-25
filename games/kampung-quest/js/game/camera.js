@@ -107,7 +107,7 @@
 
   /**
    * Look round during a scripted shot: the player's own turn, tilt and zoom are added to the shot, stay for some
-   * seconds after the last touch and then go back. `fixed: true` on a shot = the drag has another meaning there.
+   * seconds after the last touch (`hold` on a shot = how many) and then go back. `fixed: true` on a shot = the drag has another meaning there.
    */
   function turnShot(dt, look) {
     const t = C.turn;
@@ -117,7 +117,7 @@
     t.yaw = Math.atan2(Math.sin(t.yaw - look.x * 0.0058), Math.cos(t.yaw - look.x * 0.0058));
     t.pitch = U.clamp(t.pitch + look.y * 0.004, LOOK_UP - C.pitch, LOOK_DOWN - C.pitch);
     t.zoom = U.clamp(t.zoom + look.zoom * 0.15, 0.7, 1.6);
-    if (t.idle < TURN_HOLD) return;
+    if (t.idle < (C.frame.hold || TURN_HOLD)) return;
     t.yaw = U.damp(t.yaw, 0, TURN_BACK, dt);
     t.pitch = U.damp(t.pitch, 0, TURN_BACK, dt);
     t.zoom = U.damp(t.zoom, 1, TURN_BACK, dt);
@@ -338,7 +338,9 @@
   function update(dt, o, snap) {
     const free = !C.frame;
     seekOpen(o);
-    const look = G.Input.takeLook();
+    const taken = G.Input.takeLook();
+    const outside = G.Scenic.on(); // the scenic view of a ride has the camera, and the player's drags
+    const look = outside ? { x: 0, y: 0, zoom: 0 } : taken;
     applyLook(dt, look, free);
     if (!free) {
       easeFrame(dt);
@@ -355,6 +357,7 @@
     place(jump ? 1 : dt, o);
     applyShift(dt, jump);
     C.snapNext = false;
+    if (outside) G.Scenic.film(dt, C.cam, taken);
   }
 
   G.Camera = {

@@ -109,12 +109,32 @@
     return w.d >= w.total;
   }
 
-  /** The inside shot: from the aisle across to the hero's window seat, so he and the road going by both show. */
-  function insideShot() {
-    const c = car();
-    const side = R.seat && R.seat.x > 0 ? -1 : 1; // the camera looks toward the window the hero sits at
-    const yaw = c.sim.heading + (R.seat ? -side * (Math.PI / 2) : 0);
-    G.Camera.shot({ target: S().player.pos, yaw, pitch: 0.1, dist: 1.7, lift: 1.1, rate: 6 });
+  const seatShot = (cut) => G.CamScene.seat(car().sim.heading, R.seat ? R.seat.x : 1, cut);
+
+  /** The bus itself, for the scenic view. */
+  const place = () => ({ x: car().sim.x, y: car().y, z: car().sim.z, heading: car().sim.heading });
+
+  /** On his feet in the bus: from farther back in the aisle, with the driver's end behind him. */
+  function aisleShot() {
+    G.Camera.shot({
+      target: S().player.pos,
+      yaw: car().sim.heading,
+      pitch: 0.12,
+      dist: 1.6,
+      lift: 0.72,
+      minDist: 1.8,
+      rate: 8,
+      cut: true,
+      follow: true,
+      open: true,
+    });
+  }
+
+  /** At the door: from the pavement, so one sees him get in and out. */
+  function doorShot(cut) {
+    const yaw = car().sim.heading - Math.PI / 2 + 0.5;
+    const near = G.CamScene.NEAR;
+    G.Camera.shot({ target: S().player.pos, yaw, pitch: 0.2, dist: 3.6, lift: 0.9, rate: 4, cut, open: true, near }); // prettier-ignore
   }
 
   /** The free seat nearest the front door; it is reserved so nobody else takes it. */
@@ -146,6 +166,7 @@
       { lat: 1.25, z: m.DOOR, y: f },
       { lat: READER.lat, z: READER.z + 0.1, y: f },
     ]);
+    doorShot(false);
   }
 
   /** The tap and then the walk to the seat. */
@@ -154,7 +175,7 @@
     R.t = 0;
     G.Player.lock(S().player, null, "idle");
     G.Audio.play("ding");
-    insideShot();
+    aisleShot();
   }
 
   /** Walk on to the seat. */
@@ -176,6 +197,7 @@
     R.phase = "sit";
     R.t = 0;
     G.Player.lock(S().player, null, "sit");
+    seatShot(true);
   }
 
   const seatY = () => CUSHION - KQ.Figures.seatDrop(S().player.rig);
@@ -197,6 +219,7 @@
     R.sat = 0;
     G.Bus.setRider("riding");
     buttons();
+    G.Scenic.offer({ at: place, length: 18 });
     G.UI.toast("Enjoy the ride! Ring the bell when you want to get off.", "hint", 3600);
   }
 
@@ -255,7 +278,7 @@
   function rideStep(dt) {
     const p = seatPoint();
     put(p.lat, p.z, seatY(), p.face);
-    insideShot();
+    seatShot(false);
     R.sat += dt;
     const info = G.Bus.stopInfo();
     announce(info);
@@ -269,6 +292,7 @@
     const f = floorOf();
     const p = seatPoint();
     R.phase = "out";
+    G.Scenic.end();
     G.Bus.setRider("boarding");
     G.RideUI.bar(null);
     G.Audio.play("ding");
@@ -280,6 +304,18 @@
       { lat: 1.25, z: m.DOOR, y: f },
       { lat: m.OUTSIDE, z: m.DOOR, y: 0 },
     ]);
+    aisleShot();
+    R.outside = false;
+  }
+
+  /** On the way out: on the step the view changes to the pavement. True when he stands on it. */
+  function outStep(dt) {
+    const done = stepWalk(dt);
+    const P = S().player.pos;
+    if (R.outside || toLocal(car(), P.x, P.z).lat < 1) return done;
+    R.outside = true;
+    doorShot(true);
+    return done;
   }
 
   /** On the pavement: the hero is free, the bus goes on its way. */
@@ -291,8 +327,7 @@
     G.Player.sync(P);
     G.Player.release(P);
     G.Bus.setRider(null);
-    G.Camera.clearShot();
-    G.Camera.snapBehind(P.heading);
+    G.Camera.clearShot(); // he comes towards the camera, which stays where there is room: behind him stands the bus
     G.RideUI.bar(null);
     Object.assign(R, idle());
     G.UI.toast("Welcome to " + (townOf(to) === "bus_stop" ? "the kampung" : nameOf(to)) + "!", "hint", 2600); // prettier-ignore
@@ -307,7 +342,7 @@
     else if (R.phase === "seat" && stepWalk(dt)) sit();
     else if (R.phase === "sit") sitStep(dt);
     else if (R.phase === "wait") rideStep(dt);
-    else if (R.phase === "out" && stepWalk(dt)) finish();
+    else if (R.phase === "out" && outStep(dt)) finish();
   }
 
   /** Take the bus at stop `stopId`: it serves every town, whichever way it is going. */

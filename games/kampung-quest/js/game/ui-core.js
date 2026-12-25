@@ -102,6 +102,7 @@
     if (opts.scrim === false) UI.root.classList.add("kq-modal-clear");
     const handle = { opts, wrap, opener, close: (reason) => closeHandle(handle, reason) };
     UI.handle = handle;
+    handle.unwatch = G.SheetScroll.watch(box);
     const first = opts.focus ? box.querySelector(opts.focus) : focusables(box)[0];
     if (first) first.focus({ preventScroll: true });
     return handle;
@@ -146,6 +147,7 @@
     UI.handle = null;
     UI.sheet = null;
     UI.root.classList.remove("kq-modal", "kq-modal-clear", "kq-modal-side", "kq-modal-panel");
+    handle.unwatch();
     handle.wrap.remove();
     G.Speech.cancel();
     if (handle.opts.onClose) handle.opts.onClose(reason || "closed");

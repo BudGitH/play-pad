@@ -256,3 +256,7 @@
 - 2026-12-24 · kq world (PLAY-033) **The things to try are loaded after the first visit starts** · 1.6 MB that many sessions never need; a script tag, not `fetch`, so it works from `file://`.
 - 2026-12-24 · kq world (PLAY-033) **Shade is baked into vertex colours** · No light maps, no second texture, one material per kind; rooms look lit in one draw call · Rejected: more lights (each light costs every pixel of the scene).
 - 2026-12-24 · kq world (PLAY-033) **The plaza of the Haram is lit at night** · It was pitch dark; three moving point lights as before, stronger only where the hero is.
+- 2026-12-25 · **Subagents: Sonnet 5.6 takes the place of Sonnet 5.5** (`docs/AGENT-ORCHESTRATION.md`) · Asked for by the owner; the routing, efforts and gates stay as they are · Older QA records keep the version that did the review.
+- 2026-12-25 · kq map (PLAY-034) **One route for radar, map, ground and distance** (`G.NavGuide`) · Three pictures of the way that disagree are worse than none; the place chosen by hand leads over the mission.
+- 2026-12-25 · kq map (PLAY-034) **Missing footpath links are found at run time** (`Sim.Nav.mend`) · 17 to 41 ms once per world, and a new district cannot forget one · Rejected: hand-written links per district.
+- 2026-12-25 · kq prayer mat (PLAY-034) **3 cm padded mat, drawn in front of floor paint** · Thinner mats lie level with the mosque carpet; thicker ones would make the hero step up visibly.

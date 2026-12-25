@@ -492,7 +492,9 @@
   .kq-sheet-bottom .kq-sheet-box {
     width: min(100%, 760px);
     max-width: 100%;
-    max-height: calc(var(--pp-app-h, 100vh) * 0.62);
+    max-height: calc(
+      var(--pp-app-h, 100vh) * 0.86
+    ); /* a list gets the screen; a short card stays short */
     border-radius: 22px 22px 0 0;
     padding-top: 22px;
     animation: kq-sheet-up 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -830,7 +832,10 @@
     padding-top: 16px;
   }
   #kq .kq-sheet-bottom .kq-sheet-box:has(> .kq-visit) {
-    max-height: calc(var(--pp-app-h, 100vh) * 0.4);
+    max-height: max(
+      calc(var(--pp-app-h, 100vh) * 0.4),
+      300px
+    ); /* on a small phone 40 % left 66 px for the words */
   }
   /* what one looks at on a visit is behind the radar on a phone held upright */
   #kq:has(.kq-visit) #kqMap {
@@ -894,8 +899,10 @@
     display: none;
   }
   /* on a visit the words are what there is to read, and the pictures are what there is to do */
-  #kq .kq-visit .kq-step-how {
-    -webkit-line-clamp: 4;
+  #kq .kq-visit .kq-step-how,
+  #kq .kq-stepper .kq-step-how.kq-how-open {
+    display: block;
+    overflow: visible;
   }
   #kq .kq-visit .kq-choices {
     display: flex;
@@ -986,8 +993,8 @@
 @media (orientation: portrait) and (max-width: 700px) {
   /* one height for every tab, so Save and the hero stay put while the tabs change */
   #kq .kq-sheet-bottom .kq-sheet-box:has(.kq-wd:not(.kq-mat)) {
-    height: calc(var(--pp-app-h, 100vh) * 0.5);
-    max-height: none;
+    height: max(calc(var(--pp-app-h, 100vh) * 0.5), 320px);
+    max-height: 100%;
     padding-top: 14px;
   }
 }
@@ -995,8 +1002,8 @@
   #kq .kq-sheet-box > .kq-wd {
     display: grid;
     grid-template:
-      "title acts" auto "worn worn" auto "tabs tabs" auto "panel panel" minmax(0, 1fr)
-      "looks looks" auto / minmax(0, 1fr) auto;
+      "title acts" auto "worn worn" auto "tabs tabs" auto "panel panel" minmax(0, 1fr) /
+      minmax(0, 1fr) auto;
     gap: 0 6px;
   }
   #kq .kq-wd > .kq-sheet-head {
@@ -1041,10 +1048,6 @@
     gap: 0;
     font-size: 0; /* the cross alone; the word stays for screen readers */
   }
-  #kq .kq-wd-looks {
-    grid-area: looks;
-    padding-top: 4px;
-  }
   #kq .kq-wd-tabs {
     grid-area: tabs;
     flex-wrap: nowrap;
@@ -1056,11 +1059,15 @@
     padding: 4px 10px;
     font-size: 13px;
   }
-  #kq .kq-wd-panel {
+  #kq .kq-wd-scroll,
+  #kq .kq-mat .kq-wd-panel {
     grid-area: panel;
-    gap: 6px;
     min-height: 0;
     touch-action: pan-y;
+  }
+  #kq .kq-wd-panel,
+  #kq .kq-wd-scroll {
+    gap: 6px;
   }
   #kq .kq-wd-tile {
     min-height: 64px;
@@ -1105,4 +1112,32 @@
   #kq .kq-wd-looks {
     gap: 4px;
   }
+}
+
+/* ---------- "there is more below" (sheet-scroll.js) ----------
+   A soft fade with a chevron at the foot of any part of a sheet that scrolls and is not at its end. */
+.kq-can-down::after {
+  content: "";
+  position: sticky;
+  bottom: calc(-1 * var(--kq-more-pad, 0px));
+  z-index: 2;
+  display: block;
+  flex: none;
+  height: 34px;
+  margin-top: -34px;
+  margin-bottom: calc(
+    -1 * var(--kq-more-gap, 0px)
+  ); /* its own flex gap must not make the list longer */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center bottom 4px / 20px 20px no-repeat,
+    linear-gradient(to bottom, transparent, var(--kq-hud-strong) 85%);
+  pointer-events: none;
+}
+.kq-sheet-box.kq-can-down {
+  --kq-more-pad: 18px;
+}
+.kq-wd-scroll.kq-can-down,
+.kq-wd-panel.kq-can-down {
+  --kq-more-gap: 6px;
 }

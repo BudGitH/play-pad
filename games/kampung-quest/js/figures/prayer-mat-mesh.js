@@ -1,4 +1,4 @@
-// Kampung Quest — the prayer mat (sejadah) as ONE mesh: a slightly thick slab with a soft edge, a
+// Kampung Quest — the prayer mat (sejadah) as ONE mesh: a padded slab with round corners and edges, a
 // painted canvas texture (border band, mihrab arch, field pattern) and fringe tassels at both short
 // ends, all in one geometry and one material = one draw call. Local axes: +z is the head end (where the
 // forehead goes), x across, y up; the origin is the mat's centre on the floor.
@@ -9,6 +9,14 @@
   const TEX_W = 384;
   const TEX_H = 630;
   const STRANDS = 17;
+  /** The radius of the rounded corners (m) and the steps in each. */
+  const CORNER = 0.03;
+  const CORNER_STEPS = 4;
+  /**
+   * Paving, road paint and carpets are drawn pulled toward the camera (polygonOffset, up to -4), so seen from a few
+   * metres away they won over a mat lying a centimetre above them and it flickered. The mat is pulled one more.
+   */
+  const ON_TOP = { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 };
 
   /** Push a quad (two triangles) of four vertex indices a, b, c, d (counter-clockwise from above). */
   function quad(idx, a, b, c, d) {
@@ -23,46 +31,83 @@
     return g.pos.length / 3 - 1;
   }
 
-  /** A ring of four corner vertices (order: -x-z, +x-z, +x+z, -x+z) at a height and inset. */
-  function ring(g, inset, y, nUp, uvOf) {
+  /** The outline of the mat at an inset, anticlockwise seen from below, with rounded corners: [x, z, nx, nz]. */
+  function outline(inset) {
     const s = SIZE();
-    const hx = s.width / 2 - inset;
-    const hz = s.length / 2 - inset;
-    return [
-      [-hx, -hz],
-      [hx, -hz],
-      [hx, hz],
-      [-hx, hz],
-    ].map((c) => {
-      const out = [Math.sign(c[0]) * (1 - nUp), nUp, Math.sign(c[1]) * (1 - nUp)];
-      const uv = uvOf(c[0], c[1]);
-      return vert(g, c[0], y, c[1], out, uv[0], uv[1]);
+    const r = CORNER - inset;
+    const pts = [];
+    [
+      [-1, -1, Math.PI],
+      [1, -1, Math.PI * 1.5],
+      [1, 1, 0],
+      [-1, 1, Math.PI / 2],
+    ].forEach(function (c) {
+      for (let i = 0; i <= CORNER_STEPS; i += 1) {
+        const a = c[2] + (i / CORNER_STEPS) * (Math.PI / 2);
+        const n = [Math.cos(a), Math.sin(a)];
+        pts.push([
+          c[0] * (s.width / 2 - CORNER) + n[0] * r,
+          c[1] * (s.length / 2 - CORNER) + n[1] * r,
+          n[0],
+          n[1],
+        ]);
+      }
+    });
+    return pts;
+  }
+
+  /** A ring of vertices round the mat at a height and inset; `nUp` tips its normals from sideways (0) to up (1). */
+  function ring(g, inset, y, nUp, uvOf) {
+    const side = Math.sqrt(1 - nUp * nUp);
+    return outline(inset).map(function (p) {
+      const uv = uvOf(p[0], p[1]);
+      return vert(g, p[0], y, p[1], [p[2] * side, nUp, p[3] * side], uv[0], uv[1]);
     });
   }
 
-  /** Join two rings with four quads (the soft edge, then the side wall). */
+  /** Join two rings with quads (the padded edge). */
   function band(idx, a, b) {
-    for (let i = 0; i < 4; i += 1) {
-      const j = (i + 1) % 4;
+    for (let i = 0; i < a.length; i += 1) {
+      const j = (i + 1) % a.length;
       quad(idx, a[i], a[j], b[j], b[i]);
     }
   }
 
-  /** One fringe strand: a thin flat quad lying outward from the short end at `sz` (+1 head, -1 foot). */
+  /** One fringe cord: a small ridge that hangs over the padded end at `sz` (+1 head, -1 foot) and lies on the floor. */
   function strand(g, idx, x, sz) {
     const s = SIZE();
-    const z0 = (sz * s.length) / 2 - sz * 0.004;
+    const z0 = sz * (s.length / 2 - 0.004);
     const z1 = z0 + sz * s.tassel;
-    const y = 0.004;
+    const row = (z, y, w, dx) =>
+      [-w, 0, w].map((q) =>
+        vert(
+          g,
+          x + dx + q,
+          q ? y : y + 0.007,
+          z,
+          [q ? Math.sign(q) * 0.7 : 0, q ? 0.7 : 1, 0],
+          0.012,
+          0.5,
+        ),
+      );
     const splay = x * 0.12;
-    const up = [0, 1, 0];
-    const a = vert(g, x - 0.0055, y, z0, up, 0.012, 0.5);
-    const b = vert(g, x + 0.0055, y, z0, up, 0.012, 0.5);
-    const c = vert(g, x + 0.0055 + splay, y, z1, up, 0.012, 0.5);
-    const d = vert(g, x - 0.0055 + splay, y, z1, up, 0.012, 0.5);
-    if (sz > 0) quad(idx, a, d, c, b);
-    else quad(idx, a, b, c, d);
+    const rows = [row(z0, s.thick * 0.5, 0.005, 0), row(z0 + sz * 0.02, 0.004, 0.006, splay * 0.3), row(z1, 0.002, 0.008, splay)]; // prettier-ignore
+    for (let i = 0; i < 2; i += 1)
+      for (let k = 0; k < 2; k += 1) {
+        const [a, b, c, d] = [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]];
+        if (sz > 0) quad(idx, a, d, c, b);
+        else quad(idx, a, b, c, d);
+      }
   }
+
+  /** The padded slab: [inset, height as a share of the thickness, how far the normal tips up]. */
+  const PROFILE = [
+    [0.02, 1, 1],
+    [0.009, 0.93, 0.8],
+    [0.002, 0.72, 0.4],
+    [0, 0.4, 0],
+    [0.004, 0, 0],
+  ];
 
   /** Build the slab (and, with `tassels`, the fringe at both ends) as one BufferGeometry. */
   function geometry(tassels) {
@@ -70,13 +115,10 @@
     const g = { pos: [], nor: [], uv: [] };
     const idx = [];
     const uvTop = (x, z) => [x / s.width + 0.5, z / s.length + 0.5];
-    const uvEdge = (x, z) => [x < 0 ? 0.004 : 0.996, z < 0 ? 0.002 : 0.998];
-    const top = ring(g, 0.007, s.thick, 1, uvTop);
-    const edge = ring(g, 0, s.thick * 0.45, 0.7, uvEdge);
-    const foot = ring(g, 0, 0, 0.3, uvEdge);
-    quad(idx, top[0], top[3], top[2], top[1]);
-    band(idx, top, edge);
-    band(idx, edge, foot);
+    const rings = PROFILE.map((p) => ring(g, p[0], s.thick * p[1], p[2], uvTop));
+    for (let i = 1; i < rings[0].length - 1; i += 1)
+      idx.push(rings[0][0], rings[0][i + 1], rings[0][i]);
+    for (let i = 1; i < rings.length; i += 1) band(idx, rings[i - 1], rings[i]);
     if (tassels) addFringe(g, idx);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(g.pos, 3));
@@ -111,9 +153,10 @@
     const tex = new THREE.CanvasTexture(canvas);
     tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 4;
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.96, metalness: 0 }, ON_TOP)); // prettier-ignore
     const mesh = new THREE.Mesh(geometry(spec.tassels), mat);
     mesh.receiveShadow = true;
+    mesh.castShadow = true; // a thin line of shade at its edge: it lies ON the floor
     mesh.name = "prayerMat";
     mesh.frustumCulled = true;
     mesh.userData = { canvas, spec: Object.assign({}, spec) };

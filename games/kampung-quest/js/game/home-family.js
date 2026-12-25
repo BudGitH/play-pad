@@ -53,9 +53,6 @@
   };
   const F0 = { home: null, members: [], t: 0, plan: 0, book: null, direct: {} };
 
-  /** The home the family lives in, with its meal places (null in a world without a home). */
-  const homeOf = () => (G.Home && G.Home.available() ? G.Home.home() : null);
-
   /** Prayer times in minutes since midnight, for `Sim.HomeLife`. */
   function times() {
     const T = KQ.PRAYER_TIMES;

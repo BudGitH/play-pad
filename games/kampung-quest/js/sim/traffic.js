@@ -122,10 +122,10 @@
     return edge <= 0 ? 0 : allowed(edge, 0);
   }
 
-  /** Is a person on the crossing (its stripes and the margin each side, across the carriageway's width)? */
+  /** Is a person on the crossing (its stripes and the margin each side, across the carriageway's width about its `mid`)? */
   function onCrossing(cr, p) {
     const along = cr.axis === "x" ? p.x - cr.at : p.z - cr.at;
-    const across = cr.axis === "x" ? p.z : p.x;
+    const across = (cr.axis === "x" ? p.z : p.x) - (cr.mid || 0);
     return Math.abs(along) <= 1.4 + cr.margin && Math.abs(across) <= cr.half + 0.6;
   }
 

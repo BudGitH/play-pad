@@ -163,13 +163,19 @@
     ctx.fill();
   }
 
-  /** Makkah or Madinah: sand, streets, the sites (mataf, sa'i lane ...), paths, the camels, then buildings and palms. */
+  /** Makkah, Madinah or Ta'if: sand, streets, the sites (mataf, sa'i lane ...), paths, the camels, then buildings and palms. */
   function paintHaramain(ctx, s, city) {
     const b = G.MapPlaces.bounds(city);
-    ctx.fillStyle = city === "madinah" ? "#d6c9a3" : M().PAL.sand;
+    const P = KQ.WorldParts;
+    const [ground, part] = {
+      makkah: [M().PAL.sand, P.HolyMakkah],
+      madinah: ["#d6c9a3", P.HolyMadinah],
+      taif: ["#d8c4a4", P.HolyTaif],
+    }[city];
+    ctx.fillStyle = ground;
     ctx.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
-    const roads = (city === "madinah" ? KQ.WorldParts.HolyMadinah : KQ.WorldParts.HolyMakkah).ROADS;
-    roads.forEach((r) => paintRoad(ctx, r));
+    if (city === "taif") G.MinimapTaif.paint(ctx, M().PAL);
+    part.ROADS.forEach((r) => paintRoad(ctx, r));
     M().paintHolySites(ctx);
     if (city === "makkah") paintCamels(ctx);
     paintPaths(ctx, s);

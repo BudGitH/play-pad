@@ -214,6 +214,7 @@ export function salaamRuleScenario() {
     if (groups.has(key) || !G.S.crowd.byId.get(m.id)) continue;
     groups.add(key);
     run(2); // the gap between hellos
+    if (!G.S.crowd.byId.get(m.id)) continue; // walked off meanwhile
     const before = k.hi().count;
     sayHiTo(m.id);
     const said = k.hi().last;

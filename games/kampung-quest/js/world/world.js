@@ -44,7 +44,7 @@
   function outdoors(B, ctx) {
     const { L } = ctx;
     P.Props.playground(B, L.playground);
-    ctx.play = P.Playground.build(B, ctx, "kampung"); // the elephant slide, swings and the rest (PLAY-033)
+    ctx.plays = [P.Playground.build(B, ctx, "kampung")]; // the elephant slide, swings and the rest (PLAY-033)
     L.linkways.forEach((lw) => P.Props.linkway(B, lw, ctx));
     P.Props.busStop(B, L.busStop, ctx);
     const bins = P.Props.recycling(B, L.recycling, ctx);
@@ -93,8 +93,8 @@
     P.Clutter.pots(B, ctx.colliders, ctx.potSpots);
     P.Clutter.bollards(B, ctx.colliders);
     P.Clutter.hedges(B, ctx.colliders);
-    const { play } = ctx;
-    return { blocks, hawker, mosque, mart, barber, clinic, library, bins, tailor, centre, play };
+    const { plays } = ctx;
+    return { blocks, hawker, mosque, mart, barber, clinic, library, bins, tailor, centre, plays };
   }
 
   /** Instanced vegetation and furniture (the cars and bikes are drivable vehicles: game/vehicles.js). */
@@ -103,7 +103,8 @@
     const potPlants = ctx.potSpots.map((p) => ({ x: p.x, z: p.z, y: 1.0, s: 0.75 }));
     const shrubs = P.Trees.shrubs(group, kit.mats, potPlants.concat(P.Town.shrubSpots()));
     ctx.vehicleColliders = P.Town.shrubBoxes(); // solid to wheels only (the rows are decoration for walkers)
-    P.Playground.movers(group, null, ctx.play);
+    ctx.plays.forEach((play) => P.Playground.movers(group, null, play));
+    P.Stream.whenSet("pasir", group, () => P.PasirEast.movers(group));
     ctx.hens = P.KampungCorner.hens(group);
     P.Detail.skyline(group, kit.mats);
     P.Trees.tables(group, kit.mats, ctx.tables, ctx.colliders);
@@ -137,12 +138,14 @@
     add("clinic_desk", "clinic", a.clinic.desk.x, a.clinic.desk.z - 0.5, "Clinic check-up");
     add("library_desk", "library", a.library.desk.x, a.library.desk.z - 0.5, "Borrow a story");
     add("wardrobe_stall", "tailor", a.tailor.stand.x, a.tailor.stand.z, "Change clothes");
-    const st = a.home.street.stand; // the lobby lift of the hero's block
-    add("home_door", "home", st.x, st.z, "Take the lift home");
-    list[list.length - 1].range = 1.2; // the lift prompt only when the hero is at the doors (the new-game spot is 1.4 m away)
+    Object.entries(a.home.streets).forEach(([id, { stand, poi }]) => {
+      add(id, poi, stand.x, stand.z, "Take the lift home");
+      list[list.length - 1].range = 1.2; // the lift prompt only when the hero is at the doors
+    });
     add("recycling_bins", "recycling", a.bins.x, a.bins.z - 0.5, "Recycle");
-    const { use, poi } = a.play;
-    Object.keys(use).forEach((id) => add("play_" + id, poi, use[id].x, use[id].z, "Play"));
+    a.plays.forEach(({ use, poi }) =>
+      Object.keys(use).forEach((id) => add("play_" + id, poi, use[id].x, use[id].z, "Play")),
+    );
     const { YARD } = P.KampungCorner;
     add("hens_feed", "kampung_house", YARD.x, YARD.z, "Feed the hens");
     add("pond_fish", "lotus_pond", 54.6, 25.2, "Feed the fish");
@@ -150,33 +153,71 @@
     return list.concat(a.centre.list);
   }
 
-  /** The hero's home (js/world/home.js): its lobby lift is block A's carved lift, its set is built on first visit. */
+  /** The blocks with a lift to the hero's flat, his own block first: [block, the lift's action id, its place]. */
+  const LIFTS = [
+    ["block_483", "home_door", "home"],
+    ["block_a", "home_door_118", "home_kampung"],
+  ];
+
+  /**
+   * The hero's home (js/world/home.js), built on the first visit. Two lifts lead up to it: the one of block 483 in Pasir
+   * Ris, where a new game starts, and the one of block 118 in the kampung, near Nenek.
+   */
   function makeHome(scene, kit, areas) {
-    const h = areas.blocks[0].lift.home;
-    const street = P.HomeStreet.create(scene, kit.mats, {
-      x: h.x,
-      fz: h.fz,
-      s: h.s,
-      w: 1.4,
-      h: 2.15,
-      depth: h.depth,
+    const streets = {};
+    LIFTS.forEach(([block, id, poi]) => {
+      const i = P.LAYOUT.blocks.findIndex((b) => b.id === block);
+      const { x, fz, s, depth } = areas.blocks[i].lift.home;
+      const spec = {
+        x,
+        fz,
+        s,
+        w: 1.4,
+        h: 2.15,
+        depth,
+        sign: { text: "BLK " + P.LAYOUT.blocks[i].num },
+      };
+      streets[id] = Object.assign(P.HomeStreet.create(scene, kit.mats, spec), { poi });
     });
+    P.Centre.ctx.homeStand = streets.home_door.stand; // for the walk graph (pasir-nav.js)
     return P.Home.create({
       kind: "hdb",
       mats: kit.mats,
       scene,
       origin: { x: 0, z: 140 },
       topFloor: 7,
-      street,
+      street: streets.home_door,
+      streets,
     });
   }
 
-  /** Highest registered floor under (x, z); 0 (grass) when none. */
+  const TILE = 32;
+
+  /** The floors that touch each square of TILE metres, by "i,j". */
+  function floorTiles(floors) {
+    const tiles = new Map();
+    const at = (v) => Math.floor(v / TILE);
+    floors.forEach(function (f) {
+      for (let i = at(f.minX); i <= at(f.maxX); i += 1)
+        for (let j = at(f.minZ); j <= at(f.maxZ); j += 1) {
+          const key = i * 4096 + j;
+          if (!tiles.has(key)) tiles.set(key, []);
+          tiles.get(key).push(f);
+        }
+    });
+    return tiles;
+  }
+
+  /** Highest registered floor under (x, z); 0 (grass) when none. Floors may still be added while the town grows. */
   function makeHeightAt(floors) {
+    let tiles = null;
+    let known = -1;
     return function heightAt(x, z) {
+      if (known !== floors.length) [tiles, known] = [floorTiles(floors), floors.length];
       let y = 0;
-      for (let i = 0; i < floors.length; i++) {
-        const f = floors[i];
+      const near = tiles.get(Math.floor(x / TILE) * 4096 + Math.floor(z / TILE)) || [];
+      for (let i = 0; i < near.length; i++) {
+        const f = near[i];
         if (x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ && f.y > y) y = f.y;
       }
       return y;

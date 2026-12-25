@@ -430,6 +430,17 @@
   }
 
   const MISSION_ICON = {
+    ps_first: "home",
+    ps_nenek: "heart",
+    ps_breakfast: "bowl",
+    ps_slides: "drop",
+    ps_birds: "camera",
+    ps_maze: "pin",
+    ps_games: "star",
+    ps_angler: "bag",
+    go_east: "car",
+    go_park: "bike",
+    go_beach: "heart",
     go_drive: "car",
     go_rally: "bike",
     go_race: "run",

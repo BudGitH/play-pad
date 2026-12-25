@@ -851,6 +851,8 @@
   function next() {
     if (screenOpen()) return;
     if (G.ShopVisit.leave()) return waitForScene(); // up from the couch first
+    G.Bowling.close(); // a small game ends for a prayer; it can be begun again
+    G.Arcade.close();
     if (wuduNeeded()) return startHere();
     if (inCompound()) startHere(prayerSpot());
     else goToMosque();

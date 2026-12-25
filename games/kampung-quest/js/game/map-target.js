@@ -58,8 +58,8 @@
   }
 
   /**
-   * Where to point at (x, z): the place itself, or, while the hero is in the other city, the bus or train that goes
-   * there (whichever is nearer). Null without a target.
+   * Where to point at (x, z): the place itself, or, while the hero is in another city, the bus, train or cable car
+   * that goes there (whichever is nearer). Null without a target.
    */
   function pos(s) {
     const p = T.place;
@@ -67,14 +67,19 @@
     if (p.city === G.MapPlaces.cityNow(s)) return { x: p.x, z: p.z };
     const h = s.player.pos;
     const far = (q) => Math.hypot(q.x - h.x, q.z - h.z);
-    return rides(s).sort((a, b) => far(a) - far(b))[0] || null;
+    return rides(s, p.city).sort((a, b) => far(a) - far(b))[0] || null;
   }
 
-  /** Where the ways to the other city start in this one: the bus stop and the fast train's station. */
-  function rides(s) {
+  /**
+   * Where the ways to the city `to` start in this one: the bus stop and the fast train's station between Makkah and
+   * Madinah, the cable car to and from Ta'if (from Madinah: first the way to Makkah).
+   */
+  function rides(s, to) {
     const city = G.MapPlaces.cityNow(s);
     const R = KQ.WorldParts.RAIL;
-    const ids = [city === "madinah" ? "busStop" : "miqat"].concat(R && R[city] ? [R[city].id] : []);
+    let ids = [city === "madinah" ? "busStop" : "miqat"].concat(R && R[city] ? [R[city].id] : []);
+    if (city === "taif") ids = ["taif_station"];
+    if (city === "makkah" && to === "taif") ids = ["cable_makkah"];
     return ids
       .map((id) => s.world.pois[id])
       .filter(Boolean)

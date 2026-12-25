@@ -231,13 +231,68 @@
     },
   ];
 
+  /* ------------------------------ Pasir Ris: the pony paddock of the big park (PLAY-036) ------------------------------ */
+
+  /** The paddock's gate, on its south side towards the path. */
+  const PADDOCK_GATE = { side: "n", from: 533, to: 541 };
+  KAMPUNG_MOUNTS.push(
+    { id: "pony_pasir", kind: "pony", name: "Pasir", x: 531, z: -193, heading: 0.2, coat: "palomino" },
+    { id: "pony_ombak", kind: "pony", name: "Ombak", x: 537.5, z: -198, heading: -0.3, coat: "grey" },
+    { id: "pony_kelapa", kind: "pony", name: "Kelapa", x: 544, z: -192.6, heading: 0, coat: "bay" },
+  ); // prettier-ignore
+
+  /** Build the paddock: fence, sand, hay, water, a tiled shelter on posts. */
+  function pasirBuild(B, ctx) {
+    const R = ctx.L.pasir.stable;
+    fence(B, ctx.colliders, R, PADDOCK_GATE);
+    B.aabb("soil", R.x0, 0, R.z0, R.x1, 0.025, R.z1, 0xe2c79a);
+    hay(B, ctx.colliders, 526, -209.6);
+    trough(B, ctx.colliders, 547, -209.8);
+    P.Hawker.slope(B, 529, 543.5, -212.4, 2.7, -209, 3.7);
+    P.Hawker.slope(B, 529, 543.5, -205.4, 2.7, -209, 3.7);
+    [529.5, 536.2, 543].forEach((x) =>
+      [-211.6, -206].forEach((z) => {
+        B.aabb("wood", x - 0.1, 0, z - 0.1, x + 0.1, 2.95, z + 0.1, 0x7a5a38);
+        solid(ctx.colliders, x - 0.15, z - 0.15, x + 0.15, z + 0.15, "post");
+      }),
+    );
+    P.CentreKit.sign(B, ctx, { x: 544.2, y: 1.7, z: R.z1 + 0.3, w: 3.2, h: 0.7, text: "PONY RIDES", bg: "#8a4f2c", posts: true }); // prettier-ignore
+  }
+
   const KAMPUNG_POIS = [
+    { id: "pony_pasir", x: 537, z: -182, facing: Math.PI, label: "Pasir Ris ponies" },
     { id: "pony_ride", x: 57.6, z: 40, facing: -Math.PI / 2, label: "Pony ride" },
+  ];
+
+  /** The animals of Ta'if's yards (world/holy-taif.js builds the fences). */
+  const TAIF_MOUNTS = [
+    {
+      id: "horse_ward",
+      kind: "horse",
+      name: "Ward",
+      x: 1182,
+      z: 68,
+      heading: Math.PI,
+      coat: "bay",
+    },
+    {
+      id: "horse_saqr",
+      kind: "horse",
+      name: "Saqr",
+      x: 1188,
+      z: 72,
+      heading: Math.PI,
+      coat: "grey",
+    },
+    { id: "horse_rayhan", kind: "horse", name: "Rayhan", x: 1195, z: 68, heading: Math.PI, coat: "palomino" }, // prettier-ignore
+    { id: "camel_hada", kind: "camel", name: "Hada", x: 1215, z: 70, heading: Math.PI, coat: 1 },
+    { id: "camel_shafa", kind: "camel", name: "Shafa", x: 1229, z: 68, heading: Math.PI, coat: 2 },
   ];
 
   P.Stables = {
     fence,
     addPois,
+    taif: { MOUNTS: TAIF_MOUNTS },
     makkah: {
       build: makkahBuild,
       LOT,
@@ -252,6 +307,7 @@
       POIS: KAMPUNG_POIS,
       addPois: (table, graph) => addPois(table, KAMPUNG_POIS, graph),
     },
-    POI_IDS: ["camel_yard", "camel_oasis", "horse_stable", "pony_ride"],
+    pasir: { build: pasirBuild },
+    POI_IDS: ["camel_yard", "camel_oasis", "horse_stable", "pony_ride", "pony_pasir"],
   };
 })((window.KQ = window.KQ || {}));

@@ -1,7 +1,8 @@
 /* ============================================================================
  * FILE: ride-ui.js
- * PURPOSE: The one "Skip ride" button the MRT and bus rides share (G.RideUI.skip): a big white pill at the bottom
- *          right that jumps a ride to its arrival. Text enters the DOM through textContent only.
+ * PURPOSE: The buttons of a ride: the one "Skip ride" pill of the MRT, the boat and the fast train (G.RideUI.skip), the
+ *          row of pills of the bus (G.RideUI.bar: the bell, the towns), and a short dark curtain over a jump
+ *          (G.RideUI.curtain). Text enters the DOM through textContent only.
  * BUSINESS CONTEXT: PLAY-018 (the owner wants to ride the train and the bus; a child can also skip the wait).
  * DEPENDENCIES: util.js (U.el), boot state (S().root).
  * ========================================================================== */
@@ -31,5 +32,33 @@
     btn.setAttribute("aria-label", line);
   }
 
-  G.RideUI = { skip };
+  let row = null;
+  /** Show a row of pills [{ word, line (spoken), fn, lit }], wrapping on a narrow phone; null hides it. */
+  function bar(list) {
+    if (!row) {
+      row = G.U.el("div", { cls: "kq-ride-bar" });
+      G.S.root.appendChild(row);
+    }
+    row.textContent = "";
+    row.hidden = !list;
+    (list || []).forEach((b) => {
+      const pill = G.U.el("button", {
+        cls: b.lit ? "lit" : "",
+        type: "button",
+        text: b.word,
+        on: { click: b.fn },
+      });
+      pill.setAttribute("aria-label", b.line);
+      row.appendChild(pill);
+    });
+  }
+
+  /** A dark curtain that opens again by itself: covers the moment when a ride jumps to another town. */
+  function curtain() {
+    const c = G.U.el("div", { cls: "kq-ride-curtain" });
+    c.addEventListener("animationend", () => c.remove());
+    G.S.root.appendChild(c);
+  }
+
+  G.RideUI = { skip, bar, curtain };
 })((window.KQ = window.KQ || {}));

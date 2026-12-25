@@ -99,7 +99,8 @@ function measureFurniture(page) {
     const world = G.S.world;
     const meshes = [];
     world.group.traverse((o) => {
-      if (o.isMesh && o.visible && !/^(sky|shadow|lampPools|contactShadows)/i.test(o.name || ""))
+      const there = o.visible || o.userData.span || /^batch:/.test(o.name); // cells of a far district are hidden, not gone
+      if (o.isMesh && there && !/^(sky|shadow|lampPools|contactShadows)/i.test(o.name || ""))
         meshes.push(o);
     });
     const rc = new T.Raycaster();

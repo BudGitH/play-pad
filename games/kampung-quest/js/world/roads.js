@@ -5,19 +5,17 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const FAR = 300; // roads run on past the town edge into the fog (the town ends at L.bounds, see edge.js)
 
-  /** Where the roads end: 12 m past the playable rectangle (the road barrier stands at the edge). */
+  /** Where the roads end: 12 m past the playable rectangle (a road barrier stands at the edge); at the beach in the east. */
   function reach(L) {
     const b = L.bounds;
-    return { x0: b.x0 - 12, x1: b.x1 + 12, z0: b.z0 - 12, z1: b.z1 + 12 };
+    return { x0: b.x0 - 12, x1: L.road.x1, z0: b.z0 - 12, z1: b.z1 + 12 };
   }
 
-  /** The E-W road's east pavements as spans of x: broken where Jalan Pasar crosses. */
-  function eastSpans(L, from, e) {
-    const cx = L.centre.ns.x;
-    return [
-      [from, cx - L.road.half],
-      [cx + L.road.half, e.x1],
-    ];
+  /** The E-W road's east pavement on side s as spans of x: broken where another road joins. */
+  function eastSpans(L, from, e, s) {
+    const at = L.mouths(s);
+    const h = L.road.half;
+    return at.concat(e.x1 + h).map((x, i) => [i ? at[i - 1] + h : from, x - h]);
   }
 
   /** Grass ground + asphalt carriageways (the E-W road and the main N-S road, to just past the town edge). */
@@ -25,6 +23,7 @@
     const r = L.road.half;
     const e = reach(L);
     B.aabb("grass", -FAR * 1.6, -0.2, -FAR * 1.6, L.gelam.quay, 0, FAR * 1.6); // the land ends at the bay
+    // over the water the road lies on the bridge deck (gelam-bay.js), from there on the ground of Pasir Ris
     B.aabb("asphalt", e.x0, -0.2, -r, e.x1, 0.01, r, 0x707070);
     B.aabb("asphalt", -r, -0.2, e.z0, r, 0.012, -r, 0x707070);
     B.aabb("asphalt", -r, -0.2, r, r, 0.012, e.z1, 0x707070);
@@ -40,7 +39,7 @@
       const a = s < 0 ? -w : r;
       const b = s < 0 ? -r : w;
       B.aabb("paving", e.x0, 0, a, -r, k, b);
-      eastSpans(L, r, e).forEach(([x0, x1]) => B.aabb("paving", x0, 0, a, x1, k, b));
+      eastSpans(L, r, e, s).forEach(([x0, x1]) => B.aabb("paving", x0, 0, a, x1, k, b));
       kerbLine(B, s, r, k, e, L);
       const run = { cx: 0, side: s, bays: L.road.bays };
       P.Bays.pavement(B, L, Object.assign({ z0: e.z0, z1: -w }, run));
@@ -55,7 +54,7 @@
     const e0 = s < 0 ? -r - 0.2 : r;
     const e1 = e0 + 0.2;
     B.aabb("concrete", e.x0, 0, e0, -r, k + 0.015, e1);
-    eastSpans(L, r, e).forEach(([x0, x1]) => B.aabb("concrete", x0, 0, e0, x1, k + 0.015, e1));
+    eastSpans(L, r, e, s).forEach(([x0, x1]) => B.aabb("concrete", x0, 0, e0, x1, k + 0.015, e1));
     B.aabb("concrete", e0, 0, -L.road.walk, e1, k + 0.015, -r);
     B.aabb("concrete", e0, 0, r, e1, k + 0.015, L.road.walk);
   }
@@ -66,7 +65,11 @@
     const y = 0.02;
     const e = reach(L);
     for (let t = e.x0; t < e.x1; t += 6) {
-      if (Math.abs(t) < r + 4 || nearCrossing(L, t) || Math.abs(t + 1.5 - L.centre.ns.x) < r + 2)
+      if (
+        Math.abs(t) < r + 4 ||
+        nearCrossing(L, t) ||
+        L.mouths(-1).some((x) => Math.abs(t + 1.5 - x) < r + 2)
+      )
         continue;
       B.box("marking", t + 1.5, y, 0, 3, 0.01, 0.12, 0xf2f2ee);
     }
@@ -77,7 +80,7 @@
     [-1, 1].forEach((s) => {
       const c = s * (r - 0.25);
       B.aabb("marking", e.x0, y - 0.005, c - 0.05, -r, y + 0.005, c + 0.05, 0xe8b818);
-      eastSpans(L, r, e).forEach(([x0, x1]) =>
+      eastSpans(L, r, e, s).forEach(([x0, x1]) =>
         B.aabb("marking", x0, y - 0.005, c - 0.05, x1, y + 0.005, c + 0.05, 0xe8b818),
       );
     });
@@ -145,8 +148,8 @@
     };
     const b = L.bounds;
     const lot = L.centre.busPark;
-    for (let t = b.x0 + 6; t <= b.x1 - 4; t += 16) {
-      if (Math.abs(t) < 9 || Math.abs(t - L.centre.ns.x) < 9) continue;
+    for (let t = b.x0 + 6; t <= L.road.x1 - 4; t += 16) {
+      if (Math.abs(t) < 9 || L.mouths(-1).some((x) => Math.abs(t - x) < 9)) continue;
       const south = t > lot.x0 && t < lot.x1 ? lot.back - 0.3 : e; // behind the bus park, out of the buses' way
       add(t, -e, 0);
       add(t, south, Math.PI);

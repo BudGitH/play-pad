@@ -113,6 +113,13 @@
     ];
   }
 
+  /** Up from the lift with this action id: one comes down again where one went up. */
+  function upFrom(id) {
+    const h = G.Home.home();
+    h.street = h.streets[id] || h.street;
+    up();
+  }
+
   /** Up: lobby -> corridor. `done` runs when the hero is free again. */
   function up(done) {
     const h = G.Home.home();
@@ -179,5 +186,5 @@
     Q().play(steps, () => finish(-PI / 2, done), "leave");
   }
 
-  G.HomeTrip = { up, down, leaveFlat, block };
+  G.HomeTrip = { up, upFrom, down, leaveFlat, block };
 })((window.KQ = window.KQ || {}));

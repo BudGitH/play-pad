@@ -58,6 +58,33 @@
       "Puan Zainab",
       Object.assign(dressed("#2f7466", "#25594f"), { head: tudung("#e8f1ee") }),
     ),
+    kak_lina: like(
+      "librarian_farah",
+      "kak_lina",
+      "Kak Lina",
+      Object.assign(dressed("#e86a8a", "#b8496a"), { head: tudung("#fbe3ea") }),
+    ),
+    ranger_mei: like("uncle_lim", "ranger_mei", "Ranger Mei", {
+      torso: "#5f7a3a",
+      arms: "#5f7a3a",
+      legs: "#6b5a3f",
+      head: { type: "cap", colour: "#6b5a3f", peak: "#54462f", badge: "#f6c945", hair: "#1c1512" },
+    }),
+    abang_hafiz: like("hawker_ali", "abang_hafiz", "Abang Hafiz", {
+      torso: "#e23b2e",
+      arms: "#e23b2e",
+      legs: "#f4c430",
+    }),
+    pakcik_man: like("pakcik_rahman", "pakcik_man", "Pakcik Man", {
+      torso: "#7a8f6a",
+      arms: "#7a8f6a",
+      legs: "#4a4338",
+    }),
+    kid_priya: like("kid_wei", "kid_priya", "Priya", {
+      torso: "#f2a23c",
+      arms: "#f2a23c",
+      legs: "#7b3f9e",
+    }),
     pakcik_salleh: like("pakcik_rahman", "pakcik_salleh", "Pakcik Salleh", {
       torso: "#1f6f8f",
       arms: "#1f6f8f",
@@ -121,6 +148,24 @@
       legs: "#d9cfae",
       skirt: { top: "#d9cfae", upper: "#d9cfae", lower: "#d9cfae" },
       head: { type: "kopiah", colour: "#f7f2e2", accent: "#2f8f5a" },
+    }),
+    amm_salim: like("imam_hakim", "amm_salim", "Amm Salim", {
+      torso: "#8a5a6a",
+      arms: "#8a5a6a",
+      legs: "#8a5a6a",
+      skirt: { top: "#8a5a6a", upper: "#8a5a6a", lower: "#8a5a6a" },
+      head: { type: "kopiah", colour: "#f7f2e2", accent: "#8a2f4a" },
+    }),
+    khalah_huda: like(
+      "dr_nurul",
+      "khalah_huda",
+      "Khalah Huda",
+      Object.assign(dressed("#2f4a7a", "#24385c"), { head: tudung("#f2e3c6") }),
+    ),
+    abu_faris: like("pakcik_rahman", "abu_faris", "Abu Faris", {
+      torso: "#7a5a38",
+      arms: "#f3f1ea",
+      legs: "#4a3b2a",
     }),
     kid_zayd: like("kid_irfan", "kid_zayd", "Zayd", {
       torso: "#4bb36a",

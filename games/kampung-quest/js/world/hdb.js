@@ -30,15 +30,31 @@
   }
   const bayX = (f, i) => f.b.x0 + (f.b.x1 - f.b.x0 - f.bays * BAY) / 2 + (i + 0.5) * BAY;
 
+  /** The tiled ground of a void deck, [x0, z0, x1, z1] each: all of it but the shops at its end (block-shops.js has their floors). */
+  function deckFloor(b) {
+    const [x0, z0, x1, z1] = [b.x0 - 1, b.z0 - 1, b.x1 + 1, b.z1 + 1];
+    if (!b.shops) return [[x0, z0, x1, z1]];
+    const R = P.BlockShops.rect(b);
+    return [
+      [x0, z0, x1, R.z0],
+      [x0, R.z1, x1, z1],
+      [x0, R.z0, R.x0, R.z1],
+      [R.x1, R.z0, x1, R.z1],
+    ];
+  }
+
   /** Ground floor: tiled void deck, pillars (colliders), slab overhead. */
   function voidDeck(B, f, col, ctx) {
     const b = f.b;
     // Light cream terrazzo (AC-P20): the brown speckled tiles read muddy in the deck's shade.
-    B.aabb("terrazzo", b.x0 - 1, 0, b.z0 - 1, b.x1 + 1, 0.14, b.z1 + 1, 0xffe2bd);
+    deckFloor(b).forEach(([x0, z0, x1, z1]) =>
+      B.aabb("terrazzo", x0, 0, z0, x1, 0.14, z1, 0xffe2bd),
+    );
     const rows = [b.z0 + 0.5, (b.z0 + b.z1) / 2, b.z1 - 0.5];
     for (let x = b.x0 + 0.5; x <= b.x1 - 0.4; x += BAY) {
       rows.forEach((z, ri) => {
-        if (ri === 1 && Math.abs(x - f.xc) < 4) return;
+        if (b.liftClear && ri === 2 && Math.abs(x - f.xc - CAVITY.dx) < 1.7) return; // free way to the hero's lift
+        if (ri === 1 && (Math.abs(x - f.xc) < 4 || (b.shops && x < b.x0 + 9))) return;
         B.box("plaster", x, VOID_H / 2, z, 0.6, VOID_H, 0.6, TRIM);
         B.box("plaster", x, 0.55, z, 0.63, 1.1, 0.63, b.dado || b.wall);
         B.box("paint", x, 1.16, z, 0.64, 0.12, 0.64, b.band);
@@ -152,7 +168,13 @@
       1.8,
       0.62,
       f.faceOut,
-      ctx.atlas.panel({ w: 2.4, h: 0.8, text: "BLK " + b.num, sub: "Lift · Lif", bg: b.band }),
+      ctx.atlas.panel({
+        w: 2.4,
+        h: 0.8,
+        text: "BLK " + b.num,
+        sub: "Lift · Lif",
+        bg: b.sign || b.band,
+      }),
     );
     const bz = f.s > 0 ? z0 - 0.03 : z1 + 0.03;
     B.plane("decal", f.xc, 1.45, bz, 3.6, 1.8, f.faceBack, ctx.letterUV);
@@ -262,9 +284,10 @@
     const stones = [
       { x: bayX(f, 1), z: zt, stone: true },
       { x: bayX(f, f.bays - 2), z: zt, stone: true },
-    ];
+    ].slice(spec.shops ? 1 : 0);
     ctx.tables.push(...stones);
     if (P.HdbDeck) P.HdbDeck.dress(B, f, ctx, stones);
+    if (spec.shops) P.BlockShops.build(B, ctx, spec);
     return { lift, frame: f };
   }
 

@@ -19,8 +19,15 @@
     return out;
   }
 
+  /**
+   * The colours of the Pasir Ris blocks, after the owner's photo of the block next door: white tiles, pale lilac-grey
+   * parapets, rose panels in the stair tower, columns with teal diamonds; pink and blue brick end walls by turns.
+   */
+  const DIAMOND = { rose: 0xb3667c, brick: [0xcf8b9c, 0x9dabcb] };
+
   /** The module colours of a block on floor i: every fourth floor swaps its parapet to the accent band. */
   function colours(b, i) {
+    if (b.diamond) return { wall: b.wall, band: TRIM, parapet: b.band, core: b.core };
     const accent = i % 4 === 3;
     const c = { wall: b.wall, band: accent ? TRIM : b.band, parapet: accent ? b.band : 0xf6f0e4 };
     return Object.assign(c, { core: b.core });
@@ -33,6 +40,28 @@
       E().put(B, "hdb_corr", bay.x, y, f.zc, f.faceOut, { c, s: [bay.w / 4, 1, 1] });
       dress(bay.x, rnd);
     });
+    if (f.b.diamond) columns(B, f, y, i);
+  }
+
+  /** The columns with their panels and diamonds at the outer edge of every bay, a lattice crown on each. */
+  function columns(B, f, y, i) {
+    const { x0, x1, floors } = f.b;
+    const list = bays(f);
+    const xs = list
+      .slice(0, list.length / 2)
+      .flatMap((_, k) => [x0 + Math.max(0.5, k * list[0].w), x1 - Math.max(0.5, k * list[0].w)]);
+    xs.forEach((x) => {
+      E().put(B, "b483_column", x, y, f.zc, f.faceOut);
+      if (i === floors - 1) E().put(B, "b483_crown", x, f.top, f.zc, f.faceOut);
+    });
+  }
+
+  /** The rose panels under the openings of the stair tower. */
+  function rosePanels(B, f, y, z, rot) {
+    const d = Math.cos(rot);
+    [-1.375, 1.375].forEach((dx) =>
+      B.box("tiles", f.xc + dx, y + 0.24, z + d * 0.16, 1.66, 0.62, 0.06, DIAMOND.rose),
+    );
   }
 
   /** One floor of the window side. The panes are panels of the facade sheet, 2 cm in front of the body. */
@@ -54,6 +83,10 @@
     });
   }
 
+  /** The colours of the end wall on floor i. */
+  const gable = (b, i) =>
+    b.diamond ? { wall: DIAMOND.brick[i % 2], band: 0xf4f3ee } : colours(b, 0);
+
   /** The end walls: ribs, small windows, and on the town side of a `mural` block a rainbow relief. */
   function gables(B, f, ctx) {
     const b = f.b;
@@ -65,12 +98,14 @@
       const art = b.mural === side;
       for (let i = 0; i < b.floors; i += 1) {
         if (art && i >= 1 && i < 8) continue;
-        E().put(B, "hdb_gable", x, VOID_H + i * FLOOR_H, zm, rot, { c: colours(b, 0) });
+        E().put(B, "hdb_gable", x, VOID_H + i * FLOOR_H, zm, rot, { c: gable(b, i) });
       }
       if (art) E().put(B, "hdb_mural", x, VOID_H + FLOOR_H, zm, rot);
       corridorEnd(B, f, x, side);
-      const uv = ctx.atlas.blockNumber(b.num, "#ffffff", b.band);
-      B.box("plaster", x + side * 0.2, f.top - 1.5, zm, 0.4, 2.7, 3.4, b.band);
+      const uv = b.diamond
+        ? ctx.atlas.blockNumber(b.num, "#d07f93", "#f4f3ee")
+        : ctx.atlas.blockNumber(b.num, "#ffffff", b.band);
+      B.box("plaster", x + side * 0.2, f.top - 1.5, zm, 0.4, 2.7, 3.4, b.diamond ? TRIM : b.band);
       B.plane("decal", x + side * 0.41, f.top - 1.5, zm, 3.1, 2.3, rot, uv);
     });
   }
@@ -89,7 +124,7 @@
   function core(B, f, ctx) {
     const b = f.b;
     const { VOID_H, FLOOR_H } = P.HDB;
-    const uv = ctx.atlas.coreNumber(b.num, b.core, "#ffffff");
+    const uv = ctx.atlas.coreNumber(b.num, b.core, b.diamond ? "#d07f93" : "#ffffff");
     const [za, zb] = [Math.min(f.zc, f.zw), Math.max(f.zc, f.zw)];
     B.aabb("plaster", f.xc - 2.7, VOID_H, za, f.xc + 2.7, f.top + 2.8, zb, b.core);
     [
@@ -97,8 +132,10 @@
       [f.zb - f.s * 0.1, f.faceBack],
     ].forEach(([z, rot]) => {
       const d = Math.cos(rot);
-      for (let i = 0; i < b.floors; i += 1)
+      for (let i = 0; i < b.floors; i += 1) {
         E().put(B, "hdb_core", f.xc, VOID_H + i * FLOOR_H, z, rot, { c: { core: b.core } });
+        if (b.diamond) rosePanels(B, f, VOID_H + i * FLOOR_H, z, rot);
+      }
       B.box("plaster", f.xc, f.top + 1.4, z, CORE, 2.8, 0.24, b.core);
       B.box("plaster", f.xc, f.top + 2.86, z, CORE + 0.3, 0.16, 0.6, TRIM);
       B.plane("decal", f.xc, f.top + 1.35, z + d * 0.13, 1.8, 2.6, rot, uv);

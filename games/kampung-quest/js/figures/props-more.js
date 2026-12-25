@@ -98,6 +98,16 @@
     ]);
   }
 
+  /** A burger: bun, leaf, patty, bun. */
+  function burger() {
+    return dish(0.11, "#fbf7ee", "#f1efe6").concat([
+      disc(0.05, 0.046, 0.02, "#e0a35c", [0, 0.032, 0]),
+      disc(0.052, 0.052, 0.014, "#7a4526", [0, 0.049, 0]),
+      disc(0.058, 0.056, 0.006, "#7cb35a", [0, 0.059, 0]),
+      blob(0.05, "#d9924a", [0, 0.064, 0], [1, 0.56, 1]),
+    ]);
+  }
+
   const G = {
     g_tebu: glass("#cdd77a", "#eef2c4", "#e2503a"),
     g_tea: glass("#a9581f", "#c97a3a", "#4a9a5a"),
@@ -105,6 +115,12 @@
     g_rose: glass("#f28fb1", "#fbd3df", "#4aa3c7"),
     g_lime: glass("#d5e58a", "#f0f6d2", "#4a9a5a"),
     g_mint: glass("#a9803a", "#7fa04a"),
+    g_coco: glass("#f4f6ee", "#dfe9d2", "#4a9a5a"),
+    g_mango: glass("#f4b13a", "#fbd98a", "#e2503a"),
+    g_melon: glass("#ee5a5a", "#f8a9a0", "#4a9a5a"),
+    burger,
+    wedges: pieces("#e9b745", 0.03),
+    lekor: pieces("#a9713c", 0.034),
     g_choc: glass("#6b4226", "#c9a27a"),
     g_flower: glass("#d9a24a", "#f0c0d0"),
     ice_kacang: ice("#e2546a", "#4a9a5a"),
@@ -140,6 +156,18 @@
     gl_satay_daging: ["satay", "hand"],
     gl_katira: ["g_katira", "drink"],
     gl_bandung: ["g_rose", "drink"],
+    ps_ikan_bakar: ["rice", "spoon"],
+    ps_otak: ["lekor", "hand"],
+    ps_mee_rebus: ["bowl", "spoon"],
+    ps_laksa: ["bowl", "spoon"],
+    ps_lekor: ["lekor", "hand"],
+    ps_epok: ["pisang", "hand"],
+    ps_kelapa: ["g_coco", "drink"],
+    ps_coconut_shake: ["g_coco", "drink"],
+    de_burger: ["burger", "hand"],
+    de_fries: ["wedges", "hand"],
+    de_mango: ["g_mango", "drink"],
+    de_melon: ["g_melon", "drink"],
     hz_tamees: ["bread", "hand"],
     hz_mabshoor: ["bread", "hand"],
     hz_qahwa: ["coffee", "drink"],

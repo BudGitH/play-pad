@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="hud-ui.css" />
     <link rel="stylesheet" href="prayer-mat.css" />
     <link rel="stylesheet" href="party.css" />
+    <link rel="stylesheet" href="games.css" />
     <!-- The biggest script, fetched first while the HTML and styles are still being read (AC-P22). -->
     <link rel="preload" href="three.min.js" as="script" />
 
@@ -165,6 +166,7 @@
     <script src="js/data/prayer-times-makkah.js"></script>
     <script src="js/data/azan.js"></script>
     <script src="js/data/holy-sites.js"></script>
+    <script src="js/data/taif-cards.js"></script>
     <script src="js/data/places.js"></script>
     <script src="js/data/ritual-text.js"></script>
     <script src="js/data/vehicle-colours.js"></script>
@@ -194,11 +196,14 @@
     <script src="js/sim/missions-bay.js"></script>
     <script src="js/sim/bay-loop.js"></script>
     <script src="js/sim/play-ride.js"></script>
+    <script src="js/sim/bowling.js"></script>
     <script src="js/sim/service.js"></script>
     <script src="js/sim/missions-hajj.js"></script>
     <script src="js/sim/missions-hijaz.js"></script>
     <script src="js/sim/course.js"></script>
     <script src="js/sim/missions-go.js"></script>
+    <script src="js/sim/missions-pasir.js"></script>
+    <script src="js/sim/missions-taif.js"></script>
     <script src="js/sim/missions.js"></script>
     <script src="js/sim/schedule.js"></script>
     <script src="js/sim/villagers.js"></script>
@@ -337,6 +342,7 @@
     <!-- the modelled environment: Blender assets (generated data), their loader and pictures -->
     <script src="js/world/stream.js"></script>
     <script src="js/world/env-kit.js"></script>
+    <script src="js/world/far-instances.js"></script>
     <script src="js/world/facade-art.js"></script>
     <script src="js/world/facade-kit.js"></script>
     <script src="js/world/env-art.js"></script>
@@ -348,6 +354,7 @@
     <script src="js/world/layout.js"></script>
     <script src="js/world/layout-centre.js"></script>
     <script src="js/world/layout-gelam.js"></script>
+    <script src="js/world/layout-pasir.js"></script>
     <script src="js/world/sky.js"></script>
     <script src="js/world/lighting.js"></script>
     <script src="js/world/parking-bays.js"></script>
@@ -395,6 +402,8 @@
     <script src="js/world/estate.js"></script>
     <script src="js/world/kampung-corner.js"></script>
     <script src="js/world/playground.js"></script>
+    <script src="js/world/block-play.js"></script>
+    <script src="js/world/block-shops.js"></script>
     <script src="js/world/detail.js"></script>
     <script src="js/world/clutter.js"></script>
     <script src="js/world/life.js"></script>
@@ -412,10 +421,19 @@
     <script src="js/world/centre-park.js"></script>
     <script src="js/world/gelam.js"></script>
     <script src="js/world/gelam-bay.js"></script>
+    <script src="js/world/pasir-shore.js"></script>
+    <script src="js/world/pasir-roads.js"></script>
+    <script src="js/world/pasir-mall.js"></script>
+    <script src="js/world/pasir-food.js"></script>
+    <script src="js/world/pasir-water.js"></script>
+    <script src="js/world/pasir-east.js"></script>
+    <script src="js/world/pasir-park.js"></script>
+    <script src="js/world/pasir.js"></script>
     <script src="js/world/bus-park.js"></script>
     <script src="js/world/edge.js"></script>
     <script src="js/world/centre-nav.js"></script>
     <script src="js/world/gelam-nav.js"></script>
+    <script src="js/world/pasir-nav.js"></script>
     <script src="js/world/centre.js"></script>
     <script src="js/world/nav.js"></script>
     <script src="js/world/grunge.js"></script>
@@ -437,6 +455,7 @@
     <script src="js/world/stables.js"></script>
     <script src="js/world/holy-kit.js"></script>
     <script src="js/world/layout-hijaz.js"></script>
+    <script src="js/world/layout-taif.js"></script>
     <script src="js/world/holy-hajj.js"></script>
     <script src="js/world/holy-mina.js"></script>
     <script src="js/world/holy-arafah.js"></script>
@@ -450,9 +469,13 @@
     <script src="js/world/holy-nabawi.js"></script>
     <script src="js/world/holy-nabawi-inside.js"></script>
     <script src="js/world/holy-madinah.js"></script>
+    <script src="js/world/holy-taif.js"></script>
+    <script src="js/world/taif-dress.js"></script>
+    <script src="js/world/holy-cable.js"></script>
     <script src="js/world/holy-wudu.js"></script>
     <script src="js/world/holy-nav.js"></script>
     <script src="js/world/hijaz-nav.js"></script>
+    <script src="js/world/taif-nav.js"></script>
     <script src="js/world/holy-pigeons.js"></script>
     <script src="js/world/holy-world.js"></script>
     <script src="js/world/world-build.js"></script>
@@ -483,6 +506,7 @@
     <script src="js/game/crowd-zones-more.js"></script>
     <script src="js/game/crowd-zones-centre.js"></script>
     <script src="js/game/crowd-zones-gelam.js"></script>
+    <script src="js/game/crowd-zones-pasir.js"></script>
     <script src="js/game/crowd-play.js"></script>
     <script src="js/game/crowd-zones.js"></script>
     <script src="js/game/crowd-members.js"></script>
@@ -491,6 +515,7 @@
     <script src="js/game/crowd-holy-spots.js"></script>
     <script src="js/game/crowd-holy-more.js"></script>
     <script src="js/game/crowd-hijaz.js"></script>
+    <script src="js/game/crowd-taif.js"></script>
     <script src="js/game/crowd-holy.js"></script>
     <script src="js/game/crowd.js"></script>
     <script src="js/game/greetings.js"></script>
@@ -525,7 +550,9 @@
     <script src="js/game/ui-core.js"></script>
     <script src="js/game/minimap-centre.js"></script>
     <script src="js/game/minimap-gelam.js"></script>
+    <script src="js/game/minimap-pasir.js"></script>
     <script src="js/game/minimap-hijaz.js"></script>
+    <script src="js/game/minimap-taif.js"></script>
     <script src="js/game/minimap.js"></script>
     <script src="js/game/map-places.js"></script>
     <script src="js/game/map-target.js"></script>
@@ -591,8 +618,13 @@
     <script src="js/game/mrt.js"></script>
     <script src="js/game/boat-ride.js"></script>
     <script src="js/game/play-ride.js"></script>
+    <script src="js/game/game-panel.js"></script>
+    <script src="js/game/bowling.js"></script>
+    <script src="js/game/arcade.js"></script>
     <script src="js/game/kampung-life.js"></script>
     <script src="js/game/rail-ride.js"></script>
+    <script src="js/game/cable-ride.js"></script>
+    <script src="js/game/taif-things.js"></script>
     <script src="js/game/escalator-ride.js"></script>
     <script src="js/game/bus-ride.js"></script>
     <script src="js/game/centre-actions.js"></script>

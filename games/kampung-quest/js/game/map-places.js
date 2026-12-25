@@ -22,9 +22,10 @@
   const cache = { world: null, lists: {} };
 
   /** The cities of the region this world holds. */
-  const cities = (s) => (s.world.region === "haramain" ? ["makkah", "madinah"] : ["kampung"]);
+  const cities = (s) =>
+    s.world.region === "haramain" ? ["makkah", "madinah", "taif"] : ["kampung"];
 
-  /** The city the hero is in now: "kampung", "makkah" or "madinah". */
+  /** The city the hero is in now: "kampung", "makkah", "madinah" or "taif". */
   function cityNow(s) {
     return s.world.region === "haramain" && s.world.city ? s.world.city() : "kampung";
   }
@@ -33,7 +34,8 @@
   function bounds(city) {
     if (city === "makkah") return WP().HolyMakkah.BOUNDS;
     if (city === "madinah") return WP().HolyMadinah.BOUNDS;
-    const b = WP().LAYOUT.bounds;
+    if (city === "taif") return WP().HolyTaif.BOUNDS;
+    const b = WP().LAYOUT.extent;
     return { x0: b.x0 - 2, z0: b.z0 - 2, x1: b.x1 + 2, z1: b.z1 + 2 };
   }
 

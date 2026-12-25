@@ -212,10 +212,7 @@
     R.missionTitle.textContent = done ? "All done!" : "No mission yet";
     R.missionText = R.missionTitle.textContent + ". " + msg;
     R.missionBody.appendChild(U.el("p", { cls: "kq-small", text: msg }));
-    setChip(
-      G.Pictures.icon("star"),
-      done ? "All missions done!" : "Say salam to a neighbour with a star",
-    );
+    setChip(G.Pictures.icon("star"), done ? "All missions done!" : "Find a star, say salam");
   }
 
   /**
@@ -225,16 +222,24 @@
   function renderRites(sim) {
     const R = H().refs;
     const rite = sim.umrah ? sim.umrah.summary() : null;
-    const sig = "rites|" + rite;
+    const taif = !rite && KQ.Holy.cityOf(G.S.player.pos.x) === "taif"; // no rite begins there: a town to enjoy
+    const sig = "rites|" + rite + taif;
     if (R.missionSig === sig) return;
     R.missionSig = sig;
-    const msg = rite || "Tap Umrah below to begin: Umrah, Hajj or Ziarah.";
+    const msg =
+      rite ||
+      (taif
+        ? "Roses, rides and people to help: look for the stars."
+        : "Tap Umrah below to begin: Umrah, Hajj or Ziarah.");
     U.clear(R.missionBody);
     R.mission.classList.remove("is-paused");
-    R.missionTitle.textContent = rite ? "Your journey" : "Makkah and Madinah";
+    R.missionTitle.textContent = rite ? "Your journey" : taif ? "Ta'if" : "Makkah and Madinah";
     R.missionText = R.missionTitle.textContent + ". " + msg;
     R.missionBody.appendChild(U.el("p", { cls: "kq-small kq-ritual-line", text: msg }));
-    setChip(G.Pictures.icon("mosque"), rite || "Tap Umrah to begin");
+    setChip(
+      G.Pictures.icon("mosque"),
+      rite || (taif ? "Look for the stars" : "Tap Umrah to begin"),
+    );
     // no rite under way: this card is the only guidance on screen, so it stays open with the words
     // ("Tap Umrah below to begin"); a rite under way folds it back to its chip, peeking once
     G.HudLayout.pin("mission", !rite);
@@ -318,7 +323,7 @@
     const active = Boolean(sim.missions.active());
     const waiting = sim.missions.available().length;
     const shown = active ? 1 : waiting;
-    H().setText("badge", R.badge, shown ? String(shown) : "");
+    H().setText("badge", R.badge, shown > 9 ? "9+" : shown ? String(shown) : "");
     R.badge.hidden = !shown;
     flag("misactive", R.badge, "is-active", active);
     flag("misbtn", R.dockBtns.missions, "is-active", active);

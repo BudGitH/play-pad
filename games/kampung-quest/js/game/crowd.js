@@ -205,7 +205,12 @@
   /** Is there somebody at this spot at this minute? Shops and counters know their own hours. */
   function isBusy(C, s, occ, minute) {
     if (s.serve) return G.CrowdService.active(C, s, minute);
-    return s.store ? G.CrowdStores.active(s, minute) : SC().slotActive(s.id, occ[s.kind], minute);
+    if (s.store) return G.CrowdStores.active(s, minute);
+    return SC().slotActive(
+      s.id,
+      s.outing ? Math.max(occ[s.kind], occ.outing) : occ[s.kind],
+      minute,
+    );
   }
 
   /** Is this the place of somebody who works behind a counter or in a shop? */
@@ -214,7 +219,7 @@
 
   /** Which fixed spots should be occupied now: the busy, free ones nearest the hero, within budget. */
   function wantedSlots(C, hero, minute, budget) {
-    const occ = {};
+    const occ = { outing: SC().outing(minute) };
     SC().KINDS.forEach((k) => (occ[k] = SC().occupancy(k, minute)));
     const list = [];
     C.slots.forEach(function (s) {

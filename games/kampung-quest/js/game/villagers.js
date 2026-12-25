@@ -63,7 +63,7 @@
   /** Whether a spot in the holy cities is on a street's asphalt. */
   function onRoad(x, z) {
     const W = KQ.WorldParts;
-    return W.HolyMakkah.ROADS.concat(W.HolyMadinah.ROADS).some(function (r) {
+    return W.HolyMakkah.ROADS.concat(W.HolyMadinah.ROADS, W.HolyTaif.ROADS).some(function (r) {
       const [along, across] = r.axis === "x" ? [x, z] : [z, x];
       return along > r.from && along < r.to && Math.abs(across - r.at) < r.w / 2 + 0.6;
     });

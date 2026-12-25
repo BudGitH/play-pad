@@ -221,7 +221,8 @@
       mats: o.mats,
       origin: o.origin,
       topFloor: o.topFloor || 7,
-      street: o.street,
+      street: o.street, // the lift in use; `streets`: every lift that leads here, by its action id
+      streets: o.streets || { home_door: o.street },
       group: new THREE.Group(),
       colliders: [],
       built: false,

@@ -90,14 +90,18 @@
     return path.length ? path : null;
   }
 
-  /** Pick where to go next: usually a place, sometimes right across town. */
-  function pickDestination(C, fromNode) {
-    const list = C.rng() < 0.7 ? destinations(C) : C.pathP.nodes.map((n) => n.id);
-    for (let i = 0; i < 6; i += 1) {
-      const node = list[Math.floor(C.rng() * list.length)];
-      if (node !== fromNode) return node;
-    }
-    return list[0];
+  /** The farthest a stroller sets out for (m): beyond that one takes the bus, and the whole way is checked for walls. */
+  const WALK_FAR = 160;
+
+  /** Pick where to go next: usually a place, sometimes any corner; never in another part of the world. */
+  function pickDestination(C, from) {
+    const close = C.pathP.nodes.filter(
+      (n) => n !== from && U.dist(n.x, n.z, from.x, from.z) < WALK_FAR,
+    );
+    const places = new Set(destinations(C));
+    const pick = C.rng() < 0.7 ? close.filter((n) => places.has(n.id)) : close;
+    const list = pick.length ? pick : close;
+    return list.length ? list[Math.floor(C.rng() * list.length)].id : C.pathP.nodes[0].id;
   }
 
   /** The age role a stroller of this type is drawn from; in a family, the first is the parent and the rest children. */
@@ -173,7 +177,7 @@
     if (!from) return [];
     const type = SC().walkerType(minute, C.rng());
     const size = Math.min(SC().walkerGroup(type, C.rng()), Math.max(1, room));
-    const dest = pickDestination(C, from.id);
+    const dest = pickDestination(C, from);
     const id = "walker:" + C.serial++;
     const out = [];
     lanesFor(C, size).forEach(function (lane, i) {
@@ -193,18 +197,17 @@
       const done = m.onArrive; // a person walking to a vehicle door (vehicle-occupants.js): hand over
       m.onArrive = null;
       done(m);
-      if (!m.gone)
-        Object.assign(m, { linger: 2, lingerPose: "wait", next: pickDestination(C, -1) });
+      if (!m.gone) Object.assign(m, { linger: 2, lingerPose: "wait", next: pickDestination(C, m) });
       return;
     }
     const here = { x: m.x, z: m.z };
     if (m.draw() < 0.3 && m.wtype !== "cyclist" && m.wtype !== "jogger") {
       m.linger = 4 + m.draw() * 6;
       m.lingerPose = ["wait", "phone", "browse"][Math.floor(m.draw() * 3)];
-      m.next = pickDestination(C, -1);
+      m.next = pickDestination(C, m);
       return;
     }
-    if (!launch(C, m, here, pickDestination(C, -1))) m.leaving = true;
+    if (!launch(C, m, here, pickDestination(C, here))) m.leaving = true;
   }
 
   /** Linger in place (waiting, on the phone or looking at the shops), then set off again. */
@@ -292,7 +295,7 @@
     const type = outfit.kid ? "kid" : outfit.age === "elder" ? "elder" : "commuter";
     const m = makeWalker(C, type, id, C.rng() < 0.5 ? LANE : -LANE, 0);
     Object.assign(m, { outfit, kid: outfit.kid, scale: outfit.scale, prop: null });
-    if (!launch(C, m, { x, z }, pickDestination(C, -1))) return null;
+    if (!launch(C, m, { x, z }, pickDestination(C, { x, z }))) return null;
     m.x = x;
     m.z = z;
     m.show = 1;

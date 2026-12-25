@@ -22,6 +22,8 @@
   const WAIT = 60;
   /** Files fetched at the same time: the nearest first, without crowding out the photos. */
   const LANES = 3;
+  /** The model sets fetched at once when a new game begins far from the place of the save. */
+  const SOON = 5;
   /** Meshes warmed in one go once every material has been drawn (their shaders are there: only buffers to send). */
   const TOGETHER = 6;
   /** What must stand when a game begins somewhere else than the town was begun (m). */
@@ -58,11 +60,12 @@
 
   /**
    * A new game over an old save: it begins at the start spot, but the town grew round the place of the save. Make what
-   * is near now; models that are still on their way follow within moments.
+   * is near now, and fetch the models that stand near it before all others; they follow within moments.
    */
   function hurry(spot) {
     const { Stream } = P();
     Stream.look(spot.x, spot.z);
+    KQ.Files.loadAll(Stream.wanted().slice(0, SOON).map(KQ.Files.envFile), SOON);
     while (Stream.missing(AT_HAND).length && Stream.step() === "more");
   }
 

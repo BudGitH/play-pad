@@ -113,7 +113,9 @@ RUNS.forEach(({ name, query, rides }) =>
     const errors = [];
     await boot(page, query, errors);
     const ids = await kq(page, () =>
-      window.KQ.Game.S.world.interactables.map((i) => i.id).filter((id) => /^play_/.test(id)),
+      window.KQ.Game.S.world.interactables
+        .filter((i) => /^play_/.test(i.id) && i.pos.x < 480) // Pasir Ris has its own spec
+        .map((i) => i.id),
     );
     expect([...new Set(ids)].sort()).toEqual([...rides].sort());
     for (const id of ids) rideIsFine(await kq(page, tryRide, id));

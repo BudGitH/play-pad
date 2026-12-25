@@ -309,6 +309,30 @@
         { say: "Colour it in, right up to the line.", tap: 5, act: "Colour", unit: "stroke", sound: "pose", grow: true },
       ] },
     },
+    "KEDAI PANTAI": {
+      see: [
+        ["left", "👒", "Sun hats", "The sun is strongest around the middle of the day. A wide hat shades your face and your neck."],
+        ["back", "🪁", "Beach kites", "At the beach the wind comes in from the sea in the afternoon. That is the time for kites."],
+        ["right", "🩴", "Beach slippers", "Dry sand gets very hot. Slippers keep your feet happy on the way to the water."],
+      ],
+      make: { title: "Pack a beach bag", emoji: "🏖️", end: "{0}, {1} and {2}. Off to the beach!", steps: [
+        { say: "Something to play with.", pick: [["bucket", "🪣", "A bucket", "#f2b632"], ["ball", "🏐", "A ball", "#e8554a"], ["kite", "🪁", "A kite", "#3a86d8"]], into: "a", show: "try_basket" },
+        { say: "Something against the sun.", pick: [["hat", "👒", "a hat", "#e8d8a8"], ["cream", "🧴", "sun cream", "#f7f7f7"], ["shirt", "👕", "a swim shirt", "#4aa3c7"]], into: "b" },
+        { say: "And something for a thirsty swimmer.", pick: [["water", "💧", "water", "#7fd0f0"], ["coconut", "🥥", "a coconut", "#8aa84a"], ["orange", "🍊", "an orange", "#f2943a"]], into: "c" },
+      ] },
+    },
+    "KEDAI RUNCIT": {
+      see: [
+        ["left", "🥫", "Tins and jars", "Food in a tin has been sealed and heated, so it keeps for a long time without a fridge."],
+        ["right", "🧼", "Soap and sponges", "A shop under the block sells what people run out of: soap, batteries, thread, light bulbs."],
+        ["till", "🧮", "The shopkeeper's sums", "Many shopkeepers used to add up on an abacus, faster than you can type!"],
+      ],
+      make: { title: "Be the shopkeeper", emoji: "🛒", end: "Well counted! The neighbour says thank you.", steps: [
+        { say: "Rice costs 5 and eggs cost 3. How much is that together?", quiz: [["eight", "8️⃣", "Eight", "#6fbf73"], ["six", "6️⃣", "Six", "#f2b632"], ["ten", "🔟", "Ten", "#e8829a"]], right: "eight", yes: "Yes! Five and three make eight.", show: "try_tin" },
+        { say: "Pack it all into the bag.", tap: 4, act: "Pack", unit: "thing", sound: "tap" },
+        { say: "She pays with a 10. How much does she get back?", quiz: [["two", "2️⃣", "Two", "#6fbf73"], ["three", "3️⃣", "Three", "#f2b632"], ["one", "1️⃣", "One", "#e8829a"]], right: "two", yes: "Yes! Eight and two make ten." },
+      ] },
+    },
     "MINI MART": {
       see: [
         ["left", "🥛", "The cold shelf", "Milk, eggs and tofu live in the fridge. Close the door quickly to keep the cold in."],
@@ -417,6 +441,42 @@
       make: { title: "Taste the honey", emoji: "🍯", end: "{0} honey it is. Alhamdulillah!", steps: [
         { say: "Say Bismillah, then taste a drop from each jar.", tap: 3, act: "Taste", unit: "drop", sound: "sip", show: "try_honey", pose: "snack" },
         { say: "Which one did you like best?", pick: [["sidr", "🟤", "Sidr", "#8a4a1e"], ["acacia", "🟡", "Acacia", "#f0c45a"], ["flowers", "🌼", "Wild flower", "#d9902c"]], into: "honey" },
+      ] },
+    },
+    "ROSE WATER": {
+      see: [
+        ["front", "🌹", "Little bottles", "Each bottle holds rose water. It smells like a whole garden in the morning."],
+        ["back", "🫙", "Rows on the shelf", "The pink bottles stand in rows, the small ones in front and the tall ones behind."],
+        ["till", "🌸", "The rose season", "Roses bloom in Ta'if from March to the end of April. Then the pickers are busy."],
+      ],
+      make: { title: "Tie a ribbon", emoji: "🎀", end: "A {0} ribbon. What a pretty gift!", steps: [
+        { say: "Choose a bottle to take home for your family.", tap: 2, act: "Choose", unit: "look", sound: "tap", show: "try_bottle" },
+        { say: "Which ribbon shall we tie round its neck?", pick: [["pink", "🌸", "pink", "#e58fa6"], ["green", "🍃", "green", "#3f8f5a"], ["gold", "✨", "gold", "#d9a22b"]], into: "oil" },
+      ] },
+    },
+    FRUIT: {
+      see: [
+        ["front", "🍇", "Fruit from the hills", "Grapes, figs and pomegranates sit in baskets, cool from the hill air."],
+        ["back", "🍑", "Soft ones at the back", "The softest fruit is kept at the back, so that nothing gets squashed."],
+        ["till", "💧", "Wash it first", "Wash fruit in clean water, say Bismillah, and enjoy it."],
+      ],
+      make: { title: "Fill a fruit basket", emoji: "🧺", end: "{0} and {1}: a basket to share.", steps: [
+        { say: "First into the basket:", pick: [["grape", "🍇", "Grapes", "#6a3f8a"], ["pomegranate", "🔴", "Pomegranates", "#b5303a"], ["fig", "🟣", "Figs", "#7a4a6a"]], into: "pick", show: "try_basket_0" },
+        { say: "And with it:", pick: [["peach", "🍑", "peaches", "#e8965a"], ["apricot", "🟠", "apricots", "#e09030"], ["apple", "🍏", "apples", "#8ab040"]], into: "pick" },
+      ] },
+    },
+    "ROSE HOUSE": {
+      see: [
+        ["front", "🌹", "Baskets of petals", "About 10,000 to 20,000 roses go into one copper pot. That is a lot of picking!"],
+        ["back", "⚗️", "The copper still", "The pot is heated, the rose steam goes down a pipe, and it cools into rose water."],
+        ["table", "💧", "Precious oil", "It takes about 12,000 roses to make one tola of rose oil, a very small bottle."],
+      ],
+      make: { title: "Make rose water", emoji: "🌹", end: "Your bottle of {0} rose water is ready. Alhamdulillah!", steps: [
+        { say: "Pick the petals off the roses and drop them in the basket.", tap: 6, act: "Pick", unit: "petal", sound: "tap", show: "try_basket_0" },
+        { say: "Tip the petals into the copper pot, with clean water.", tap: 4, act: "Fill", unit: "scoop", sound: "scoop", pose: "press" },
+        { say: "Light the gentle fire under the pot, and wait for the steam.", tap: 3, act: "Light", unit: "spark", sound: "tap" },
+        { say: "Which bottle shall catch your rose water?", pick: [["pink", "🌸", "pink", "#e58fa6"], ["clear", "💧", "clear", "#bfe0ee"], ["green", "🍃", "green", "#8fc0a0"]], into: "oil", show: "try_bottle" },
+        { say: "Fill the bottle drop by drop. Slowly!", tap: 5, act: "Drop", unit: "drop", sound: "sip", grow: true },
       ] },
     },
     BOOKS: {

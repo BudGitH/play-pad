@@ -175,6 +175,7 @@
     bazaar(g, pois, k, ctx);
     outdoors(g, pois, k.L);
     P.GelamNav.add((pts) => spur(g, pois, pts), pois, k, ctx);
+    P.PasirNav.add(g, (pts) => spur(g, pois, pts), pois, k, ctx);
     const b = k.L.bounds;
     const x = k.L.centre.ns.x;
     [x - k.SW, x + k.SW].forEach((c) =>

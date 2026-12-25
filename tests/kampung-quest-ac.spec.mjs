@@ -90,11 +90,12 @@ async function acceptNenek(page) {
 /* ---------- the world tests: one page, forward in game time ---------- */
 
 async function checkMovement(page) {
+  const from = (await state(page)).pos;
   await page.keyboard.down("w");
   await step(page, 1500);
   await page.keyboard.up("w");
   const moved = await state(page);
-  expect(Math.hypot(moved.pos.x + 42.6, moved.pos.z - 22.4)).toBeGreaterThan(1);
+  expect(Math.hypot(moved.pos.x - from.x, moved.pos.z - from.z)).toBeGreaterThan(1);
   const res = await kq(page, walkIntoWall);
   expect(res.found, "a wall collider to test").toBe(true);
   expect(res.inside, "hero ended inside the wall").toBe(false);
@@ -397,22 +398,37 @@ function azanFor(name) {
 /** Pause or resume the game the way the Pause menu does (the higher tiers are built while paused). */
 const setPaused = (page, on) => kq(page, (v) => window.KQ.Game.Loop.setPaused(v), on);
 
+/** The value of `read` once it has stayed the same for 3 s (a busy machine takes longer per tier). */
+async function settled(page, read) {
+  let last = await read();
+  for (let same = 0, i = 0; same < 3 && i < 30; i += 1) {
+    await page.waitForTimeout(1000);
+    const now = await read();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+  return last;
+}
+
 /**
  * R3-PERF-01: the loader compiles only the start tier and those below it; the higher tiers are
  * built while the Pause menu is open. After that warm-up, no tier change compiles a program.
  */
 async function checkNoRecompile(page) {
   await step(page, 1000);
+  // the pause-menu warm-up begins once the whole town stands (PLAY-039)
+  await expect
+    .poll(() => kq(page, () => window.__kq.stream().state), { timeout: 100_000 })
+    .not.toBe("busy");
   const programs = async () => (await kq(page, () => window.__kq.stats())).programs;
   const p0 = await programs();
   expect(p0, "the loader compiled shaders").toBeGreaterThan(10);
   await setPaused(page, true);
   try {
     await expect
-      .poll(programs, { message: "pausing builds the higher tiers", timeout: 20_000 })
+      .poll(programs, { message: "pausing builds the higher tiers", timeout: 60_000 })
       .toBeGreaterThan(p0);
-    await page.waitForTimeout(2500); // one tier per 500 ms tick: both higher tiers are done
-    const p1 = await programs();
+    const p1 = await settled(page, programs); // both higher tiers are done
     for (const tier of ["med", "high", "low"]) {
       await kq(page, (t) => window.KQ.Game.Loop.setQuality(t), tier);
       await step(page, 700);
@@ -762,7 +778,7 @@ function watchNpcs() {
   let maxStuck = 0;
   let praying = 0;
   for (let i = 0; i < 80; i += 1) {
-    window.__kq.step(750);
+    window.__kq.step(750, true); // a minute of walking: nothing here looks at the picture
     s.npcs.agents.forEach((a) => (maxStuck = Math.max(maxStuck, a.stuckT || 0)));
     praying = Math.max(praying, s.npcs.agents.filter((a) => a.goal?.kind === "pray").length);
   }
@@ -1208,12 +1224,13 @@ async function expectNoUnnamedButtons(page) {
   expect(unnamed, "buttons with no accessible name").toEqual([]);
 }
 
-async function checkNenekToast(page) {
-  const toast = page.locator('.kq-toast[data-tag="nenek"]');
+async function checkFirstFriendToast(page) {
+  const toast = page.locator('.kq-toast[data-tag="first-friend"]');
   await expect(toast).toHaveCount(1); // shown at the very start of a new game
+  await expect(toast).toContainText("Kak Lina");
   // make it long-lived so only the accept (not its 7 s timer) can remove it
   await kq(page, () =>
-    window.KQ.Game.UI.toast("Nenek is waiting by your block.", "good", 60_000, "nenek"),
+    window.KQ.Game.UI.toast("Kak Lina is waving.", "good", 60_000, "first-friend"),
   );
   await expect(toast).toHaveCount(1); // one pill at a time: a repeat with the same tag replaces the first (PLAY-017)
   await acceptNenek(page);
@@ -1356,8 +1373,8 @@ test.describe.serial("persona polish (one shared page at 1180 x 820)", () => {
   test.afterAll(async () => {
     await shared.page?.close();
   });
-  test("the first-step toast names Nenek and is retired once her mission is accepted", () =>
-    checkNenekToast(shared.page));
+  test("the first-step toast names Kak Lina and is retired once a mission is accepted", () =>
+    checkFirstFriendToast(shared.page));
   test("the azan card's Pray button moves focus to Pray; Esc from a dock sheet returns to its button", () =>
     checkWayFocus(shared.page));
   test("Sound keeps a fixed name, announces, and live text does not go stale", () =>
@@ -1376,10 +1393,13 @@ test("AC-14 / AC-6 slow device: auto-downgrade without a recompile; the game day
   await open(page, "?q=high");
   const programs = () => kq(page, () => window.KQ.Game.S.renderer.info.programs.length);
   // the rest of the town, and the shaders of the lower tiers, come after Start (PLAY-039); no tier drops before
-  await expect
-    .poll(() => kq(page, () => window.__kq.stream().stage), { timeout: 100_000 })
-    .toBe("drawing");
-  expect(await kq(page, () => window.__kq.stats().downgrades)).toBe(0);
+  // (looked at frame by frame: between two questions from here the first drop may already have come)
+  const early = await page.waitForFunction(
+    () => window.__kq.stream().stage === "drawing" && { drops: window.__kq.stats().downgrades },
+    null,
+    { timeout: 100_000 },
+  );
+  expect(await early.jsonValue()).toEqual({ drops: 0 });
   const p0 = await programs();
   await expect
     .poll(() => kq(page, () => window.__kq.stats().downgrades), { timeout: 120_000 })

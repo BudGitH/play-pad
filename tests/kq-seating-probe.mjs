@@ -473,7 +473,7 @@ export function installSeatProbe() {
   function modelledPicks() {
     // The world hides the small parts of far cells; the furniture has to be there to be measured.
     S().world.group.children.forEach((m) => {
-      if (/^batch:/.test(m.name)) m.visible = true;
+      if (/^batch:/.test(m.name) || m.userData.span) m.visible = true;
     });
     const spots = S().npcs.seats;
     const pick = (label, group, ok) => {

@@ -34,11 +34,13 @@
   function streets(city) {
     const P = KQ.WorldParts;
     if (city === "madinah") return P.HolyMadinah.ROADS;
+    if (city === "taif") return P.HolyTaif.ROADS;
     if (city === "makkah") return P.HolyMakkah.ROADS.concat(P.HIJAZ ? [P.HIJAZ.road] : []);
     const b = P.LAYOUT.bounds;
     const cross = [0].concat(P.LAYOUT.centre ? [P.LAYOUT.centre.ns.x] : []);
-    return [{ axis: "x", at: 0, from: b.x0, to: b.x1 }].concat(
+    return [{ axis: "x", at: 0, from: b.x0, to: P.LAYOUT.road.x1 }].concat(
       cross.map((at) => ({ axis: "z", at, from: b.z0, to: b.z1 })),
+      P.LAYOUT.pasir.roads,
     );
   }
 

@@ -17,6 +17,12 @@ test("every kind of crowd activity is empty in the dead of night", () => {
   }
 });
 
+test("a place for a day out is busy from morning to evening and empty at night", () => {
+  assert.equal(C.outing(hours(3)), 0);
+  assert.equal(C.outing(hours(23)), 0);
+  for (const h of [9, 12, 15, 20]) assert.ok(C.outing(hours(h)) >= 0.69, h + ":00");
+});
+
 test("occupancy stays between 0 and 1 all day, and wraps around midnight", () => {
   for (const kind of C.KINDS) {
     for (let m = 0; m < 1440; m += 7) {

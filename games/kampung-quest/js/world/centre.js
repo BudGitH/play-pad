@@ -49,7 +49,8 @@
       add("bus_board_" + b.id, b.id, b.x, b.z, "Take the bus", { range: 2.8 }),
     );
     P.GelamNav.interactables(ctx, add);
-    P.ShopRoom.tills("kampung", (id, x, z, label) => add(id, "gelam_street", x, z, label));
+    P.PasirNav.interactables(ctx, add);
+    P.ShopRoom.tills("kampung", (id, x, z, label) => add(id, P.PasirNav.placeAt(x), x, z, label));
     return list;
   }
 
@@ -72,6 +73,8 @@
     P.Gelam.build(B, ctx);
     yield;
     const bay = P.GelamBay.build(B, ctx, kit);
+    P.PasirShore.build(B, ctx);
+    P.Pasir.build(B, ctx);
     P.Edge.build(B, ctx);
     const train = P.CentreTrain.create(kit, L.centre.mrt);
     P.Centre.fill = {

@@ -59,7 +59,7 @@
     const b = lay.bounds;
     const w = lay.road.walk;
     const r = lay.road.half;
-    const bw = b.x1 - b.x0;
+    const bw = lay.road.x1 - b.x0;
     const bh = b.z1 - b.z0;
     ctx.fillStyle = PAL.walk;
     ctx.fillRect(b.x0, -w, bw, w * 2);
@@ -75,7 +75,7 @@
     ctx.setLineDash([2.4, 2.4]);
     ctx.beginPath();
     ctx.moveTo(b.x0, 0);
-    ctx.lineTo(b.x1, 0);
+    ctx.lineTo(lay.road.x1, 0);
     ctx.moveTo(0, b.z0);
     ctx.lineTo(0, b.z1);
     ctx.stroke();
@@ -98,7 +98,7 @@
   /** Paint the whole Kampung once per frame, in world units (x east, z south). */
   function paintTown(ctx) {
     const lay = L();
-    const b = lay.bounds;
+    const b = lay.extent;
     ctx.fillStyle = PAL.grass;
     ctx.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
     rect(ctx, lay.park, PAL.park);
@@ -146,7 +146,7 @@
   /** The sand under the Haramain world (the radar paints one big rectangle, the full map one per city). */
   function paintHolySand(ctx) {
     ctx.fillStyle = PAL.sand;
-    ctx.fillRect(-420, -720, 1400, 1400);
+    ctx.fillRect(-420, -720, 1900, 1400);
   }
 
   /** The sa'i lane, the round and boxed sites (mataf, Zamzam, Safa and Marwa, Mina ..., the Prophet's Mosque). */
@@ -170,6 +170,7 @@
   function paintHoly(ctx) {
     paintHolySand(ctx);
     if (G.MinimapHijaz) G.MinimapHijaz.paint(ctx, PAL, rect, disc);
+    if (G.MinimapTaif) G.MinimapTaif.paint(ctx, PAL);
     paintHolySites(ctx);
   }
 

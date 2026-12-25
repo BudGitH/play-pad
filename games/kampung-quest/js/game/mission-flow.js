@@ -159,7 +159,7 @@
       return;
     }
     G.Audio.play("good");
-    G.UI.dismissToast("nenek");
+    G.UI.dismissToast("first-friend");
     const seen = sim().missions.completed().indexOf(m.id) !== -1;
     G.UI.toast((seen ? "Once more: " : "New mission: ") + m.title, "gold", 4200);
     if (m.beat) G.UI.toast("Beat the bubble for a bonus. No rush, though!", "hint", 4200);
@@ -300,15 +300,35 @@
     if (o.type === "find")
       return prog.pick && world.pois[prog.pick] ? poiPos(world.pois[prog.pick]) : null;
     if (o.markerKind === "npc") return npcPos(o.target);
-    const poi = world.pois[o.target] || trainThere(o, world);
+    const poi = world.pois[o.target] || gameThere(o, world) || trainThere(o, world);
     return poi ? poiPos(poi) : null;
   }
 
-  /** A "take" step to the other holy city's station points at the station here: that is where the ride begins. */
+  /** Things to do that are not places themselves: where the way to each leads. */
+  const DO_AT = [
+    [/^play_(raft|racer)$/, "water_park"],
+    [/^play_birds$/, "bird_tower"],
+    [/^play_/, "playground_483"],
+    [/^bowling$/, "east_bowling"],
+    [/^arcade_/, "east_arcade"],
+    [/^maze_flag$/, "pasir_maze"],
+  ];
+
+  /** The place of a ride or a game ("take" play_raft, bowling ...), or null. */
+  function gameThere(o, world) {
+    const row = o.type === "take" && DO_AT.find((r) => r[0].test(o.target));
+    return (row && world.pois[row[1]]) || null;
+  }
+
+  /** A "take" step to another holy city's station points at the station here: that is where the ride begins. */
   function trainThere(o, world) {
+    if (o.type !== "take" || !world.city) return null;
     const R = KQ.WorldParts.RAIL;
-    const far = o.type === "take" && [R.makkah, R.madinah].some((r) => r.id === o.target);
-    return far && world.city ? world.pois[R[world.city()].id] : null;
+    const city = world.city();
+    const cable = ["cable_makkah", "taif_station"];
+    if (cable.indexOf(o.target) !== -1) return world.pois[cable[city === "taif" ? 1 : 0]] || null;
+    const far = [R.makkah, R.madinah].some((r) => r.id === o.target);
+    return far && R[city] ? world.pois[R[city].id] : null;
   }
 
   /** A place's { x, z }. */

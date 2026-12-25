@@ -64,10 +64,11 @@
     const pigeons = P.HolyPigeons.build(group, mats);
     P.HolyWater.build(group); // fountains, the oasis pond and the Zamzam streams: 3 draw calls
     ctx.cooking = P.Cook.finish(group, mats, ctx); // the kitchens' fire, smoke and turning spits
-    if (ctx.play) P.Playground.movers(group, null, ctx.play); // the garden's swings, wheel and riders: 1 draw call
+    ctx.plays.forEach((play) => P.Playground.movers(group, null, play)); // the swings, wheels and riders: 1 draw call each
     const hl = halos(ctx);
     if (hl) group.add(hl);
     edges(ctx.colliders, P.HolyMadinah.BOUNDS);
+    edges(ctx.colliders, P.HolyTaif.BOUNDS);
     P.HolyHajj.edgeWalls().forEach((w) => ctx.colliders.push(w)); // Makkah's L, no wall at the old east edge
     return { pigeons, hl };
   }
@@ -80,6 +81,8 @@
       ["nabawi", () => void P.HolyNabawi.build(c)],
       ["nabawiInside", () => void P.HolyNabawiInside.build(c)],
       ["madinah", () => P.HolyMadinah.build(c)],
+      ["taif", () => void (out.taif = P.HolyTaif.build(c))],
+      ["cable", () => void P.HolyCable.build(c)],
     ];
     const done = [];
     for (const [name, build] of list) {
@@ -105,7 +108,7 @@
     P.HolyPalms.build(group, palms, colliders);
     // Madinah's west hill ring would sit on Makkah's east ground (x ~ 300): the hills between the cities are Makkah's.
     const madHills = out.mad.hills.filter((h) => h.x > 470);
-    P.HolyRocks.mountains(group, mats, out.hills.concat(madHills));
+    P.HolyRocks.mountains(group, mats, out.hills.concat(madHills, out.taif.hills));
     P.Stream.whenSet("madinah", group, () => P.HolyMina.tentMesh(group, mats, out.tents));
     P.HolyArafah.pebbleMesh(group, mats, out.pebbles);
     const ctx = { colliders };
@@ -157,6 +160,10 @@
     { box: [44, 238, 116, 276], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
     { box: [646, -208, 694, -170], k: 1.5, range: 40, follow: true, at: [[0, 8, 0], [12, 8, 3], [-12, 8, -3]] }, // prettier-ignore
     { box: [545, -100, 655, -30], k: 1.7, range: 60, at: [[572, 8, -63], [600, 8, -56], [628, 8, -63]] }, // prettier-ignore
+    { box: [1151, -69, 1177, -47], day: true, k: 1.0, range: 20, at: [[1155, 4, -58], [1173, 4, -58], [1164, 4, -64]] }, // prettier-ignore
+    { box: [1064, -40, 1100, -10], day: true, k: 0.7, range: 18, at: [[1070, 3.4, -30], [1082, 3.4, -30], [1092, 3.4, -30]] }, // prettier-ignore
+    { box: [1140, 8, 1186, 50], k: 1.6, range: 36, at: [[1170, 6, 20], [1170, 6, 36], [1150, 6, 27]] }, // prettier-ignore
+    { box: [1060, 8, 1124, 46], k: 1.4, range: 30, follow: true, at: [[0, 5, 0], [9, 5, 2], [-9, 5, -2]] }, // prettier-ignore
     { box: [58, 184, 102, 236], k: 1.5, range: 34, at: [[67, 5, 199], [67, 5, 213], [84, 9, 193]] }, // prettier-ignore
     // the lamps of the Hijaz quarter's lanes, wherever no zone above covers them
     { box: [-122, 135, 125, 250], k: 0.9, range: 26, follow: true, at: [[0, 5, 0], [9, 5, 2], [-9, 5, -2]] }, // prettier-ignore
@@ -186,7 +193,8 @@
   function setCity(s, city) {
     if (s.city === city) return false;
     s.city = city;
-    s.rail.park(city);
+    if (P.RAIL[city]) s.rail.park(city); // Ta'if has no station
+    s.cable.park(city);
     Object.keys(s.pois).forEach((k) => delete s.pois[k]);
     Object.assign(s.pois, s.nav.pois[city]);
     s.interactables.length = 0;
@@ -237,10 +245,10 @@
     return { sun: s.rig.sun, hemi: s.rig.hemi, street, hall: s.hall[0], roaming: [] };
   }
 
-  /** The home-related members: the floors, the hero's flat (Makkah only), the indoor light switch; and the playground. */
+  /** The home-related members: the floors, the hero's flat (Makkah only), the indoor light switch; and the playgrounds. */
   function homeApi(api, s) {
     api.floors = s.floors;
-    api.play = s.play;
+    api.plays = s.plays;
     Object.defineProperty(api, "home", {
       get: () => (s.city === "makkah" ? s.home : null),
       enumerable: true,
@@ -296,11 +304,16 @@
       pigeons: s.pigeons.count,
       camels: () => P.CamelHerd.describe(s.herd),
     };
-    // poisOf: either city's POI table (the full map shows both cities); burstPigeons: the pigeon-flock event
-    return Object.assign(homeApi(api, s), sunApi(s), {
+    return Object.assign(homeApi(api, s), sunApi(s), extrasApi(s));
+  }
+
+  /** poisOf: any city's POI table (the full map shows them all); burstPigeons: the flock event; the cable car. */
+  function extrasApi(s) {
+    return {
+      cable: s.cable,
       poisOf: (c) => s.nav.pois[c],
       burstPigeons: (x, z, r) => s.pigeons.burst(x, z, r),
-    });
+    };
   }
 
   /** Hang the hero's home on the walk graph and the POI / action tables of Makkah (Go here, the lift prompt). */
@@ -333,14 +346,15 @@
   function addExtraPois(nav) {
     if (P.Stables) P.Stables.makkah.addPois(nav.pois.makkah, nav.graph);
     addSouqPois(nav);
-    P.ShopRoom.tills("haramain", (id, x, z, label) =>
-      nav.interactables.makkah.push({
+    P.ShopRoom.tills("haramain", (id, x, z, label) => {
+      const taif = Holy.cityOf(x) === "taif";
+      nav.interactables[taif ? "taif" : "makkah"].push({
         id,
-        poi: "souq_hijaz",
+        poi: taif ? "taif_souq" : "souq_hijaz",
         pos: new THREE.Vector3(x, 0, z),
         label,
-      }),
-    );
+      });
+    });
   }
 
   /** A place of interest at each city's dates kiosk (missions: "buy dates at the souq"), at its door. */
@@ -398,6 +412,7 @@
       pigeons: o.pigeons,
       herd: o.herd,
       rail: o.rail,
+      cable: o.cable,
       hero: null,
       minute: 420,
       tier: o.opts.quality || "high",
@@ -410,7 +425,7 @@
       heightAt: KQ.World.parts.makeHeightAt(o.B.floors),
       hall: interiorLights(o.group),
       near: P.Env.nearSet(o.group),
-      play: o.ctx.play || null,
+      plays: o.ctx.plays,
       cooking: o.ctx.cooking,
     };
   }
@@ -446,9 +461,10 @@
   /** The train is its own group, because it moves; it is the last model built, so the decoded shapes can go. */
   function addTrain(scene, kit) {
     const rail = P.HolyRail.build(kit);
+    const cable = P.HolyCable.cabin(kit);
     if (!P.Stream.pending()) P.Env.release();
-    scene.add(rail.group);
-    return rail;
+    scene.add(rail.group, cable.group);
+    return { rail, cable };
   }
 
   /** The ground, the buildings and the furniture of both cities, as merged meshes in one group. */
@@ -458,7 +474,7 @@
     B.floors = [];
     const group = new THREE.Group();
     group.name = "holyWorld";
-    const ctx = { B, colliders: [], lamps: [], mats: kit.mats, atlas: kit.atlas };
+    const ctx = { B, colliders: [], plays: [], lamps: [], mats: kit.mats, atlas: kit.atlas };
     const out = {};
     yield;
     const sites = yield* steps(ctx, out);
@@ -495,7 +511,7 @@
       opts,
       hl,
       pigeons,
-      rail: addTrain(scene, kit),
+      ...addTrain(scene, kit), // the train and the cable car's cabin
       herd: out.herd,
       home: makeHome(scene, kit, nav),
     });

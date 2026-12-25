@@ -28,7 +28,8 @@ function auditSeats(page) {
     const world = G.S.world;
     const meshes = [];
     world.group.traverse((o) => {
-      if (o.isMesh && o.visible && !/^(sky|shadow|lampPools|contactShadows)/i.test(o.name || ""))
+      const seen = o.visible || o.userData.span; // the halves hidden for the distance (far-instances.js) count too
+      if (o.isMesh && seen && !/^(sky|shadow|lampPools|contactShadows)/i.test(o.name || ""))
         meshes.push(o);
     });
     const rc = new T.Raycaster();

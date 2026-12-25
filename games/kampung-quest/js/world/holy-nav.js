@@ -1,14 +1,14 @@
 /* ============================================================================
  * FILE: holy-nav.js
  * PURPOSE: The walking and planning data of the Haramain world (KQ.Holy and
- *          KQ.WorldParts.HolyNav): the pedestrian walk graph (both cities, as two separate
- *          components), the per-city POI tables with the old kampung ids aliased to holy places,
+ *          KQ.WorldParts.HolyNav): the pedestrian walk graph (each city a separate
+ *          component), the per-city POI tables with the old kampung ids aliased to holy places,
  *          the interactables (wudu taps, prayer spots), the stand-spots every site teleports to
  *          (KQ.Holy.STAND), qibla (KQ.Holy.qiblaAt), vehicle spots and no-drive zones.
  * BUSINESS CONTEXT: AC-H1/H3/H5/H6. Other systems code against KQ.Holy: the ritual stepper uses
  *   goTo / qiblaAt / STAND, the vehicle system uses vehicleSpots / noDrive / inNoDrive.
  *   Yaw convention: 0 faces south (+z), PI faces north, PI/2 faces east (+x), -PI/2 west.
- * DEPENDENCIES: KQ.HOLY (js/data/holy-sites.js), hijaz-nav.js (the Hijaz quarter and the railway). The graph builder needs THREE (world layer).
+ * DEPENDENCIES: KQ.HOLY (js/data/holy-sites.js), hijaz-nav.js (the Hijaz quarter and the railway), taif-nav.js (Ta'if). The graph builder needs THREE (world layer).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -17,8 +17,9 @@
   const N = Math.PI;
   const RING_R = 30;
 
-  /** Which city a world x belongs to (Madinah is the east half of the world). */
+  /** Which city a world x belongs to: Makkah, then Madinah east of the hills, then Ta'if further east. */
   function cityOf(x) {
+    if (x > KQ.HOLY.taifSplit) return "taif";
     return x > KQ.HOLY.citySplit ? "madinah" : "makkah";
   }
 
@@ -29,11 +30,12 @@
 
   /**
    * The qibla direction from a world position: toward the Kaaba in Makkah, +z (south) in
-   * Madinah. Returns a unit vector and the yaw that faces it.
+   * Madinah, west (toward Makkah) in Ta'if. Returns a unit vector and the yaw that faces it.
    * @returns {{x:number, z:number, yaw:number}}
    */
   function qiblaAt(x, z) {
     if (cityOf(x) === "madinah") return { x: 0, z: 1, yaw: 0 };
+    if (cityOf(x) === "taif") return { x: -1, z: 0, yaw: -N / 2 };
     const d = Math.hypot(x, z);
     if (d < 0.5) return { x: 0, z: 1, yaw: 0 };
     return { x: -x / d, z: -z / d, yaw: yawTo(x, z, 0, 0) };
@@ -74,10 +76,15 @@
   const HALL = {
     makkah: { x: 1.85, z: -36, heading: 0 },
     madinah: { x: 601, z: 12, heading: 0 },
+    taif: { x: 1174, z: 27, heading: -N / 2 },
   };
 
-  /** Arrival spot of the bus per city (KQ.Holy.travel). */
-  const ARRIVE = { makkah: STAND.spawn, madinah: STAND.busStop };
+  /** Arrival spot per city (KQ.Holy.travel: the bus; Ta'if by cable car). */
+  const ARRIVE = {
+    makkah: STAND.spawn,
+    madinah: STAND.busStop,
+    taif: { x: 1043.2, z: -21, yaw: N / 2 },
+  };
 
   /**
    * Cars on the streets (3.3 m off the middle, clear of the traffic), bikes and motorcycles on the broad footways; heading is a yaw (0 faces +z, PI / 2
@@ -262,8 +269,8 @@
   function standFor(key) {
     if (STAND[key]) return STAND[key];
     const H = KQ.HOLY;
-    const a =
-      (H.makkah && H.makkah[key]) || (H.hajj && H.hajj[key]) || (H.madinah && H.madinah[key]);
+    const groups = [H.makkah, H.hajj, H.madinah, H.taif];
+    const a = (groups.find((g) => g && g[key]) || {})[key];
     return a && typeof a.x === "number" ? { x: a.x, z: a.z, yaw: 0 } : null;
   }
 
@@ -617,6 +624,25 @@
       recycling: "busStop",
       tailor: "tailorMad",
     },
+    taif: {
+      home: "taif_station",
+      hawker: "fruit_market",
+      mosque_gate: "taif_hall",
+      mosque_wudu: "taif_wudu",
+      mosque_hall: "taif_hall",
+      mosque_hall_women: "taif_hall_w",
+      park: "palace_garden",
+      playground: "taif_garden",
+      library: "shubra_palace",
+      bus_stop: "taif_station",
+      block_a: "taif_homes",
+      block_b: "taif_homes",
+      block_c: "taif_homes",
+      minimart: "taif_souq",
+      barber: "taif_souq",
+      clinic: "taif_souq",
+      recycling: "taif_souq",
+    },
   };
   const CITY_IDS = {
     makkah: [
@@ -653,8 +679,11 @@
       "uhud",
       "baqi",
     ],
+    taif: [],
   };
   const HALL_RADIUS = { hall: 8, nabHall: 8, mataf: 12, gate: 5, nabGate: 5 };
+  /** The other quarters' walk lines, places and things to do, asked for each city. */
+  const quarters = () => [P.HijazNav, P.TaifNav];
 
   /** The POI table of one city: its own ids plus every kampung id aliased to a holy place. */
   function poisFor(all, city) {
@@ -663,11 +692,13 @@
       out[id] = all[id];
       if (HALL_RADIUS[id]) out[id].radius = HALL_RADIUS[id];
     });
-    P.HijazNav.poiIds(city).forEach((id) => {
-      out[id] = all[id];
-      const spot = P.HijazNav.SPOTS[city][id];
-      if (spot) out[id].radius = spot[3];
-    });
+    quarters().forEach((q) =>
+      q.poiIds(city).forEach((id) => {
+        out[id] = all[id];
+        const spot = (q.SPOTS[city] || {})[id];
+        if (spot) out[id].radius = spot[3];
+      }),
+    );
     Object.keys(ALIAS[city]).forEach((old) => (out[old] = all[ALIAS[city][old]]));
     return out;
   }
@@ -682,18 +713,28 @@
       label: "Take wudu",
       water: { side: t.side, heading: t.heading, spout: t.spout },
     }));
-    const h = HALL[city];
-    out.push({ id: "prayer_spot", poi: "mosque_hall", pos: V(h.x, h.z), label: "Pray" });
-    out.push({ id: "prayer_spot_women", poi: "mosque_hall", pos: V(h.x - 8, h.z), label: "Pray" });
-    const stand = city === "makkah" ? [-50, -78.7] : [610, -99.7]; // 1.3 m in front of the tailor's stall
-    out.push({
-      id: "wardrobe_stall",
-      poi: "tailor",
-      pos: V(stand[0], stand[1]),
-      label: "Change clothes",
-    });
+    out.push(...prayerSpots(city, V));
+    const stand = TAILOR[city];
+    if (stand)
+      out.push({
+        id: "wardrobe_stall",
+        poi: "tailor",
+        pos: V(stand[0], stand[1]),
+        label: "Change clothes",
+      });
     if (city === "makkah") out.push(...shuttleStops());
-    return out.concat(P.HijazNav.interactables(city));
+    return out.concat(...quarters().map((q) => q.interactables(city)));
+  }
+
+  /** Where one stands at a city's tailor stall (1.3 m in front of it). */
+  const TAILOR = { makkah: [-50, -78.7], madinah: [610, -99.7] };
+
+  /** The men's and the women's prayer spot of a city (Ta'if's court runs north-south, the others east-west). */
+  function prayerSpots(city, V) {
+    const h = HALL[city];
+    const w = city === "taif" ? [h.x + 2, h.z + 7] : [h.x - 8, h.z];
+    const spot = (id, x, z) => ({ id, poi: "mosque_hall", pos: V(x, z), label: "Pray" });
+    return [spot("prayer_spot", h.x, h.z), spot("prayer_spot_women", w[0], w[1])];
   }
 
   /** One "Take the shuttle" interactable per stop of the Hajj road (game/shuttle.js plays the ride). */
@@ -709,12 +750,19 @@
   /** Build the walk graph and per-city tables once for the world. */
   function build() {
     const g = graphFrom(
-      makkahLines().concat(MADINAH_LINES, courtyardGrid(), P.HijazNav.lines("madinah")),
+      makkahLines().concat(
+        MADINAH_LINES,
+        courtyardGrid(),
+        P.HijazNav.lines("madinah"),
+        P.TaifNav.lines("makkah"),
+        P.TaifNav.lines("taif"),
+      ),
     );
+    const per = (fn) => ({ makkah: fn("makkah"), madinah: fn("madinah"), taif: fn("taif") });
     return {
       graph: { nodes: g.nodes, edges: g.edges },
-      pois: { makkah: poisFor(g.pois, "makkah"), madinah: poisFor(g.pois, "madinah") },
-      interactables: { makkah: interactablesFor("makkah"), madinah: interactablesFor("madinah") },
+      pois: per((c) => poisFor(g.pois, c)),
+      interactables: per(interactablesFor),
     };
   }
 

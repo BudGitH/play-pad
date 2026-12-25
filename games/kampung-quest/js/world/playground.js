@@ -65,9 +65,10 @@
     },
     duck: { parts: ["rider_duck"], pivot: [0, 0.02, 0], axis: "z", seats: [[-0.1, 0.54, 0, PI / 2]] },
     boat: { parts: ["rider_boat"], pivot: [0, 0.02, 0], axis: "z", seats: [[-0.1, 0.54, 0, PI / 2]] },
+    compass: { parts: ["b483_compass"], pivot: [0, 1.6, 0], axis: "z", seats: [] },
   }; // prettier-ignore
 
-  /** The two playgrounds: { y: the floor's height, items: [{ id, kind, x, z, rot }] }. */
+  /** The playgrounds (block-play.js adds the one of block 483): { y: the floor's height, items: [{ id, kind, x, z, rot }] }. */
   const PLACES = {
     kampung: {
       y: 0.17,
@@ -93,9 +94,27 @@
         { id: "boat", x: -108.6, z: 232.6, rot: 2.4 },
       ],
     },
+    taif: {
+      y: 0.12,
+      poi: "taif_garden",
+      items: [
+        { id: "slide", tower: 1, x: 1204, z: 24, rot: 0 },
+        { id: "swing", x: 1204, z: 37, rot: 0 },
+        { id: "wheel", x: 1212, z: 34, rot: 0 },
+        { id: "duck", x: 1216, z: 24, rot: 0.6 },
+        { id: "boat", x: 1217.5, z: 28, rot: 2.4 },
+      ],
+    },
   };
 
   const slide = (it) => (it.tower ? TOWER : ELEPHANT);
+
+  /** What one can climb on an item: [{ id, kind: "slide" | "climb", climb, up, over, down, off, back, use }]. */
+  function ridesOf(it) {
+    if (it.rides) return it.rides;
+    if (it.id === "slide") return [Object.assign({ id: "slide", kind: "slide" }, slide(it))];
+    return it.id === "dome" ? [Object.assign({ id: "dome", kind: "climb" }, DOME)] : [];
+  }
 
   /** A point of an item's own axes in the world. */
   function toWorld(it, p, y) {
@@ -137,6 +156,7 @@
     swing: ["play_frame", [[-2.05, -1, 2.05, 1]]],
     seesaw: ["play_pivot", [[-1.95, -0.3, 1.95, 0.3]]],
     wheel: [null, [[-1, -1, 1, 1]]],
+    compass: [null, []],
     duck: [null, [[-0.5, -0.3, 0.55, 0.3]]],
     boat: [null, [[-0.5, -0.3, 0.55, 0.3]]],
   };
@@ -146,7 +166,7 @@
     const spec = PLACES[name];
     const play = { name, y: spec.y, poi: spec.poi, items: spec.items, movers: [] };
     spec.items.forEach((it) => {
-      const big = it.id === "slide" ? slide(it) : it.id === "dome" ? DOME : null;
+      const big = it.id === "slide" ? slide(it) : it.id === "dome" ? DOME : it.model ? it : null;
       const [model, boxes] = big ? [big.model, big.boxes] : STILL[it.id];
       if (model) P.Env.put(B, model, it.x, spec.y, it.z, it.rot);
       if (big || it.rot === 0) solids(ctx, it, boxes);
@@ -158,24 +178,54 @@
 
   /** The ways up and down the slide and the dome, in the world, and where each ride is used from. */
   function routes(play) {
-    const out = { slide: null, dome: null, use: {} };
+    const out = { rides: {}, use: {} };
     play.items.forEach((it) => {
       const w = (p) => toWorld(it, p, play.y);
-      const big = it.id === "slide" ? slide(it) : it.id === "dome" ? DOME : null;
-      if (big) {
-        const r = { climb: big.climb, rot: it.rot };
-        ["up", "over", "down", "back"].forEach((k) => (r[k] = big[k] ? big[k].map(w) : null));
-        if (big.off) r.off = w(big.off);
-        out[it.id] = r;
-      }
+      const rides = ridesOf(it);
+      rides.forEach((q) => {
+        const r = {
+          id: q.id,
+          kind: q.kind,
+          climb: q.climb,
+          rot: it.rot,
+          x: it.x,
+          z: it.z,
+          say: q.say,
+          ...{
+            upTime: q.upTime,
+            downTime: q.downTime,
+            prop: q.prop,
+            splash: q.splash,
+            line: q.line,
+          },
+          look: q.look,
+        };
+        ["up", "over", "down", "back", "kid"].forEach((k) => (r[k] = q[k] ? q[k].map(w) : null));
+        if (q.off) r.off = w(q.off);
+        out.rides[q.id] = r;
+        out.use[q.id] = w(q.use);
+      });
+      if (rides.length) return;
       const near = { swing: pt(0, 0, 1.35), seesaw: pt(0, 0, 0.75), wheel: pt(0, 0, 1.45) }[it.id];
-      out.use[it.id] = w(big ? big.use : near || pt(0, 0, 1.1 * (it.side || 1)));
+      out.use[it.id] = w(it.use || near || pt(0, 0, 1.1 * (it.side || 1)));
     });
     return out;
   }
 
   /** The moving parts as one skinned mesh, a bone for each. */
   function movers(group, mat, play) {
+    play.props = {};
+    const paint = { vertexColors: true, roughness: 0.5, metalness: 0.08 };
+    const skin = mat || new THREE.MeshStandardMaterial(paint);
+    held(group, skin, play);
+    if (!play.movers.length) return play;
+    const late = play.movers.map((m) => P.Env.setOf(m.kind.parts[0])).find((s) => s !== "play");
+    P.Stream.whenSet(late || "play", group, () => moving(group, skin, play));
+    return play;
+  }
+
+  /** The mesh of the moving parts, bone by bone. */
+  function moving(group, mat, play) {
     const bones = play.movers.map((m) => {
       const b = new THREE.Bone();
       b.position.set(m.at.x, m.at.y, m.at.z);
@@ -184,11 +234,7 @@
       m.bone = b;
       return b;
     });
-    const paint = { vertexColors: true, roughness: 0.5, metalness: 0.08 };
-    const mesh = new THREE.SkinnedMesh(
-      rigid(play.movers),
-      mat || new THREE.MeshStandardMaterial(paint),
-    );
+    const mesh = new THREE.SkinnedMesh(rigid(play.movers), mat);
     bones.forEach((b) => mesh.add(b));
     mesh.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4()); // prettier-ignore
@@ -199,7 +245,20 @@
     mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x / n, 1.2, c.z / n), 14);
     group.add(mesh);
     play.mesh = mesh;
-    return play;
+  }
+
+  /** What a rider takes along (a swim ring, a mat): play.props[ride id], a hidden mesh, shown by play-ride.js. */
+  function held(group, mat, play) {
+    const some = Object.values(play.rides).filter((r) => r.prop);
+    const one = (r) => {
+      const m = new THREE.Mesh(P.Env.geometry(r.prop), mat);
+      m.name = "playProp:" + r.id;
+      m.visible = false;
+      m.castShadow = true;
+      group.add(m);
+      play.props[r.id] = m;
+    };
+    some.forEach((r) => P.Stream.whenSet(P.Env.setOf(r.prop), group, () => one(r)));
   }
 
   /** The parts' geometry joined, every vertex tied to its own bone. */

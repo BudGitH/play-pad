@@ -18,8 +18,8 @@
   /** The title backdrop draws on one rAF in this many: a software-GL frame there is a long task,
    *  and the player is waiting to press Start (notes-ipad.md). The orbit speed compensates. */
   const ORBIT_EVERY = 6;
-  /** A new game starts in the void deck of Block 118, a few steps from Nenek (and clear of the lift). */
-  const KAMPUNG_START = { x: -42.6, z: 22.4 };
+  /** A new game starts before block 483 in Pasir Ris, the hero's home, a few steps from its lift and its playground. */
+  const KAMPUNG_START = { x: 817.4, z: -64.4 };
   /** Where a new game starts: the void deck (kampung) or the hotel forecourt (Haramain). */
   const startSpot = () => (KQ.region === "haramain" ? KQ.HOLY.spawn : KAMPUNG_START);
   /** The longest (ms) Start waits for the photos when the rest of the town is built later; one that is late fills in. */
@@ -61,6 +61,7 @@
       size: { w: 1, h: 1 },
       avgDt: 1 / 60,
       slowT: 0,
+      stalls: 0,
       graceT: 0,
       downgrades: 0,
       autoQ: params.get("autoq") !== "0",
@@ -453,19 +454,14 @@
     const welcome = G.Region.welcome(KQ.region === "haramain" ? KQ.Holy.cityOf(pos.x) : null);
     if (welcome) G.UI.toast(welcome, "good", 7000, "holy-welcome");
     else if (!s.sim.pos)
-      G.UI.toast(
-        "Nenek is waiting by your block. Walk to her and press Talk.",
-        "good",
-        7000,
-        "nenek",
-      );
+      G.UI.toast("Welcome home to Block 483! Say hi to Kak Lina.", "good", 7000, "first-friend");
     if (!s.loopStarted) {
       s.loopStarted = true;
       G.Loop.start();
     }
   }
 
-  /** The way a new hero faces: west in the void deck (the qibla there), south toward the Haram's gate. */
+  /** The way a new hero faces: west to Kak Lina and the covered way, south toward the Haram's gate. */
   const startHeading = () => (KQ.region === "haramain" ? 0 : -Math.PI / 2);
 
   /**

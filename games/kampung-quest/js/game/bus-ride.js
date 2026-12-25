@@ -1,14 +1,15 @@
 /* ============================================================================
  * FILE: bus-ride.js
  * PURPOSE: Ride bus 21 yourself (G.BusRide). At a stop where the bus stands with its doors open, "Bus" walks the hero
- *          to the front door, in, taps the card reader, to a free seat and sits; the doors close, the bus drives the
- *          real road to the next stop (the inside camera looks along the aisle), the doors open, the hero stands up
- *          and walks out of the same front door. A "Skip ride" button puts the bus at the next stop at once.
+ *          to the front door, in, taps the card reader, to a free seat and sits; the doors close and the bus drives
+ *          the real road through all the towns, stop after stop, turning round at both ends of the line. The hero may
+ *          stay on as long as he likes. "Ring the bell" makes him get off at the next stop (out of the same front
+ *          door); "Pick a town" skips the ride: the bus is there at once.
  * BUSINESS CONTEXT: PLAY-018 ("we should also be able to go into the bus, which will go to the other town").
  *   The hero is held (Player.lock) the whole time; the bus's body is out of the world's colliders while he is aboard.
- *   Routes: westbound Gelam Bay -> town centre -> kampung; eastbound kampung (north side stop) -> town centre ->
- *   Gelam Bay (bus.js `routeOf`); the hero rides one stop at a time.
- * DEPENDENCIES: bus.js (setRider, skipToStop, stopInfo, model), vehicle-rig.js (toWorld), vehicle-occupants.js
+ *   PLAY-036: the owner asked for the whole line in one ride, a bell to stop, and a choice of town to skip to.
+ *   Routes: westbound Pasir Ris -> Gelam Bay -> town centre -> kampung, eastbound the other way (bus.js `routeOf`).
+ * DEPENDENCIES: bus.js (setRider, jumpTo, stopInfo, model), vehicle-rig.js (toWorld), vehicle-occupants.js
  *   (seats), player.js, camera.js, ride-ui.js, audio.js.
  * ========================================================================== */
 (function (KQ) {
@@ -31,7 +32,9 @@
       seat: null,
       from: null,
       to: null,
-      skipped: false,
+      bell: false,
+      moved: false,
+      next: null,
       sat: 0,
     };
   }
@@ -39,14 +42,16 @@
   const bus = () => G.Bus.model();
   const car = () => bus().B.car;
   const floorOf = () => G.Occupants.BUS_FLOOR;
-  const NAMES = {
-    bus_stop: "the kampung",
-    bus_stop_n: "the kampung",
+  /** The towns of the line from west to east, by their stop (the north side's stop has "_n" behind it). */
+  const TOWNS = {
+    bus_stop: "Kampung",
     bus_town: "Town Centre",
-    bus_town_n: "Town Centre",
     bus_bay: "Gelam Bay",
-    bus_bay_n: "Gelam Bay",
+    bus_pasir: "Pasir Ris",
+    bus_483: "Block 483",
   };
+  const townOf = (id) => String(id).replace(/_n$/, "");
+  const nameOf = (id) => TOWNS[townOf(id)] || "the next stop";
 
   /** The hero's place in the bus frame: { lat, z } (lat is to the bus's left). */
   function toLocal(c, x, z) {
@@ -125,7 +130,7 @@
   }
 
   /** Walk to the door, in, to the reader. */
-  function begin(from, to) {
+  function begin(from) {
     const P = S().player.pos;
     const c = car();
     const me = toLocal(c, P.x, P.z);
@@ -133,8 +138,6 @@
     const f = floorOf();
     R.phase = "door";
     R.from = from;
-    R.to = to;
-    R.skipped = false;
     R.seat = pickSeat();
     G.Bus.setRider("boarding");
     startWalk([
@@ -193,33 +196,81 @@
     R.phase = "wait";
     R.sat = 0;
     G.Bus.setRider("riding");
-    G.RideUI.skip(true, "Skip ride to " + NAMES[R.to], () => {
-      R.skipped = true;
-    });
+    buttons();
+    G.UI.toast("Enjoy the ride! Ring the bell when you want to get off.", "hint", 3600);
   }
 
-  /** Aboard: stay in the seat; when the bus has stopped at the end and its doors are open, get out. */
+  /** The two buttons of the ride: the bell and the list of towns. */
+  function buttons() {
+    const bell = R.bell
+      ? { word: "🔔 Stopping", line: "The bus will stop at the next stop", lit: true, fn: () => {} }
+      : { word: "🔔 Ring the bell", line: "Ring the bell to get off at the next stop", fn: ring };
+    G.RideUI.bar([
+      bell,
+      { word: "⏩ Pick a town", line: "Skip the ride and pick a town", fn: pick },
+    ]);
+  }
+
+  /** The bell: the bus stops at the next stop and the hero gets off there (at once when it stands at one). */
+  function ring() {
+    if (R.phase !== "wait" || R.bell) return;
+    R.bell = true;
+    G.Audio.play("ding");
+    const at = G.Bus.stopInfo();
+    const id = R.moved && at.here ? at.here : at.heading || at.next;
+    G.UI.toast(id ? "Ding! Stopping at " + nameOf(id) + "." : "Ding! Stopping at the next stop.", "good", 2800); // prettier-ignore
+    buttons();
+  }
+
+  /** The towns one can skip to. */
+  function pick() {
+    const info = G.Bus.stopInfo();
+    const list = Object.keys(TOWNS)
+      .filter((id) => id !== townOf(info.here || (R.moved ? "" : R.from)))
+      .map((id) => ({ word: TOWNS[id], line: "Go to " + TOWNS[id] + " now", fn: () => jump(id) }));
+    G.RideUI.bar(list.concat({ word: "Stay on", line: "Stay on the bus", fn: buttons }));
+  }
+
+  /** Skip the ride: the bus is at that town's stop now, and the hero gets off. */
+  function jump(id) {
+    if (R.phase !== "wait") return;
+    G.RideUI.curtain();
+    G.Bus.jumpTo(id);
+    Object.assign(R, { bell: true, moved: true });
+    buttons();
+  }
+
+  /** Say the next stop once the bus is on its way to it; at the end of the line it turns round. */
+  function announce(info) {
+    if (info.state !== "drive") return;
+    if (!R.moved) R.moved = true;
+    const next = info.heading || "turn";
+    if (next === R.next) return;
+    R.next = next;
+    if (next !== "turn") G.UI.toast("Next stop: " + nameOf(next), "hint", 2600);
+    else if (!R.bell) G.UI.toast("End of the line. The bus turns round here.", "hint", 3000);
+  }
+
+  /** Aboard: stay in the seat; once the bell has been rung and the bus stands with its doors open, get out. */
   function rideStep(dt) {
     const p = seatPoint();
     put(p.lat, p.z, seatY(), p.face);
     insideShot();
     R.sat += dt;
-    if (R.skipped && R.sat > 0.3) {
-      R.skipped = false;
-      G.Bus.skipToStop();
-    }
     const info = G.Bus.stopInfo();
-    if (R.sat > 1.5 && info.here === R.to && info.doors > 0.6) leaveSeat();
+    announce(info);
+    if (R.bell && R.moved && info.here && info.doors > 0.6) leaveSeat(info.here);
   }
 
   /** Stand up and walk out of the door onto the pavement. */
-  function leaveSeat() {
+  function leaveSeat(at) {
     const m = bus();
+    R.to = at;
     const f = floorOf();
     const p = seatPoint();
     R.phase = "out";
     G.Bus.setRider("boarding");
-    G.RideUI.skip(false);
+    G.RideUI.bar(null);
     G.Audio.play("ding");
     startWalk([
       { lat: p.lat, z: p.z, y: seatY() },
@@ -242,10 +293,10 @@
     G.Bus.setRider(null);
     G.Camera.clearShot();
     G.Camera.snapBehind(P.heading);
-    G.RideUI.skip(false);
+    G.RideUI.bar(null);
     Object.assign(R, idle());
-    G.UI.toast("Welcome to " + NAMES[to] + "!", "hint", 2600);
-    G.MissionFlow.notify({ type: "take", target: String(to).replace(/_n$/, "") });
+    G.UI.toast("Welcome to " + (townOf(to) === "bus_stop" ? "the kampung" : nameOf(to)) + "!", "hint", 2600); // prettier-ignore
+    G.MissionFlow.notify({ type: "take", target: townOf(to) });
   }
 
   /** Called every frame (from the loop). */
@@ -259,17 +310,7 @@
     else if (R.phase === "out" && stepWalk(dt)) finish();
   }
 
-  /** Why the hero cannot ride just now, in a line for a child; null when a ride may start. */
-  function whyNot(stopId, info) {
-    if (info.here !== stopId || info.doors < 0.6) return "Bus 21 is on its way. Wait at the stop.";
-    if (!info.next && stopId === "bus_bay_n")
-      return "This bus goes on over the bridge. For the Town Centre, take the bus from across the road.";
-    if (!info.next)
-      return "This bus goes on out of town. For the Town Centre, take the bus from the stop by the mosque.";
-    return null;
-  }
-
-  /** Take the bus from stop `stopId` to the next one. */
+  /** Take the bus at stop `stopId`: it serves every town, whichever way it is going. */
   function board(stopId) {
     if (R.phase !== "idle") return false;
     const P = S().player;
@@ -278,14 +319,12 @@
       return false;
     }
     const info = G.Bus.stopInfo();
-    const why = G.Bus.stopInfo().ready
-      ? whyNot(stopId, info)
-      : "Bus 21 is on its way. Wait at the stop.";
-    if (why) {
-      G.UI.toast(why, "hint", 3200);
+    if (!info.ready || info.here !== stopId || info.doors < 0.6) {
+      if (G.Bus.call(stopId)) G.RideUI.curtain(); // nobody waits long: it comes round the corner
+      G.UI.toast("Bus 21 is coming!", "hint", 2600);
       return false;
     }
-    begin(stopId, info.next);
+    begin(stopId);
     return true;
   }
 
@@ -303,7 +342,7 @@
       inside,
       from: R.from,
       to: R.to,
-      skipped: R.skipped,
+      bell: R.bell,
       hero: { x: P.x, y: P.y, z: P.z },
       bus: G.Bus.stopInfo(),
     };

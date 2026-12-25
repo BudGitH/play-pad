@@ -324,7 +324,12 @@
     G.Markers.update(s.markers, dt, s.markerView || { reduced: false });
     countDrawCalls(s.renderer);
     restHidden(s.scene);
-    s.renderer.render(s.scene, s.camera);
+    G.DrawList.trim(s);
+    try {
+      s.renderer.render(s.scene, s.camera);
+    } finally {
+      G.DrawList.restore();
+    }
     s.frames += 1;
   }
 

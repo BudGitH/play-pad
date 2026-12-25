@@ -238,6 +238,13 @@
     bones.forEach((b) => mesh.add(b));
     mesh.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4()); // prettier-ignore
+    const { skeleton } = mesh;
+    const update = skeleton.update;
+    play.moved = true;
+    skeleton.update = function () {
+      if (play.moved) update.call(skeleton); // standing swings need not be sent to the graphics card again
+      play.moved = false;
+    };
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.name = "playMovers";
     const c = play.items.reduce((s, it) => ({ x: s.x + it.x, z: s.z + it.z }), { x: 0, z: 0 });
@@ -295,6 +302,7 @@
   /** Lean or turn moving part `i` by `angle` (a swing: forward is +; a plank: its far end up is +). */
   function set(play, i, angle) {
     const m = play.movers[i];
+    if (m.angle !== angle) play.moved = true;
     m.angle = angle;
     if (!m.bone) return;
     if (m.kind.axis === "y") m.bone.rotation.y = m.rot + angle;

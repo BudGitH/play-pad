@@ -1197,7 +1197,8 @@ async function main() {
             plants.push(i);
         }
       offs = feet
-        .filter((r, i) => r[1] > 0 && i > 20)
+        // plants are found up to 3 frames before the end: a later cue would be held against the step before (PLAY-029)
+        .filter((r, i) => r[1] > 0 && i > 20 && i < feet.length - 5)
         .map((r) => Math.min(...plants.map((p) => Math.abs(r[0] - p))) * (1000 / 60));
     }
     const worst = offs.length ? Math.max(...offs) : 999;

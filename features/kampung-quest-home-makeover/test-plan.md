@@ -1,0 +1,17 @@
+# Test plan: homes and lifts (PLAY-037)
+
+| Criterion  | How it is checked                                                                                                                    | Where                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| L1         | Every leaf of the street door and of the upstairs door, at eleven openings: no corner before the wall's face; free width over 0.85 m | `tests/kampung-quest-lift.spec.mjs`                                                                               |
+| L2, L4     | Pressed storeys glow, the lift stops at them in order, the display counts every storey, it goes home by itself; Skip                 | `-lift.spec`, rules in `tests/kampung-quest/lift.test.mjs`                                                        |
+| L3         | By eye against `reference/lift.png`                                                                                                  | pictures                                                                                                          |
+| L5         | Open, close, bell; without the network he steps out again                                                                            | `-lift.spec`, `lift.test.mjs`; by ear on a device                                                                 |
+| H1, H2, H5 | By eye against `reference/home.png`; the corridor's way by the walkable spec                                                         | pictures, `-walkable.spec`                                                                                        |
+| H3         | Each of the ten things is offered at its place and does what it says, in both cities                                                 | `tests/kampung-quest-home-play.spec.mjs`, rules in `home-state.test.mjs`                                          |
+| H4         | Plant, laundry, drawing and keepsakes after a reload; a damaged save is cleaned                                                      | `-home-play.spec`, `home-state.test.mjs`                                                                          |
+| H6         | Floating and clipping probes, seats against every body, every spot reached                                                           | `-quality-grounding`, `-quality-interiors`, `-seating`, `-walkable`, `-homes`, `-interactions`, `-quality-family` |
+| H7         | Draw calls at five spots in four directions, low tier                                                                                | `-home-play.spec`                                                                                                 |
+| H8         | Lift panel, drawing pad inside the picture at six sizes, keys at least 48 px                                                         | `-lift.spec`, `-home-play.spec`                                                                                   |
+| Prayer     | A prayer that is due comes before every thing to do at home                                                                          | `-home-play.spec`                                                                                                 |
+
+Not covered by a machine: how it feels on a real phone or tablet.

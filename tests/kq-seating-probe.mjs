@@ -520,22 +520,7 @@ export function installSeatProbe() {
     );
     m.sofa.forEach((s, i) => out.push({ label: "sofa" + i, seat: s, group: "sofa" }));
     m.cushion.forEach((s, i) => out.push({ label: "cushion" + i, seat: s, group: "cushion" }));
-    const ox = h.origin.x;
-    const oz = h.origin.z;
-    out.push({
-      label: "desk",
-      group: "desk",
-      seat: {
-        x: 5.65 + ox,
-        z: -1.22 + oz,
-        y: 0.46,
-        heading: Math.PI,
-        kind: "chair",
-        back: 0.155,
-        front: 0.21,
-        table: { x: 5.65 + ox, z: -0.42 + oz, top: 0.745 },
-      },
-    });
+    out.push({ label: "desk", group: "desk", seat: h.spots.desk });
     return out;
   }
 

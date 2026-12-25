@@ -38,6 +38,13 @@
     run: (id) => G.PlayRide.press(id),
   });
 
+  /** A small thing to do at home (home-play.js): its button word, spoken line and Action key. */
+  const chore = (word, line, key) => ({
+    label: [word, line],
+    key,
+    run: (id) => G.HomePlay.press(id),
+  });
+
   /** prefix -> { label: [word, aria], key: Action table key, run: () => void }. */
   const ROWS = {
     mrt_gate_kampung: train("Town", "mrt-town", "the Town Centre"),
@@ -107,6 +114,16 @@
     cafe_: { label: ["Eat", "Order food"], key: "eat", run: (id) => G.ShopBuy.open(id) },
     hens_feed: { label: ["Feed", "Feed the hens"], key: "hens", run: () => G.KampungLife.hens() },
     pond_fish: { label: ["Feed", "Feed the fish"], key: "fish", run: () => G.KampungLife.fish() },
+    home_plant: chore("Water", "Water the plant", "home-water"),
+    home_fish: chore("Feed", "Feed the fish", "fish"),
+    home_laundry: chore("Wash", "Wash the clothes", "home-wash"),
+    home_rack: chore("Laundry", "Hang up the washing, or fold it", "home-rack"),
+    home_drink: chore("Drink", "Take a cold drink", "home-drink"),
+    home_draw: chore("Draw", "Sit down and draw a picture", "home-draw"),
+    home_shelf: chore("My shelf", "Look at your keepsakes", "home-shelf"),
+    home_train: chore("Train", "Play with the wooden train", "home-train"),
+    home_fan: chore("Fan", "Switch the fan", "home-fan"),
+    home_lamps: chore("Lights", "Switch the lights", "home-lamps"),
     bus_board_: {
       label: ["Bus", "Take bus 21"],
       key: "bus",

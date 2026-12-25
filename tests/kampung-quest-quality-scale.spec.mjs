@@ -144,7 +144,7 @@ function measureFlat(page) {
       return hit ? hit.point.y : null;
     };
     const base = ray(8.6, 0.5, -1.3, -1); // the flat's floor
-    const counter = ray(11.3, 1.4, -0.35, -1);
+    const counter = ray(12.2, 1.4, -0.35, -1); // clear worktop, between the hob and the sink
     const lintel = ray(8.6, 1.0, 0.0, 1);
     return { base, counter, lintel };
   });

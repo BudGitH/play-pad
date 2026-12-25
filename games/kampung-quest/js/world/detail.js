@@ -153,7 +153,9 @@
     const strait = at.x > G.quay - 30 && at.x < G.far.x0 + 70;
     const Z = S.zone;
     const town = at.x > Z.x0 && at.x < Z.x1 + 25 && at.z < Z.z1 + 25;
-    return strait || town || (at.x > G.far.x0 && at.z < S.shore.north + 20);
+    const L = P.LAYOUT.bounds; // Pasir Ris's own ring crosses the older towns: a tower stood in Gelam Bay's station
+    const old = at.x > L.x0 - 40 && at.x < L.x1 && at.z > L.z0 - 40 && at.z < L.z1 + 40;
+    return strait || town || old || (at.x > G.far.x0 && at.z < S.shore.north + 20);
   }
 
   /** A far block's geometry (town_set.py) with the far-window picture wrapped round it: 22 m and 12 floors a repeat. */

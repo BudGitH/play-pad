@@ -1,7 +1,8 @@
 /* ============================================================================
  * FILE: home-seq.js
  * PURPOSE: A tiny scripted-scene runner for the home trip (G.HomeSeq): a list of timed steps, each with
- *          optional start / tick(k 0..1) / end callbacks, run from the game loop by dt; plus the step
+ *          optional start / tick(k 0..1) / end callbacks, run from the game loop by dt (a step with
+ *          `run(dt)` lasts until that returns true: the ride in the lift); plus the step
  *          builders the trips use (walk the hero, turn, open / close lift doors, wait, fade, count floors).
  * BUSINESS CONTEXT: PLAY-016 H1 / H4 (lift doors animate, the hero walks in, a floor counter counts).
  *   The hero is held (Player.lock) for the whole scene, so the Action control offers nothing mid-trip.
@@ -38,6 +39,13 @@
   function update(dt) {
     if (!run) return;
     const c = run.cur;
+    if (c.run) {
+      if (!c.run(dt)) return;
+      if (run.hurry) return skip();
+      if (c.end) c.end();
+      if (run) advance();
+      return;
+    }
     run.t += dt;
     const k = c.dur > 0 ? Math.min(1, run.t / c.dur) : 1;
     if (c.tick) c.tick(k);
@@ -46,11 +54,20 @@
     if (run) advance();
   }
 
+  /** A step that Skip may not jump over (`must`) has still to end: the rest is skipped as soon as it has. */
+  function mustWait() {
+    const it = run;
+    if (!it.cur.must || it.cur.run(0)) return false;
+    it.hurry = true;
+    return true;
+  }
+
   /** Finish the running scene at once (every remaining step is run to its end). */
   function skip() {
     let guard = 0;
     while (run && guard < 200) {
       guard += 1;
+      if (mustWait()) return;
       if (run.cur.tick) run.cur.tick(1);
       if (run.cur.end) run.cur.end();
       advance();

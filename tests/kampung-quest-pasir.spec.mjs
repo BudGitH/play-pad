@@ -433,6 +433,24 @@ test("each side of the world draws only its own trees and stools", async () => {
   expect(await kq(page, halvesAt, "downtown_east")).toMatchObject({ trees: [true] });
 });
 
+test("no tower of the skyline stands inside a town", async () => {
+  const bad = await kq(page, () => {
+    const L = window.KQ.WorldParts.LAYOUT;
+    const m = new window.THREE.Matrix4();
+    const at = [];
+    window.KQ.Game.S.scene.traverse((o) => {
+      for (let i = 0; o.name === "skyline" && i < o.count; i += 1) {
+        o.getMatrixAt(i, m);
+        at.push([Math.round(m.elements[12]), Math.round(m.elements[14])]);
+      }
+    });
+    const within = (b) => at.filter(([x, z]) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+    return { n: at.length, inside: within(L.bounds).concat(within(L.pasir.zone)) };
+  });
+  expect(bad.n).toBeGreaterThan(60);
+  expect(bad.inside).toEqual([]);
+});
+
 test("the floor under one's feet is found by ground square, the same as by asking every floor", async () => {
   const off = await kq(page, () => {
     const floors = [

@@ -17,7 +17,7 @@
    * only after the town is laid out, one that is too many makes the others wait: the start-up spec checks the list.
    */
   const FIRST = {
-    kampung: ["b483", "town", "street", "green", "play"],
+    kampung: ["b483", "town", "street", "green", "play", "lift"],
     haramain: ["haram", "hijaz", "play"],
   };
   const asked = {}; // name -> Promise<boolean>
@@ -55,6 +55,15 @@
     return asked[name];
   }
 
+  /** Ask again for a file that could not be had. */
+  function retry(name) {
+    if (state[name] === "failed") {
+      delete state[name];
+      delete asked[name];
+    }
+    return load(name);
+  }
+
   /** Load several files, at most `lanes` at a time, in the given order. */
   function loadAll(names, lanes) {
     const todo = names.slice();
@@ -68,6 +77,7 @@
 
   KQ.Files = {
     load,
+    retry,
     loadAll,
     envFile,
     /** The file has run. */

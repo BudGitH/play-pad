@@ -73,8 +73,11 @@
     }
   }
 
-  /** The lift shaft cut at street level for the hero's lift (block A): doorway x, depth, height. */
-  const CAVITY = { dx: -1.2, halfW: 0.7, depth: 1.8, h: 2.5 };
+  /** The lift shaft cut at street level for the hero's lift: doorway x, half its width, depth, height. */
+  const CAVITY = { dx: -1.2, halfW: 0.87, depth: 1.95, h: 2.46 };
+  /** The deck's floor under the lifts, and the two lifts of a core. */
+  const DECK_Y = 0.14;
+  const LIFTS = [-1.2, 1.2];
 
   /** The core as one solid, or (a home block) carved: left, right, back and top slabs round the lift cavity. */
   function coreShell(B, f, col, z0, z1) {
@@ -82,10 +85,8 @@
     const hi = f.top + 2.8;
     const x0 = f.xc - 2.6;
     const x1 = f.xc + 2.6;
-    if (!b.home) {
-      B.aabb("plaster", x0, 0, z0, x1, hi, z1, b.wall);
-      return P.collide(col, f.xc - 2.7, f.xc + 2.7, z0 - 0.1, z1 + 0.1, "core");
-    }
+    P.collide(col, f.xc - 2.7, f.xc + 2.7, z0 - 0.1, z1 + 0.1, "core"); // the lift is entered by the trip only (home-trip.js)
+    if (!b.home) return B.aabb("plaster", x0, 0, z0, x1, hi, z1, b.wall);
     const c = CAVITY;
     const cx0 = f.xc + c.dx - c.halfW;
     const cx1 = f.xc + c.dx + c.halfW;
@@ -95,32 +96,22 @@
     B.aabb("plaster", cx1, 0, z0, x1, hi, z1, b.wall);
     B.aabb("plaster", cx0, 0, za, cx1, hi, zz, b.wall);
     B.aabb("plaster", cx0, c.h, z0, cx1, hi, z1, b.wall);
-    P.collide(col, f.xc - 2.7, cx0, z0 - 0.1, z1 + 0.1, "core");
-    P.collide(col, cx1, f.xc + 2.7, z0 - 0.1, z1 + 0.1, "core");
-    P.collide(col, cx0, cx1, za - 0.1, zz, "core");
+    return undefined;
   }
 
-  /** Lining of the street lift cavity: steel walls, a mirror, a lit ceiling (walkable floor = the deck). */
-  function cavityLining(B, f, z0, z1) {
-    const c = CAVITY;
-    const cx0 = f.xc + c.dx - c.halfW;
-    const cx1 = f.xc + c.dx + c.halfW;
-    const zb = f.s > 0 ? z1 - c.depth : z0 + c.depth;
-    const zf = f.s > 0 ? z1 : z0;
-    B.aabb("metal", cx0, 0.14, Math.min(zb, zf), cx0 + 0.03, c.h, Math.max(zb, zf), 0xc9ccd0);
-    B.aabb("metal", cx1 - 0.03, 0.14, Math.min(zb, zf), cx1, c.h, Math.max(zb, zf), 0xc9ccd0);
-    B.aabb("metal", cx0, 0.14, zb - f.s * 0.0, cx1, c.h, zb + f.s * 0.03, 0xc9ccd0);
-    B.aabb(
-      "lamp",
-      cx0 + 0.15,
-      c.h - 0.03,
-      Math.min(zb, zf) + 0.2,
-      cx1 - 0.15,
-      c.h,
-      Math.max(zb, zf) - 0.2,
-      0xffffff,
-    );
-    B.aabb("terrazzo", cx0, 0.14, Math.min(zb, zf), cx1, 0.145, Math.max(zb, zf), 0xcfc6b4);
+  /** The two lifts in the core's face: the hero's with its car and moving doors (home-street.js), the others shut. */
+  function lifts(B, f, face) {
+    const b = f.b;
+    const at = (dx) => ({ x: f.xc + dx, face, s: f.s, y: DECK_Y });
+    LIFTS.forEach(function (dx) {
+      if (!b.home || dx !== CAVITY.dx)
+        return P.HomeStreet.shut(B, at(dx), { call: !b.home && dx * f.s < 0 });
+      const wall = ["plaster", b.wall];
+      return P.HomeStreet.shaft(
+        B,
+        Object.assign(at(dx), { half: CAVITY.halfW, top: CAVITY.h, wall }),
+      );
+    });
   }
 
   /** Lift core rising through the block; lift doors + letterboxes on the void deck. */
@@ -128,38 +119,41 @@
     const b = f.b;
     const z0 = Math.min(f.zw, f.zb) + 2;
     const z1 = Math.max(f.zw, f.zb) - 2;
+    const face = f.s > 0 ? z1 : z0;
     coreShell(B, f, col, z0, z1);
     coreBand(B, f, z0, z1);
-    if (b.home) cavityLining(B, f, z0, z1);
-    const fz = f.s > 0 ? z1 + 0.02 : z0 - 0.02;
-    [-1.2, 1.2].forEach((dx) => {
-      if (b.home && dx === CAVITY.dx) return; // the hero's lift has real, sliding doors (home.js)
-      B.box("metal", f.xc + dx, 1.15, fz, 1.0, 2.1, 0.06, 0xc9ccd0, f.faceOut);
-      B.box("paint", f.xc + dx, 1.15, fz + f.s * 0.01, 0.03, 2.1, 0.07, 0x3b3f44, f.faceOut);
-    });
+    lifts(B, f, face);
+    const fz = face + f.s * 0.02;
     liftSigns(B, f, ctx, z0, z1, fz);
     const home = b.home
-      ? { x: f.xc + CAVITY.dx, fz, s: f.s, rot: f.faceOut, depth: CAVITY.depth }
+      ? { x: f.xc + CAVITY.dx, face, s: f.s, y: DECK_Y, name: "BLK " + b.num, floors: b.floors + 1 }
       : null;
     return { x: f.xc, z: fz + f.s * 0.9, facing: f.s > 0 ? 0 : Math.PI, home };
   }
 
-  /** The painted dado band round the core's foot (split either side of a carved lift cavity). */
+  /** The painted dado band round the core's foot, with gaps in front for the lifts' frames. */
   function coreBand(B, f, z0, z1) {
     const b = f.b;
     const x0 = f.xc - 2.62;
     const x1 = f.xc + 2.62;
-    if (!b.home) return B.aabb("plaster", x0, 0, z0 - 0.02, x1, 1.0, z1 + 0.02, b.band);
-    const cx0 = f.xc + CAVITY.dx - CAVITY.halfW;
-    const cx1 = f.xc + CAVITY.dx + CAVITY.halfW;
-    B.aabb("plaster", x0, 0, z0 - 0.02, cx0, 1.0, z1 + 0.02, b.band);
-    B.aabb("plaster", cx1, 0, z0 - 0.02, x1, 1.0, z1 + 0.02, b.band);
+    const [za, zb] = f.s > 0 ? [z0 - 0.02, z1 - 0.01] : [z0 + 0.01, z1 + 0.02];
+    const body = (a, c) => B.aabb("plaster", a, 0, za, c, 1.0, zb, b.band);
+    if (b.home) {
+      body(x0, f.xc + CAVITY.dx - CAVITY.halfW);
+      body(f.xc + CAVITY.dx + CAVITY.halfW, x1);
+    } else body(x0, x1);
+    const [fa, fb] = f.s > 0 ? [z1 - 0.01, z1 + 0.02] : [z0 - 0.02, z0 + 0.01];
+    const gap = P.HomeLift.DIM.open + 0.06;
+    [
+      [x0, f.xc - 1.2 - gap],
+      [f.xc - 1.2 + gap, f.xc + 1.2 - gap],
+      [f.xc + 1.2 + gap, x1],
+    ].forEach(([a, c]) => B.aabb("plaster", a, 0, fa, c, 1.0, fb, b.band));
   }
 
-  /** Lamp, "BLK n / Lift" sign, back letterboxes and the notice board of the core. */
+  /** The "BLK n / Lift" sign, back letterboxes and the notice board of the core. */
   function liftSigns(B, f, ctx, z0, z1, fz) {
     const b = f.b;
-    B.box("lamp", f.xc, 1.3, fz + f.s * 0.03, 0.12, 0.2, 0.03, 0xffffff, f.faceOut);
     B.plane(
       "decal",
       f.xc,

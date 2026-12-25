@@ -233,15 +233,15 @@ export const LEGS = [
   },
   {
     id: "towns",
-    name: "KQ the new towns: Pasir Ris, Ta'if and the cable car",
+    name: "KQ the new towns; the lift and the home",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet
-    steps: [kq({ taif: 90, pasir: 150 })],
+    steps: [kq({ taif: 90, pasir: 150, lift: 90, "home-play": 130 })],
   },
   {
     id: "startup",
     name: "KQ start-up",
-    // 166 s in CI on 2026-12-25 (one run, so rounded up). Room for the next specs of the boot.
-    steps: [kq({ startup: 200 })],
+    // 166 s in CI for the first six tests (2026-12-25); four more since (PLAY-041), estimated.
+    steps: [kq({ startup: 270 })],
   },
   {
     id: "nightly",

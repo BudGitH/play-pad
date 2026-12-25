@@ -7,7 +7,7 @@
  *   place that counts, taller than a car, gold for the next one and faint white for the one after.
  * RULES: at most two gates or eight things are drawn; everything is made once and then only shown and hidden; nothing
  *   here is solid. Reduced motion: no bobbing, no burst.
- * DEPENDENCIES: THREE, KQ.Figures.Geo (paint, place, merge), util.js.
+ * DEPENDENCIES: THREE, KQ.Figures.Geo (paint, place, merge).
  * ========================================================================== */
 (function (KQ) {
   "use strict";

@@ -113,12 +113,20 @@ function blockedPlaces() {
       (o) => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r,
     );
   const out = [];
-  const look = (what, x, z, r) =>
-    free(x, z, r) || out.push(`${what} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  const look = function (what, x, z, r) {
+    const at = `${what} at ${x.toFixed(1)}, ${z.toFixed(1)}`;
+    if (!free(x, z, r)) out.push(at);
+  };
+  const zones = window.KQ.Game.VehicleSpots.zones();
+  const noRide = (x, z) => window.KQ.Sim.Vehicle.zoneAt(zones, x, z, 0.6);
   Object.values(COURSES)
     .filter((c) => Boolean(c.city) === holy)
     .forEach(function (c) {
       c.at.forEach((p, i) => look(c.id + " point " + i, p[0], p[1], c.ride ? 0.6 : 0.35));
+      c.at.forEach((p, i) => {
+        const zone = c.ride && noRide(p[0], p[1]);
+        if (zone) out.push(`${c.id} point ${i}: a ride may not go there (${zone.say})`);
+      });
       if (!c.lead && !c.rival) return;
       for (let d = 0; d < Course.length(c.at); d += 0.4) {
         const p = Course.along(c.at, d);
@@ -158,6 +166,13 @@ test.describe("PLAY-035 missions on the move: Singapore", () => {
       window.__go.move(),
     ]);
     expect(start).toEqual(["mount", "course", "course"]);
+    const way = await page.evaluate(() => {
+      const G = window.KQ.Game;
+      const next = window.KQ.Sim.COURSES[G.MissionCourse.debug().id].at[2];
+      const to = G.MissionFlow.targetPos();
+      return Math.hypot(to.x - next[0], to.z - next[1]);
+    });
+    expect(way, "two gates done: the arrow is on the third").toBeLessThan(0.1);
     await page.evaluate(() => window.__kq.step(300));
     expect(await page.evaluate(() => window.__kq.lifeChip().run)).toMatch(
       /^0:0\d {3}★★★ until 0:\d\d$/,
@@ -193,9 +208,11 @@ test.describe("PLAY-035 missions on the move: Singapore", () => {
       G.S.world.colliders.push(box);
       window.__kq.step(300, true);
       G.S.world.colliders.splice(G.S.world.colliders.indexOf(box), 1);
-      return G.Vehicles.seated();
+      const p = G.S.player.pos;
+      return { seated: G.Vehicles.seated(), off: Math.hypot(p.x - v.sim.x, p.z - v.sim.z) };
     });
-    expect(still).toBe(true);
+    expect(still.seated).toBe(true);
+    expect(still.off, "still in the car").toBeLessThan(1);
     await page.evaluate(() => window.__go.getOff());
   });
 
@@ -211,6 +228,11 @@ test.describe("PLAY-035 missions on the move: Singapore", () => {
     expect(ran, "metres in two seconds").toBeGreaterThan(3);
     expect((await page.evaluate(() => window.__go.finish())).party).toBe("go_race");
     await expect(page.locator(".kq-party-time")).toContainText("You were first!");
+    const gone = await page.evaluate(() => {
+      for (let i = 0; i < 20; i += 1) window.__kq.step(100, true);
+      return !window.KQ.Game.Actors.get("go_rafi").busy;
+    });
+    expect(gone, "Rafi has gone home").toBe(true);
     const before = await page.evaluate(() => window.KQ.Game.S.sim.economy.coins);
     await page.getByRole("button", { name: "Again!" }).click();
     await page.evaluate(() => window.__go.finish());

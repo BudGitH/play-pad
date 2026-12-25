@@ -105,7 +105,7 @@
     course(
       "hijaz_rally",
       "gate",
-      [[-62, 168], [-62, 203], [-40, 206], [-16, 204], [-7, 214], [6.5, 214], [7, 206], [14, 203.6], [40, 206], [58, 206]], // prettier-ignore
+      [[-60, 152], [-28, 152], [4, 152], [36, 152], [66, 158], [80, 180], [66, 200], [70, 218], [86, 220], [95, 206], [86, 184]], // prettier-ignore
       { ride: BIKE, r: 2.8, city: "makkah" },
     ),
     course(
@@ -118,12 +118,14 @@
   const COURSES = {};
   LIST.forEach((c) => (COURSES[c.id] = c));
 
+  /** What to call the ride a course needs (also said when one comes by on another). */
   const WORD = {
     car: "a car",
     bike: "a bicycle",
     moto: "a motorcycle or bicycle",
     lorry: "the lorry",
     camel: "a camel",
+    horse: "a horse",
   };
 
   /** Get on a ride the course can be run with. */
@@ -137,7 +139,7 @@
   const run = (id, label, extra) =>
     step("course", id, label, Object.assign({ count: COURSES[id].at.length, timed: true }, extra));
 
-  /** A mission on the move from its parts; its stars come from the time on `id`. */
+  /** A mission on the move from its parts; its stars come from the time on its `medal` course. */
   function go(id, words, giver, lines, steps, more) {
     const reward = { coins: 10, stickers: ["sticker_" + id] };
     const extra = { area: "go", daily: false, again: true, needs: [] };
@@ -389,17 +391,17 @@
     ),
     H(
       "hg_rally",
-      ["Round the old quarter", "Keliling kota lama"],
+      ["To the big coffee pot", "Ke teko kopi besar"],
       "uncle_idris",
       [
         [
-          "Assalamualaikum! The best way to see the old quarter is by bicycle.",
-          "Follow the lights past the balconies and the souq.",
+          "Assalamualaikum! The balconies of the old quarter look best from a bicycle.",
+          "Follow the lights along the street, then round the big coffee pot.",
         ],
-        ["Take a bicycle and follow the lights through the old quarter."],
+        ["Take a bicycle and follow the lights to the big coffee pot."],
         ["Every balcony saw you go by!"],
       ],
-      [mount("hijaz_rally"), run("hijaz_rally", "Ride round the old quarter")],
+      [mount("hijaz_rally"), run("hijaz_rally", "Ride past the balconies to the big coffee pot")],
       { medal: "hijaz_rally", needs: ["souq_hijaz"] },
     ),
     H(
@@ -420,6 +422,7 @@
   ];
 
   KQ.Sim.COURSES = COURSES;
+  KQ.Sim.RIDE_WORD = WORD;
   KQ.Sim.MISSIONS_FLEX = (KQ.Sim.MISSIONS_FLEX || []).concat(KAMPUNG, HOLY);
   KAMPUNG.concat(HOLY).forEach((m) =>
     KQ.Sim.STICKERS.push({ id: m.reward.stickers[0], name: m.title }),

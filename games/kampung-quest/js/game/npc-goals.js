@@ -204,7 +204,8 @@
   }
 
   /** The way to one of these corners that the stroller has not been at lately (no pacing between two), or null. */
-  function strollTo(M, A, nodes) {
+  function strollTo(M, A, corners) {
+    const nodes = corners.filter((n) => !G.Shoes.inHall(n));
     const seen = A.seen || (A.seen = []);
     const far = nodes.filter((n) => U.dist(n.x, n.z, A.x, A.z) > MIN_HOP); // a new spot, not a step on the spot
     const fresh = far.filter((n) => seen.every((p) => U.dist(n.x, n.z, p.x, p.z) > MIN_HOP));

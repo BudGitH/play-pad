@@ -216,9 +216,16 @@
     return [top + 0.02, Math.max(thigh * 0.75, belly + 0.03)];
   }
 
+  /** A copy of a look's body with a form of its own and the same colours (shoes-off.js changes them in one place). */
+  function reshaped(L) {
+    const g = L.geo.clone();
+    if (g.attributes.color) g.setAttribute("color", L.geo.attributes.color);
+    return g;
+  }
+
   /** A long skirt while seated: the cloth behind the calves falls in instead of standing in the seat. */
   function seatedGeometry(L) {
-    const g = L.geo.clone();
+    const g = reshaped(L);
     const { position: p, skinIndex, skinWeight } = g.attributes;
     const m = { bones: skinIndex.array, shares: skinWeight.array };
     const z0 = L.J.kneeL[2] - 0.02;
@@ -250,7 +257,7 @@
 
   /** The kneeling shape of a look with a skirt. */
   function kneltGeometry(L, m) {
-    const g = L.geo.clone();
+    const g = reshaped(L);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i += 1)
       p.setZ(i, p.getZ(i) + kneltShift(L.J, m.hung[i], p.getY(i), p.getZ(i)));

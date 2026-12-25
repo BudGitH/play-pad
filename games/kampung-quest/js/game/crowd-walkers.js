@@ -47,6 +47,7 @@
     for (let i = 0; i < 10; i += 1) {
       const n = nodes[Math.floor(C.rng() * nodes.length)];
       const d = U.dist(n.x, n.z, hero.x, hero.z);
+      if (G.Shoes.inHall(n)) continue;
       if (d >= SPAWN_MIN && d <= SPAWN_MAX && unseen(C, n.x, n.z)) return n;
     }
     return null;
@@ -109,6 +110,7 @@
     C.members.forEach((o) => o.walker && (going[o.dest] = (going[o.dest] || 0) + 1));
     const near = C.pathP.nodes.filter(function (n) {
       const d = U.dist(n.x, n.z, from.x, from.z);
+      if (G.Shoes.inHall(n)) return false; // the prayer hall is for who comes to pray
       return n !== from && d > 1 && d < WALK_FAR && !(going[n.id] >= SAME_WAY);
     });
     const fresh = near.filter(
@@ -172,10 +174,23 @@
     };
   }
 
+  /** Does this way lead in at one door of the prayer hall and out at the other? Nobody takes a short cut through it. */
+  function throughHall(path, dest) {
+    if (G.Shoes.inHall(dest)) return false;
+    return path.some((p, i) => i > 0 && G.Shoes.inHall(p) && !G.Shoes.inHall(path[i - 1]));
+  }
+
   /** Start a walker at node `from` heading for `dest`; false when no route exists. */
   function launch(C, m, from, dest) {
     const path = routeTo(C, from.x, from.z, dest, m.lane);
-    if (!path) return false;
+    if (
+      !path ||
+      throughHall(
+        path,
+        C.pathP.nodes.find((n) => n.id === dest),
+      )
+    )
+      return false;
     m.path = path;
     m.wp = 0;
     m.dest = dest;
@@ -187,6 +202,12 @@
     m.y = C.world.heightAt(m.x, m.z);
     m.seen = (m.seen || []).concat([{ x: from.x, z: from.z }]).slice(-3);
     return true;
+  }
+
+  /** Go somewhere from here: a few places are tried, for not every one has a way to it. False when none has. */
+  function setOff(C, m, here) {
+    for (let i = 0; i < 4; i += 1) if (launch(C, m, here, pickDestination(C, here, m))) return true;
+    return false;
   }
 
   /** Lanes (metres right of the pavement centre) for a group of n walking side by side. */
@@ -245,7 +266,7 @@
     const here = { x: m.x, z: m.z };
     m.fromMosque = false; // one stroller like any other from here
     if (m.draw() < 0.3 && stops(C, m)) return;
-    if (!launch(C, m, here, pickDestination(C, here, m))) m.leaving = true;
+    if (!setOff(C, m, here)) m.leaving = true;
   }
 
   /** Stop for a moment: a few steps aside, where nobody stands. False when there is no room or it is late. */
@@ -275,7 +296,8 @@
     m.pose = m.lingerPose;
     m.rate = SC().WALKERS.commuter.cycles * 0.2;
     if (m.linger <= 0 && m.next !== undefined) {
-      if (!launch(C, m, { x: m.x, z: m.z }, m.next)) m.leaving = true;
+      const here = { x: m.x, z: m.z };
+      if (!launch(C, m, here, m.next) && !setOff(C, m, here)) m.leaving = true;
       m.next = undefined;
       m.pose = SC().WALKERS[m.wtype].pose;
       m.rate = m.speed * SC().WALKERS[m.wtype].cycles;
@@ -359,14 +381,17 @@
     sidestep(C, m);
   }
 
-  /** Nudge a walker clear of the hero (and cast) when they would overlap. */
+  /** Nudge a walker clear of the hero (and cast) when they would overlap; past one straight ahead on the left. */
   function sidestep(C, m) {
     C.others.forEach(function (o) {
       const d = U.dist(m.x, m.z, o.x, o.z);
       if (d > 0.7 || d < 1e-3) return;
       const k = (0.7 - d) * 0.5;
-      const nx = m.x + ((m.x - o.x) / d) * k;
-      const nz = m.z + ((m.z - o.z) / d) * k;
+      const [ux, uz] = [(m.x - o.x) / d, (m.z - o.z) / d];
+      const [fx, fz] = [Math.sin(m.heading), Math.cos(m.heading)];
+      const side = ux * fx + uz * fz < -0.5 ? 0.8 : 0;
+      const nx = m.x + (ux + side * fz) * k;
+      const nz = m.z + (uz - side * fx) * k;
       if (G.CrowdZones.clear(C.world, nx, nz, 0.2)) {
         m.x = nx;
         m.z = nz;
@@ -386,7 +411,7 @@
     const type = outfit.kid ? "kid" : outfit.age === "elder" ? "elder" : "commuter";
     const m = makeWalker(C, type, id, C.rng() < 0.5 ? LANE : -LANE, 0);
     Object.assign(m, { outfit, kid: outfit.kid, scale: outfit.scale, prop: null });
-    if (!launch(C, m, { x, z }, pickDestination(C, { x, z }, null))) return null;
+    if (!setOff(C, m, { x, z })) return null;
     m.x = x;
     m.z = z;
     m.show = 1;

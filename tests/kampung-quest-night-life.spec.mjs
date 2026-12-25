@@ -56,6 +56,37 @@ test("AC-N1: walkers go round each other instead of through each other", async (
   }
 });
 
+test("AC-N1: a walker goes round the hero who stands in the way, and does not walk on the spot before him", async () => {
+  const r = await kq(page, () => {
+    const G = window.KQ.Game;
+    window.__kq.setMinute(17 * 60);
+    window.__kq.teleport("bus_town");
+    for (let i = 0; i < 100; i += 1) window.__kq.step(50, true);
+    const C = G.S.crowd;
+    const free = (x, z) => G.CrowdZones.clear(C.world, x, z, 0.4);
+    const m = C.members.find(function (w) {
+      const [ux, uz] = [Math.sin(w.heading), Math.cos(w.heading)];
+      const open = [1, 2, 3, 4, 5].every((d) =>
+        [-1, 0, 1].every((s) => free(w.x + ux * d + uz * s, w.z + uz * d - ux * s)),
+      );
+      return (
+        w.walker && w.mode === "walk" && w.wtype !== "cyclist" && !w.linger && !w.onArrive && open
+      );
+    });
+    const [ux, uz] = [Math.sin(m.heading), Math.cos(m.heading)];
+    const at = { x: m.x + ux * 2.5, z: m.z + uz * 2.5 };
+    window.__kq.place(at.x, at.z, 0, true);
+    Object.assign(m, { path: [{ x: m.x + ux * 5, z: m.z + uz * 5 }], wp: 0 });
+    let past = -9;
+    for (let i = 0; i < 120 && past < 1; i += 1) {
+      window.__kq.step(50, true);
+      past = Math.max(past, (m.x - at.x) * ux + (m.z - at.z) * uz);
+    }
+    return past;
+  });
+  expect(r, "metres beyond the hero after 6 s").toBeGreaterThan(0.9);
+});
+
 test("AC-N2: nobody walks to and fro: the next stop is never one of the last three", async () => {
   const r = await kq(page, () => {
     const C = window.KQ.Game.S.crowd;

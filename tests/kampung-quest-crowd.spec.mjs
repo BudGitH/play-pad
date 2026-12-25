@@ -64,6 +64,8 @@ test("the crowd exists, follows the time of day and fills the hawker at lunch", 
   expect(lunch.byKind.queue, "people queueing at stalls").toBeGreaterThanOrEqual(10);
   expect(lunch.walkers, "strollers out").toBeGreaterThanOrEqual(12);
   expect(lunch.drawn, "people in view (was 19 before the bigger crowd)").toBeGreaterThanOrEqual(35);
+  // the clock jumps from lunch: who is in the picture walks out of it first, nobody vanishes before one's eyes
+  await kq(page, visit, { ...HAWKER, minute: 100 });
   const night = await kq(page, visit, { ...HAWKER, minute: 120 });
   const pious = await kq(page, () => {
     const at = (m) => m.toMosque || m.fromMosque || m.slot.reader !== undefined;

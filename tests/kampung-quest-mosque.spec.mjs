@@ -146,6 +146,32 @@ test("AC-M2: shoes come off on the carpet of the mosque, and go on again outside
   expect(r.wrong).toBe(0);
 });
 
+test("nobody strolls through the prayer hall: who is in there came to pray or to read", async () => {
+  test.setTimeout(120_000);
+  const r = await kq(page, () => {
+    const { Game: G } = window.KQ;
+    window.__kq.setMinute(1120);
+    window.__kq.place(-34.2, -31.4, -1.9);
+    const inside = new Set();
+    const lost = new Set();
+    for (let s = 0; s < 40; s += 1) {
+      window.__run(1);
+      G.S.crowd.members.filter(G.Shoes.inHall).forEach(function (m) {
+        inside.add(m.id);
+        if (!m.slot.mosque && !m.toMosque && !m.fromMosque && !m.place) lost.add(m.id);
+      });
+      G.S.npcs.agents
+        .filter(
+          (A) => !A.hidden && G.Shoes.inHall(A) && A.goal?.kind === "wander" && !A.path.length,
+        )
+        .forEach((A) => lost.add(A.id));
+    }
+    return { inside: inside.size, lost: [...lost] };
+  });
+  expect(r.inside).toBeGreaterThan(10);
+  expect(r.lost).toEqual([]);
+});
+
 test("AC-M3: after the prayer they walk home, and all night somebody is there", async () => {
   test.setTimeout(120_000);
   const out = await kq(page, () => {

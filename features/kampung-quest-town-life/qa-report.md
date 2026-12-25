@@ -23,5 +23,7 @@ Date 2026-12-25. Two Claude Sonnet 5.6 agents read the whole change (accuracy + 
 | 15  | MEDIUM | building session  | The neighbour of a mission strolled off, or somebody closer took the button, in the middle of the step    | Fixed: they wait beside the hero and come first; test                                             |
 | 16  | LOW    | building session  | Two bubbles over the hero's head when two people greeted him                                              | Fixed: the newer one takes the place of the older                                                 |
 | 17  | MEDIUM | building session  | People stood on the carpet of the mosque in shoes                                                         | Fixed: shoes come off in the hall, for everybody; test                                            |
+| 18  | MEDIUM | building session  | Strollers took a short cut through the prayer hall during Maghrib                                         | Fixed: only who comes to pray or to read goes in; test                                            |
+| 19  | MEDIUM | building session  | A walker straight in front of the hero walked on the spot against him                                     | Fixed: they pass on the left; test                                                                |
 
 Known and left: the rows repeat the movements of one rak'ah for the length of the prayer, as the neighbours have done since the first version (`docs/IDEAS.md`). Not covered: a real phone or tablet.

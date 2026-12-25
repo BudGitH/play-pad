@@ -202,15 +202,15 @@ for (const [what, lost] of Object.entries(LOST))
  * (docs: features/kampung-quest-startup/requirements.md); raise it only with a measured reason.
  */
 const BUDGET = {
-  kampung: { codeKB: 5900, modelKB: 4000, photoKB: 1000, corners: 760000 },
-  haramain: { codeKB: 5900, modelKB: 3500, photoKB: 1200, corners: 325000 },
+  kampung: { codeKB: 5900, modelKB: 4000, photoKB: 1000, titleKB: 220, corners: 760000 },
+  haramain: { codeKB: 5900, modelKB: 3500, photoKB: 1200, titleKB: 220, corners: 325000 },
 };
 
 /** What was fetched and what stands when Start is there. */
 function costs(page) {
   return page.evaluate(() => {
     const ready = performance.getEntriesByName("kq:ready")[0].startTime;
-    const kb = { codeKB: 0, modelKB: 0, photoKB: 0, corners: 0 };
+    const kb = { codeKB: 0, modelKB: 0, photoKB: 0, titleKB: 0, corners: 0 };
     const sets = [];
     for (const r of performance.getEntriesByType("resource")) {
       if (r.startTime > ready) continue;
@@ -222,7 +222,9 @@ function costs(page) {
           ? "codeKB"
           : /textures\//.test(r.name)
             ? "photoKB"
-            : null;
+            : /assets\/menu\//.test(r.name) // pictures and letters of the loading and start screens
+              ? "titleKB"
+              : null;
       if (kind) kb[kind] += Math.round(r.decodedBodySize / 1024);
     }
     window.KQ.Game.S.world.group.traverse(function (o) {

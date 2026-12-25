@@ -35,7 +35,7 @@ const SCRIPT = /^[ \t]*<script src="(js\/[^"?]+\.js)"><\/script>[ \t]*\n/gm;
 const STYLE = /^[ \t]*<link rel="stylesheet" href="([^"?/]+\.css)" \/>[ \t]*\n/gm;
 
 /** A script that runs before the packs and stays a file of its own: `<script src="js/x.js" data-own></script>`. */
-const OWN = /<script src="js\/[^"?]+\.js" data-own><\/script>/g;
+const OWN = /<script src="(js\/[^"?]+\.js)" data-own><\/script>/g;
 
 /** How many scripts the loading bar expects (the small script in index.html). */
 const BAR = /const all = \d+;/;
@@ -126,6 +126,11 @@ export function pack(dir) {
   if (!BAR.test(out)) throw new Error("index.html: the loading bar's script count is not there");
   out = out.replace(BAR, `const all = ${js.length + own + 6};`);
   check(html, out, js);
+  let nth = 0;
+  out = out.replace(OWN, function (tag, name) {
+    nth += 1;
+    return `<script src="${put(`own-${nth}`, "js", minified(dir, name, "js").code)}"></script>`;
+  });
   return { html: out, files };
 }
 

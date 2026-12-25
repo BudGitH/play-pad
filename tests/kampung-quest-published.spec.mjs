@@ -92,7 +92,7 @@ for (const region of ["kampung", "haramain"]) {
     expect(errors).toEqual([]);
     expect(ours.scripts.length).toBeLessThanOrEqual(SCRIPTS);
     const kept =
-      /\/pack\/code-\d-[0-9a-f]{10}\.js$|\?v=[0-9a-f]{10}$|\/three\.min\.js$|\/scripts\/\w+\.js$/;
+      /\/pack\/(?:code|own)-\d-[0-9a-f]{10}\.js$|\?v=[0-9a-f]{10}$|\/three\.min\.js$|\/scripts\/\w+\.js$/;
     expect(ours.scripts.filter((s) => !kept.test(s))).toEqual([]);
     await page.close();
     const theirs = await play(await context.newPage(), `${GAME}&region=${region}`);

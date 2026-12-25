@@ -17,6 +17,7 @@ function packed(o = {}) {
   names.forEach((n) =>
     writeFileSync(join(dir, "js", n + ".js"), `window.order.push("${n}") // end`),
   );
+  writeFileSync(join(dir, "js", "early.js"), `window.order.push("early")`);
   writeFileSync(join(dir, "one.css"), css);
   writeFileSync(join(dir, "two.css"), "a { color: blue }");
   const [one, two] = ["one", "two"].map((n) => `    <link rel="stylesheet" href="${n}.css" />\n`);
@@ -87,12 +88,14 @@ test("a script tag in a comment stays dead, a picture inside the stylesheet is f
 
 test("a script with data-own stays a file of its own before the packs, and the bar counts it", () => {
   const style = `    <script src="js/early.js" data-own></script>\n`;
-  const { html } = packed({
+  const { html, files } = packed({
     style: "",
     names: ["a", "b", "c"],
     bar: `const all = 470;\n    </script>\n${style}    <script>`,
   });
-  assert.ok(html.indexOf("js/early.js") < html.indexOf('src="pack/'));
+  const own = /<script src="(pack\/own-1-[0-9a-f]{10}\.js)"><\/script>/.exec(html);
+  assert.match(files.get(own[1]), /early/);
+  assert.ok(own.index < html.indexOf('src="pack/code-'));
   assert.match(html, /const all = 10;/);
 });
 

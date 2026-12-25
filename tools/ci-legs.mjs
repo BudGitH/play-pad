@@ -233,16 +233,15 @@ export const LEGS = [
   },
   {
     id: "towns",
-    name: "KQ the new towns; the lift and the home",
+    name: "KQ the new towns; the lift and the home; the published copy",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet
-    steps: [kq({ taif: 90, pasir: 150, lift: 90, "home-play": 130 })],
+    steps: [kq({ taif: 90, pasir: 150, lift: 90, "home-play": 130, published: 115 })],
   },
   {
     id: "startup",
-    name: "KQ start-up; the published copy",
-    // 166 s in CI for the first six tests (2026-12-25); four more since (PLAY-041), estimated.
-    // published: local seconds x 1.5 (2026-12-25)
-    steps: [kq({ startup: 270, published: 115 })],
+    name: "KQ start-up",
+    // 166 s in CI for the first six start-up tests (2026-12-25); four more since (PLAY-041), estimated.
+    steps: [kq({ startup: 270, mrt: 200 })],
   },
   {
     id: "nightly",

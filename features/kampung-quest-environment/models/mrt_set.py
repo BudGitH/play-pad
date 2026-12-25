@@ -146,70 +146,12 @@ def booth(m):
         m.box("art:leaflet=ffffff", -1.35, -d - 0.13, 1.03, -1.13, -d - 0.03, 1.24)
 
 
-@model("mrt_psd", ao=0.7)
-def psd(m):
-    """One half-height platform screen panel, 1 m wide and 1.45 m high (the game stretches it between doors)."""
-    m.box("plastic:e6e9eb", -0.5, -0.055, 0, 0.5, 0.055, 0.46, b=0.006)
-    m.box("metal:9aa0a6", -0.5, -0.06, 0, 0.5, 0.06, 0.09)
-    m.box("marking:f2c230", -0.5, -0.062, 0.09, 0.5, 0.062, 0.12)
-    m.box("glass:c3d9e2", -0.5, -0.012, 0.46, 0.5, 0.012, 1.36)
-    m.box("metal:8f959b", -0.5, -0.05, 1.36, 0.5, 0.05, 1.45, b=0.01)
-    m.box("marking:e34b3f", -0.5, -0.0135, 0.95, 0.5, 0.0135, 0.985)
-
-
-@model("mrt_psd_post", ao=0.7)
-def psd_post(m):
-    """The post beside a door opening: a white cabinet with a lamp and a warning label."""
-    m.box("plastic:f1f3f4", -0.075, -0.10, 0, 0.075, 0.10, 1.47, b=0.015, seg=2)
-    m.box("metal:9aa0a6", -0.08, -0.105, 0, 0.08, 0.105, 0.09)
-    m.box(GREEN, -0.03, -0.103, 1.33, 0.03, 0.103, 1.38)
-    m.card("art:door_label", 0, -0.102, 1.02, 0.12, 0.18)
-
-
-@model("mrt_seat", ao=0.7)
-def seat(m):
-    """A platform bench: four shaped seats on a steel beam, 2.0 m long."""
-    m.sweep("metal:8f959b", [(-1.0, 0, 0.36), (1.0, 0, 0.36)], prof=[(-0.05, -0.03), (0.05, -0.03), (0.05, 0.03), (-0.05, 0.03)])
-    for x in (-0.72, 0.72):
-        m.box("metal:8f959b", x - 0.03, -0.03, 0.02, x + 0.03, 0.03, 0.34)
-        m.box("metal:8f959b", x - 0.05, -0.20, 0, x + 0.05, 0.20, 0.02)
-    prof = [(-0.23, 0.42), (-0.20, 0.44), (-0.05, 0.415), (0.10, 0.42), (0.155, 0.46), (0.195, 0.60), (0.235, 0.81),
-            (0.258, 0.805), (0.22, 0.60), (0.18, 0.44), (0.11, 0.395), (-0.05, 0.39), (-0.20, 0.412)]
-    for i in range(4):
-        x = -0.75 + i * 0.5
-        m.prism("plastic:@seat=2f7f8c", prof, x - 0.225, x + 0.225, plane="yz", b=0.006)
-        m.box("metal:8f959b", x - 0.04, -0.08, 0.38, x + 0.04, 0.08, 0.41)
-
-
 @model("mrt_lean", ao=0.7)
 def lean(m):
     """The angled steel lean bar by the lift."""
     for x in (-0.6, 0.6):
         m.sweep("metal:8f959b", [(x, 0.12, 0), (x, 0.12, 0.62), (x, 0.0, 0.80)], 0.025, 8, up=(1, 0, 0))
     m.cbox("plastic:@seat=2f7f8c", 0, -0.02, 0.82, 1.4, 0.22, 0.05, b=0.02, seg=2, rx=-28)
-
-
-@model("mrt_display", ground=False, ao=0.4)
-def display(m):
-    """The hanging next-train display, readable from both ends of the platform; hangs from z = 0 down to -0.95."""
-    for y in (-0.62, 0.62):
-        m.cyl("metal:8f959b", 0, y, -0.47, 0.018, 0.47, seg=8)
-    m.box("plastic:1b1f23", -0.07, -0.85, -0.95, 0.07, 0.85, -0.47, b=0.02, seg=2)
-    for s in (-1, 1):
-        a, b = (0.85, -0.85) if s < 0 else (-0.85, 0.85)
-        x = s * 0.0725
-        m.quad("artLit:next_train", (x, a * 0.96, -0.93), (x, b * 0.96, -0.93), (x, b * 0.96, -0.49), (x, a * 0.96, -0.49))
-
-
-@model("mrt_nameboard", ao=0.4)
-def nameboard(m):
-    """A free-standing platform name board (its face is the game's station sign, drawn over the panel)."""
-    for x in (-1.05, 1.05):
-        m.cyl("metal:8f959b", x, 0, 0, 0.03, 2.25, seg=10)
-    m.box("plastic:23282d", -1.12, -0.035, 1.45, 1.12, 0.035, 2.2, b=0.012)
-    m.card("artLit:@name", 0, -0.0365, 1.825, 2.16, 0.68)
-    with m.at(rz=180):
-        m.card("artLit:@name", 0, -0.0365, 1.825, 2.16, 0.68)
 
 
 @model("mrt_totem", ao=0.5)

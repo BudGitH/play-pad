@@ -219,10 +219,11 @@
         );
       })();
     </script>
+    <!-- first and never packed with others (data-own): the loading line names its stops with these two -->
+    <script src="js/data/region.js" data-own></script>
+    <script src="js/data/menu-pics.js" data-own></script>
     <script src="three.min.js"></script>
     <!-- data -->
-    <script src="js/data/region.js"></script>
-    <script src="js/data/menu-pics.js"></script>
     <!-- the big generated files (js/*-data*.js) have no tag here: KQ.Files loads them; after adding one: npm run kq:files -->
     <script src="js/data/file-tables.js"></script>
     <script src="js/data/files.js"></script>

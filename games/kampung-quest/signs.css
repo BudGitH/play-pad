@@ -634,6 +634,7 @@
 #kq .is-new #kqStart {
   min-height: 52px;
   background: var(--kq-sign);
+  color: #fff;
   font-size: 16px;
 }
 #kq .is-new #kqStart .kq-ic {

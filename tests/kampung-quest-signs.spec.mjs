@@ -123,7 +123,7 @@ test("the start pictures and the font are light, and Play works without them", a
 
 test("a returning player finds the hero waiting and the day on Play", async ({ browser }) => {
   const page = await play(browser);
-  await kq(page, () => window.KQ.Game.Audio.setMuted(true));
+  await kq(page, () => window.KQ.Game.Actions.setMuted(true));
   await kq(page, () => window.KQ.Game.Loop.save());
   await page.reload();
   await loaded(page);
@@ -138,7 +138,7 @@ test("a returning player finds the hero waiting and the day on Play", async ({ b
   await page.locator('.kq-hero-card[data-hero="girl"]').click();
   await page.locator("#kqNew").click();
   await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 40_000 }).toBe(true);
-  const now = () => [window.__kq.hero().hero, window.KQ.Game.Audio.debug().muted];
+  const now = () => [window.__kq.hero().hero.gender, window.KQ.Game.Audio.debug().muted];
   expect(await kq(page, now), "the hero picked, and the sound still off").toEqual(["girl", true]);
 });
 

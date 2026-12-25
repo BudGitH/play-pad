@@ -45,6 +45,12 @@
     max-height: max(45vh, 260px);
   }
 }
+/* a small phone on its side: the sheet stands beside the mat, so it may take the height there is */
+@media (max-height: 339px) {
+  #kq .kq-sheet-box:has(.kq-mat) {
+    max-height: calc(100vh - 24px);
+  }
+}
 /* the prayer card's "My mat" button is just the mat icon (its name stays for screen readers), so the
    Change view / Lay mat / My mat row fits on one line on a phone */
 #kq .kq-step-extra.kq-mat-edit {

@@ -118,7 +118,7 @@
     out.rock.color.setRGB(1.08, 0.96, 0.84);
     out.limestone.color.setRGB(1.04, 0.97, 0.86);
     out.sandstone.color.setRGB(1.1, 0.96, 0.78);
-    out.stone.color.setRGB(1.02, 0.94, 0.84);
+    out.stone.color.setRGB(1.38, 1.34, 1.24); // near the pale granite of the mountains
     out.dust.userData.cast = false;
     out.sand.userData.cast = false;
     out.dirt.userData.cast = false;

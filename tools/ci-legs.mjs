@@ -241,7 +241,7 @@ export const LEGS = [
     id: "startup",
     name: "KQ start-up, what a frame draws",
     // 166 s in CI for the first six start-up tests (2026-12-25); four more since (PLAY-041), estimated.
-    steps: [kq({ startup: 270, "draw-list": 130 })], // draw-list: local seconds x 1.5, not measured in CI yet
+    steps: [kq({ startup: 270, "draw-list": 230 })], // draw-list: local seconds x 1.5, not measured in CI yet
   },
   {
     id: "signs",

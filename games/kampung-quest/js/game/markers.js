@@ -42,13 +42,53 @@
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), beaconMaterial(color, 0.95));
     gem.position.y = 2.6;
     g.add(beam, ring, gem);
-    g.userData = { gem, ring };
+    g.userData = { gem, ring, beam };
     g.visible = false;
     return g;
   }
 
   /** How far the middle of the star is above the head (m). */
   const STAR_GAP = 0.36;
+
+  /** How many arrows the way on the ground can have (nav-guide.js uses fewer). */
+  const WAY_MAX = 16;
+
+  /** The arrows of the way on the ground: flat chevrons, one draw call, empty at first. */
+  function makeWay(scene) {
+    const v = [0, 0.8, 0.46, -0.05, 0.46, -0.6, 0, 0.2, -0.46, -0.6, -0.46, -0.05];
+    const pos = [];
+    for (let i = 0; i < v.length; i += 2) pos.push(v[i], 0, v[i + 1]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex([0, 1, 3, 1, 2, 3, 0, 3, 5, 5, 3, 4]);
+    const mat = beaconMaterial(0xffffff, 0.92);
+    mat.side = THREE.DoubleSide;
+    const mesh = new THREE.InstancedMesh(geo, mat, WAY_MAX);
+    mesh.name = "wayArrows";
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    scene.add(mesh);
+    return mesh;
+  }
+
+  /** Lay the way's arrows: `way` = { color, big (at the wheel), list: [{x, z, yaw}] }, or null to clear. */
+  function showWay(M, way, heightAt) {
+    const list = way ? way.list.slice(0, WAY_MAX) : [];
+    M.way.count = list.length;
+    M.way.visible = list.length > 0;
+    if (!list.length) return;
+    M.way.material.color.set(way.color);
+    list.forEach(function (d, i) {
+      DUMMY.position.set(d.x, heightAt(d.x, d.z) + 0.07, d.z);
+      DUMMY.rotation.set(0, d.yaw, 0);
+      DUMMY.scale.setScalar(way.big ? 2.4 : 1);
+      DUMMY.updateMatrix();
+      M.way.setMatrixAt(i, DUMMY.matrix);
+    });
+    DUMMY.scale.setScalar(1);
+    M.way.instanceMatrix.needsUpdate = true;
+  }
 
   /** Draw the gold star canvas texture used above mission givers. */
   function starTexture() {
@@ -106,6 +146,7 @@
       food: makeBeacon(0xff9f0a),
       goto: makeBeacon(0x38bdf8), // the "go here" place picked on the full map (blue; the mission stays pink)
       trail: makeTrail(scene),
+      way: makeWay(scene),
       starTex: starTexture(),
       trailPts: [],
       time: 0,
@@ -137,9 +178,9 @@
 
   /**
    * Show a beacon at a position (bobbing and pulsing unless motion is reduced), or hide it when
-   * there is none.
+   * there is none. With `hero` given its beam grows with the distance: seen over the roofs from far, slim close by.
    */
-  function placeBeacon(beacon, pos, y, t, still) {
+  function placeBeacon(beacon, pos, y, t, still, hero) {
     if (!pos) {
       beacon.visible = false;
       return;
@@ -151,6 +192,11 @@
     u.gem.rotation.y = still ? 0 : t * 1.6;
     const s = still ? 1 : 1 + Math.sin(t * 3) * 0.08;
     u.ring.scale.set(s, s, 1);
+    const far = hero ? Math.hypot(pos.x - hero.x, pos.z - hero.z) : 0;
+    const wide = U.clamp(far / 25, 1, 4);
+    const tall = U.clamp(far / 18, 1, 5);
+    u.beam.scale.set(wide, tall, wide);
+    u.beam.position.y = 4.5 * tall;
   }
 
   const DUMMY = new THREE.Object3D();
@@ -196,10 +242,10 @@
   function update(M, dt, view) {
     M.time += dt;
     const still = view.reduced;
-    placeBeacon(M.mission, view.mission, view.missionY || 0, M.time, still);
+    placeBeacon(M.mission, view.mission, view.missionY || 0, M.time, still, view.hero);
     placeBeacon(M.mosque, view.mosque, view.mosqueY || 0, M.time, still);
     placeBeacon(M.food, view.food, view.foodY || 0, M.time, still);
-    placeBeacon(M.goto, view.goto, view.gotoY || 0, M.time, still);
+    placeBeacon(M.goto, view.goto, view.gotoY || 0, M.time, still, view.hero);
     M.trail.material.opacity = still ? 0.8 : 0.55 + Math.sin(M.time * 4) * 0.3;
     Object.keys(M.stars).forEach(function (id) {
       const spr = M.stars[id];
@@ -207,5 +253,5 @@
     });
   }
 
-  G.Markers = { create, update, showTrail, starFor };
+  G.Markers = { create, update, showTrail, showWay, starFor };
 })((window.KQ = window.KQ || {}));

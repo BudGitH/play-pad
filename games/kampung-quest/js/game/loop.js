@@ -149,6 +149,7 @@
       s.hudDirty = false;
       G.HudView.update(s.sim, G.Audio.isMuted());
       G.MapTarget.check(s);
+      G.NavGuide.update(s);
       refreshMarkers();
       G.Collectibles.sync(s.collect, s.sim.missions.progress(), s.sim.missions.isPausedNow());
       G.MissionFlow.syncStars();
@@ -168,10 +169,12 @@
       mosque: mosque && { x: mosque.x, z: mosque.z },
       food: G.Nudge.markerPos(),
       goto: G.MapTarget.pos(s),
+      hero: { x: s.player.pos.x, z: s.player.pos.z },
       reduced: G.Settings.reduced(),
     };
     if (s.markerView.goto)
       s.markerView.gotoY = s.world.heightAt(s.markerView.goto.x, s.markerView.goto.z);
+    G.Markers.showWay(s.markers, pf.guide ? null : G.NavGuide.trail(), s.world.heightAt); // the way to the mosque goes first
   }
 
   /** What the radar / map draws for a span in metres: centred on the hero, with heading and blips (map-markers.js). `opts`: { rotate, labels }. */

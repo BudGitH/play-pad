@@ -259,7 +259,7 @@ for (const [name, viewport] of [
     }
     await expect(page.locator(".kq-wd-tab").first()).toBeVisible();
     await page.locator('.kq-wd-tab[data-tab="outfit"]').tap();
-    const panel = page.locator(".kq-wd-panel");
+    const panel = page.locator(".kq-wd-scroll"); // the saved looks and the tiles scroll as one list (PLAY-034)
     const size = await panel.evaluate((e) => [e.clientHeight, e.scrollHeight]);
     expect(size[0], "room for a row of tiles").toBeGreaterThan(80);
     expect(size[1], "more tiles below").toBeGreaterThan(size[0]);

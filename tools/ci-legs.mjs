@@ -226,9 +226,16 @@ export const LEGS = [
   },
   {
     id: "visits",
-    name: "KQ visits: the clinic, an experience in every shop; start-up",
-    // local seconds x 1.5 (visits, clinic 2026-12-24; startup 2026-12-25), not measured in CI yet
-    steps: [kq({ visits: 170, clinic: 60, startup: 220 })],
+    name: "KQ visits: the clinic, every shop; menus at every size, the way there",
+    // local seconds x 1.5 (2026-12-24), not measured in CI yet
+    // menus and navigation: local seconds x 1.5 (2026-12-25), not measured in CI yet
+    steps: [kq({ visits: 170, clinic: 60, menus: 130, navigation: 130 })],
+  },
+  {
+    id: "startup",
+    name: "KQ start-up",
+    // 166 s in CI on 2026-12-25 (one run, so rounded up). Room for the next specs of the boot.
+    steps: [kq({ startup: 200 })],
   },
   {
     id: "nightly",

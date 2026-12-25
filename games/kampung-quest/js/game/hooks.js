@@ -247,6 +247,7 @@
     holy: () => (KQ.Holy && KQ.Holy.debug ? KQ.Holy.debug() : null),
     greetings: () => G.Greetings.debug(),
     map: () => G.BigMap.debug(),
+    nav: () => (started() ? G.NavGuide.debug() : null), // the way to the go-here place and the mission
     vehicles: () => G.Vehicles.debug(),
     mounts: () => G.Mounts.debug(),
     mountAct: (id) => G.Mounts.press(id),

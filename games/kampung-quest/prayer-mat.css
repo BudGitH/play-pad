@@ -42,7 +42,7 @@
 /* a bottom sheet on a phone: tabs and footer stay, nothing taller than 45 % of the screen */
 @media (max-width: 699px), (max-height: 339px) {
   #kq .kq-sheet-box:has(.kq-mat) {
-    max-height: 45vh;
+    max-height: max(45vh, 260px);
   }
 }
 /* the prayer card's "My mat" button is just the mat icon (its name stays for screen readers), so the

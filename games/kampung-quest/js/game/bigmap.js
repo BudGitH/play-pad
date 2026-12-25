@@ -139,7 +139,7 @@
   /** The line under a place's name on its card: how far, or that it is in the other city. */
   function infoText(p) {
     if (p.city !== B.heroCity)
-      return "This is in " + CITY_NAME[p.city] + ". Take the bus to get there.";
+      return "In " + CITY_NAME[p.city] + ". The blue line leads to the bus or the train.";
     const h = G.S.player.pos;
     const d = Math.hypot(p.x - h.x, p.z - h.z);
     if (d <= p.reach) return "You are here!";
@@ -174,8 +174,8 @@
     );
     card.appendChild(head);
     card.appendChild(B.refs.dist);
-    B.refs.goBtn = p.city === B.heroCity ? goButton(p) : null;
-    if (B.refs.goBtn) card.appendChild(B.refs.goBtn);
+    B.refs.goBtn = goButton(p);
+    card.appendChild(B.refs.goBtn);
   }
 
   /** The Go here / Stop going here button of the card. */
@@ -201,7 +201,7 @@
     list.appendChild(
       U.el("p", {
         cls: "kq-small",
-        text: "Blue arrow: you. Pink pin: your mission. Blue ring: where you are going. Tap a place to find it.",
+        text: "Tap a place, then Go here. The line shows the way.",
       }),
     );
     G.MapPlaces.list(G.S, B.city)
@@ -210,12 +210,18 @@
       .forEach((p) => list.appendChild(listRow(p)));
   }
 
+  /** A tap on a row: zoom to the place. Where the list floats over the map it folds, or it would hide Go here. */
+  function pickRow(id) {
+    if (getComputedStyle(B.refs.list).position === "absolute") toggleList(false);
+    focus(id);
+  }
+
   /** One row of the Places list. */
   function listRow(p) {
     const k = KQ.PLACES.KINDS[p.kind];
     return U.el(
       "button",
-      { type: "button", cls: "kq-bm-item", "data-place": p.id, on: { click: () => focus(p.id) } },
+      { type: "button", cls: "kq-bm-item", "data-place": p.id, on: { click: () => pickRow(p.id) } },
       U.el("span", { cls: "kq-bm-chip", style: chipStyle(k) }, G.Pictures.icon(k.icon)),
       U.el("span", { text: p.label }),
     );

@@ -59,7 +59,7 @@
         reach: 3,
         node: spot ? spot.node : undefined,
       },
-      SIM().HINT + ". Follow the blue arrow!",
+      SIM().HINT + ". Follow the blue line!",
     );
     return true;
   }

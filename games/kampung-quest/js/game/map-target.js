@@ -21,12 +21,22 @@
   const is = (place) =>
     Boolean(T.place && place && T.place.id === place.id && T.place.city === place.city);
 
+  /** Farther than this (m) the message suggests a ride. */
+  const FAR = 150;
+
   /** Make a place the go-here target (replacing the last one) and say so (`say` replaces the usual line). */
   function set(place, say) {
     T.place = Object.assign({}, place);
     G.S.hudDirty = true;
+    const to = pos(G.S);
+    const h = G.S.player.pos;
+    const far = to && !G.Vehicles.mounted() && Math.hypot(to.x - h.x, to.z - h.z) > FAR;
     G.UI.toast(
-      say || "Going to " + place.label + ". Follow the blue arrow!",
+      say ||
+        "Going to " +
+          place.label +
+          ". Follow the blue line!" +
+          (far ? " It's far: try a car." : ""),
       "hint",
       4200,
       "gohere",
@@ -47,37 +57,46 @@
     else set(place);
   }
 
-  /** Where to point at (x, z) while the hero is in the target's city, else null. */
+  /**
+   * Where to point at (x, z): the place itself, or, while the hero is in the other city, the bus or train that goes
+   * there (whichever is nearer). Null without a target.
+   */
   function pos(s) {
     const p = T.place;
-    return p && p.city === G.MapPlaces.cityNow(s) ? { x: p.x, z: p.z } : null;
+    if (!p) return null;
+    if (p.city === G.MapPlaces.cityNow(s)) return { x: p.x, z: p.z };
+    const h = s.player.pos;
+    const far = (q) => Math.hypot(q.x - h.x, q.z - h.z);
+    return rides(s).sort((a, b) => far(a) - far(b))[0] || null;
   }
 
-  /** Per-tick: clear the target when the hero has arrived (or left the city); a little cheer on arrival. */
+  /** Where the ways to the other city start in this one: the bus stop and the fast train's station. */
+  function rides(s) {
+    const city = G.MapPlaces.cityNow(s);
+    const R = KQ.WorldParts.RAIL;
+    const ids = [city === "madinah" ? "busStop" : "miqat"].concat(R && R[city] ? [R[city].id] : []);
+    return ids
+      .map((id) => s.world.pois[id])
+      .filter(Boolean)
+      .map((poi) => ({ x: poi.pos.x, z: poi.pos.z }));
+  }
+
+  /** At the wheel one arrives at the kerb, not at the door (m). */
+  const KERB = 14;
+
+  /** Per-tick: clear the target when the hero has arrived, with a little cheer. In the other city it waits. */
   function check(s) {
     const p = T.place;
     if (!p) return;
-    if (p.city !== G.MapPlaces.cityNow(s)) return clear();
+    if (p.city !== G.MapPlaces.cityNow(s)) return;
     const h = s.player.pos;
-    if (!KQ.Sim.MapView.arrived(h.x, h.z, p.x, p.z, p.reach)) return;
+    const reach = G.Vehicles.mounted() ? Math.max(p.reach || 0, KERB) : p.reach;
+    if (!KQ.Sim.MapView.arrived(h.x, h.z, p.x, p.z, reach)) return;
     T.place = null;
     s.hudDirty = true;
     G.UI.dismissToast("gohere");
     G.UI.toast("You are here: " + p.label + "!", "good", 3600);
   }
 
-  /** The walking route from the hero to the target on the full map: points [{x, z}], straight if no path is known. */
-  function route(s) {
-    const p = T.place;
-    const h = s.player.pos;
-    if (!p || p.city !== G.MapPlaces.cityNow(s)) return null;
-    const pts =
-      p.node != null && s.npcs && s.npcs.pathP
-        ? G.Path.toNode(s.npcs.pathP, h.x, h.z, p.node)
-        : null;
-    const start = { x: h.x, z: h.z };
-    return [start].concat(pts || [], [{ x: p.x, z: p.z }]);
-  }
-
-  G.MapTarget = { COLOR, active, is, set, clear, toggle, pos, check, route };
+  G.MapTarget = { COLOR, active, is, set, clear, toggle, pos, check };
 })((window.KQ = window.KQ || {}));

@@ -56,11 +56,14 @@
     lay("paving", h + 0.2, w, k);
   }
 
-  /** Is a place along street r within d metres of a zebra crossing or of another street? */
+  /** Is a place along street r within d metres of a zebra crossing of another street or of a park path? */
   function busy(L, r, t, d) {
     const { roads, zebras } = L.pasir;
     if (zebras.some(([id, at]) => id === r.id && Math.abs(at - t) < d)) return true;
     if (r.to === 0 && t > -d - 4) return true;
+    const path = (q) =>
+      q.axis !== r.axis && q.from < r.at && q.to > r.at - 8 && Math.abs(q.at - t) < 2;
+    if (L.pasir.paths.some(path)) return true;
     return roads.some((q) => {
       const meets = q.axis !== r.axis && r.at >= q.from - 1 && r.at <= q.to + 1;
       return meets && Math.abs(q.at - t) < d + 4;

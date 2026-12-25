@@ -24,7 +24,7 @@
     patch(B, "paving", { x0: b.x0 - 1, x1: b.x1 + 1, z0: b.z1 + 1, z1: b.z1 + 4.2 }, PAVE, 0xf0e2c6); // prettier-ignore
     patch(B, "paving", { x0: W.x1, x1: 833, z0: b.z0 - 4.2, z1: b.z0 - 1 }, PAVE, 0xf0e2c6);
     P.BlockPlay.build(B, ctx);
-    benches(B, ctx, [[812, b.z0 - 2.4, PI], [821.8, -93, PI / 2], [821.8, -89, PI / 2], [828, b.z0 - 2.4, PI], [830, b.z1 + 3.2, 0]]); // prettier-ignore
+    benches(B, ctx, [[812, b.z0 - 2.4, PI], [821.8, -93, PI / 2], [821.8, -89, PI / 2], [828, b.z0 - 2.4, PI], [830, b.z1 + 1.5, 0]]); // prettier-ignore
     put(B, "b483_zone", 836.5, 0, -98.3, 0);
     K().col(ctx, 834.9, 838.1, -98.45, -98.15, "sign");
     board(B, { x: 836.5, y: 0.8, z: -98.22, w: 2.3, h: 0.36, text: "PASIR RIS ZONE 4", bg: "#8a4f2c", fg: "#f6e2b0" }); // prettier-ignore

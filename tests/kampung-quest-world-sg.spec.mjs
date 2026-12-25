@@ -73,10 +73,10 @@ test("walk from the kampung into the town centre: no wall at the old edge", asyn
 
 test("the NEW outer edge stops the hero (a wall, not the old box)", async () => {
   await kq(page, () => {
-    window.__kq.place(window.KQ.WorldParts.LAYOUT.bounds.x1 - 40, 4.8, Math.PI / 2, true);
+    window.__kq.place(window.KQ.WorldParts.LAYOUT.extent.x1 - 40, 4.8, Math.PI / 2, true);
   });
   const end = await walk(20_000);
-  const edge = await kq(page, () => window.KQ.WorldParts.LAYOUT.bounds.x1);
+  const edge = await kq(page, () => window.KQ.WorldParts.LAYOUT.extent.x1);
   expect(end.x, JSON.stringify(end)).toBeLessThan(edge + 0.5);
   expect(end.x, "it walked up to the edge, not short of it").toBeGreaterThan(edge - 14);
 });
@@ -136,7 +136,7 @@ for (const [from, to, x0, x1] of [
 }
 
 /** Call the bus to a stop, press the Bus action, ride; returns the ride's debug at each stage. */
-async function rideBus(dir, stand, stopId, destId) {
+async function rideBus(dir, stand, stopId) {
   await kq(page, ([x, z, yaw]) => window.__kq.place(x, z, yaw, true), stand);
   const first = await kq(page, (d) => window.__kq.summonBus(d), dir);
   expect(first, "the bus is on its way (its first stop may be Gelam Bay)").toBeTruthy();
@@ -161,16 +161,15 @@ async function rideBus(dir, stand, stopId, destId) {
   }
   expect(d.phase, JSON.stringify(d)).toBe("wait");
   expect(d.inside, "the hero is inside the bus").toBe(true);
-  expect(d.to).toBe(destId);
   return d;
 }
 
-for (const [label, dir, stand, stopId, destId, ex] of [
-  ["town centre -> kampung", -1, [114, 5, Math.PI], "bus_town", "bus_stop", 24],
-  ["kampung -> town centre", 1, [-24, -5, 0], "bus_stop_n", "bus_town_n", 110],
+for (const [label, dir, stand, stopId, destId, town, ex] of [
+  ["town centre -> kampung", -1, [114, 5, Math.PI], "bus_town", "bus_stop", "Kampung", 24],
+  ["kampung -> town centre", 1, [-24, -5, 0], "bus_stop_n", "bus_town", "Town Centre", 110],
 ]) {
   test("bus 21 " + label + ": doors, card reader, seat, ride the road, middle door", async () => {
-    await rideBus(dir, stand, stopId, destId);
+    await rideBus(dir, stand, stopId);
     // the bus drives off with the hero in it
     const a = await kq(page, () => window.__kq.busRide());
     let b = a;
@@ -182,8 +181,9 @@ for (const [label, dir, stand, stopId, destId, ex] of [
     }
     expect(b.inside, "aboard while it drives").toBe(true);
     expect(Math.abs(b.hero.x - a.hero.x), "the hero is carried along the road").toBeGreaterThan(8);
-    // skip: the bus is put at the next stop, its doors open, the hero walks out onto the pavement
-    await kq(page, () => document.querySelector(".kq-skip-ride").click());
+    // pick a town: the bus is put at its stop, its doors open, the hero walks out onto the pavement (PLAY-036)
+    await page.locator("button", { hasText: "Pick a town" }).click();
+    await page.locator("button", { hasText: town }).first().click();
     let end = null;
     for (let i = 0; i < 80 && !(end && end.phase === "idle"); i += 1) {
       end = await kq(page, () => {
@@ -192,7 +192,7 @@ for (const [label, dir, stand, stopId, destId, ex] of [
       });
     }
     expect(end.phase, JSON.stringify(end)).toBe("idle");
-    expect(end.bus.here, "the bus stands at the other town's stop").toBe(destId);
+    expect(end.bus.here.replace(/_n$/, ""), "the bus stands at the other town's stop").toBe(destId);
     expect(
       Math.abs(end.hero.x - ex),
       "the hero is at that stop: " + JSON.stringify(end.hero),

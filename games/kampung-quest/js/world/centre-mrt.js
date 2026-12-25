@@ -41,7 +41,8 @@
     [x0, x1 - 0.5].forEach((x) =>
       B.aabb("paint", x, deckY, M.trackZ - 1.2, x + 0.5, deckY + 0.9, M.trackZ + 1.2, 0xc0392b),
     );
-    for (let x = x0 + 12; x < x1; x += 18) {
+    for (let at = x0 + 12; at < x1; at += 18) {
+      const x = at === 480 ? 477.4 : at; // not on the pavement of the street into Pasir Ris
       if (Math.abs(x - ctx.L.centre.ns.x) < 9) continue;
       put(B, "viaduct_pier", x, 0, zc);
       K().col(ctx, x - 0.9, x + 0.9, zc - 0.95, zc + 0.95, "pillar");

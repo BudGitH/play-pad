@@ -6,6 +6,7 @@
 //   - the Ta'if courses run over free ground; low tier stays at 400 draw calls or fewer.
 // Run: PW_PORT=5861 npx playwright test tests/kampung-quest-taif.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
+import { followArrow } from "./kq-mission-arrow.mjs";
 
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low&region=haramain";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
@@ -119,6 +120,19 @@ test("the courses of the Ta'if missions run over free ground", async () => {
     );
   });
   expect(bad).toEqual([]);
+});
+
+test("the arrow leads through every mission of Ta'if to its party", async () => {
+  const ids = await kq(page, () => {
+    window.__kq.allMissions(true); // not only today's
+    window.__kq.place(1043.2, -19.8, 0);
+    const all = window.KQ.Sim.MISSIONS_FLEX.filter((m) => m.id.startsWith("tf_"));
+    // (those on the move are played in kampung-quest-missions-go.spec.mjs)
+    return all.filter((m) => m.steps.every((s) => s.type !== "course")).map((m) => m.id);
+  });
+  expect(ids.length).toBeGreaterThanOrEqual(2);
+  for (const id of ids)
+    expect(await kq(page, followArrow, id), id).toEqual({ bad: [], over: true, party: id });
 });
 
 test("the prayer in the mosque faces west", async () => {

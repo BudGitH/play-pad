@@ -232,10 +232,10 @@ export const LEGS = [
     steps: [kq({ visits: 170, clinic: 60, menus: 130, navigation: 130, "missions-go": 100 })],
   },
   {
-    id: "taif",
-    name: "KQ Ta'if: the third town and its cable car",
+    id: "towns",
+    name: "KQ the new towns: Pasir Ris, Ta'if and the cable car",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet
-    steps: [kq({ taif: 75 })],
+    steps: [kq({ taif: 90, pasir: 150 })],
   },
   {
     id: "startup",

@@ -114,13 +114,13 @@
     G.UI.toast("The lift is resting. Try again in a little while.", "hint", 4200);
   }
 
-  /** Seen from the lobby, a little from the side: the doors, the hero before them and in the lift, and the doors shut on him. */
-  const lobbyShot = (st, cut) => ({
+  /** Seen from the lobby, a little from the side: the doors, the hero before them and in the lift, and the doors shut on him. `side` = how far from the side (rad). */
+  const lobbyShot = (st, cut, side = 0.4) => ({
     dur: 0.01,
     start() {
       const { x, z, heading } = st.stand;
       const at = { x, y: S().player.pos.y, z };
-      const { yaw } = G.CamScene.plan([at, st.out], heading + 0.4, LOBBY * G.Camera.FIG, 0.8);
+      const { yaw } = G.CamScene.plan([at, st.out], heading + side, LOBBY * G.Camera.FIG, 0.8);
       G.Camera.shot({
         target: S().player.pos,
         yaw,
@@ -168,6 +168,7 @@
       Q().turn(st.call.heading, 0.2),
       call(() => st.doors, 1 + Math.min(AWAY, st.floors - 1), 1, 1),
       street(1, true),
+      lobbyShot(st, false, 0), // round to the front: else the door leaf hides him inside
       Q().walk(st.stand),
       Q().walk(st.cavity),
       Q().turn(st.out.heading, 0.35),

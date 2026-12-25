@@ -55,7 +55,17 @@
   function shot(x, z, yaw, dist, lift, pitch) {
     const rate = info.cut > 0 ? 200 : 4; // the first frames of a scene are a cut, the rest pans
     info.cut -= 1;
-    G.Camera.shot({ target: pt(x, 0, z), yaw, pitch, dist, lift, rate, follow: true, open: true });
+    G.Camera.shot({
+      target: pt(x, 0, z),
+      yaw,
+      pitch,
+      dist,
+      lift,
+      rate,
+      follow: true,
+      open: true,
+      near: G.CamScene.NEAR,
+    });
   }
 
   /** Begin a filmed scene: its name, a cut to its first view, and the screen comes back. */

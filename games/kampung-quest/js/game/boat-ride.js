@@ -79,6 +79,7 @@
       rate: 3,
       open: true,
       near: 4,
+      hold: 15,
     });
   }
 

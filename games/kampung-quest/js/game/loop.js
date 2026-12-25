@@ -148,7 +148,6 @@
   function stepUi(dt) {
     const s = S();
     s.uiT += dt;
-    G.MouseLook.update();
     const targets = G.Interact.find();
     s.targets = targets;
     s.target = targets[0] || null;
@@ -334,6 +333,7 @@
   function frame(dt, skipRender) {
     const s = S();
     if (!s.started) return;
+    G.MouseLook.update(); // also while paused: the menu needs the pointer
     if (s.paused || s.hidden) {
       if (!skipRender) renderFrame(0);
       return;

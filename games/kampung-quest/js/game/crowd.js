@@ -28,6 +28,8 @@
   const DRAW_CAP = { low: 96, med: 170, high: 320 };
   /** Half the width (m) of the lane between the camera and the hero that is kept clear of people. */
   const WAY_HALF = 0.55;
+  /** From farther off than this (m) nobody fills the picture. */
+  const WAY_LONG = 12;
   /** A shopkeeper takes a place in the crowd before a passer-by who is this much nearer (m): no stall without a cook. */
   const STAFF_FIRST = 26;
   const RECONCILE_S = 0.4;
@@ -357,13 +359,14 @@
   }
 
   /**
-   * Somebody who walks between the camera and the hero, near the camera: a back that fills the picture. They walk on,
+   * Somebody who walks on the line from the camera to the hero: a back that hides him. They walk on,
    * they are just not drawn for that moment (whoever stands beside the hero, or waves at him, always is).
    */
   function inTheWay(m, hero) {
     const c = G.Camera.state.cam.position;
     const [ux, uz] = [hero.x - c.x, hero.z - c.z];
     const len = Math.hypot(ux, uz) || 1;
+    if (len > WAY_LONG) return false;
     const along = ((m.x - c.x) * ux + (m.z - c.z) * uz) / len;
     if (along < -0.5 || along > len - (m.waveT > 0 ? 1.6 : 0.7)) return false;
     return Math.abs((m.x - c.x) * uz - (m.z - c.z) * ux) / len < WAY_HALF;

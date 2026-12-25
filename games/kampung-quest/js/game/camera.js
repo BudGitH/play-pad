@@ -4,13 +4,15 @@
  *          behind the hero, a spring arm that pulls in so it never clips walls, and a fixed
  *          "frame" mode (respectful side angle) used during wudu and prayer.
  * BUSINESS CONTEXT: AC-2 (orbit, never clips buildings), AC-8 (the child watches the hero
- *   take each posture), AC-15 (no shake or bob; reduced motion has nothing to switch off).
+ *   take each posture), AC-15 (no shake or bob; with reduced motion a scripted view cuts instead of gliding).
  * DEPENDENCIES: THREE, util.js, input.js, collide.js.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
+  /** Radians per pixel of a drag, sideways and up. */
+  const DRAG = { x: 0.0058, y: 0.004 };
   /**
    * The cameras were framed for a toy hero 0.96 m tall; the figures are real now (the hero is about 1.4 m), so every
    * framing length (the pivot's height, the orbit distances, a scripted shot's `dist` and `lift`) is that framing
@@ -100,8 +102,8 @@
     if (!free) return;
     if (look.x || look.y) C.idle = 0;
     else C.idle += dt;
-    C.yaw -= look.x * 0.0058;
-    C.pitch = U.clamp(C.pitch + look.y * 0.004, LOOK_UP, LOOK_DOWN);
+    C.yaw -= look.x * DRAG.x;
+    C.pitch = U.clamp(C.pitch + look.y * DRAG.y, LOOK_UP, LOOK_DOWN);
     C.dist = U.clamp(C.dist + look.zoom, MIN_DIST, MAX_DIST);
   }
 
@@ -114,8 +116,8 @@
     if (C.frame.fixed) return;
     if (look.x || look.y || look.zoom || look.held) t.idle = 0;
     else t.idle += dt;
-    t.yaw = Math.atan2(Math.sin(t.yaw - look.x * 0.0058), Math.cos(t.yaw - look.x * 0.0058));
-    t.pitch = U.clamp(t.pitch + look.y * 0.004, LOOK_UP - C.pitch, LOOK_DOWN - C.pitch);
+    t.yaw = Math.atan2(Math.sin(t.yaw - look.x * DRAG.x), Math.cos(t.yaw - look.x * DRAG.x));
+    t.pitch = U.clamp(t.pitch + look.y * DRAG.y, LOOK_UP - C.pitch, LOOK_DOWN - C.pitch);
     t.zoom = U.clamp(t.zoom + look.zoom * 0.15, 0.7, 1.6);
     if (t.idle < (C.frame.hold || TURN_HOLD)) return;
     t.yaw = U.damp(t.yaw, 0, TURN_BACK, dt);
@@ -145,7 +147,7 @@
   /** Ease yaw, pitch and distance toward the fixed prayer / wudu frame. */
   function easeFrame(dt) {
     const f = C.frame;
-    const k = f.cut ? 1e6 : f.rate || 2.6;
+    const k = f.cut || G.Settings.reduced() ? 1e6 : f.rate || 2.6;
     if (f.cut) C.snapNext = true;
     if (f.cut) endTurn(false);
     f.cut = false;
@@ -364,6 +366,7 @@
     init,
     update,
     state: C,
+    DRAG,
     /** The figure scale a scripted shot's `dist` and `lift` are multiplied by (they are written for a 1 m figure). */
     FIG,
     /** Fixed framing: {target:{x,y,z}, yaw, pitch, dist} or null to return to the free orbit. */
@@ -381,7 +384,7 @@
      * beside its line, where the hero cannot go); `cut: true` = jump there instead of easing; `seek(by)` =
      * take the nearest direction nothing blocks, and call back with the angle it turned; `near` = metres the
      * camera keeps from the hero whatever is in the way (a ride inside its own scenery); `fixed: true` = the player
-     * cannot turn it. In every other shot a drag looks round: the camera circles the hero, or, in an `open` shot
+     * cannot turn it; `hold` = seconds the player's own turn stays after the last touch. In every other shot a drag looks round: the camera circles the hero, or, in an `open` shot
      * without `near` (a carriage, a lift), turns where it stands. The follow camera is untouched: clearShot() hands the
      * view back to it.
      */

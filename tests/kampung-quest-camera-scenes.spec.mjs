@@ -5,6 +5,7 @@
 //   desktop a click on the scene lets the mouse look round, and a menu gives the pointer back.
 // Run: PW_PORT=5745 npx playwright test tests/kampung-quest-camera-scenes.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
+import { seatViews } from "./kq-seat-view-probe.mjs";
 
 const URL = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const UPRIGHT = { width: 390, height: 760 };
@@ -23,11 +24,12 @@ function helpers() {
   const measure = (m) => {
     const P = G.S.player.pos;
     const c = G.Camera.state.cam.position;
-    const { head } = window.__kq.heroScreen();
-    const inside =
-      head.x > 0 && head.x < window.innerWidth && head.y > 0 && head.y < window.innerHeight;
+    const { head, hips } = window.__kq.heroScreen();
+    const shown = (p) => p.x > 0 && p.x < window.innerWidth && p.y > 0 && p.y < window.innerHeight;
+    const inside = shown(head) && shown(hips);
     if (!inside) m.off += 1;
-    m.near = Math.min(m.near, Math.hypot(c.x - P.x, c.y - P.y - 0.9, c.z - P.z));
+    const d = Math.hypot(c.x - P.x, c.y - P.y - 0.9, c.z - P.z);
+    if (d < m.near) Object.assign(m, { near: d, where: [G.HomeSeq.name(), m.n, P.x, P.y, P.z, c.x, c.y, c.z] }); // prettier-ignore
     m.n += 1;
   };
   /** Until `busy()` ends or `most` seconds; the first half second is the way from the old view. */
@@ -186,7 +188,8 @@ test("the MRT's escalator and the boat: no close-up, always in the picture", asy
     { id: "bay_boat", seconds: 25 },
   ]) {
     const film = await page.evaluate(rideFor, ride);
-    expect(film.near, ride.id).toBeGreaterThan(2);
+    expect(film.n, `${ride.id} ran`).toBeGreaterThan(60);
+    expect(film.near, `${ride.id}: ${film.where}`).toBeGreaterThan(2);
     expect(film.off, ride.id).toBe(0);
   }
 });
@@ -217,6 +220,14 @@ function rideTheBus() {
   return { aboard, seat, side };
 }
 
+test("every seat of the bus and of the shuttle: no seat back and no pole before his face", async () => {
+  for (const carrier of ["bus", "shuttle"]) {
+    const rows = await phone.page.evaluate(seatViews, { carrier });
+    expect(rows.length, carrier).toBeGreaterThan(30);
+    for (const r of rows) expect(r.seen, `${carrier}, seat ${r.index}`).toBeGreaterThan(0.85);
+  }
+});
+
 test("the bus: one sees him get in, and the camera rides inside with him", async () => {
   const { page } = phone;
   await page.setViewportSize(UPRIGHT);
@@ -224,6 +235,7 @@ test("the bus: one sees him get in, and the camera rides inside with him", async
   expect(ride.aboard.n).toBeGreaterThan(60);
   expect(ride.aboard.off).toBe(0);
   expect(ride.aboard.near).toBeGreaterThan(1.8); // the aisle has no more room
+  expect(ride.seat.n).toBeGreaterThan(60);
   expect(ride.seat.off).toBe(0);
   expect(ride.seat.near).toBeGreaterThan(1.8);
   expect(ride.side, "metres from the middle of the bus: inside its walls").toBeLessThan(1.15);
@@ -273,7 +285,7 @@ function scenicFilm(seconds) {
     seen.least = Math.min(seen.least, d);
     seen.most = Math.max(seen.most, d);
     const at = P.clone().project(cam);
-    if (at.z < 1 && Math.abs(at.x) < 1.6 && Math.abs(at.y) < 1) seen.middle += 1;
+    if (at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1) seen.middle += 1;
     seen.n += 1;
   }
   return seen;
@@ -283,7 +295,9 @@ test("scenic view of the bus: one tap goes outside, the angle changes, a drag tu
   const { page } = phone;
   await page.setViewportSize(SIDEWAYS);
   expect(await page.evaluate(toTheRide, "bus")).toMatchObject({ offered: true, on: false });
-  await page.getByRole("button", { name: /^Scenic view/ }).tap();
+  await page.getByRole("button", { name: /^Scenic view/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /^Back inside/ })).toBeFocused();
   const seen = await page.evaluate(scenicFilm, 26);
   expect(seen.angles.length, seen.angles.join()).toBeGreaterThanOrEqual(3);
   expect(seen.least).toBeGreaterThan(6);
@@ -474,6 +488,33 @@ test("on foot a swipe up shows the sky, and walking on brings the view down agai
   expect((await face(page)).up).toBeLessThan(0.05);
 });
 
+test("with reduced motion a scripted view cuts, and a touch never takes the pointer", async () => {
+  const { page } = phone;
+  const cut = await page.evaluate(() => {
+    const G = window.KQ.Game;
+    const real = G.Settings.reduced;
+    const yawAfter = (reduced) => {
+      G.Settings.reduced = () => reduced;
+      const from = G.Camera.state.yaw;
+      G.Camera.shot({ target: G.S.player.pos, yaw: from + 1.5, pitch: 0.2, dist: 4, lift: 0.9 });
+      window.__cam.run(1);
+      const turned = Math.abs(G.Camera.state.yaw - from);
+      G.Camera.clearShot();
+      return turned;
+    };
+    try {
+      return { glides: yawAfter(false), cuts: yawAfter(true) };
+    } finally {
+      G.Settings.reduced = real;
+    }
+  });
+  expect(cut.glides).toBeLessThan(0.5);
+  expect(cut.cuts).toBeGreaterThan(1.4);
+  await page.touchscreen.tap(195, 300);
+  await run(page, 2);
+  expect(await page.evaluate(() => window.KQ.Game.MouseLook.locked())).toBe(false);
+});
+
 test("desktop: a click on the scene lets the mouse look round; a menu gives the pointer back", async ({
   browser,
 }) => {
@@ -486,11 +527,18 @@ test("desktop: a click on the scene lets the mouse look round; a menu gives the 
   await page.mouse.click(640, 300);
   await expect.poll(locked).toBe(true);
   await page.mouse.move(760, 300, { steps: 6 });
+  await page.mouse.click(760, 300); // a second click is the big button, without an error
   await run(page, 2);
   expect(turn((await face(page)).yaw, before.yaw)).toBeGreaterThan(0.3);
+  await page.evaluate(() => window.__kq.forcePrayer("zohor"));
+  await run(page, 5);
+  await expect(page.locator("#kqAzan .kq-azan-go")).toBeVisible(); // a button to press
+  await expect.poll(locked).toBe(false);
+  await page.locator("#kqAzan .kq-azan-hide").click();
+  await run(page, 2);
+  await expect.poll(locked).toBe(true); // the card is folded: looking round goes on
   await page.evaluate(() => window.__kq.action("pause"));
   await run(page, 2);
-  await page.evaluate(() => window.KQ.Game.MouseLook.update());
   await expect.poll(locked).toBe(false);
   await page.keyboard.press("Escape");
   await page.evaluate(() => window.KQ.Game.Loop.setPaused(false));

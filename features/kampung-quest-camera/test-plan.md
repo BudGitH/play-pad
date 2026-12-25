@@ -13,3 +13,5 @@ Run: `npx playwright test tests/kampung-quest-camera-scenes.spec.mjs --project=k
 | AC7 | "scenic view of the bus"; "scenic view of the train"; "scenic view of the shuttle"                                          |
 
 By eye before the pull request: the same scenes at 844 x 390, 390 x 844 and 1366 x 768, in both regions.
+
+Also in the spec: with reduced motion a scripted view cuts; a touch never takes the pointer; the scenic button keeps the keyboard focus. By eye only: the pinch in the scenic view, and an angle that is skipped because something blocks it.

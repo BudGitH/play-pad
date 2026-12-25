@@ -153,7 +153,8 @@
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
     document.body.classList.remove("kq-kbd");
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+    const taken = document.pointerLockElement; // the mouse is the view's already: capturing it would throw
+    if (!taken && e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId);
   }
 
   /**

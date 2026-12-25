@@ -1,6 +1,6 @@
 # Feature: Camera and scenes, on phone and desktop
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Owner:** @BudGitH
 **Ticket:** PLAY-043
 **Created:** 2026-12-25

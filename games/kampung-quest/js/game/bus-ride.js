@@ -109,7 +109,8 @@
     return w.d >= w.total;
   }
 
-  const seatShot = (cut) => G.CamScene.seat(car().sim.heading, R.seat ? R.seat.x : 1, cut);
+  /** In his seat: the view along the window beside him; `cut` = jump there. */
+  const seatShot = (cut) => G.CamScene.seat(car().sim.heading, R.seat || { x: 1 }, cut);
 
   /** The bus itself, for the scenic view. */
   const place = () => ({ x: car().sim.x, y: car().y, z: car().sim.z, heading: car().sim.heading });

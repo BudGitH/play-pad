@@ -6,7 +6,7 @@
  *          when that closes, looking round goes on. Dragging without the click works as before.
  * BUSINESS CONTEXT: PLAY-043 ("we should be able to have the mouse to move around to take a look at the environment").
  * DEPENDENCIES: Pointer Lock (a browser without it keeps the drag), input.js, ui-core.js, action-bar.js.
- * HOW TO TEST: tests/kampung-quest-look.spec.mjs
+ * HOW TO TEST: tests/kampung-quest-camera-scenes.spec.mjs
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -24,6 +24,12 @@
   const stage = () => G.S.stage;
   const locked = () => document.pointerLockElement === stage();
 
+  /** The azan card with its Pray button, while it is unfolded. */
+  function azanCard() {
+    const card = document.getElementById("kqAzan");
+    return Boolean(card && !card.hidden && !card.classList.contains("is-bar"));
+  }
+
   /** Is something on the screen that wants the pointer? */
   function wanted() {
     const s = G.S;
@@ -34,6 +40,7 @@
         G.PrayerFlow.screenOpen() ||
         G.GamePanel.isOpen() ||
         G.RideUI.open() ||
+        azanCard() ||
         s.root.matches(".kq-in-lift, .kq-partying"),
     );
   }

@@ -41,7 +41,17 @@
   function shot(at, yaw, dist, lift, pitch) {
     const rate = info.cut > 0 ? 200 : 4;
     info.cut -= 1;
-    G.Camera.shot({ target: at, yaw, pitch, dist, lift, rate, follow: true, open: true });
+    G.Camera.shot({
+      target: at,
+      yaw,
+      pitch,
+      dist,
+      lift,
+      rate,
+      follow: true,
+      open: true,
+      near: G.CamScene.NEAR,
+    });
   }
 
   /** Begin a filmed scene: its name, a cut to its first view, and the screen comes back. */

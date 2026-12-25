@@ -161,8 +161,8 @@
       V.hand = null;
       return null;
     }
-    h.yaw -= look.x * 0.0058;
-    h.pitch = U.clamp(h.pitch + look.y * 0.004, HAND.low, HAND.high);
+    h.yaw -= look.x * G.Camera.DRAG.x;
+    h.pitch = U.clamp(h.pitch + look.y * G.Camera.DRAG.y, HAND.low, HAND.high);
     h.dist = U.clamp(h.dist + look.zoom * 3, HAND.near, HAND.far);
     const flat = Math.cos(h.pitch) * h.dist;
     const p = new THREE.Vector3(Math.sin(h.yaw) * flat, Math.sin(h.pitch) * h.dist, Math.cos(h.yaw) * flat); // prettier-ignore

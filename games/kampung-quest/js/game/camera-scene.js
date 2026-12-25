@@ -78,18 +78,71 @@
     });
   }
 
+  /** The view of somebody in a seat: down a little, over his chest. */
+  const SEAT = { pitch: 0.24, lift: 0.44 };
   /**
-   * In a seat of the bus: from the other side of the aisle, a little ahead of him, so he and the road going by his
-   * window show. `x` = his side in the bus frame; `cut` = jump there.
+   * The view of each seat of the bus (the shuttle is its mirror image), by seat number: how far ahead of him (radians
+   * off straight across the aisle; less than 0 = behind) and how far away (m of a 1 m figure). In one and the same view
+   * every other seat would have a seat back or a pole before his face. Made and checked by tests/kq-seat-view-probe.mjs.
    */
-  function seat(heading, x, cut) {
-    const side = x < 0 ? -1 : 1;
+  const SEAT_VIEWS = {
+    1: [1.2, 1.75],
+    2: [1, 1.75],
+    3: [1, 1.75],
+    4: [0.8, 1.75],
+    5: [0.8, 1.75],
+    6: [0.8, 1.75],
+    7: [0.5, 1.75],
+    8: [0.5, 1.75],
+    9: [1.1, 1.75],
+    10: [1, 1.75],
+    11: [0.2, 1.5],
+    12: [0.2, 1.5],
+    13: [0.8, 1.75],
+    14: [0.8, 1.75],
+    15: [0.5, 1.75],
+    16: [0.5, 1.75],
+    17: [1.1, 1.75],
+    18: [1, 1.75],
+    19: [0.2, 1.5],
+    20: [0.2, 1.5],
+    21: [1.1, 1.75],
+    22: [1.1, 1.75],
+    23: [0.9, 1.75],
+    24: [0.9, 1.75],
+    25: [0.8, 1.75],
+    26: [0.8, 1.75],
+    27: [0.5, 1.75],
+    28: [0.5, 1.75],
+    29: [1.2, 1.75],
+    30: [0.8, 1.75],
+    31: [0.8, 1.75],
+    32: [0.2, 1.5],
+    33: [0.2, 1.5],
+  };
+  const PLAIN_VIEW = [0.9, 1.75];
+  /** The seat across the aisle (seat 29 is the one in the middle of the last row; from there the odd one is on the other side). */
+  const across = (i) => (i === 29 ? i : i % 2 === (i < 29 ? 1 : 0) ? i + 1 : i - 1);
+
+  /** The view of a seat: { side: -1 | 1 the side of the bus he sits on, turn, dist }; `mirror` = the bus is a mirror image. */
+  function seatView({ x, index, mirror }) {
+    const [turn, dist] = SEAT_VIEWS[mirror ? across(index) : index] || PLAIN_VIEW;
+    const side = x < -0.01 || (mirror && x < 0.01) ? -1 : 1;
+    return { side, turn, dist };
+  }
+
+  /**
+   * In a seat of the bus: from the other side of the aisle, so he and the road going by his window show. `place.x` = his side
+   * in the bus frame; `index` = the number of the seat; `mirror` = in the shuttle; `cut` = jump there.
+   */
+  function seat(heading, place, cut) {
+    const { side, turn, dist } = seatView(place);
     G.Camera.shot({
       target: G.S.player.pos,
-      yaw: heading + side * (Math.PI / 2 + 0.92),
-      pitch: 0.24,
-      dist: 1.75,
-      lift: 0.44,
+      yaw: heading + side * (Math.PI / 2 + turn),
+      pitch: SEAT.pitch,
+      dist,
+      lift: SEAT.lift,
       minDist: 1.8,
       rate: 8,
       cut,
@@ -99,5 +152,5 @@
     });
   }
 
-  G.CamScene = { plan, along, seat, NEAR };
+  G.CamScene = { plan, along, seat, seatView, SEAT, NEAR };
 })((window.KQ = window.KQ || {}));

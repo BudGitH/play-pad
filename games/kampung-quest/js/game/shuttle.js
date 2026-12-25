@@ -241,7 +241,7 @@
   /** The hero in his seat, and the road outside his window. */
   function insideShot(cut) {
     const seat = G.Occupants.seatsOf(T.car)[T.seat];
-    G.CamScene.seat(T.car.sim.heading, seat.x, cut === true);
+    G.CamScene.seat(T.car.sim.heading, { x: seat.x, index: T.seat, mirror: true }, cut === true);
   }
 
   /** The way from the door along the aisle to the hero's seat (bus frame: lateral, z, height). */

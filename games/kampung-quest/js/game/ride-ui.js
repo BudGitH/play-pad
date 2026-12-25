@@ -57,6 +57,7 @@
       row = G.U.el("div", { cls: "kq-ride-bar" });
       G.S.root.appendChild(row);
     }
+    const had = [...row.children].findIndex((b) => b === document.activeElement);
     row.textContent = "";
     row.hidden = !all.length;
     row.classList.toggle("beside-skip", !list); // alone it stands beside the Skip button
@@ -71,6 +72,7 @@
       pill.setAttribute("aria-label", b.line);
       row.appendChild(pill);
     });
+    if (had >= 0 && row.children[had]) row.children[had].focus({ preventScroll: true }); // the same pill, new words
   }
 
   /** A dark curtain that opens again by itself: covers the moment when a ride jumps to another town. */

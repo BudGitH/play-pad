@@ -1319,6 +1319,17 @@
         ["P", "Phone, upright", 390, 844],
         ["T", "Tablet or desktop", 1180, 740],
       ];
+      // each screen by its own name: nothing from the address picks a function
+      const SCREEN = {
+        start: (o, P) => o.start(P),
+        load: (o, P) => o.load(P),
+        pause: (o, P) => o.pause(P),
+        miss: (o, P) => o.miss(P),
+        bag: (o, P) => o.bag(P),
+      };
+      const screenOf = (name) => (Object.hasOwn(SCREEN, name) ? SCREEN[name] : SCREEN.start);
+      /** `v` when it is one of the names in `list`, else `cur`. */
+      const known = (list, v, cur) => (list.find(([k]) => k === v) || [cur])[0];
       let sc = "start",
         dv = "L";
       function frame(k) {
@@ -1332,7 +1343,7 @@
           iw = 844;
           ih = h / z;
         }
-        return `<div class="hold" style="aspect-ratio:${w}/${h}"><div class="f ${k}" data-w="${iw}" style="width:${iw}px;height:${ih}px">${S[k][sc](P)}</div></div>`;
+        return `<div class="hold" style="aspect-ratio:${w}/${h}"><div class="f ${k}" data-w="${iw}" style="width:${iw}px;height:${ih}px">${screenOf(sc)(S[k], P)}</div></div>`;
       }
       function seg(id, list, cur, set) {
         const e = document.getElementById(id);
@@ -1367,8 +1378,8 @@
         fit();
       }
       const q = new URLSearchParams(location.search);
-      sc = q.get("s") || sc;
-      dv = q.get("d") || dv;
+      sc = known(SC, q.get("s"), sc);
+      dv = known(DV, q.get("d"), dv);
       addEventListener("resize", fit);
       draw();
       document.getElementById("td").innerHTML = ["t0", "t1", "t2"]

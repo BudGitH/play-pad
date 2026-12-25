@@ -30,6 +30,15 @@
     const wall = (a) => P.HomeKit.wall(K, Object.assign({}, tile, a));
     wall({ axis: "x", at: r.z1, from: r.x0, to: r.x1 });
     wall({ axis: "z", at: r.x0, from: r.z0, to: r.z1, gaps: [r.door] });
+    K.aabb("paint", r.x0 - 0.1, 0, r.z1 + 0.1, r.x1 - 0.1, K.H, r.z1 + 0.104, S.wall); // tiles are for inside only
+    [
+      [r.z0 + 0.1, r.door[0], 0],
+      [r.door[1], r.z1 + 0.104, 0],
+      [r.door[0], r.door[1], 2.15],
+    ].forEach(([a, b, y]) => K.aabb("paint", r.x0 - 0.104, y, a, r.x0 - 0.1, K.H, b, S.wall));
+    // the two old walls are plaster: tiles as high as a child reaches
+    K.aabb("wallTile", r.x0, 0, r.z0 + 0.1, r.x1, 0.9, r.z0 + 0.112, tile.color);
+    K.aabb("wallTile", r.x1 - 0.112, 0, r.z0, r.x1 - 0.1, 1.4, r.z1, tile.color);
     K.aabb("wetTiles", r.x0, 0, r.z0, r.x1, 0.012, r.z1, S.bathFloor || 0xcfd8d8);
     const f = r.door;
     [f[0], f[1] - 0.05].forEach((z) =>
@@ -61,22 +70,17 @@
     K.box("chrome", 13.08, 1.05, z, 0.18, 0.025, 0.025, 0xdddddd);
     K.box("chrome", 13.0, 1.0, z, 0.02, 0.1, 0.02, 0xdddddd); // the spout's tip
     K.box("chrome", 13.16, 1.07, z, 0.02, 0.025, 0.1, 0xdddddd);
-    K.plane("glass", 13.3, 1.55, z, 0.7, 0.8, -PI / 2, 0xffffff); // a mirror
-    K.aabb("chrome", 13.26, 1.12, z + 0.38, 13.3, 1.2, z + 0.42, 0xdddddd);
-    K.aabb("paint", 12.8, 1.35, -8.5, 13.3, 1.37, -8.46, 0xf2ece0); // towel on a rail by the door side
-    K.aabb("paint", 13.22, 1.0, z - 0.7, 13.3, 1.6, z - 0.5, 0x4a86c5);
+    K.aabb("wood", 13.28, 1.12, z - 0.38, 13.3, 1.98, z + 0.38, 0x8a5a34);
+    K.plane("glass", 13.275, 1.55, z, 0.7, 0.8, -PI / 2, 0xffffff); // a mirror
     K.solid(12.9, 13.4, z - 0.4, z + 0.4, "prop");
   }
 
-  /** The floor drain, a bucket with a scoop (timba and gayung), a hand shower and a shelf of soap. */
+  /** The floor drain, a hand shower and a soap shelf (pail, dipper, towels: home-place.js). */
   function washing(K) {
     K.cyl("chrome", 11.7, 0.015, -9.4, 0.1, 0.01, 12, 0xcfd6dc);
-    K.cyl("plastic", 11.35, 0.17, -9.85, 0.17, 0.34, 14, 0x3f7fd0);
-    K.aabb("plastic", 11.5, 0.3, -9.95, 11.7, 0.34, -9.78, 0xf2d24b);
     K.cyl("chrome", 10.95, 1.3, -10.085, 0.012, 0.9, 6, 0xdddddd);
     K.cyl("chrome", 10.95, 1.8, -10.05, 0.05, 0.03, 10, 0xdddddd);
     K.aabb("wallTile", 10.6, 1.0, -10.1, 11.1, 1.04, -9.95, 0xf4f0e6);
-    K.solid(11.15, 11.55, -10.05, -9.65, "prop");
   }
 
   /** A ceiling lamp (the window in the north wall belongs to the style's wall). */

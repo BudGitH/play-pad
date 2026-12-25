@@ -1,0 +1,146 @@
+/* The lift's button panel (js/game/lift-pad.js): a steel plate at the right, a strip along the bottom on a phone held upright. */
+#kq .kq-lift-pad {
+  position: absolute;
+  right: calc(max(14px, env(safe-area-inset-right, 0px)));
+  top: 50%;
+  z-index: 71;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #e9edf0, #c9d0d6 45%, #e3e8eb);
+  box-shadow:
+    0 0 0 2px #8b949c,
+    0 8px 22px #0007;
+  transform: translateY(-50%);
+  animation: kq-lift-in 0.25s ease-out;
+}
+@keyframes kq-lift-in {
+  from {
+    opacity: 0;
+  }
+}
+#kq .kq-lift-led {
+  min-height: 40px;
+  border-radius: 8px;
+  background: #12161b;
+  color: #ff5540;
+  font:
+    700 28px/40px ui-monospace,
+    monospace;
+  text-align: center;
+}
+#kq .kq-lift-storeys {
+  display: flex;
+  flex-flow: row wrap-reverse;
+  gap: 8px;
+  width: 172px;
+}
+#kq .kq-lift-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#kq .kq-lift-key {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 4px solid #7d8288;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #fff, #dfe4e8 70%);
+  color: #22272d;
+  font:
+    700 20px system-ui,
+    sans-serif;
+  touch-action: manipulation;
+}
+#kq .kq-lift-key.home {
+  position: relative;
+  border-color: #2f7fd0;
+}
+/* a small house on the storey of home: not told by colour alone */
+#kq .kq-lift-key.home::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 10px;
+  background: #2f7fd0;
+  clip-path: polygon(50% 0, 100% 50%, 84% 50%, 84% 100%, 16% 100%, 16% 50%, 0 50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #kq .kq-lift-pad {
+    animation: none;
+  }
+}
+#kq .kq-lift-key.door {
+  font-size: 15px;
+  letter-spacing: -2px;
+}
+#kq .kq-lift-key:active {
+  transform: scale(0.94);
+}
+#kq .kq-lift-key.lit {
+  border-color: #ff4632;
+  background: #fff1ea;
+  color: #d02a17;
+  box-shadow: 0 0 14px #ff4632;
+}
+#kq .kq-lift-out {
+  min-height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: #1f7a4d;
+  color: #fff;
+  font:
+    700 16px system-ui,
+    sans-serif;
+}
+#kq .kq-lift-out[hidden] {
+  display: none;
+}
+#kq.kq-in-lift
+  :is(#kqJoy, #kqJump, .kq-dock, #kqAction, #kqPointer, .kq-talk-more, #kqMission, .kq-radar) {
+  visibility: hidden;
+}
+#kq.kq-in-lift .kq-skip-ride {
+  right: auto !important;
+  bottom: calc(max(14px, env(safe-area-inset-bottom, 0px))) !important;
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #kq .kq-lift-pad {
+    top: auto;
+    bottom: 8px; /* below Sound and Pause */
+    gap: 6px;
+    padding: 8px 10px;
+    transform: none;
+  }
+  #kq .kq-lift-led {
+    display: none; /* the lift's own display is in sight */
+  }
+  #kq .kq-lift-storeys {
+    width: 232px;
+  }
+  #kq.kq-in-lift .kq-skip-ride {
+    left: 22%;
+  }
+}
+@media (orientation: portrait) and (max-width: 699px) {
+  #kq .kq-lift-pad {
+    right: 50%;
+    top: auto;
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 60px);
+    width: min(396px, calc(100% - 20px));
+    transform: translateX(50%);
+  }
+  #kq .kq-lift-led {
+    display: none;
+  }
+  #kq .kq-lift-storeys {
+    justify-content: center;
+    width: auto;
+  }
+}

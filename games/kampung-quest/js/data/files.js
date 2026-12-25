@@ -50,6 +50,15 @@
     return asked[name];
   }
 
+  /** Ask again for a file that could not be had. */
+  function retry(name) {
+    if (state[name] === "failed") {
+      delete state[name];
+      delete asked[name];
+    }
+    return load(name);
+  }
+
   /** Load several files, at most `lanes` at a time, in the given order. */
   function loadAll(names, lanes) {
     const todo = names.slice();
@@ -63,6 +72,7 @@
 
   KQ.Files = {
     load,
+    retry,
     loadAll,
     envFile,
     /** The file has run. */

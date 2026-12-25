@@ -15,6 +15,9 @@
   const Plan = () => P.HomePlan;
   const Kit = () => P.HomeKit;
 
+  /** The model sets of the inside. */
+  const SETS = ["lift", "corr", "home"];
+
   /** Public spots in world coordinates from the plan's local ones. */
   function spotsOf(K) {
     const S = Plan().SPOTS;
@@ -32,13 +35,23 @@
       // the foot so the shoulders clear the pillow's edge), the mattress and pillow tops (home-furn.js bedding)
       bed: Object.assign(w({ x: 3.13, z: S.bed.z }, 0), {
         top: 0.57,
-        pillowTop: 0.665,
+        pillowTop: 0.695,
         heading: Math.PI / 2,
       }),
+      desk: deskOf(K),
       liftCall: w(S.liftCall),
+      button: w(S.button),
       leave: w(S.leave),
       sink: sinkOf(K),
     };
+  }
+
+  /** The chair at the child's desk, as a seat (model "desk_chair"). */
+  function deskOf(K) {
+    const { x, z } = Plan().SPOTS.desk;
+    const table = Object.assign(K.world(x, -0.42), { top: 0.745 });
+    const fit = { y: 0.46, heading: 0, kind: "chair", back: 0.155, front: 0.21 };
+    return Object.assign(K.world(x, z), fit, { table });
   }
 
   /** The bathroom sink's water point in world coordinates: where to stand, the facing, the spout. */
@@ -138,29 +151,39 @@
     return m;
   }
 
-  /** The lift's lit button panel on the car's east wall: numbered round buttons, 7 lit for the home floor. */
-  function carPanel(group, K) {
-    const sign = Kit().signCanvas(96, 192, function (c, w, h) {
-      c.fillStyle = "#1c1f24";
-      c.fillRect(0, 0, w, h);
-      c.font = "bold 30px sans-serif";
+  /** The storey's number on the parapet opposite the lift: what one sees when the doors open. Returns `show(n)`. */
+  function storeySign(home) {
+    const draw = function (c, n) {
+      c.clearRect(0, 0, 160, 160);
+      c.fillStyle = "#1f2a4d";
       c.textAlign = "center";
       c.textBaseline = "middle";
-      for (let i = 0; i < 8; i += 1) {
-        const x = 26 + (i % 2) * 44;
-        const y = 150 - Math.floor(i / 2) * 42;
-        c.fillStyle = i === 6 ? "#ffcf5a" : "#d9dde2";
-        c.beginPath();
-        c.arc(x, y, 16, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = "#1c1f24";
-        c.fillText(String(i + 1), x, y + 1);
-      }
-    });
-    const m = Kit().signMesh(sign, 0.3, 0.6);
-    m.position.set(1.18 + K.ox, 1.25, -0.5 + K.oz);
-    m.rotation.y = -Math.PI / 2;
-    group.add(m);
+      c.font = "bold 118px system-ui, sans-serif";
+      c.fillText(String(n), 80, 70);
+      c.font = "600 28px system-ui, sans-serif";
+      c.fillText("storey", 80, 142);
+    };
+    const sign = Kit().signCanvas(160, 160, (c) => draw(c, home.topFloor));
+    const m = Kit().signMesh(sign, 0.62, 0.62);
+    m.position.set(home.origin.x - 0.3, 0.46, home.origin.z + Plan().CORR.z1 - 0.012);
+    m.rotation.y = Math.PI;
+    home.group.add(m);
+    return function (n) {
+      draw(sign.ctx, n);
+      sign.tex.needsUpdate = true;
+    };
+  }
+
+  /** The lift of the landing: doors, displays, buttons, and the sign one sees through the open doors. */
+  function buildLift(home) {
+    const { x, z } = home.origin;
+    const at = { x, y: 0, z: z + Plan().LIFT_Z, car: true, name: home.street.name };
+    home.doors = P.HomeLift.moving(
+      home.group,
+      Object.assign(at, { floors: home.street.floors, color: home.doorColor }),
+    );
+    home.storey = storeySign(home);
+    showFloor(home, home.topFloor, 0);
   }
 
   /** Build the interior set into `home.group` (once). */
@@ -175,15 +198,12 @@
     P.HomeSoft.shadows(K, home.group);
     const ox = K.ox;
     const oz = K.oz;
-    const doors = Kit().liftDoors(home.mats, { x: ox, z: oz + 0.02, rot: 0, w: 2.2, h: 2.15 });
-    const inner = Kit().floorDisplay(home.group, K, 0, 2.3, -0.08, Math.PI);
-    const outer = Kit().floorDisplay(home.group, K, 0, 2.35, 0.1, 0);
-    carPanel(home.group, K);
+    buildLift(home);
     const blanket = blanketMesh(home.mats, K, home.kind === "makkah" ? 0x3f7fb5 : 0x4a86c5);
     const beacon = Kit().beacon(0x2f8cff);
     beacon.position.set(8.6 + ox, 0, 1.0 + oz);
-    home.group.add(doors.group, blanket, beacon);
-    Object.assign(home, { doors, displays: [inner, outer], blanket, beacon });
+    home.group.add(blanket, beacon);
+    Object.assign(home, { blanket, beacon });
     home.sleepLook = (on) => {
       blanket.visible = on;
       home.made.forEach((m) => (m.visible = !on));
@@ -193,8 +213,8 @@
     home.spots.meal = mealOf(K, style.MEAL);
     home.inside = interactablesOf(home.spots);
     home.liftBlock = {
-      minX: ox - 1.25,
-      maxX: ox + 1.25,
+      minX: ox - 0.6,
+      maxX: ox + 0.6,
       minZ: oz - 0.1,
       maxZ: oz + 0.1,
       kind: "prop",
@@ -205,10 +225,12 @@
     return home;
   }
 
-  /** Show the floor number (and direction) on both displays. */
-  function showFloor(home, n, dir) {
+  /** Show the storey (its direction, the storeys whose buttons are lit) on the lift's displays, the panel and the landing. */
+  function showFloor(home, n, dir, lit) {
+    if (n !== home.floor) home.storey(n);
     home.floor = n;
-    home.displays.forEach((d) => d.show(n, dir));
+    home.doors.show(n, dir, lit);
+    if (home.beacon) home.beacon.visible = n === home.topFloor;
   }
 
   /**
@@ -226,7 +248,8 @@
       group: new THREE.Group(),
       colliders: [],
       built: false,
-      floor: 1,
+      floor: 0,
+      doorColor: o.doorColor,
     };
     home.group.name = "home:" + o.kind;
     home.group.visible = false;
@@ -235,7 +258,16 @@
     home.setVisible = (v) => (home.group.visible = Boolean(v));
     home.setCut = (on) => home.cut && (home.cut.uCut.value = on ? 1 : 0);
     home.aimCut = (pos, yaw) => home.cut && P.HomeCut.aim(home.cut, pos, yaw);
-    home.showFloor = (n, dir) => showFloor(home, n, dir);
+    home.showFloor = (n, dir, lit) => showFloor(home, n, dir, lit);
+    const files = SETS.map(KQ.Files.envFile);
+    /** Fetch the models of the inside (they are not needed at the start of the game), again if that failed before. */
+    home.fetch = () => files.forEach(KQ.Files.retry);
+    /** Is the fetching over? Then `whole()` tells whether all of them came. */
+    home.ready = function () {
+      files.forEach(KQ.Files.load);
+      return files.every(KQ.Files.settled);
+    };
+    home.whole = () => files.every(KQ.Files.has);
     home.update = (t, still) => home.built && Kit().animateBeacon(home.beacon, t, still);
     return home;
   }

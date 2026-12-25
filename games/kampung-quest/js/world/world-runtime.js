@@ -177,6 +177,10 @@
         s.indoor = Boolean(on);
         applyTime(s, s.minute);
       },
+      setLamps(on) {
+        s.rig.lampsOff = !on;
+        applyTime(s, s.minute);
+      },
     };
   }
 

@@ -20,6 +20,8 @@
   const DOLL_PITCH = 0.88;
   /** A lower look along the corridor, so the neighbours' doors and the view out show. */
   const CORR_PITCH = 0.5;
+  /** This near to a lift (m) the inside of the home is fetched ahead. */
+  const NEAR = 45;
   const H = {
     inside: false,
     part: "street",
@@ -27,7 +29,6 @@
     keptDist: null,
     keptPitch: null,
     bg: null,
-    car: false,
     sleeping: false,
     t: 0,
   };
@@ -79,6 +80,7 @@
     G.HomeFamily.enter(h); // the people who live here (built once), before the actions are wired
     G.HomeTv.install(h); // "Watch TV" / "Sit together" and "Ask for a meal" join the flat's actions
     G.HomeCook.install(h);
+    G.HomePlay.install(h);
     hideStreet(s.scene, [h.group, s.player.group]);
     H.bg = s.scene.background;
     s.scene.background = new THREE.Color(0xdde3e6); // a calm backdrop beyond the dollhouse
@@ -126,7 +128,6 @@
     C.dist = H.keptDist === null ? C.dist : H.keptDist;
     if (H.keptPitch !== null) C.pitch = H.keptPitch;
     H.keptPitch = null;
-    H.car = false;
     s.root.classList.remove("kq-home");
     H.keptDist = null;
     H.inside = false;
@@ -152,20 +153,31 @@
     // Before the home check: the train and the shuttle use the scene runner in Madinah too, where the hero has no home.
     G.HomeSeq.update(dt);
     if (G.Shuttle) G.Shuttle.update(dt);
+    if (!H.inside) fetchNear();
     if (!H.inside || !available()) return;
     H.t += dt;
     G.HomeFamily.update(dt);
     G.HomeTv.update(dt);
     G.HomeCook.update(dt);
+    G.HomePlay.update(dt);
     G.HomeMeal.update();
     const h = home();
     h.update(H.t, G.Settings.reduced());
-    h.setCut(!H.car);
+    h.setCut(!G.LiftRide.debug());
     h.aimCut(S().player.pos, G.Camera.state.yaw);
     const part = partAt(S().player.pos.x, S().player.pos.z);
     if (part !== H.part && !G.Camera.state.frame)
       G.Camera.state.pitch = part === "corridor" ? CORR_PITCH : DOLL_PITCH;
     H.part = part;
+  }
+
+  /** Near one of the lifts the inside is fetched ahead, so that nobody waits in the lift for it. */
+  function fetchNear() {
+    const h = available() && home();
+    if (!h || h.fetched) return;
+    const { x, z } = S().player.pos;
+    h.fetched = Object.values(h.streets).some((s) => Math.hypot(s.call.x - x, s.call.z - z) < NEAR);
+    if (h.fetched) h.fetch();
   }
 
   /** The street spot a save should keep while the hero is inside (so a reload never lands off the map). */

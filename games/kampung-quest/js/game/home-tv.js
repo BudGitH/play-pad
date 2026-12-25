@@ -23,11 +23,11 @@
   const FPS = 8;
   const MAX_WATCH = 150;
   /** Where things are in the flat (local coordinates): the TV's screen face, the rug spot for a child, the tray. */
-  const SCREEN = { x: 2.876, y: 0.88, z: -6.9, w: 1.0, h: 0.64 };
+  const SCREEN = { x: 2.876, y: 0.8875, z: -6.9, w: 1.1, h: 0.62 };
   const RUG_SPOT = { x: 5.35, z: -5.95, y: 0.1, heading: -PI / 2, pose: "sit_cross" };
   const TV_ASK = { x: 5.8, z: -6.9, range: 2.6 };
   const MAJLIS_ASK = { x: 5.0, z: -6.9, range: 2.8 };
-  const TRAY = { x: 5.4, z: -8.4, y: 0.4 };
+  const TRAY = { x: 4.6, z: -8.4, y: 0.39 };
   const T = {
     on: false,
     phase: "",

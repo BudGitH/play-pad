@@ -257,6 +257,10 @@
       s.indoor = Boolean(on);
       applyTime(s, s.minute);
     };
+    api.setLamps = function (on) {
+      s.rig.lampsOff = !on;
+      applyTime(s, s.minute);
+    };
     return api;
   }
 
@@ -386,9 +390,8 @@
   function makeHome(scene, kit, nav) {
     const spec = Object.assign({}, P.HolyMakkah.HOME, {
       sign: { text: "AL-NOOR", sub: "Residence", edge: "#b8902f" },
-      noBoard: true,
     });
-    const street = P.HomeStreet.create(scene, kit.mats, spec);
+    const street = P.HomeStreet.create(scene, spec);
     wireHome(nav, street);
     return P.Home.create({
       kind: "makkah",

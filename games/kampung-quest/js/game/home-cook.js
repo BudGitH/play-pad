@@ -10,15 +10,15 @@
  *   `Actions.RANK.hungry`), and the stove has its own prompt. Same gates as every meal: no cooking during the
  *   azan or a prayer, none when the hero is full.
  * DEPENDENCIES: home.js, home-family.js (direct / release), home-meal.js, greetings.js, sim/home-life.js,
- *   (the pot is built here from three small meshes; no prop pool is needed).
+ *   (the pot stands on the hob, only its steam is made here).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
   const S = () => G.S;
   const HL = () => KQ.Sim.HomeLife;
-  /** The hob's front-left burner (local), the cook's pot sits on it. */
-  const BURNER = { x: 10.78, y: 0.95, z: -0.44 };
+  /** The hob's front-left burner (local), where the red pot stands. */
+  const BURNER = { x: 10.79, y: 0.9, z: -0.38 };
   /** The cooking prompt at the stove (local) and how far it reaches. */
   const ASK = { x: 11.0, z: -1.4, range: 2.3 };
   /** After the call to the table: the family eats for this many seconds at least / at most. */
@@ -130,37 +130,11 @@
     return true;
   }
 
-  /** A small steel pot (25 cm across, 17 cm tall) with a dark inside and two handles, and four steam puffs, built once. */
+  /** The steam over the red pot on the hob (model "kitchen_run"): four puffs, built once. */
   function ensureProps(home) {
     if (C.pot && C.pot.parent === home.group) return;
     const g = new THREE.Group();
     g.name = "home-pot";
-    const steel = new THREE.MeshStandardMaterial({
-      color: 0xb9c0c8,
-      roughness: 0.35,
-      metalness: 0.6,
-      side: THREE.DoubleSide,
-    });
-    const profile = [
-      [0, 0],
-      [0.11, 0],
-      [0.125, 0.02],
-      [0.125, 0.17],
-      [0.11, 0.17],
-    ].map((p) => new THREE.Vector2(p[0], p[1]));
-    g.add(new THREE.Mesh(new THREE.LatheGeometry(profile, 20), steel));
-    const food = new THREE.Mesh(
-      new THREE.CircleGeometry(0.115, 20),
-      new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.8 }),
-    );
-    food.rotation.x = -Math.PI / 2;
-    food.position.y = 0.14;
-    g.add(food);
-    [-1, 1].forEach((s) => {
-      const h = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.03), steel);
-      h.position.set(s * 0.15, 0.14, 0);
-      g.add(h);
-    });
     const o = home.origin;
     g.position.set(BURNER.x + o.x, BURNER.y, BURNER.z + o.z);
     g.visible = false;

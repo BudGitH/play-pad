@@ -2,8 +2,7 @@
  * FILE: home-kit.js
  * PURPOSE: The building kit for the hero's home (KQ.WorldParts.HomeKit): a builder bound to the
  *          home's off-map origin (local x east, z south, y up), walls with doorways and windows,
- *          sliding lift doors that open and close, canvas signs (nameplates, the lift's floor
- *          display) and the blue "this is your door" beacon.
+ *          canvas signs (nameplates) and the blue "this is your door" beacon.
  * BUSINESS CONTEXT: PLAY-016 H1-H3 (a realistic way home: lift, corridor, flat). The home is built
  *   once, lazily, as ONE interior set far outside the street map (home.js); the street world is
  *   hidden while the hero is inside, so the interior owns the frame's draw-call budget.
@@ -34,6 +33,7 @@
     K.cyl = (key, x, y, z, r, h, seg, color) => B.cyl(key, x + ox, y, z + oz, r, h, seg, color);
     K.plane = (key, x, y, z, w, h, rot, color) =>
       B.plane(key, x + ox, y, z + oz, w, h, rot, null, color);
+    K.env = (name, x, y, z, rot, o) => P.Env.put(B, name, x + ox, y, z + oz, rot || 0, o);
     K.solid = (x0, x1, z0, z1, kind) =>
       P.collide(col, x0 + ox, x1 + ox, z0 + oz, z1 + oz, kind || "prop");
     K.world = (x, z) => ({ x: x + ox, z: z + oz });
@@ -147,77 +147,6 @@
     return m;
   }
 
-  /** The lift's floor display: a dark LED box showing a number and an arrow; `show(n, dir)` redraws it. */
-  function floorDisplay(group, K, x, y, z, rot) {
-    const sign = signCanvas(128, 96, () => {});
-    const m = signMesh(sign, 0.5, 0.38);
-    m.position.set(x + K.ox, y, z + K.oz);
-    m.rotation.y = rot;
-    group.add(m);
-    const show = function (n, dir) {
-      const c = sign.ctx;
-      c.fillStyle = "#14161c";
-      c.fillRect(0, 0, 128, 96);
-      c.fillStyle = "#ff3b30";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.font = "bold 66px monospace";
-      c.fillText(String(n), 64, 50);
-      c.font = "bold 26px sans-serif";
-      c.fillText(dir > 0 ? "\u25B2" : dir < 0 ? "\u25BC" : "", 108, 22);
-      sign.tex.needsUpdate = true;
-    };
-    show(1, 0);
-    return { mesh: m, show };
-  }
-
-  /** One sliding door leaf: a metal panel mesh (own Batch bucket, so it can move). */
-  function leafMesh(mats, w, h, color) {
-    const B = new P.Batch(P.Materials.UV_SCALES, null);
-    const steel = color || 0xbfc6cd;
-    B.box("plastic", 0, h / 2, 0, w, h, 0.07, steel);
-    [0.28, 0.5, 0.72].forEach((f) =>
-      B.box("plastic", (f - 0.5) * w, h / 2, 0.037, 0.012, h * 0.96, 0.004, 0x8c949b),
-    );
-    B.box("plastic", 0, h * 0.06, 0.04, w * 0.96, 0.1, 0.01, 0xa3abb2);
-    const mesh = B.build(mats, null)[0];
-    mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = true;
-    mesh.frustumCulled = false;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    return mesh;
-  }
-
-  /**
-   * A pair of sliding lift doors centred at world (x, z), facing yaw `rot` (0 faces +z), `w` metres of
-   * opening and `h` tall. `set(k)`: 0 closed .. 1 fully open. The leaves slide in front of the wall.
-   */
-  function liftDoors(mats, o) {
-    const group = new THREE.Group();
-    group.position.set(o.x, o.y || 0, o.z);
-    group.rotation.y = o.rot || 0;
-    const half = o.w / 2;
-    const left = leafMesh(mats, half, o.h, o.color);
-    const right = leafMesh(mats, half, o.h, o.color);
-    group.add(left, right);
-    const set = function (k) {
-      const kk = Math.max(0, Math.min(1, k));
-      left.position.x = -half / 2 - kk * (half - 0.06);
-      right.position.x = half / 2 + kk * (half - 0.06);
-      left.position.z = 0.0;
-      right.position.z = 0.04;
-      group.userData.open = kk;
-    };
-    set(0);
-    return {
-      group,
-      set,
-      get open() {
-        return group.userData.open;
-      },
-    };
-  }
-
   /** The blue beacon over a door: a soft beam, a floor ring and a bobbing gem (unlit, no fog). */
   function beacon(color) {
     const mat = (op) =>
@@ -262,8 +191,6 @@
     plateAt,
     signMesh,
     signCanvas,
-    floorDisplay,
-    liftDoors,
     beacon,
     animateBeacon,
   };

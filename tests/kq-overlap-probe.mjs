@@ -42,6 +42,17 @@ export function installOverlapProbe() {
   function capture(build, byKey) {
     const proto = P.Batch.prototype;
     const orig = proto.bucket;
+    const put = P.Env.put;
+    let model = null; // the Blender model being placed: a piece of its own, each time it is placed
+    let placed = 0;
+    P.Env.put = function (B, name, ...rest) {
+      model = { name: `${name}#${(placed += 1)}`, file: "" };
+      try {
+        return put.call(this, B, name, ...rest);
+      } finally {
+        model = null;
+      }
+    };
     const seen = new Set();
     const limit = Error.stackTraceLimit;
     Error.stackTraceLimit = 14;
@@ -51,7 +62,7 @@ export function installOverlapProbe() {
       if (!had) {
         const push = b.prims.push.bind(b.prims);
         b.prims.push = (pr) => {
-          const p = pieceOf(new Error().stack);
+          const p = model || pieceOf(new Error().stack);
           pr.piece = byKey ? p.name + "/" + key : p.name;
           pr.struct = STRUCT_FILES.test(p.file);
           pr.key = key;
@@ -65,22 +76,51 @@ export function installOverlapProbe() {
       build();
     } finally {
       proto.bucket = orig;
+      P.Env.put = put;
       Error.stackTraceLimit = limit;
     }
     return seen;
   }
 
-  /** Call `fn(corner)` with every corner [x, y, z] of a primitive: one built in code, or a part of a Blender model (env-kit.js). */
-  function eachCorner(b, pr, fn) {
-    if (!pr.part) {
-      for (let v = pr.first; v < pr.first + pr.count; v += 1)
-        fn([b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]]);
-      return;
+  /**
+   * The loose pieces of a model's part (triangles that share corners), as lists of world corners: a table's part is its
+   * top and four legs, not one box round them all.
+   */
+  function loosePieces(pr) {
+    const { pos, nv, k, idx } = pr.part;
+    const root = Array.from({ length: nv }, (_, i) => i);
+    const find = (i) => {
+      while (root[i] !== i) i = root[i] = root[root[i]];
+      return i;
+    };
+    const at = new Map();
+    for (let v = 0; v < nv; v += 1) {
+      const key = pos[v] + "," + pos[v + nv] + "," + pos[v + nv * 2]; // all x, then all y, then all z
+      if (at.has(key)) root[v] = at.get(key);
+      else at.set(key, v);
     }
-    const { pos, nv, k } = pr.part;
+    for (let i = 0; i < idx.length; i += 3) {
+      root[find(idx[i + 1])] = find(idx[i]);
+      root[find(idx[i + 2])] = find(idx[i]);
+    }
+    const out = new Map();
     const p = new window.THREE.Vector3();
-    for (let v = 0; v < nv; v += 1)
-      fn(p.fromArray(pos, v * 3).multiplyScalar(k).applyMatrix4(pr.m).toArray()); // prettier-ignore
+    for (let v = 0; v < nv; v += 1) {
+      const r = find(v);
+      if (!out.has(r)) out.set(r, []);
+      p.set(pos[v], pos[v + nv], pos[v + nv * 2]).multiplyScalar(k);
+      out.get(r).push(p.applyMatrix4(pr.m).toArray());
+    }
+    return Array.from(out.values());
+  }
+
+  /** The corners of a primitive built in code, or of every loose piece of a part of a Blender model (env-kit.js). */
+  function cornersOf(b, pr) {
+    if (pr.part) return loosePieces(pr);
+    const all = [];
+    for (let v = pr.first; v < pr.first + pr.count; v += 1)
+      all.push([b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]]);
+    return [all];
   }
 
   /** Every primitive of the buckets as { box: [x0,y0,z0,x1,y1,z1], piece, key, struct }. */
@@ -88,26 +128,25 @@ export function installOverlapProbe() {
     const out = [];
     buckets.forEach((b) => {
       b.prims.forEach((pr) => {
-        const lo = [Infinity, Infinity, Infinity];
-        const hi = [-Infinity, -Infinity, -Infinity];
-        eachCorner(b, pr, (c) => {
-          for (let a = 0; a < 3; a += 1) {
-            lo[a] = Math.min(lo[a], c[a]);
-            hi[a] = Math.max(hi[a], c[a]);
-          }
-        });
-        const size = hi.map((h, a) => h - lo[a]).sort((p, q) => q - p);
-        const big = size[1] >= 1.5; // two long sides: a wall, a floor, a slab
-        out.push({
-          box: lo.concat(hi),
-          piece: pr.piece || "?",
-          key: pr.key,
-          struct: pr.struct || big,
-          thin: size[2] < 0.012,
-        });
+        cornersOf(b, pr).forEach((corners) => out.push(boxed(corners, pr)));
       });
     });
     return out;
+  }
+
+  /** The box round some corners, with what its primitive is. */
+  function boxed(corners, pr) {
+    const lo = [0, 1, 2].map((a) => Math.min(...corners.map((c) => c[a])));
+    const hi = [0, 1, 2].map((a) => Math.max(...corners.map((c) => c[a])));
+    const size = hi.map((h, a) => h - lo[a]).sort((p, q) => q - p);
+    const big = !pr.part && size[1] >= 1.5; // two long sides: a wall, a floor, a slab
+    return {
+      box: lo.concat(hi),
+      piece: pr.piece || "?",
+      key: pr.key,
+      struct: pr.struct || big,
+      thin: size[2] < 0.012,
+    };
   }
 
   /** How far two boxes overlap on the axis they overlap least on (0 when they do not overlap on every axis). */
@@ -143,6 +182,7 @@ export function installOverlapProbe() {
         if (q.thin || p.piece === q.piece || (p.struct && q.struct)) continue;
         if (HOLEY.test(p.piece + q.piece) && /ornament/.test(p.piece + q.piece)) continue; // trims sit in the arches of a wall panel's box
         if (!p.struct && !q.struct && (p.piece.endsWith(":?") || q.piece.endsWith(":?"))) continue;
+        if (/^bed_frame.*bedding/.test([p.piece, q.piece].sort().join(" "))) continue; // the bedding lies round its bed
         const d = depth(p.box, q.box);
         if (d <= tol) continue;
         const key = [p.piece, q.piece].sort().join(" x ");

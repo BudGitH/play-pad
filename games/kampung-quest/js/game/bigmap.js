@@ -22,6 +22,8 @@
   const KEY_PAN = 90;
   const TAP_SLOP = 6;
   const FOCUS_LEVEL = 4;
+  /** "Centre on me" shows at most this much of the town across (m). */
+  const NEAR_ME = 190;
   const B = { open: false, refs: {}, ptrs: new Map() };
 
   /** The place being shown on the card, or null. */
@@ -98,7 +100,9 @@
   function centreMe() {
     if (B.city !== B.heroCity) setCity(B.heroCity);
     const P = G.S.player;
-    setView(MV().centreOn(B.view, P.pos.x, P.pos.z));
+    const near = Math.max(1, B.view.w / NEAR_ME / B.view.scale); // at least so close that streets can be read
+    const view = MV().zoomAt(B.view, near, B.view.w / 2, B.view.h / 2);
+    setView(MV().centreOn(view, P.pos.x, P.pos.z));
   }
 
   /** Switch the city shown (Haramain only): a fresh whole-city view, nothing selected. */

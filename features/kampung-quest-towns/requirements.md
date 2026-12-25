@@ -39,7 +39,7 @@
 | Water park: raft slide, racer, splash bucket                 | Flower, honey and fruit stalls; the old souq with shops       |
 | Park: boardwalk, bird tower to climb, maze, kitchen garden   | Mosque with wudu; miqat stop                                  |
 | Playground, pony stable, play garden, beach and jetty        | Viewpoint with telescopes, garden, playground, horses, camels |
-| Six missions                                                 | Six missions                                                  |
+| Eight missions on foot and three on the move                 | Missions on foot, on the bicycle and by cable car             |
 
 ## Acceptance criteria
 
@@ -67,5 +67,7 @@
 - **Crosses FE/BE seam?** **no**
 
 ## Out of scope
+
+- How the inside of a home and the lifts look (PLAY-037). Block 483 is a home one can enter here; its flat is the same as Block 118's for now.
 
 - The homes and lifts (PLAY-037), the look of the menus and the start screen (PLAY-038).

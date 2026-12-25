@@ -49,6 +49,11 @@
     { name: "picnicLawnAB", x0: -55, x1: -26, z0: 27, z1: 44, groups: 2 },
     { name: "picnicBlockC", x0: 34, x1: 64, z0: 38, z1: 45, groups: 1 },
     { name: "picnicPlay", x0: 12, x1: 29, z0: 12, z1: 29, groups: 1 },
+    // Pasir Ris Park, clear of the footpaths and the soft floors of the playgrounds
+    { name: "psPicnicPlay", x0: 564, x1: 603, z0: -241.4, z1: -234, groups: 3, outing: true },
+    { name: "psPicnicLily", x0: 564, x1: 603, z0: -196, z1: -154, groups: 6, outing: true },
+    { name: "psPicnicBeach", x0: 608, x1: 655, z0: -241.4, z1: -234, groups: 3, outing: true },
+    { name: "psPicnicEast", x0: 664, x1: 720, z0: -241.4, z1: -204, groups: 4, outing: true },
   ];
 
   /** Picnic circles: 3 to 5 people sitting on the ground facing each other. */
@@ -75,6 +80,7 @@
               index: i,
               size,
               lift: RUG_Y,
+              outing: area.outing,
               rug: { x: p.x, z: p.z },
             }),
           );

@@ -497,7 +497,10 @@ export function busStop() {
   window.__kq.setMinute(450);
   T.stand(30, 8, -Math.PI / 2);
   window.__kq.step(1500, true);
-  let s0 = T.veh().bus; // the counts on the way to the kampung stop: other stops come first
+  // straight from the end of the line to the kampung stop: after the four stops between, everybody may have got off
+  window.__kq.summonBus(-1);
+  G.Bus.jumpTo("bus_stop");
+  let s0 = T.veh().bus;
   const out = { seated: 0, door: 0 };
   let visited = false;
   T.frames(T.BUS_ROUND, function () {

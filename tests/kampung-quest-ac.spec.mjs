@@ -90,11 +90,12 @@ async function acceptNenek(page) {
 /* ---------- the world tests: one page, forward in game time ---------- */
 
 async function checkMovement(page) {
+  const from = (await state(page)).pos;
   await page.keyboard.down("w");
   await step(page, 1500);
   await page.keyboard.up("w");
   const moved = await state(page);
-  expect(Math.hypot(moved.pos.x + 42.6, moved.pos.z - 22.4)).toBeGreaterThan(1);
+  expect(Math.hypot(moved.pos.x - from.x, moved.pos.z - from.z)).toBeGreaterThan(1);
   const res = await kq(page, walkIntoWall);
   expect(res.found, "a wall collider to test").toBe(true);
   expect(res.inside, "hero ended inside the wall").toBe(false);
@@ -415,6 +416,10 @@ async function settled(page, read) {
  */
 async function checkNoRecompile(page) {
   await step(page, 1000);
+  // the pause-menu warm-up begins once the whole town stands (PLAY-039)
+  await expect
+    .poll(() => kq(page, () => window.__kq.stream().state), { timeout: 100_000 })
+    .toBe("done");
   const programs = async () => (await kq(page, () => window.__kq.stats())).programs;
   const p0 = await programs();
   expect(p0, "the loader compiled shaders").toBeGreaterThan(10);
@@ -1219,12 +1224,13 @@ async function expectNoUnnamedButtons(page) {
   expect(unnamed, "buttons with no accessible name").toEqual([]);
 }
 
-async function checkNenekToast(page) {
-  const toast = page.locator('.kq-toast[data-tag="nenek"]');
+async function checkFirstFriendToast(page) {
+  const toast = page.locator('.kq-toast[data-tag="first-friend"]');
   await expect(toast).toHaveCount(1); // shown at the very start of a new game
+  await expect(toast).toContainText("Kak Lina");
   // make it long-lived so only the accept (not its 7 s timer) can remove it
   await kq(page, () =>
-    window.KQ.Game.UI.toast("Nenek is waiting by your block.", "good", 60_000, "nenek"),
+    window.KQ.Game.UI.toast("Kak Lina is waving.", "good", 60_000, "first-friend"),
   );
   await expect(toast).toHaveCount(1); // one pill at a time: a repeat with the same tag replaces the first (PLAY-017)
   await acceptNenek(page);
@@ -1367,8 +1373,8 @@ test.describe.serial("persona polish (one shared page at 1180 x 820)", () => {
   test.afterAll(async () => {
     await shared.page?.close();
   });
-  test("the first-step toast names Nenek and is retired once her mission is accepted", () =>
-    checkNenekToast(shared.page));
+  test("the first-step toast names Kak Lina and is retired once a mission is accepted", () =>
+    checkFirstFriendToast(shared.page));
   test("the azan card's Pray button moves focus to Pray; Esc from a dock sheet returns to its button", () =>
     checkWayFocus(shared.page));
   test("Sound keeps a fixed name, announces, and live text does not go stale", () =>

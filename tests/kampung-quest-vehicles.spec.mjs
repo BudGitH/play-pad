@@ -123,7 +123,7 @@ test("the kampung's cars, bicycles, motorcycles, lorry and bus are all vehicles,
     page,
     () => window.KQ.Game.S.world.colliders.filter((c) => c.vehicle && c.vehicle !== "bus").length,
   );
-  expect(solid).toBe(29);
+  expect(solid).toBe(50);
 });
 
 test("beside a car the prompt says Drive, beside a bicycle Ride, and far away there is none", async () => {
@@ -132,7 +132,7 @@ test("beside a car the prompt says Drive, beside a bicycle Ride, and far away th
     label: "Drive",
   });
   expect(await standAt(page, -33, 7.2, Math.PI)).toMatchObject({
-    id: "vehicle:bike12",
+    id: "vehicle:bike21",
     label: "Ride",
   });
   const far = await standAt(page, -22, 12, Math.PI);
@@ -177,7 +177,7 @@ test("a bicycle: pedal pose, faster than running, bell on the Jump button", asyn
   await expect(page.locator("#kqJump")).toHaveAttribute("aria-label", "Ring");
   await input(page, "up", true);
   await step(page, 2500);
-  const bike = (await veh(page)).list.find((v) => v.id === "bike12");
+  const bike = (await veh(page)).list.find((v) => v.id === "bike21");
   expect(bike.speed).toBeGreaterThan(4.6); // the hero runs at 4.4
   await orbit(page, Math.PI + 0.1);
   await shot(page, "hero-riding");

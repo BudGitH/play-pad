@@ -453,12 +453,7 @@
     const welcome = G.Region.welcome(KQ.region === "haramain" ? KQ.Holy.cityOf(pos.x) : null);
     if (welcome) G.UI.toast(welcome, "good", 7000, "holy-welcome");
     else if (!s.sim.pos)
-      G.UI.toast(
-        "Welcome home to Block 483! Kak Lina is waving. Walk to her and press Talk.",
-        "good",
-        7000,
-        "first-friend",
-      );
+      G.UI.toast("Welcome home to Block 483! Say hi to Kak Lina.", "good", 7000, "first-friend");
     if (!s.loopStarted) {
       s.loopStarted = true;
       G.Loop.start();

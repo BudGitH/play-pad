@@ -239,7 +239,7 @@
     ],
     amm_salim: [
       "Assalamualaikum! My family has grown roses on this mountain for a long time.",
-      "About 12,000 roses give one tola of rose oil. Imagine!",
+      "It takes more than 12,000 roses to make one tola of rose oil. Imagine!",
     ],
     khalah_huda: [
       "Assalamualaikum! Welcome to Shubra palace.",

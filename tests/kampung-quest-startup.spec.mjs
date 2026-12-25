@@ -131,7 +131,7 @@ test("a saved game starts where the player was, with that place built", async ({
     document.getElementById("kqNew").click();
     return window.KQ.Game.S.player.pos.x;
   });
-  expect(x, "a new game begins in the void deck, not at the save").toBeLessThan(0);
+  expect(x, "a new game begins at Block 483, not at the save").toBeGreaterThan(780);
   // what needs a model file that is still on its way follows as soon as it is there
   await page.waitForFunction((near) => !window.KQ.WorldParts.Stream.missing(near).length, NEAR, {
     timeout: 20_000,

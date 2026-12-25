@@ -34,6 +34,7 @@
   /** Block 483, Pasir Ris Drive 4: 12 storeys of 1989 with shops under it (HDB property data). */
   const B483 = Object.assign(flats("483", 809, 835, -76, 11, "+z"), {
     home: true, // the hero's home (home.js)
+    liftClear: true, // no pillar right in front of the lift (hdb.js)
     shops: [
       ["KEDAI RUNCIT", "Provision shop", "#c8553a"],
       ["KEDAI KOPI", "Kopi · Teh · Roti", "#2f7f6a"],

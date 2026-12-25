@@ -1,6 +1,7 @@
 // Kampung Quest, PLAY-036: Pasir Ris, the third town of the kampung. One booted page:
 //   - a new game begins at Block 483, beside the neighbour with the first mission;
-//   - every way of the walk graph is clear of walls, and every place, till, giver and course point is free ground;
+//   - every way of the walk graph is clear of walls, every place, giver and course point is free ground,
+//     and everything there is to do can be walked to from the front door, but not the water;
 //   - every slide, climb and tower of its playgrounds and of the water park is ridden and let go on free ground;
 //   - bowling, the arcade games and the flag can be played to the end and left at any time;
 //   - both homes are entered and left by their own lift; bus 21 stops for the bell and jumps to a picked town;
@@ -8,6 +9,7 @@
 // Run: PW_PORT=5862 npx playwright test tests/kampung-quest-pasir.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
 import { followArrow } from "./kq-mission-arrow.mjs";
+import { reach } from "./kq-reach.mjs";
 
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
@@ -106,6 +108,47 @@ test("every place, giver and course point is free ground", async () => {
   expect(bad).toEqual({ pois: [], courses: [], givers: [] });
 });
 
+test("everything can be walked to from Block 483, and nobody walks on water", async () => {
+  const want = await kq(page, () => {
+    const w = window.KQ.Game.S.world;
+    const out = Object.keys(w.pois).map((id) => [id, w.pois[id].pos.x, w.pois[id].pos.z]);
+    w.interactables.forEach((i) => i.pos && out.push([i.id, i.pos.x, i.pos.z]));
+    const shops = window.KQ.ShopSpots.list("kampung");
+    shops.forEach((s) => {
+      const at = Object.values(s.spots)[0];
+      out.push([s.id, at.x, at.z]);
+    });
+    return out.filter(([, x, z]) => x > 480 && x < 890 && z > -262 && z < 28);
+  });
+  expect(want.length).toBeGreaterThan(80);
+  const water = [
+    [650, -180], // the canal
+    [585, -183], // the lily pond
+    [626, -25], // the pond of the town park
+    [600, -270], // the sea
+  ];
+  const box = [478, -275, 892, 30];
+  expect(await kq(page, reach, { from: [817.4, -64.4], box, want, water })).toEqual({
+    missing: [],
+    wet: [],
+  });
+});
+
+test("people are about in every part of the town", async () => {
+  const thin = await kq(page, () => {
+    const out = [];
+    ["block_483", "pasir_plaza", "pasir_hawker", "downtown_east", "water_park", "pasir_playground"].forEach((id) => {
+      window.__kq.teleport(id);
+      window.__kq.step(400, true);
+      const at = window.KQ.Game.S.player.pos;
+      const near = window.KQ.Game.S.crowd.members.filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < 45).length;
+      if (near < 6) out.push(id + " " + near);
+    });
+    return out;
+  }); // prettier-ignore
+  expect(thin).toEqual([]);
+});
+
 /** Page side: do the thing `id` of the playground at [x, z] and step until it is over; what the hero did meanwhile. */
 function rideAll(id) {
   const G = window.KQ.Game;
@@ -129,7 +172,8 @@ test("every slide, climb and tower is ridden and let go on free ground", async (
       .flatMap((p) => Object.keys(p.rides)),
   );
   expect(ids).toEqual(expect.arrayContaining(["slide_purple", "slide_green", "raft", "racer", "birds"])); // prettier-ignore
-  for (const id of [...new Set(ids)]) {
+  for (const id of [...new Set(ids), "slide_green"]) {
+    // (the last one a second time)
     const r = await kq(page, rideAll, id);
     expect(r.t, id + " began").toBeGreaterThan(1);
     expect(r.t, id + " ended").toBeLessThan(59);
@@ -203,12 +247,24 @@ test("both homes are entered and left by their own lift", async () => {
   }
 });
 
+/** Page side: steps "take the bus / train to X" whose X is no stop (the ride would never count). */
+function wrongStops() {
+  const { Sim } = window.KQ;
+  const stops = window.KQ.WorldParts.LAYOUT.centre;
+  const known = stops.busStops.map((s) => s.id).concat(stops.mrt.stations.map((s) => s.id), "bus_stop"); // prettier-ignore
+  const flat = (s) => (s.type === "any" ? s.steps.flatMap(flat) : [s]);
+  return Sim.MISSIONS_FLEX.filter((m) => m.region !== "haramain")
+    .flatMap((m) => m.steps.flatMap(flat).map((s) => [m.id, s.target]))
+    .filter(([, t]) => /^(bus|mrt)_/.test(t) && !known.includes(t));
+}
+
 test("the arrow leads through every mission of the town to its party", async () => {
   const ids = await kq(page, () => {
     window.__kq.allMissions(true); // not only today's
     return window.KQ.Sim.MISSIONS_FLEX.filter((m) => m.area === "pasir").map((m) => m.id);
   });
   expect(ids.length).toBeGreaterThanOrEqual(8);
+  expect(await kq(page, wrongStops), "every stop a mission names is one").toEqual([]);
   for (const id of ids)
     expect(await kq(page, followArrow, id), id).toEqual({ bad: [], over: true, party: id });
 });
@@ -258,6 +314,44 @@ test("the bus stops for the bell, and jumps to a picked town", async () => {
   expect(await kq(page, heroState)).toMatchObject(FREE);
 });
 
+test("the hero may sit through the whole line, and the train goes to Gelam Bay and back", async () => {
+  await boardAt483();
+  const seen = await kq(page, () => {
+    const stops = new Set();
+    for (let i = 0; i < 6000 && !stops.has("bus_stop"); i += 1) {
+      window.__kq.step(100, true);
+      const r = window.__kq.busRide();
+      if (r.phase !== "wait") break;
+      if (r.bus.here) stops.add(r.bus.here.replace(/_n$/, ""));
+    }
+    return [...stops];
+  });
+  expect(seen).toEqual(
+    expect.arrayContaining(["bus_483", "bus_pasir", "bus_bay", "bus_town", "bus_stop"]),
+  );
+  await press("Ring the bell");
+  expect((await kq(page, untilPhase, "idle")).phase).toBe("idle");
+
+  const train = (gate) =>
+    kq(
+      page,
+      (id) => {
+        const G = window.KQ.Game;
+        const it = G.S.world.interactables.find((o) => o.id === id);
+        window.__kq.place(it.pos.x, it.pos.z, 0, true);
+        G.Interact.activate({ kind: "obj", id, enabled: true });
+        const began = window.__kq.mrt();
+        for (let i = 0; i < 300 && window.__kq.mrt().phase !== "riding"; i += 1)
+          window.__kq.step(100, true);
+        G.HomeSeq.skip();
+        return { from: began.from, to: began.to, end: window.__kq.mrt().phase };
+      },
+      gate,
+    );
+  expect(await train("mrt_gate_pasir")).toEqual({ from: "mrt_pasir", to: "mrt_bay", end: "idle" });
+  expect(await kq(page, heroState)).toMatchObject(FREE);
+});
+
 /** Page side: the most draw calls from a few places, four ways each. */
 function sweep(ids) {
   const k = window.__kq;
@@ -291,5 +385,24 @@ test("low tier: every place stays within the draw budget", async () => {
     "mangrove",
   ]);
   expect(worst.calls, worst.where).toBeLessThanOrEqual(MAX_CALLS);
+  expect(errors).toEqual([]);
+});
+
+test("a hero saved in Pasir Ris wakes up there", async () => {
+  await kq(page, () => {
+    window.__kq.teleport("downtown_east");
+    window.__kq.step(100, true);
+    window.KQ.Game.Loop.save();
+  });
+  await page.reload();
+  await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 120_000 }).toBe(true);
+  await page.locator("#kqStart").click();
+  await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
+  const far = await kq(page, () => {
+    const [a, b] = [window.KQ.Game.S.player.pos, window.KQ.Game.S.world.pois.downtown_east.pos];
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  });
+  expect(far).toBeLessThan(6);
+  expect(await kq(page, heroState)).toMatchObject(FREE);
   expect(errors).toEqual([]);
 });

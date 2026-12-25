@@ -183,7 +183,7 @@ for (const [label, dir, stand, stopId, destId, town, ex] of [
     expect(Math.abs(b.hero.x - a.hero.x), "the hero is carried along the road").toBeGreaterThan(8);
     // pick a town: the bus is put at its stop, its doors open, the hero walks out onto the pavement (PLAY-036)
     await page.locator("button", { hasText: "Pick a town" }).click();
-    await page.locator("button", { hasText: town }).first().click();
+    await page.locator("button", { hasText: town }).filter({ visible: true }).first().click();
     let end = null;
     for (let i = 0; i < 80 && !(end && end.phase === "idle"); i += 1) {
       end = await kq(page, () => {

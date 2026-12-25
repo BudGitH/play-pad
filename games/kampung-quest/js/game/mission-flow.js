@@ -159,7 +159,6 @@
       return;
     }
     G.Audio.play("good");
-    G.UI.dismissToast("nenek");
     G.UI.dismissToast("first-friend");
     const seen = sim().missions.completed().indexOf(m.id) !== -1;
     G.UI.toast((seen ? "Once more: " : "New mission: ") + m.title, "gold", 4200);

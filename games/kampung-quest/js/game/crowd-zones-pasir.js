@@ -43,7 +43,7 @@
   const CHATS = [
     ["psForecourt", 812, 832, -65.5, -60, 2],
     ["psPlay483", 803, 826, -100, -80, 2],
-    ["psPlaza", 546, 594, -34, -8, 6],
+    ["psPlaza", 546, 594, -34, -8, 12],
     ["psMall", 496, 530, -22, -13, 4],
     ["psMallFront", 500, 530, -10, -6, 1],
     ["psHawker", 614, 639, -52, -46, 2],
@@ -52,7 +52,11 @@
     ["psEast", 670, 710, -127, -117, 4],
     ["psEastGate", 678, 704, -113, -110.5, 1],
     ["psResort", 668, 712, -192, -182, 2],
-    ["psPark", 566, 600, -204, -197, 2],
+    ["psPark", 562, 603, -205, -196, 4],
+    ["psPlayPark", 566, 604, -238, -204, 4],
+    ["psLily", 562, 603, -196, -152, 4],
+    ["psWater", 664, 716, -147, -142, 4],
+    ["psTownPark", 601, 642, -44, -8, 3],
     ["psBeach", 566, 700, -256, -249, 4],
     ["psKitchen", 604, 620, -204, -200, 1],
     ["psStable", 526, 548, -184, -180, 1],
@@ -69,6 +73,7 @@
       heading: s[3],
       group: "shop:pasir:" + s[0],
       index: i,
+      outing: true,
     }));
   }
 
@@ -83,7 +88,9 @@
         z1,
         groups,
       }));
-      return lookers(world).concat(G.CrowdZonesCentre.chats(world, areas));
+      return lookers(world).concat(
+        G.CrowdZonesCentre.chats(world, areas).map((s) => Object.assign(s, { outing: true })),
+      );
     },
   };
 })((window.KQ = window.KQ || {}));

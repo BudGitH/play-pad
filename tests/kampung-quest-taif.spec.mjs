@@ -7,6 +7,7 @@
 // Run: PW_PORT=5861 npx playwright test tests/kampung-quest-taif.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
 import { followArrow } from "./kq-mission-arrow.mjs";
+import { reach } from "./kq-reach.mjs";
 
 const GAME = "/games/kampung-quest/index.html?still=1&autoq=0&q=low&region=haramain";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
@@ -30,34 +31,6 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => page.close());
-
-/** Page side: flood the free ground of Ta'if from the station and list the places it does not come within 2.5 m of. */
-function unreachable() {
-  const G = window.KQ.Game;
-  const w = G.S.world;
-  const CELL = 0.5;
-  const free = (x, z) => !G.Collide.blockedAt(w.colliders, x, z, 0.3);
-  const pois = w.poisOf("taif");
-  const start = pois.taif_station.pos;
-  const seen = new Set();
-  const open = [[Math.round(start.x / CELL), Math.round(start.z / CELL)]];
-  const reached = [];
-  while (open.length) {
-    const [i, k] = open.pop();
-    const key = i + ":" + k;
-    const x = i * CELL;
-    const z = k * CELL;
-    if (seen.has(key) || x < 1028 || x > 1240 || z < -90 || z > 90) continue;
-    seen.add(key);
-    if (!free(x, z)) continue;
-    reached.push([x, z]);
-    open.push([i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]);
-  }
-  return Object.keys(pois).filter((id) => {
-    const p = pois[id].pos;
-    return !free(p.x, p.z) || !reached.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 2.5);
-  });
-}
 
 /** Page side: ride from where the hero stands; step until it ends (or `skipAt` seconds, then skip). */
 function ride(skipAt) {
@@ -95,7 +68,27 @@ test("Ta'if loads and is built from its models", async () => {
 });
 
 test("every place is free and can be walked to", async () => {
-  expect(await kq(page, unreachable)).toEqual([]);
+  const want = await kq(page, () => {
+    const w = window.KQ.Game.S.world;
+    const pois = w.poisOf("taif");
+    const out = Object.keys(pois).map((id) => [id, pois[id].pos.x, pois[id].pos.z]);
+    window.KQ.ShopSpots.list("haramain").forEach((s) => {
+      const at = Object.values(s.spots)[0];
+      out.push([s.id, at.x, at.z]);
+    });
+    return out.filter(([, x]) => x > 1028);
+  });
+  expect(want.map((o) => o[0])).toContain("taif_rosehouse"); // its visit is played in the visits spec
+  const box = [1028, -90, 1240, 90];
+  expect((await kq(page, reach, { from: STATION, box, want })).missing).toEqual([]);
+  const points = await kq(page, () => {
+    const w = window.KQ.Game.S.world;
+    const pois = w.poisOf("taif");
+    return Object.keys(pois).filter((id) =>
+      window.KQ.Game.Collide.blockedAt(w.colliders, pois[id].pos.x, pois[id].pos.z, 0.3),
+    );
+  });
+  expect(points, "places inside a wall").toEqual([]);
 });
 
 test("the cable car goes down and up, and can be skipped", async () => {

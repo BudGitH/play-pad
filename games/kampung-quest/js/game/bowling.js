@@ -92,7 +92,8 @@
   /** Step up to the lane. */
   function open() {
     const P = S().player;
-    if (R || P.locked || !lane()) return;
+    if (R || P.locked) return;
+    if (!lane()) return void G.UI.toast("The lanes open in a moment.", "hint", 2500); // still being built (stream.js)
     const at = lane().at;
     G.Player.place(P, at.x - 0.55, -126.3, PI, S().world.heightAt);
     G.GamePanel.open({ title: "Bowling", onLeave: close });

@@ -65,7 +65,8 @@ test("the crowd exists, follows the time of day and fills the hawker at lunch", 
   expect(lunch.walkers, "strollers out").toBeGreaterThanOrEqual(12);
   expect(lunch.drawn, "people in view (was 19 before the bigger crowd)").toBeGreaterThanOrEqual(35);
   const night = await kq(page, visit, { ...HAWKER, minute: 120 });
-  expect(night.active, "the town sleeps at 02:00").toBeLessThanOrEqual(2);
+  // a handful at most: those a night bus or a car has just let out (more than 110 are about at lunch)
+  expect(night.active, "the town sleeps at 02:00").toBeLessThanOrEqual(6);
   const dawn = await kq(page, visit, { x: 46, z: 24, heading: 0, minute: 390 });
   expect(dawn.byKind.exercise, "tai chi in the park at dawn").toBeGreaterThanOrEqual(3);
   expect(errors).toEqual([]);

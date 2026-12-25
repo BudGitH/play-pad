@@ -1164,7 +1164,9 @@
   border-radius: 24px;
   background: #fff;
   color: #1f3a6a;
-  font: 700 16px system-ui, sans-serif;
+  font:
+    700 16px system-ui,
+    sans-serif;
   box-shadow: 0 2px 8px #0005;
 }
 .kq-ride-bar button.lit {

@@ -61,7 +61,7 @@
       [
         any("Go to the kampung by train or by bus", 1, [
           step("take", "mrt_kampung", "Ride the train to the kampung"),
-          step("take", "bus_kampung", "Ride bus 21 to the kampung"),
+          step("take", "bus_stop", "Ride bus 21 to the kampung"),
         ]),
         step("talk", "nenek", "Surprise Nenek"),
       ],

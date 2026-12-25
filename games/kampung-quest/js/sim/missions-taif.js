@@ -64,7 +64,7 @@
           "Please bring in the baskets from the terraces.",
         ],
         ["Walk the rose terraces and pick up every basket."],
-        ["Masha'Allah, they smell so sweet! The season is March to the end of April."],
+        ["Masha'Allah, they smell so sweet! The season is from March to the end of April."],
       ],
       [
         run("rose_baskets", "Gather the rose baskets"),

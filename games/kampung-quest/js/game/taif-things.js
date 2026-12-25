@@ -26,7 +26,8 @@
     G.Menus.card({
       title: card.title,
       paragraphs: card.words,
-      buttons: [{ label: card.button || "OK", primary: true, icon: "check", onClick: done }],
+      buttons: [{ label: card.button || "OK", primary: true, icon: "check" }],
+      onClose: done, // however it is closed: the button, the cross, Escape or a swipe
     });
   }
 

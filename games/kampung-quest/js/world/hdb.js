@@ -53,6 +53,7 @@
     const rows = [b.z0 + 0.5, (b.z0 + b.z1) / 2, b.z1 - 0.5];
     for (let x = b.x0 + 0.5; x <= b.x1 - 0.4; x += BAY) {
       rows.forEach((z, ri) => {
+        if (b.liftClear && ri === 2 && Math.abs(x - f.xc - CAVITY.dx) < 1.7) return; // free way to the hero's lift
         if (ri === 1 && (Math.abs(x - f.xc) < 4 || (b.shops && x < b.x0 + 9))) return;
         B.box("plaster", x, VOID_H / 2, z, 0.6, VOID_H, 0.6, TRIM);
         B.box("plaster", x, 0.55, z, 0.63, 1.1, 0.63, b.dado || b.wall);

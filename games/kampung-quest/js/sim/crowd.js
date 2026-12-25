@@ -186,6 +186,15 @@
     return Math.min(1, v) * awake(hour);
   }
 
+  /**
+   * How busy a place for a day out is (a park, a plaza, a water park): well visited from morning to evening, where
+   * the kinds above follow a school and working day.
+   */
+  function outing(minute) {
+    const hour = (((minute % 1440) + 1440) % 1440) / 60;
+    return 0.7 * Math.max(0, Math.min(1, (hour - 7.5) / 1.5, 21.5 - hour));
+  }
+
   /** The occupancy block a minute falls in (changes every BLOCK_MIN game minutes). */
   function blockOf(minute) {
     return Math.floor((((minute % 1440) + 1440) % 1440) / BLOCK_MIN);
@@ -589,6 +598,7 @@
     WALKER_TYPES,
     hash01,
     occupancy,
+    outing,
     blockOf,
     slotActive,
     capFor,

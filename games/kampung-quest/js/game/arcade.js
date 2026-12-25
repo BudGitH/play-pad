@@ -154,7 +154,7 @@
       if (R.phase === "aim") return Panel().meter(swing(R.t, 1.6), R.zone);
       if (R.phase !== "down" || (R.wait -= dt) > 0) return undefined;
       const toy = TOYS[Math.floor(Math.random() * TOYS.length)];
-      if (R.got) return finish("You got " + toy + "! It waves and goes back to its friends.");
+      if (R.got) return finish("You caught " + toy + "! Well done!");
       if (R.tries) return this.next("It slipped out. Try again!");
       return finish("The toys were slippery today. The claw says: come back soon!");
     },

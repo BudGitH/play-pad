@@ -399,8 +399,11 @@ test("scenic view of the shuttle in Makkah: outside, and off again at the stop",
 function buyAt(id) {
   const G = window.KQ.Game;
   const it = G.S.world.interactables.find((q) => q.id === id);
-  window.__kq.place(it.pos.x, it.pos.z, 0, true);
-  window.__cam.run(20);
+  // by a jump from afar: then everybody is at work at once, also behind the till next door to the last one
+  for (const dz of [150, 0]) {
+    window.__kq.place(it.pos.x, it.pos.z + dz, 0, true);
+    window.__cam.run(20);
+  }
   G.Interact.activate({ kind: "obj", id, enabled: true });
   window.__cam.run(10);
   document.querySelector(".kq-tile").click();

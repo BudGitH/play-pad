@@ -101,7 +101,8 @@ export function sampleFrames({ rounds, frames }) {
 /**
  * Browser side: make every game frame dearer by plain JS work worth `calFrames` calibration frames, as a real
  * main-thread regression would. Wraps Loop.frame from outside; the game's code is untouched.
- * Sized on the spot, under the throttle in force, because the work must cost the same share on any machine.
+ * It works for that long, measured against the calibration frame just drawn. The amount of work used to be sized once,
+ * beforehand; the code then ran faster than while it was sized, and CI runners added 0.35 to 2.4 calibration frames.
  */
 export function slowFrames(calFrames) {
   const m = new Float32Array(16).fill(0.25);
@@ -116,26 +117,15 @@ export function slowFrames(calFrames) {
       }
     }
   };
-  const BLOCK = 20_000;
-  const timed = (fn) => {
-    const t0 = performance.now();
-    fn();
-    return performance.now() - t0;
-  };
-  for (let i = 0; i < 20; i += 1) burn(BLOCK); // let the JIT settle before sizing
-  const cal = [];
-  const block = [];
-  for (let i = 0; i < 25; i += 1) {
-    cal.push(window.__calFrame());
-    block.push(timed(() => burn(BLOCK)));
-  }
-  const median = (list) => list.sort((a, b) => a - b)[list.length >> 1];
-  const size = Math.round((BLOCK * calFrames * median(cal)) / median(block));
+  let cal = 0;
+  const calFrame = window.__calFrame;
+  window.__calFrame = () => (cal = calFrame());
   const Loop = window.KQ.Game.Loop;
   const real = Loop.frame;
   Loop.frame = (dt, skipRender) => {
     real(dt, skipRender);
-    burn(size);
+    const end = performance.now() + calFrames * cal;
+    while (performance.now() < end) burn(100);
   };
 }
 

@@ -172,3 +172,20 @@ test("on a phone, picking a place folds the list, so its Go here button is in th
     await close(page);
   }
 });
+
+test("Makkah and Madinah: the map with its three cities and the other boards, on every screen", async ({
+  browser,
+}) => {
+  await shared.page?.close();
+  shared.page = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
+  await shared.page.goto(GAME + "&region=haramain");
+  await expect.poll(() => kq(shared.page, () => window.__kq?.loaded), { timeout: 90_000 }).toBe(true); // prettier-ignore
+  const { page } = await play(browser);
+  const bad = [];
+  for (const view of Object.keys(VIEWS)) {
+    await resize(page, view);
+    for (const name of ["map", "missions", "bag", "pause", "region"])
+      bad.push(...(await faults(page, name)).map((f) => view + ", " + f));
+  }
+  expect(bad).toEqual([]);
+});

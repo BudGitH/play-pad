@@ -46,6 +46,12 @@ function leafFault(n) {
   return covered ? `covered by ${nameOf(top)}: ${nameOf(n)}` : null;
 }
 
+/** A heading pressed into a pillar of letters. */
+const squeezed = (n) =>
+  n.matches("h2") && n.clientHeight > 3.5 * parseFloat(getComputedStyle(n).fontSize)
+    ? `squeezed: ${nameOf(n)}`
+    : null;
+
 /** What is wrong with the open sheet, as a list of texts; empty when a player can see and reach all of it. */
 function audit() {
   const box =
@@ -58,7 +64,12 @@ function audit() {
     (n) => n.getClientRects().length && !n.closest("svg") && !n.closest(".kq-sr"),
   );
   const leaves = all.filter((n) => n.matches("button, a, input, [tabindex], p, b, h2, h3, li"));
-  const out = [off ? "off the screen" : null, ...all.map(partFault), ...leaves.map(leafFault)];
+  const out = [
+    off ? "off the screen" : null,
+    ...all.map(partFault),
+    ...all.map(squeezed),
+    ...leaves.map(leafFault),
+  ];
   return [...new Set(out.filter(Boolean))].slice(0, 6);
 }
 
@@ -66,6 +77,7 @@ function audit() {
 export const auditSheet = `(() => {
   const TINY = ${TINY};
   const nameOf = ${nameOf};
+  const squeezed = ${squeezed};
   ${partFault}
   ${visiblePart}
   ${leafFault}

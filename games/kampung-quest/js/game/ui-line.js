@@ -146,7 +146,7 @@
       return { cols: 1, rows, size: Math.min(84, Math.floor(h / rows) - 12), down: true };
     }
     const rows = Math.max(1, Math.round(h / (h > 460 ? 190 : 150)));
-    const size = Math.min(124, Math.floor(h / rows) - 50);
+    const size = Math.min(124, Math.floor(h / rows) - 64); // two lines of name and "Doing now"
     return { cols: Math.max(2, Math.min(7, Math.floor(w / Math.max(136, size + 34)))), rows, size };
   }
 

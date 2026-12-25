@@ -67,28 +67,29 @@
     return G.BigMap.open(ctx);
   }
 
-  const HOWTO = [
+  /** The help, in the words of what the player holds: a finger or a keyboard. */
+  const howToLines = (touch) => [
     [
       "run",
-      "Walk with W A S D or the arrow keys, or the joystick. Hold Shift, or push the joystick right to its edge, to run. Space or the Jump button jumps, even while you walk.",
+      touch
+        ? "Push the joystick to walk, all the way to run."
+        : "Arrow keys or W A S D walk. Shift runs, Space jumps.",
     ],
-    ["talk", "Walk up to a neighbour with a star and press E or the Talk button."],
-    ["bowl", "Buy food at the hawker stalls. It fills your food meter."],
-    [
-      "mosque",
-      "When you hear the azan, walk to the mosque, take wudu, then pray. Missions wait for you.",
-    ],
+    ["talk", touch ? "Find a star and tap Talk." : "Find a star and press E to talk."],
+    ["bowl", "Hungry? Eat at the hawker stalls."],
+    ["mosque", "You hear the azan? Wudu, then pray. Missions wait."],
   ];
 
   /** Open the How to play sheet: picture list, a read-aloud button and a 'Got it' close. */
   function howTo(ctx) {
     const list = U.el("ul", { cls: "kq-howto" });
-    HOWTO.forEach((i) =>
+    const lines = howToLines(G.Env.coarse);
+    lines.forEach((i) =>
       list.appendChild(
         U.el("li", {}, G.Pictures.icon(i[0], "kq-ic-lg"), U.el("span", { text: i[1] })),
       ),
     );
-    const read = G.UI.readButton(() => HOWTO.map((i) => i[1]).join(" "));
+    const read = G.UI.readButton(() => lines.map((i) => i[1]).join(" "));
     const ok = G.UI.btn("Got it", {
       cls: "primary",
       icon: "check",
@@ -250,7 +251,7 @@
         onClick: () => fromSettings(ctx, G.Region.openSheet),
       }),
       G.UI.btn("Credits", { icon: "star", onClick: () => fromSettings(ctx, credits) }),
-      G.UI.btn("Save and go to PlayPad", { icon: "exit", onClick: ctx.onSaveExit }),
+      G.UI.btn("Back to PlayPad", { icon: "exit", onClick: ctx.onSaveExit }),
       G.UI.btn("Start over", { icon: "refresh", onClick: ctx.onStartOver }),
       U.el("p", { cls: "kq-small", text: ctx.status }),
     );

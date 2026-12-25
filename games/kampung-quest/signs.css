@@ -450,6 +450,37 @@
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
 }
+/* an upright phone: the buttons two and two, so that all is on one screen */
+@media (max-width: 639px) {
+  #kq .kq-settings .kq-col:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #kq .kq-settings .kq-col:last-child .kq-btn {
+    padding-inline: 6px;
+  }
+}
+/* a phone on its side: the choices in two columns beside the buttons */
+@media (min-width: 780px) and (max-height: 480px) {
+  #kq .kq-settings .kq-pause-grid {
+    grid-template-columns: minmax(0, 2.7fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  #kq .kq-settings .kq-col:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    gap: 4px 16px;
+  }
+  #kq .kq-settings .kq-col:last-child {
+    gap: 6px;
+  }
+  #kq .kq-settings .kq-col:last-child .kq-btn {
+    padding-inline: 6px;
+  }
+}
 
 /* ---------- the start screen ---------- */
 #kq #kqTitle {
@@ -939,6 +970,23 @@
   #kq .kq-grab::before {
     top: 6px;
     background: #8d9aa1;
+  }
+}
+@media (max-width: 620px) {
+  /* several buttons on the sign (the map of a region with three cities): a row of their own */
+  #kq .kq-sheet-head:has(.kq-sheet-extras > .kq-btn:nth-child(3)) {
+    flex-wrap: wrap;
+  }
+  #kq .kq-sheet-extras:has(> .kq-btn:nth-child(3)) {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    gap: 6px;
+    margin-left: -6px;
+  }
+  #kq .kq-sheet-extras:has(> .kq-btn:nth-child(3)) .kq-btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
   }
 }
 @media (max-width: 520px) {

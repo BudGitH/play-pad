@@ -184,15 +184,27 @@ test("Pause: six stops; each opens its screen, the settings come back to Pause",
   }
 });
 
+/** Names of stops that lie over the picture of another one. */
+function overlaps() {
+  const box = (e) => e.getBoundingClientRect();
+  const over = (a, b) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const pics = [...document.querySelectorAll(".kq-page .kq-stop-pic")];
+  return [...document.querySelectorAll(".kq-page .kq-stop-name")]
+    .filter((n) => pics.some((p) => over(box(n), box(p))))
+    .map((n) => n.textContent);
+}
+
 test("missions: every one is a stop with a picture; pages reach them all, the one in hand first", async ({
   browser,
 }) => {
   const page = await play(browser);
-  await kq(page, () => window.KQ.Game.S.sim.missions.accept("go_rally"));
+  await kq(page, () => window.KQ.Game.S.sim.missions.accept("prata_for_nenek"));
   for (const view of ["phone sideways", "small phone upright", "tablet"]) {
     await resize(page, view);
     await kq(page, SHEETS.missions);
     await expect(page.locator(".kq-page .kq-stop").first()).toHaveClass(/is-now/);
+    expect(await kq(page, overlaps), view).toEqual([]);
     const seen = await everyPage(page, ".kq-stop");
     expect(seen.names.length, view).toBe(await kq(page, () => window.KQ.Game.S.sim.missions.board().length)); // prettier-ignore
     expect(seen.plain, "stops without a picture").toEqual([]);

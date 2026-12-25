@@ -26,7 +26,7 @@ Four directions were drawn (`mockups.html`). The owner chose **C, Station signs*
 
 ## Business rules
 
-- The words stay few: a title of at most four words, a stop of at most three.
+- The words stay few: a title of at most four words, a stop of the menus at most three. A mission keeps its name, under its picture.
 - The azan's credit (CC BY-SA) stays one tap from the start screen (the place button) and stands in the settings behind the pause line, with author, licence, source and changes.
 - No sacred place is a button picture for play. No brand: the line is the game's own ("KQ"), no operator's logo.
 - What a menu does stays as it was: saving, regions, prayer gates, prices. No new way to lose a game by a stray tap.

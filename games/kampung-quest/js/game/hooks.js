@@ -284,7 +284,7 @@
     /** Put the hero down facing `heading` and settle for 3 steps; `quiet` skips the frame draw (see Loop.step). */
     place(x, z, heading, quiet) {
       G.Player.place(S().player, x, z, heading || 0, S().world.heightAt);
-      G.Camera.snapBehind(heading || 0);
+      G.Camera.snapBehind(heading || 0, true);
       G.Loop.step(100, quiet);
     },
     /** The hero's face now; with a name, show that face for 3 s first (Dani only). */

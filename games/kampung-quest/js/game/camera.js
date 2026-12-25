@@ -27,6 +27,8 @@
   /** The camera's body for wall tests, the shortest arm, and how much it rises as the arm shortens. */
   const ARM_R = 0.28;
   const MIN_ARM = 0.35;
+  /** With less than this share of its arm free behind the hero, the camera looks for another direction on arrival. */
+  const ROOMY = 0.7;
   /** How far the view tilts: LEVEL = the camera's lowest place; below that it stays there and looks up, to LOOK_UP. */
   const LEVEL = 0.08;
   const LOOK_UP = -0.75;
@@ -318,6 +320,17 @@
   }
 
   /**
+   * After an arrival (a teleport, off a ride): with a wall close behind the hero's back the camera would sit at his
+   * head, so it takes the nearest direction with room instead. Until the hero walks, then it follows him as ever.
+   */
+  function seekRoom(pos, o) {
+    if (!C.arrived) return;
+    C.arrived = false;
+    const behind = { target: pos, dist: C.dist, yaw: C.yaw };
+    if (freeShare(behind, C.yaw, o) < ROOMY) C.yaw = openYaw(behind, o);
+  }
+
+  /**
    * Slide the picture sideways or down (a view offset) so the hero stays centred beside an open
    * panel.
    */
@@ -340,6 +353,7 @@
   function update(dt, o, snap) {
     const free = !C.frame;
     seekOpen(o);
+    if (free) seekRoom(o.pos, o);
     const taken = G.Input.takeLook();
     const outside = G.Scenic.on(); // the scenic view of a ride has the camera, and the player's drags
     const look = outside ? { x: 0, y: 0, zoom: 0 } : taken;
@@ -413,14 +427,15 @@
     },
     /** The heading nearest to `heading` for a hero at `at` that leaves the camera room behind them ({ colliders, occluders, groundY }). */
     openHeading: (heading, at, o) => openYaw({ target: at, dist: C.dist, yaw: heading }, o),
-    /** Put the camera straight behind the hero (new game, teleport). */
-    snapBehind(heading) {
+    /** Put the camera behind the hero (new game, teleport), or beside him where a wall leaves no room; `exact` = behind, whatever is there. */
+    snapBehind(heading, exact) {
       endTurn(false);
       C.pitch = Math.max(C.pitch, LEVEL);
       C.yaw = heading;
       C.armDist = C.dist;
       C.idle = 0;
       C.snapNext = true;
+      C.arrived = !exact;
     },
   };
 })((window.KQ = window.KQ || {}));

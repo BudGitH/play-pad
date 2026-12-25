@@ -395,6 +395,25 @@ test("scenic view of the shuttle in Makkah: outside, and off again at the stop",
   await holy.ctx.close();
 });
 
+test("wherever one arrives, the camera has room: beside the hero when a wall is behind him", async () => {
+  const { page } = phone;
+  const r = await page.evaluate(() => {
+    const G = window.KQ.Game;
+    window.__kq.setMinute(10 * 60);
+    const ids = Object.keys(G.S.world.pois).filter((id) => id !== "clinic_room"); // two metres wide
+    const near = ids.filter(function (id) {
+      window.__kq.teleport(id);
+      window.__cam.run(30);
+      const c = G.S.camera.position;
+      const P = G.S.player.pos;
+      return Math.hypot(c.x - P.x, c.y - P.y - 1, c.z - P.z) < 2.2;
+    });
+    return { n: ids.length, near };
+  });
+  expect(r.n).toBeGreaterThan(80);
+  expect(r.near, "places where the camera sits at his head").toEqual([]);
+});
+
 /** Page side: buy the first thing in this shop; the pictures of the first four seconds at the till. */
 function buyAt(id) {
   const G = window.KQ.Game;

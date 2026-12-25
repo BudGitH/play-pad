@@ -38,6 +38,6 @@ Four directions were drawn (`mockups.html`). The owner chose **C, Station signs*
 - **AC3 Pause** is a line of six stops: Play on, Map, Missions, Bag, Clothes, Settings. How to play, credits, change of region, going to PlayPad and starting over are under Settings.
 - **AC4 Missions** are stops with a picture of their place; the one in hand is yellow and first, done ones carry a tick (never colour alone); how many are done is on the sign.
 - **AC5 Bag:** what was collected stands first and in colour; what is missing is shown by a few grey shapes and a number, not by a hundred.
-- **AC6** Every other sheet (shops, barber, cards, map, wardrobe, prayer) wears the same sign head, light ground and buttons, with text contrast of 4.5:1 or more.
+- **AC6** Every other sheet (shops, barber, cards, map, wardrobe, prayer) wears the same sign head (on a phone the wardrobe and the mat leave out the code "KQ1": Turn, Save and Cancel need the room), light ground and buttons, with text contrast of 4.5:1 or more.
 - **AC7** The menu audit of PLAY-034 passes for every sheet on all six screen sizes; targets are 48 px or more.
 - **AC8** The start screen's pictures and font weigh at most 250 KB and never hold up Play; without them (`file://`, slow line) everything can still be read and pressed.

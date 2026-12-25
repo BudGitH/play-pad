@@ -295,7 +295,8 @@ test.describe("PLAY-035 missions on the move: Singapore", () => {
     expect(st.offer).toBe("go_rally");
     await page.evaluate(() => window.KQ.Game.Actions.handle("missions"));
     const again = page.getByRole("button", { name: /Race Rafi to the garden\. Best time/ });
-    await again.scrollIntoViewIfNeeded();
+    const next = page.getByRole("button", { name: "Next page" });
+    while (!(await again.isVisible()) && (await next.isEnabled())) await next.click(); // done ones are last
     await again.click();
     expect(await page.evaluate(() => window.KQ.Game.S.sim.missions.active().id)).toBe("go_race");
     expect(errors).toEqual([]);

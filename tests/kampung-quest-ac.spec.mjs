@@ -1321,13 +1321,7 @@ async function expectBarberTwoColumns(page) {
   await kq(page, () => window.__kq.interact());
   const tiles = page.locator(".kq-grid-looks .kq-tile");
   await expect(tiles).toHaveCount(7);
-  // the sheet slides in by 10 px; measure once it has settled, both tiles in one read
-  await page.waitForFunction(() =>
-    document
-      .querySelector(".kq-sheet-box")
-      .getAnimations()
-      .every((a) => a.playState === "finished"),
-  );
+  await sheetStands(page); // then both tiles in one read
   const [first, second] = await tiles.evaluateAll((els) =>
     els.slice(0, 2).map((el) => {
       const r = el.getBoundingClientRect();
@@ -1342,12 +1336,29 @@ async function expectBarberTwoColumns(page) {
   expect(g.bottom).toBeLessThanOrEqual(g.height);
 }
 
+/** A sheet slides in by 10 px: measure it once it stands. */
+const sheetStands = (page) =>
+  page.waitForFunction(() =>
+    document
+      .querySelector(".kq-sheet-box")
+      .getAnimations()
+      .every((a) => a.playState === "finished"),
+  );
+
 async function checkTallSheets(page) {
   await kq(page, () => window.KQ.Game.PrayerFlow.reset());
   await kq(page, () => window.KQ.Game.Actions.dock("missions"));
+  await sheetStands(page);
   let g = await kq(page, sheetGeometry);
   expect(g.bottom, "sheet inside the stage").toBeLessThanOrEqual(g.height);
-  expect(g.scrolls, "12 missions need to scroll").toBe(true);
+  expect(g.scrolls, "the missions stand on pages, nothing to scroll").toBe(false);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1180, height: 420 });
+  await kq(page, () => window.KQ.Game.Screens.credits({}));
+  await sheetStands(page);
+  g = await kq(page, sheetGeometry);
+  expect(g.bottom, "sheet inside the stage").toBeLessThanOrEqual(g.height);
+  expect(g.scrolls, "the credits need to scroll").toBe(true);
   await kq(page, () => {
     const box = document.querySelector(".kq-sheet-box");
     box.scrollTop = box.scrollHeight;
@@ -1356,6 +1367,7 @@ async function checkTallSheets(page) {
   expect(g.closeTop, "Close pinned inside the box after scrolling").toBeGreaterThanOrEqual(g.top);
   expect(g.closeBottom).toBeLessThanOrEqual(g.bottom);
   await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1180, height: 820 });
   await expectBarberTwoColumns(page);
   await page.keyboard.press("Escape");
 }

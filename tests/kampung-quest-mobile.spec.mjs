@@ -480,7 +480,7 @@ async function checkPrayCardAndRadar(page) {
   await page.locator("#kqMap").click();
   expect(await modalName(page), "a tap on the radar opens the map").toBe("Map");
   await expectSheetOnScreen(page, "map from the radar");
-  await page.mouse.click(3, 3);
+  await page.locator(".kq-sheet .kq-sheet-close").click(); // the map fills the screen: no backdrop to tap
   expect(await modalName(page)).toBeNull();
 }
 
@@ -576,7 +576,7 @@ async function expectSheetOnScreen(page, label) {
 
 const modalName = (page) => kq(page, () => window.__kq.state().ui.modal);
 
-/** A11Y2-02: each sheet's Close is reachable, and a tap on the dimmed backdrop closes it. */
+/** A11Y2-02: each sheet's Close is reachable, and a tap on the dimmed backdrop closes the ones that have one. */
 async function checkSheetsClose(page) {
   const open = {
     "stall sheet": async () => {
@@ -595,8 +595,12 @@ async function checkSheetsClose(page) {
     expect(await modalName(page), `${label} opens`).not.toBeNull();
     await expectSheetOnScreen(page, label);
     await expectTouchTargets(page);
-    await page.mouse.click(3, 3);
-    expect(await modalName(page), `${label}: a tap on the backdrop closes it`).toBeNull();
+    // missions, bag and map fill the screen: there is no backdrop, so their Close does it
+    const full = await page.locator(".kq-sheet.kq-sheet-full").count();
+    if (full) await page.locator(".kq-sheet .kq-sheet-close").click();
+    else await page.mouse.click(3, 3);
+    expect(full, label).toBe(label === "stall sheet" ? 0 : 1);
+    expect(await modalName(page), `${label}: a tap on the backdrop or Close closes it`).toBeNull();
   }
 }
 

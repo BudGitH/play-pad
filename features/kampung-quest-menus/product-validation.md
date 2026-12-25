@@ -17,3 +17,23 @@
 | No KQ1 code in the wardrobe's head on a phone                    | Meant so: Turn, Save and Cancel stand on that sign and need the room                                                                                                         |
 | The map is empty in the pictures                                 | Not a defect: these were taken with the still flag, in which the map is not painted; looked at without it                                                                    |
 | Yellow stop in hand and tick of a done one not in the pictures   | In the code and in `tests/kampung-quest-signs.spec.mjs`; pictures added for round 2                                                                                          |
+
+## Round 2
+
+Priya & kid: baseline met, value met. Maya: baseline met, value partial. PM: NEEDS_REVISION, AC7.
+
+| Point                                                           | What was done                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Settings still had to be scrolled on the smallest phones        | Fixed: on one screen at 667 x 331, 844 x 340, 844 x 390, 390 x 844, 390 x 664 and 360 x 560 |
+| The done tick in no picture; the wardrobe's sign is a deviation | Picture added; written down in AC6                                                          |
+| The word rule for mission names is for the owner to confirm     | Put to the owner in the report                                                              |
+
+## Round 3
+
+| Role        | Baseline | Value | Satisfaction | Verdict      |
+| ----------- | -------- | ----- | ------------ | ------------ |
+| Senior PM   | -        | -     | -            | PASS         |
+| Priya & kid | met      | met   | medium       | would return |
+| Maya        | met      | met   | medium       | would return |
+
+Found by the building session while taking the pictures, and fixed with a test each: in Makkah the map's sign pressed its title into a pillar and pushed Close off an upright phone; "Doing now" lay over the next row on a phone on its side.

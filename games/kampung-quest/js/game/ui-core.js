@@ -373,7 +373,7 @@
   function header(title, opts) {
     const o = opts || {};
     const kids = [
-      U.el("i", { cls: "kq-code", "aria-hidden": "true", text: "KQ" + (o.code || 1) }),
+      U.el("i", { cls: "kq-code", "aria-hidden": "true", text: "KQ1" }),
       U.el("h2", { cls: "kq-sheet-title", text: title }),
     ];
     const extras = U.el("div", { cls: "kq-row kq-sheet-extras" });

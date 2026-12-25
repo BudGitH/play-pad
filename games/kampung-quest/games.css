@@ -116,7 +116,7 @@
   background: #e6e9ee;
   color: #22324a;
 }
-#kq.kq-gaming :is(#kqJoy, #kqJump, .kq-dock, #kqAction, #kqPointer, .kq-talk-more, #kqMissionCard) {
+#kq.kq-gaming :is(#kqJoy, #kqJump, .kq-dock, #kqAction, #kqPointer, .kq-talk-more, #kqMission) {
   visibility: hidden;
 }
 @media (max-height: 480px) and (orientation: landscape) {

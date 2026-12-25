@@ -25,6 +25,9 @@
     if (btn) btn.click();
   }
 
+  /** Lift the picture so that the hero and the game stand clear above the panel. */
+  const lift = () => P && G.Camera.setShift(P.box.offsetHeight * 0.55, 0);
+
   /** Put the panel up: { title, onLeave }. */
   function open(o) {
     close();
@@ -42,12 +45,16 @@
     G.S.root.classList.add("kq-gaming");
     window.addEventListener("keydown", onKey, true);
     P = { box, off, hint, score, bar, dot, zone, acts };
+    window.addEventListener("resize", lift);
+    window.requestAnimationFrame(lift); // the first words and buttons are in by then
   } // prettier-ignore
 
   /** Take it away. */
   function close() {
     if (!P) return;
     window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("resize", lift);
+    G.Camera.setShift(0, 0);
     P.box.remove();
     G.S.root.classList.remove("kq-gaming");
     P = null;

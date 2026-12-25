@@ -13,6 +13,7 @@
 
 ## ⏭️ Next (ready, not started)
 
+- **Kampung Quest MRT (PLAY-040, panel feedback):** something for the child to do on the ride (offer a seat, hold a strap, press nothing but look); four doors a side as on the real train; "Next" stands on the prayer card and on the train sign at once (with PLAY-038).
 - **Kampung Quest homes and lifts (PLAY-037, panel feedback):** the prayer waits while the drawing pad is open: close the pad when one falls due and keep the picture; draw with the keyboard; hints for the things at home again on a later visit; the keyboard help lies under the lift's Skip on a very narrow window; the welcome toast covers the lift's display on a phone held upright (with PLAY-038).
 - **Kampung Quest new towns (PLAY-036, panel feedback):** choose the town at the bus stop, before boarding; shorter words on the visit cards; more contrast on the "Leave" button of the small games (with PLAY-038); a flat of its own for Block 483 (with PLAY-037).
 - **Kampung Quest missions on the move (PLAY-035, panel feedback):** intros read aloud or shown as a picture for children who cannot read yet; pick a mission on the phone without walking to the giver first; a table of best times. The clock and the "Turn sideways" hint share a corner (with the menu redesign, PLAY-038).

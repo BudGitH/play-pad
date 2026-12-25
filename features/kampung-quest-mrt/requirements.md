@@ -1,6 +1,6 @@
 # Feature: The MRT as it is today
 
-**Status:** IN QA
+**Status:** READY
 **Owner:** @BudGitH
 **Ticket:** PLAY-040
 **Created:** 2026-12-25
@@ -19,7 +19,7 @@ The owner, 2026-12-25: "the MRT is not looking like how it looks like today. So 
 ## Personas and measure of success
 
 - **Priya & kid** (tablet or phone): the child says "that is our train", and looks up at the straps when it brakes.
-- **Maya** (phone, one hand): the ride is over in 8 to 17 seconds and can be skipped.
+- **Maya** (phone, one hand): the train itself runs 8 to 17 seconds; gate to gate is about 50 to 60, and one tap on Skip ends it at any moment, from the gate on.
 
 ## Business rules
 

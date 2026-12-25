@@ -1143,6 +1143,10 @@
 }
 
 /* The bus ride's buttons (js/game/ride-ui.js): a row of pills at the bottom right, wrapping on a narrow phone. */
+/* while Skip ride is up the hero is carried: Jump does nothing and would lie under it */
+#kq.kq-can-skip #kqJump {
+  visibility: hidden;
+}
 .kq-ride-bar {
   position: absolute;
   right: 14px;

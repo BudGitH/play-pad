@@ -256,7 +256,6 @@
         info.phase = "riding";
         info.aboard = true;
         insideShot();
-        ui(true, "Skip ride to " + e.to.name);
         G.Audio.play("ding");
       },
       tick(k) {
@@ -267,10 +266,7 @@
         P.base = P.pos.y;
         G.Player.sync(P);
       },
-      end() {
-        ui(false);
-        train().setX(t);
-      },
+      end: () => train().setX(t),
     };
   }
 
@@ -378,6 +374,7 @@
     info = { phase: "gate", aboard: false, from: e.from.id, to: e.to.id, skipped: false };
     G.Player.lock(S().player, null, "idle");
     const fromDeck = S().player.pos.y > 2.8; // she walked up the escalator herself and taps from the deck
+    ui(true, "Skip ride to " + e.to.name); // from the gate on: nobody has to wait for the escalator
     Q().play(toTrain(e, fromDeck).concat(rideSteps(e), fromTrain(e)), () => finish(e, done), "mrt");
     return true;
   }

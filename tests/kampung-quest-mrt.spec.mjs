@@ -268,6 +268,27 @@ for (const [name, w, h, gate, from, next] of [
   });
 }
 
+test("Skip ride stands ready from the gate on, clear of Jump, and one tap there is the whole ride", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await goTo("mrt_pasir");
+  await kq(page, () => {
+    window.KQ.Game.Mrt.ride("mrt_gate_pasir");
+    window.__kq.step(50);
+  });
+  const skip = page.getByRole("button", { name: /^Skip ride to/ });
+  await expect(skip).toBeVisible();
+  await expect(page.locator("#kqJump")).toBeHidden();
+  await skip.click();
+  const after = await kq(page, () => {
+    window.__kq.step(50);
+    const G = window.KQ.Game;
+    return { mrt: window.__kq.mrt(), locked: Boolean(G.S.player.locked), x: G.S.player.pos.x };
+  });
+  expect([after.mrt.riding, after.locked]).toEqual([false, false]);
+  expect(Math.abs(after.x - 254)).toBeLessThan(1); // Gelam Bay's gate
+  await expect(skip).toBeHidden();
+});
+
 test("no error was logged on the way", async () => {
   expect(errors).toEqual([]);
 });

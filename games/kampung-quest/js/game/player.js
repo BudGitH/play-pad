@@ -85,7 +85,9 @@
    * @returns the player object P that the other functions here take.
    */
   function create(scene) {
-    const group = KQ.Figures.build("hero");
+    const dani = KQ.Sim.Hero.isHumanoid(G.Hero.choice()); // a body of his own: the boy's would be made for nothing
+    const hero = KQ.Figures.CAST.hero;
+    const group = KQ.Figures.build(dani ? Object.assign({}, hero, { undressed: true }) : hero);
     group.name = "hero";
     scene.add(group);
     KQ.Figures.mergeRig(group); // one draw call, not 14 (and one in the shadow pass): AC-14 budget

@@ -45,6 +45,10 @@ BYD, Seal, Toyota, Alphard, Dyna, MAN, Suzuki, V-Strom, SBS Transit and SG Bus, 
 
 The meshes in `js/world/env-data-*.js` were made for this project in Blender (`features/kampung-quest-environment/models/`), after photographs from Wikimedia Commons that were looked at for shape and colour. No photograph, texture or logo from them is in the game; each one is listed with its author and licence in `features/kampung-quest-environment/reference/reference.md`. The signs are drawn by `js/world/env-art*.js`; the names on them are made up for the game or say what a place is ("Kedai Kopi", "Klinik"); districts and streets are named in the manner of the real ones (Gelam, Lorong ...) and show no real business.
 
+## The plan of Pasir Ris (PLAY-036)
+
+The layout of the Pasir Ris district (`js/world/layout-pasir.js`) was worked out from open map data and then simplified and compressed by hand: "**© OpenStreetMap contributors**", available under the [Open Database Licence](https://www.openstreetmap.org/copyright); and, from data.gov.sg under the [Open Data Licence](https://data.gov.sg/open-data-licence), HDB "Existing Building" and "Property Information", LTA station exits and NParks parks. No map tile or data file is in the game. Pasir Ris 8, Downtown East and Pasir Ris Park are named to depict the real places; this project is not connected with or endorsed by their owners or operators.
+
 ## Audio
 
 | File(s)                            | Work                                                                                                                                                     | Author                                                               | Licence                                                                                                                                | Changes                                                                                                                         |

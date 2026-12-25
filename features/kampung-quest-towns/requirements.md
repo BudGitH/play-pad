@@ -13,6 +13,8 @@
 - **What:** one new town in each world. In Singapore, **Pasir Ris**: Pasir Ris 8 with its mall, the station, Downtown East, a water park, and the park with its mangroves, bird tower, maze and beach. In the Hijaz, **Ta'if**: the mountain town above Makkah, reached by cable car, with roses, a palace museum, the old souq and a miqat stop.
 - **Why:** the owner, 2026-12-25: "adding one more new town for each of the environments", "replicate a town called Pasir Ris ... the new Pasir Ris 8 and the mall itself, and also downtown east and the area and the parks around it", "all the towns that we have in addition should be populated. The shops should be filled up, interactable ... the idea here is fun".
 
+- **Added by the owner the same day:** Block 483 at Pasir Ris Drive 4 as a home the player can enter, with its playground to climb and slide on, and the way from there to Downtown East; a new game starts there; the bus crosses all towns, with a bell to stop or a town to jump to; the layout follows open map data ("We want it to be accurate").
+
 ## Personas and measure of success
 
 - **Priya & kid** (a parent and a seven-year-old on a tablet or phone): the child recognises Pasir Ris, and finds something to ride within a minute of arriving.
@@ -53,6 +55,11 @@
 10. **AC-10** Low quality stays under 400 draw calls, shadows included, at every viewpoint; frame time in the older towns does not get worse.
 11. **AC-11** An old save still loads, and a hero saved in a new town comes back there.
 12. **AC-12** Names, facts and signs carry no logos, no doubtful facts and no sacred text.
+
+13. **AC-13** The order, bearings and neighbours of Pasir Ris follow the open map data (`reference/pasir-ris-plan.png`); distances are about a fifth.
+14. **AC-14** A new game begins at Block 483 beside the giver of the first mission; Block 483 and Block 118 are both homes with a lift of their own, and leaving puts the hero back at the block entered.
+15. **AC-15** Every slide, climb and ride of the playground by Block 483 can be used, and used again.
+16. **AC-16** On the bus the hero can sit through the whole line, ring the bell for the next stop, or pick a town and be there.
 
 ## Design routing
 

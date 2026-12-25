@@ -397,6 +397,18 @@ function azanFor(name) {
 /** Pause or resume the game the way the Pause menu does (the higher tiers are built while paused). */
 const setPaused = (page, on) => kq(page, (v) => window.KQ.Game.Loop.setPaused(v), on);
 
+/** The value of `read` once it has stayed the same for 3 s (a busy machine takes longer per tier). */
+async function settled(page, read) {
+  let last = await read();
+  for (let same = 0, i = 0; same < 3 && i < 30; i += 1) {
+    await page.waitForTimeout(1000);
+    const now = await read();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+  return last;
+}
+
 /**
  * R3-PERF-01: the loader compiles only the start tier and those below it; the higher tiers are
  * built while the Pause menu is open. After that warm-up, no tier change compiles a program.
@@ -411,8 +423,7 @@ async function checkNoRecompile(page) {
     await expect
       .poll(programs, { message: "pausing builds the higher tiers", timeout: 20_000 })
       .toBeGreaterThan(p0);
-    await page.waitForTimeout(2500); // one tier per 500 ms tick: both higher tiers are done
-    const p1 = await programs();
+    const p1 = await settled(page, programs); // both higher tiers are done
     for (const tier of ["med", "high", "low"]) {
       await kq(page, (t) => window.KQ.Game.Loop.setQuality(t), tier);
       await step(page, 700);

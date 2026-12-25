@@ -13,6 +13,11 @@
 - **What:** choosing a place on the map (or taking a mission) draws the way to it on the radar, on the full map and on the ground, with the distance. Every menu can be read and scrolled on every screen. The prayer mat is padded and lies on top of any floor.
 - **Why:** the owner, 2026-12-25: "The waypoints and navigation of the maps also has to be tight and work ... a little bit wonky when you select the place that you want to go to. In the minimap it doesn't really show"; "there are still some menus out there where it just compressed and I cannot see and cannot scroll through"; "the prayer mat ... flickers ... should be placed on top ... a little bit more thicker".
 
+## Personas and measure of success
+
+- **Priya & kid** (a parent and a seven-year-old on a tablet or phone) and **Maya** (a commuter with a phone in one hand).
+- Success: from any place, a child finds the way to a chosen place without opening the map again; no menu has a part that cannot be reached.
+
 ## Business rules
 
 - One route is shared by radar, map, ground and distance, so they never disagree.

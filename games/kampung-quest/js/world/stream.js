@@ -37,14 +37,20 @@
     return load(S.on ? list : Object.keys(KQ.EnvData));
   }
 
-  /** Is a primitive's footprint within reach of the start? */
-  const close = (pr) => Math.hypot(pr.cx - S.focus.x, pr.cz - S.focus.z) - (pr.ext || 0) / 2 < NEAR;
+  /** How far (m) a primitive's footprint is from the hero. */
+  const reach = (pr) => Math.hypot(pr.cx - S.focus.x, pr.cz - S.focus.z) - (pr.ext || 0) / 2;
+
+  /** Is it within reach of the start? */
+  const close = (pr) => reach(pr) < NEAR;
+
+  /** Models whose nearest piece is farther away than this (m) are not waited for: they join in the first seconds. */
+  const WAIT_FOR = 40;
 
   /** Fetch the sets that the near part of a batch needs. */
   function nearSets(batch) {
     const need = new Set();
     batch.buckets.forEach((b, key) => {
-      if (!key.includes("~")) b.prims.forEach((pr) => close(pr) && need.add(setOf(pr)));
+      if (!key.includes("~")) b.prims.forEach((pr) => reach(pr) < WAIT_FOR && need.add(setOf(pr)));
     });
     return load([...need].filter(Boolean));
   }
@@ -84,8 +90,7 @@
   /** How near (m) the closest prim is that has not been drawn yet. */
   function gapOf(prims, drawn) {
     const done = new Set(drawn);
-    const far = (pr) => Math.hypot(pr.cx - S.focus.x, pr.cz - S.focus.z) - (pr.ext || 0) / 2;
-    return prims.reduce((d, pr) => (done.has(pr) ? d : Math.min(d, far(pr))), Infinity);
+    return prims.reduce((d, pr) => (done.has(pr) ? d : Math.min(d, reach(pr))), Infinity);
   }
 
   /** Put a whole mesh where only its near part stood. */

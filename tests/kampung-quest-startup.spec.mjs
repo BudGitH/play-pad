@@ -4,13 +4,15 @@
 // - pressing Start at once gives a complete first view: ground, walls, the first neighbour, no missing piece near by;
 // - the stream ends: every mesh, neighbour, seat, crowd spot, car and the bus are there, with no error on the way;
 // - a saved game far from the default spot starts where the player was, with that place built;
-// - a model file that cannot be loaded costs its models, not the game.
+// - there the camera has room behind the hero, also when a wall is to the south;
+// - a model file that cannot be loaded costs its models, not the game (but for the kit all people are made of).
+// - what is fetched and drawn before Start stays within a budget, and the models it needs are asked for at once.
 // Times are not checked here: software GL on a shared runner says nothing about a phone. The order of things is.
 // Run: npx playwright test tests/kampung-quest-startup.spec.mjs
 import { test, expect } from "@playwright/test";
 
 const GAME = "/games/kampung-quest/index.html?autoq=0&q=low";
-const NEAR = 45; // metres; everything this close must be there at Start (js/world/stream.js: NEAR = 60)
+const NEAR = 40; // metres; everything this close must be there at Start (js/world/stream.js: WAIT_FOR)
 test.use({ viewport: { width: 390, height: 700 }, hasTouch: true });
 
 /** Collect page errors and console errors; the ones a test provokes itself are named in `expected`. */
@@ -139,6 +141,41 @@ test("a saved game starts where the player was, with that place built", async ({
   expect(errors).toEqual([]);
 });
 
+/** Saved places with something right behind a hero who faces north: a void deck, and the door of Block 483. */
+const TIGHT = { "a void deck": [-42.6, 22.4], "Block 483": [817.4, -64.4] };
+for (const [where, spot] of Object.entries(TIGHT))
+  test(`a returning player sees the hero from behind, not from above: ${where}`, async ({
+    page,
+  }) => {
+    await page.goto(GAME);
+    await loaded(page);
+    await page.evaluate(function ([x, z]) {
+      document.getElementById("kqStart").click();
+      const { S, Loop, Player } = window.KQ.Game;
+      Player.place(S.player, x, z, 0, S.world.heightAt);
+      Loop.save();
+    }, spot);
+    await page.goto(GAME);
+    await loaded(page);
+    await page.evaluate(() => document.getElementById("kqStart").click());
+    // the arm of the camera comes to rest within seconds of the game's clock, however few frames the machine draws
+    const start = await page.evaluate(() => window.KQ.Game.S.t);
+    await page.waitForFunction((t) => window.KQ.Game.S.t > t + 5, start, { timeout: 60_000 });
+    const { hero, away, behind } = await page.evaluate(function () {
+      const { S } = window.KQ.Game;
+      const { x, z } = S.player.pos;
+      const cam = S.camera.position;
+      const away = Math.hypot(cam.x - x, cam.z - z);
+      const h = S.player.heading;
+      // 1 = the camera is straight behind the way the hero faces
+      const behind = ((x - cam.x) * Math.sin(h) + (z - cam.z) * Math.cos(h)) / away;
+      return { hero: [x, z], away, behind };
+    });
+    expect(Math.hypot(hero[0] - spot[0], hero[1] - spot[1]), "starts at the save").toBeLessThan(3);
+    expect(away, "metres behind the hero").toBeGreaterThan(3);
+    expect(behind, "straight behind").toBeGreaterThan(0.95);
+  });
+
 const LOST = {
   "scenery and vehicles": /env-data-(gelam|green|town|play)\.js|vehicle-data-seal\.js/,
   "the crowd's bodies": /crowd-body-data\.js/,
@@ -158,3 +195,61 @@ for (const [what, lost] of Object.entries(LOST))
     expect(await page.evaluate(() => window.__kq.ready)).toBe(true);
     expect(errors).toEqual([]);
   });
+
+/**
+ * The most that may come before Start (files as they are on disk, uncompressed). These numbers ARE the start-up time on
+ * a slow line or a slow phone (PLAY-041): when one is passed, first look for something that can come after Start
+ * (docs: features/kampung-quest-startup/requirements.md); raise it only with a measured reason.
+ */
+const BUDGET = {
+  kampung: { codeKB: 5900, modelKB: 4000, photoKB: 1000, corners: 760000 },
+  haramain: { codeKB: 5900, modelKB: 3500, photoKB: 1200, corners: 325000 },
+};
+
+/** What was fetched and what stands when Start is there. */
+function costs(page) {
+  return page.evaluate(() => {
+    const ready = performance.getEntriesByName("kq:ready")[0].startTime;
+    const kb = { codeKB: 0, modelKB: 0, photoKB: 0, corners: 0 };
+    const sets = [];
+    for (const r of performance.getEntriesByType("resource")) {
+      if (r.startTime > ready) continue;
+      const model = /js\/(world\/env-data-(\w+)|figures\/villager-kit-data)/.exec(r.name);
+      if (model && model[2]) sets.push({ set: model[2], at: r.startTime });
+      const kind = model
+        ? "modelKB"
+        : /\.js/.test(r.name)
+          ? "codeKB"
+          : /textures\//.test(r.name)
+            ? "photoKB"
+            : null;
+      if (kind) kb[kind] += Math.round(r.decodedBodySize / 1024);
+    }
+    window.KQ.Game.S.world.group.traverse(function (o) {
+      if (o.isMesh && !o.isInstancedMesh) kb.corners += o.geometry.attributes.position.count;
+    });
+    return { kb, sets };
+  });
+}
+
+for (const region of ["kampung", "haramain"]) {
+  test(`${region}: what comes before Start stays within its budget, and its models are asked for at once`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => performance.setResourceTimingBufferSize(3000));
+    await page.goto(`${GAME}&region=${region}`);
+    await loaded(page);
+    const { kb, sets } = await costs(page);
+    test.info().annotations.push({ type: "before Start", description: JSON.stringify(kb) });
+    console.warn(region, JSON.stringify(kb), sets.map((s) => s.set).join(" "));
+    for (const [what, most] of Object.entries(BUDGET[region]))
+      expect(kb[what], `${what} before Start`).toBeLessThanOrEqual(most);
+    expect(sets.length, "model sets are fetched before Start").toBeGreaterThan(0);
+    const first = Math.min(...sets.map((s) => s.at));
+    const late = sets.filter((s) => s.at > first + 50).map((s) => s.set);
+    expect(
+      late,
+      "models found missing only after the town was laid out: add them to FIRST in files.js",
+    ).toEqual([]);
+  });
+}

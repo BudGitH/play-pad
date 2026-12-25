@@ -342,6 +342,8 @@
       C.cam.updateProjectionMatrix();
       if (C.cam.view && C.cam.view.enabled) C.cam.clearViewOffset();
     },
+    /** The heading nearest to `heading` for a hero at `at` that leaves the camera room behind them ({ colliders, occluders, groundY }). */
+    openHeading: (heading, at, o) => openYaw({ target: at, dist: C.dist, yaw: heading }, o),
     /** Put the camera straight behind the hero (new game, teleport). */
     snapBehind(heading) {
       C.yaw = heading;

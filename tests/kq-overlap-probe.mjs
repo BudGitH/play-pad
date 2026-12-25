@@ -118,6 +118,15 @@ export function installOverlapProbe() {
   function cornersOf(b, pr) {
     if (pr.part) return loosePieces(pr);
     const all = [];
+    if (pr.geo) {
+      // recorded only; its mesh is written later (geo.js, `shapeOf`)
+      const { position } = pr.geo.attributes;
+      const m = new window.THREE.Matrix4().fromArray(pr.m);
+      const p = new window.THREE.Vector3();
+      for (let v = 0; v < position.count; v += 1)
+        all.push(p.fromBufferAttribute(position, v).applyMatrix4(m).toArray().map(Math.fround)); // as in the mesh
+      return [all];
+    }
     for (let v = pr.first; v < pr.first + pr.count; v += 1)
       all.push([b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]]);
     return [all];

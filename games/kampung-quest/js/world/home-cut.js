@@ -57,7 +57,7 @@
     mat.color.multiplyScalar(0.62);
     ["map", "roughnessMap", "normalMap"].forEach(function (k) {
       if (!mat[k]) return;
-      mat[k] = mat[k].clone();
+      mat[k] = P.Tex.copy(mat[k]);
       mat[k].repeat.set(2.4, 2.4);
       mat[k].needsUpdate = true;
     });

@@ -70,6 +70,9 @@
 /games/kampung-quest/js/figures/vehicle-atlas-data.js
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+/games/kampung-quest/js/figures/villager-kit-data.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 /games/kampung-quest/js/figures/crowd-body-data.js
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

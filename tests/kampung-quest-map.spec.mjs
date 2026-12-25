@@ -516,7 +516,8 @@ async function expectPlacesPanelUsable(page) {
   const go = await button(page, "Go here").boundingBox();
   expect(go.height).toBeGreaterThanOrEqual(47.5);
   expect(go.y + go.height).toBeLessThanOrEqual(vp.height);
-  await button(page, "Places").tap(); // fold the panel
+  // the pick folded the panel by itself (PLAY-034), so the map and Go here are free
+  await expect(button(page, "Places")).toHaveAttribute("aria-expanded", "false");
 }
 
 /** Load a region on a landscape phone (844 x 390), open the full map at its overview. */

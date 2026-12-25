@@ -1,0 +1,250 @@
+/* The mission party (js/game/mission-party.js) and the number that pops at a checkpoint. */
+.kq-pop {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #fff;
+  font:
+    900 clamp(34px, 9vmin, 64px) / 1 system-ui,
+    sans-serif;
+  text-shadow:
+    0 0 6px rgba(0, 0, 0, 0.55),
+    0 4px 0 rgba(120, 70, 0, 0.75);
+  animation: kq-pop 0.95s ease-out both;
+}
+@keyframes kq-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) scale(0.95);
+  }
+}
+.kq-party-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kq-party-paper {
+  position: absolute;
+  inset: 0;
+}
+.kq-sheet-party {
+  align-items: flex-end;
+  pointer-events: auto;
+}
+.kq-sheet-party .kq-sheet-box {
+  width: min(460px, 100%);
+  padding: 14px 18px 16px;
+  border-radius: 28px;
+  background: #fffaf0;
+  color: #2a2118;
+  box-shadow:
+    0 0 0 4px var(--kq-gold),
+    0 14px 40px rgba(0, 0, 0, 0.45);
+  animation: kq-party-in 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.kq-sheet-party .kq-grab {
+  display: none;
+}
+@keyframes kq-party-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.85);
+  }
+}
+.kq-party {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.kq-party p,
+.kq-party h2 {
+  margin: 0;
+}
+.kq-party-over {
+  color: #a04a00;
+  font:
+    800 15px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.kq-party-title {
+  color: #2a2118;
+  font:
+    900 clamp(21px, 5.4vmin, 28px) / 1.15 system-ui,
+    sans-serif;
+}
+.kq-party-stars {
+  display: flex;
+  gap: 8px;
+}
+.kq-party-star {
+  color: #e2d6bf;
+  font:
+    900 clamp(42px, 12vmin, 60px) / 1 system-ui,
+    sans-serif;
+}
+.kq-party-star:nth-child(2) {
+  transform: translateY(-6px);
+}
+.kq-party-star.is-on {
+  color: #ffb400;
+  text-shadow: 0 3px 0 #b86d00;
+  animation: kq-star 0.5s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+@keyframes kq-star {
+  from {
+    transform: scale(2.6) rotate(-40deg);
+    opacity: 0;
+  }
+}
+.kq-party-time {
+  color: #5b4a36;
+  font:
+    700 15px/1.3 system-ui,
+    sans-serif;
+}
+.kq-party-time.is-record {
+  color: #a04a00;
+}
+.kq-party-prizes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.kq-party-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px 5px 8px;
+  border-radius: 999px;
+  background: #ffe9b0;
+  font:
+    800 16px/1.2 system-ui,
+    sans-serif;
+}
+.kq-party-prize svg {
+  width: 24px;
+  height: 24px;
+}
+.kq-party-sticker {
+  background: #d9f2df;
+  opacity: 0;
+}
+.kq-party-sticker.is-on {
+  opacity: 1;
+  animation: kq-sticker 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes kq-sticker {
+  from {
+    transform: rotateY(180deg) scale(0.4);
+    opacity: 0;
+  }
+}
+.kq-party-thanks {
+  color: #3c3126;
+  font:
+    500 15px/1.35 system-ui,
+    sans-serif;
+}
+.kq-party-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.kq-party-acts .kq-btn:not(.primary) {
+  border: 2px solid #c9b48a;
+  background: #fff;
+  color: #2a2118;
+}
+/* only the purse stays of the instruments: the moment belongs to the hero */
+.kq-partying #kqHud,
+.kq-partying .kq-life-chip,
+.kq-partying .kq-toasts {
+  visibility: hidden;
+}
+.kq-partying #kqCoins {
+  visibility: visible;
+}
+/* the little chips under the top edge (life-chip.js) stand below the mission card on a phone held upright */
+@media (orientation: portrait) and (max-width: 700px) {
+  .kq-life-chip {
+    top: 236px !important;
+  }
+}
+.kq-party-coin {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0a8, #ffb400 60%, #c47a00);
+  animation: kq-coin 0.85s ease-in both;
+}
+@keyframes kq-coin {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1.1);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translate(var(--dx), var(--dy)) scale(0.6);
+  }
+}
+/* a phone or any wide, low screen: the card stands on the right, the hero on the left */
+@media (orientation: landscape) {
+  .kq-sheet-party {
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: max(20px, 5vw, env(safe-area-inset-right, 0px));
+  }
+  .kq-sheet-party .kq-sheet-box {
+    width: min(420px, 50vw);
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .kq-party {
+    gap: 3px;
+  }
+  .kq-party-star {
+    font-size: 38px;
+  }
+  .kq-sheet-party .kq-sheet-box {
+    padding: 10px 14px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kq-pop,
+  .kq-sheet-party .kq-sheet-box,
+  .kq-party-star.is-on,
+  .kq-party-sticker.is-on {
+    animation: none;
+  }
+}
+.kq-party-sticker .kq-party-rosette {
+  width: 30px;
+  height: 30px;
+  margin: -4px 0;
+}

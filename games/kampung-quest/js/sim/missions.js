@@ -6,9 +6,9 @@
  *   progress pauses (accepting AND progressing); the active mission is kept and
  *   resumes after the prayer. There is no fail state - missions can be abandoned
  *   and re-accepted at any time.
- *   Event contract for notify(): { type: goto|talk|buy|deliver|collect|greet, target: poi/npc id,
+ *   Event contract for notify(): { type: goto|talk|buy|deliver|collect|greet|mount|course|chase|lift, target: poi/npc id,
  *   item?: string, count?: number, who?: string (a person's id: a counted step takes each once) }.
- * DEPENDENCIES: missions-data.js, missions-more.js, missions-flex.js (+ missions-sg / -hajj) (KQ.Sim.MISSIONS, MISSIONS_FLEX, STICKERS, CHAT).
+ * DEPENDENCIES: missions-data.js, missions-more.js, missions-flex.js (+ missions-sg / -hajj), missions-go.js, course.js (KQ.Sim.MISSIONS, MISSIONS_FLEX, STICKERS, CHAT).
  * HOW TO TEST: npm run test:kq (tests/kampung-quest/missions.test.mjs)
  * ========================================================================== */
 (function (KQ) {
@@ -46,6 +46,9 @@
     const has = typeof M.hasPoi === "function" ? M.hasPoi : () => true;
     return inRegion(M).filter((m) => (m.needs || []).every((id) => has(id)));
   }
+
+  /** The course a mission's stars are timed on, or null. */
+  const courseOf = (m) => (m.medal && KQ.Sim.COURSES ? KQ.Sim.COURSES[m.medal] || null : null);
 
   /** Has this mission been done (a repeatable one: done on today's game day)? */
   function isDone(M, m) {
@@ -89,10 +92,20 @@
     );
   }
 
-  /** The mission this person would offer now: theirs first, then ones they may also give. */
+  /** Does this person give the mission? */
+  const gives = (m, npcId) => Flex.giversOf(m).indexOf(npcId) !== -1;
+
+  /** The mission this person would offer now: the one the player came for, theirs, or one they may also give. */
   function offerFor(M, npcId) {
-    const mine = available(M).filter((m) => Flex.giversOf(m).indexOf(npcId) !== -1);
-    return mine.find((m) => m.giver === npcId) || mine[0] || null;
+    const mine = available(M).filter((m) => gives(m, npcId));
+    const pick = (test) => mine.find(test);
+    return pick((m) => m.id === M.wanted) || pick((m) => m.giver === npcId) || mine[0] || null;
+  }
+
+  /** A race or ride of this person that was done today and can be run again for a better time, or null. */
+  function againFor(M, npcId) {
+    const mine = offered(M).filter((m) => m.again && gives(m, npcId) && isDone(M, m));
+    return mine.find((m) => m.id === M.wanted) || mine[0] || null;
   }
 
   /** Remember where the hidden thing of a "find" step is today (the same all day). */
@@ -107,7 +120,7 @@
     if (isPaused(M)) return PAUSED_HINT;
     const mission = missionById(id);
     if (!mission || offered(M).indexOf(mission) === -1) return "I don't know that mission.";
-    if (isDone(M, mission))
+    if (isDone(M, mission) && !mission.again)
       return mission.repeat
         ? "You did this one today - come back tomorrow!"
         : "You already did this one - well done!";
@@ -125,6 +138,7 @@
     M.active.done = [];
     M.active.sub = {};
     M.active.side = false;
+    M.wanted = null;
     enter(M);
     return { ok: true, mission, lines: mission.intro.slice() };
   }
@@ -177,28 +191,65 @@
     return added;
   }
 
+  /** The stars for the run that just ended, and whether it is the best time so far (which is kept). */
+  function rate(M, mission) {
+    const def = courseOf(mission);
+    if (!def) return { stars: 3, secs: null, best: null, record: false };
+    const secs = Math.max(1, Math.round(M.active.clock * 10) / 10);
+    const before = M.best[mission.id] || null;
+    const record = before === null || secs < before;
+    if (record) M.best[mission.id] = secs;
+    return {
+      stars: KQ.Sim.Course.stars(def, secs),
+      secs,
+      best: before,
+      record: record && before !== null,
+    };
+  }
+
+  /** Coins for a mission done again on the same day (the fun is the time, not the purse). */
+  const AGAIN_COINS = 2;
+  /** Extra coins for three stars on a timed course. */
+  const STAR_COINS = 3;
+
   /** Finish the active mission: record it, grant the reward stickers and describe the result for the UI. */
   function complete(M, mission) {
     const fast = Boolean(mission.beat) && M.active.clock <= mission.beat.secs;
     const sideCoins = M.active.side && mission.side ? mission.side.coins || 0 : 0;
+    const run = rate(M, mission);
+    const base = isDone(M, mission) ? AGAIN_COINS : mission.reward.coins;
     M.active = null;
     if (M.completed.indexOf(mission.id) === -1) M.completed.push(mission.id);
     if (mission.repeat) M.plays[mission.id] = today(M);
     const newStickers = grantStickers(M, mission.reward.stickers);
-    const bonus = fast ? mission.beat.coins : 0;
+    const bonus = (fast ? mission.beat.coins : 0) + (run.secs && run.stars === 3 ? STAR_COINS : 0);
     return {
       changed: true,
       stepDone: true,
       completed: true,
       mission,
+      run,
       reward: {
-        coins: mission.reward.coins + bonus + sideCoins,
+        coins: base + bonus + sideCoins,
         stickers: newStickers,
         bonus,
         side: sideCoins,
       },
       lines: mission.thanks.slice(),
     };
+  }
+
+  /** Does the clock of a timed course run? From its first checkpoint on. */
+  function clockRuns(M) {
+    const step = currentStep(M);
+    return Boolean(step && step.timed && M.active.count > 0);
+  }
+
+  /** The clock of the course under way: { secs, three, two } (its star times), or null. */
+  function runClock(M) {
+    const mission = M.active ? missionById(M.active.id) : null;
+    const def = mission && clockRuns(M) ? courseOf(mission) : null;
+    return def ? Object.assign({ secs: M.active.clock }, KQ.Sim.Course.times(def)) : null;
   }
 
   /**
@@ -210,7 +261,7 @@
   function tick(M, dt) {
     const mission = M.active ? missionById(M.active.id) : null;
     if (!mission || isPaused(M) || !(dt > 0)) return null;
-    if (mission.beat) M.active.clock += dt;
+    if (mission.beat || clockRuns(M)) M.active.clock += dt;
     M.active.idle += dt;
     if (M.active.idle >= Flex.PARK_SECS && !mission.beat) {
       M.active = null;
@@ -353,6 +404,10 @@
       count: have,
       need: opt.count || 1,
       spots: opt.spots || null,
+      at: opt.at || null,
+      from: opt.from || null,
+      r: opt.r || null,
+      ride: opt.ride || null,
       markerKind: NPC_STEP_TYPES.indexOf(opt.type) === -1 ? "poi" : "npc",
     };
   }
@@ -427,6 +482,24 @@
     return out;
   }
 
+  /** Seconds between one and an hour, or null. */
+  function cleanSecs(raw) {
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 1 && n <= 3600 ? Math.round(n * 10) / 10 : null;
+  }
+
+  /** Best times of known timed missions (untrusted save input). */
+  function cleanBest(raw) {
+    const out = {};
+    const src = raw && typeof raw === "object" ? raw : {};
+    Object.keys(src).forEach(function (id) {
+      const mission = missionById(id);
+      const secs = cleanSecs(src[id]);
+      if (mission && courseOf(mission) && secs) out[id] = secs;
+    });
+    return out;
+  }
+
   /**
    * Clean a mission-tracker snapshot read from storage: unknown ids and bad counts are dropped.
    * @param {*} raw untrusted value parsed from localStorage
@@ -445,6 +518,8 @@
     const clean = { active: cleanActive(src.active, completed), completed, stickers };
     const plays = cleanPlays(src.plays);
     if (Object.keys(plays).length) clean.plays = plays;
+    const best = cleanBest(src.best);
+    if (Object.keys(best).length) clean.best = best;
     return clean;
   }
 
@@ -485,6 +560,7 @@
     const count = Math.min(need - 1, Math.max(0, Math.floor(Number(raw.count)) || 0));
     const out = { id: mission.id, step: stepIndex, count };
     if (raw.side === true) out.side = true;
+    if (courseOf(mission) && cleanSecs(raw.clock)) out.clock = cleanSecs(raw.clock);
     if (!Flex.isGroup(step)) return out;
     const group = cleanGroup(raw, step);
     if (group.done.length) out.done = group.done;
@@ -500,6 +576,7 @@
     M.completed = clean.completed;
     M.stickers = clean.stickers;
     M.plays = clean.plays || {};
+    M.best = clean.best || {};
     if (M.active) enter(M);
   }
 
@@ -510,6 +587,8 @@
       completed: [],
       stickers: [],
       plays: {},
+      best: {},
+      wanted: null,
       allDay: false,
       flex: opts.flex !== false,
       today: opts.today,
@@ -531,8 +610,23 @@
     if (a && a.done.length) out.active.done = a.done.slice();
     if (a && Object.keys(a.sub).length) out.active.sub = Object.assign({}, a.sub);
     if (a && a.side) out.active.side = true;
+    if (a && a.clock >= 1 && courseOf(missionById(a.id))) out.active.clock = Math.round(a.clock);
+    if (Object.keys(M.best).length) out.best = Object.assign({}, M.best);
     if (Object.keys(M.plays).length) out.plays = Object.assign({}, M.plays);
     return out;
+  }
+
+  /** The part of the tracker for giving and timing (PLAY-035). */
+  function goApi(M) {
+    return {
+      againFor: (npcId) => againFor(M, npcId),
+      /** The mission the player goes to a giver for: it is offered first there. */
+      want(id) {
+        M.wanted = id;
+      },
+      runClock: () => runClock(M),
+      bestOf: (id) => M.best[id] || null,
+    };
   }
 
   /**
@@ -544,7 +638,7 @@
    */
   function create(options) {
     const M = newTracker(options || {});
-    return {
+    return Object.assign(goApi(M), {
       available: () => available(M),
       /** Every mission this region offers (done or not). */
       offered: () => offered(M),
@@ -579,7 +673,7 @@
       awardPrayer: (name) => awardPrayer(M, name),
       snapshot: () => snapshot(M),
       restore: (raw) => restore(M, raw),
-    };
+    });
   }
 
   /** Small-talk line for an NPC (cycles through its lines by `index`). */

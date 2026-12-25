@@ -28,6 +28,15 @@
     });
   }
 
+  /** A girl in a plain baju kurung of one colour, with a darker hem. */
+  const girl = (id, tone, hem) =>
+    like("kid_aisyah", id, "Kid", {
+      torso: tone,
+      arms: tone,
+      legs: tone,
+      skirt: { top: tone, upper: tone, lower: hem },
+    });
+
   const thobe = (id, name, tone) =>
     like("imam_hakim", id, name, {
       torso: tone,
@@ -48,6 +57,12 @@
       head: { type: "tudung", colour: "#f4f1e8", accent: "#2f8f5a" },
       face: { mouth: "smile", lashes: true, blush: true },
     }),
+    // the missions on the move: Rafi who races, four children who hide
+    go_rafi: kid("go_rafi", "kid_irfan", "#f28c28", "#20304a", "#1d1410"),
+    go_kid_a: kid("go_kid_a", "kid_wei", "#8a5bd6", "#3b3f4a", "#141012"),
+    go_kid_b: kid("go_kid_b", "kid_irfan", "#2aa198", "#5a4632", "#2a1a12"),
+    go_kid_c: girl("go_kid_c", "#f0c419", "#c99d0c"),
+    go_kid_d: girl("go_kid_d", "#5aa9e6", "#3a82bd"),
     ev_kid_red: kid("ev_kid_red", "kid_irfan", "#e45b5b", "#2d5aa0", "#1d1410"),
     ev_kid_blue: kid("ev_kid_blue", "kid_wei", "#3f74e8", "#3a6e3a", "#141012"),
     ev_kid_green: kid("ev_kid_green", "kid_irfan", "#4bb36a", "#3b3f4a", "#2a1a12"),

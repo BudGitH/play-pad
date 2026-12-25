@@ -430,6 +430,22 @@
   }
 
   const MISSION_ICON = {
+    go_drive: "car",
+    go_rally: "bike",
+    go_race: "run",
+    go_papers: "book",
+    go_balloons: "heart",
+    go_seek: "camera",
+    go_tea: "bowl",
+    go_moving: "home",
+    go_bay: "car",
+    go_trolley: "bag",
+    go_cat: "cat",
+    go_lift: "car",
+    hg_water: "drop",
+    hg_camel: "pin",
+    hg_rally: "bike",
+    hg_madinah: "bike",
     prata_for_nenek: "bowl",
     salam_to_imam: "mosque",
     lost_cat: "cat",
@@ -466,6 +482,10 @@
     photo: "camera",
     ride: "bike",
     escort: "home",
+    mount: "bike",
+    course: "star",
+    chase: "star",
+    lift: "home",
   };
 
   /** More drawings and which items they show (goods-art.js). */

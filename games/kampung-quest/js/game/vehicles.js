@@ -902,6 +902,12 @@
     spawn,
     debug,
     mounted: () => Boolean(V.mounted),
+    /** The kind of the vehicle the hero is on ("car", "bike" ...), or null; its record; and every vehicle's. */
+    kind: () => (V.mounted ? V.mounted.kind : null),
+    current: () => V.mounted,
+    /** In the seat (not on the way in or out)? */
+    seated: () => Boolean(V.mounted) && !V.leaving,
+    all: () => V.list,
     /** Skip the get-in / get-out scene that is playing (tests, the button pressed again). */
     finishScene: () => G.VehicleEnter.skip(),
     entering: () => Boolean(V.entering),

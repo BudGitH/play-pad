@@ -12,33 +12,72 @@
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
 
-  /**
-   * Build one mission board tile (icon, title, and a status mark: Done, Doing now, Kept waiting, or
-   * the giver's name).
-   */
-  function missionTile(m, status, paused) {
-    const mark =
-      status === "done"
-        ? "Done"
-        : status === "active"
-          ? paused
-            ? "Kept, waiting"
-            : "Doing now"
-          : G.Names.npc(m.giver);
-    const icon =
-      status === "done" ? G.Pictures.icon("check", "kq-ic-lg") : G.Pictures.missionIcon(m.id);
+  /** A mission tile's small line: done, doing now, or who gives it; a timed one shows its best time and stars. */
+  function missionMark(m, status, best) {
+    if (status === "active") return "Doing now";
+    if (status === "waiting") return "Kept, waiting";
+    if (best) {
+      const n = KQ.Sim.Course.stars(KQ.Sim.COURSES[m.medal], best);
+      return "★".repeat(n) + "☆".repeat(3 - n) + " " + Math.round(best) + " s";
+    }
+    return status === "done" ? "Done" : G.Names.npc(m.giver);
+  }
+
+  /** One mission: a button that says what a tap does (`go`), or a plain picture when there is nothing to do. */
+  function missionTile(m, status, best, go) {
+    const mark = missionMark(m, status, best);
+    const done = status === "done";
+    const spoken = best ? "Best time " + Math.round(best) + " seconds" : mark;
+    const hint = go ? (done ? ". Play again" : ". Show me the way") : "";
     return U.el(
-      "div",
+      go ? "button" : "div",
       {
-        cls: "kq-tile kq-static is-" + status,
-        tabindex: "0",
-        role: "group",
-        "aria-label": m.title + ". " + mark,
+        cls: "kq-tile is-" + status + (go ? "" : " kq-static"),
+        type: go ? "button" : null,
+        tabindex: go ? null : "0",
+        role: go ? null : "group",
+        "aria-label": m.title + ". " + spoken + hint,
+        on: go ? { click: go } : null,
       },
-      U.el("span", { cls: "kq-tile-ic" }, icon),
+      U.el(
+        "span",
+        { cls: "kq-tile-ic" },
+        done ? G.Pictures.icon("check", "kq-ic-lg") : G.Pictures.missionIcon(m.id),
+      ),
       U.el("b", { text: m.title }),
       U.el("span", { cls: "kq-small", text: mark }),
     );
+  }
+
+  /** Go to the person who gives a mission: they offer that one first, and the way there is shown. */
+  function goToGiver(m) {
+    const at = G.MissionFlow.npcPos(m.giver);
+    if (!at) return;
+    const name = G.Names.npc(m.giver);
+    G.S.sim.missions.want(m.id);
+    G.UI.closeSheet("choice");
+    const place = { id: "giver:" + m.id, label: name, x: at.x, z: at.z, reach: 3 };
+    place.city = G.MapPlaces.cityNow(G.S);
+    G.MapTarget.set(place, "To " + name + " for " + m.title + ". Follow the blue line!");
+  }
+
+  /** What a tap on a mission does now: play it again, go to its giver, or nothing (null). */
+  function missionTap(m, status, sim) {
+    if (sim.missions.active() || sim.missions.isPausedNow() || G.Home.state.inside) return null;
+    if (status === "new") return () => goToGiver(m);
+    if (!m.again) return null;
+    return () => {
+      G.UI.closeSheet("choice");
+      G.MissionFlow.accept(m);
+    };
+  }
+
+  /** The line over the missions: what to do now. */
+  function missionNote(left, all, sim) {
+    if (sim.missions.isPausedNow()) return "Missions wait while we pray. Your mission is kept.";
+    if (left === 0) return "All " + all + " done. Masya-Allah! New ones come tomorrow at 07:00.";
+    if (sim.missions.active()) return "Finish the one you are doing first. No rush!";
+    return "Tap a picture and I show you the way.";
   }
 
   /** My missions. ctx: { sim, onClose } */
@@ -49,28 +88,23 @@
     const paused = sim.missions.isPausedNow();
     const grid = U.el("div", { cls: "kq-grid kq-grid-missions" });
     const all = sim.missions.board();
-    all.forEach(function (m) {
-      const status = done.indexOf(m.id) !== -1 ? "done" : m.id === activeId ? "active" : "new";
-      grid.appendChild(missionTile(m, status, paused));
+    const statusOf = (m) =>
+      m.id === activeId ? (paused ? "waiting" : "active") : done.indexOf(m.id) !== -1 ? "done" : "new"; // prettier-ignore
+    const rank = (m) =>
+      ({ active: 0, waiting: 0, new: m.area === "go" ? 1 : 2, done: 3 })[statusOf(m)];
+    const shown = all.slice().sort((a, b) => rank(a) - rank(b)); // rides and races first, done ones last
+    shown.forEach(function (m) {
+      const status = statusOf(m);
+      const best = sim.missions.bestOf(m.id);
+      grid.appendChild(missionTile(m, status, best, missionTap(m, status, sim)));
     });
     const left = all.filter((m) => done.indexOf(m.id) === -1).length;
-    const msg =
-      left === 0
-        ? "All " + all.length + " missions done. Masya-Allah! New missions come tomorrow at 07:00."
-        : paused
-          ? "Missions wait while we pray. Your mission is kept."
-          : "Find the neighbour named on a picture and say salam.";
+    const msg = missionNote(left, all.length, sim);
     const note = U.el("p", { cls: "kq-note" + (paused ? " is-prayer" : ""), text: msg });
     const read = G.UI.readButton(() => msg);
-    const box = U.el(
-      "div",
-      { cls: "kq-menu" },
-      G.UI.header("My missions · " + (all.length - left) + " of " + all.length + " done", {
-        extras: [read],
-      }),
-      note,
-      grid,
-    );
+    const title = "My missions · " + (all.length - left) + " of " + all.length + " done";
+    const head = G.UI.header(title, { extras: [read] });
+    const box = U.el("div", { cls: "kq-menu" }, head, note, grid);
     return G.UI.openSheet({ el: box, label: "My missions", onClose: ctx.onClose });
   }
 

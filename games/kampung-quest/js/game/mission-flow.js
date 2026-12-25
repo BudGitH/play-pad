@@ -78,30 +78,28 @@
     }
   }
 
-  /** A mission ended without a talk: the giver's thanks come up as a small card. */
-  function thanksCard(res) {
-    G.Menus.card({
-      title: res.mission.title,
-      paragraphs: res.lines,
-      buttons: [{ label: "Yay!", primary: true, icon: "check" }],
-    });
+  /** A mission is done: the coins go in the purse and the party starts (`lines` = the giver's thanks to show). */
+  function complete(res, quiet) {
+    sim().economy.add(res.reward.coins);
+    if (quiet === true) return G.UI.toast(rewardText(res), "gold", 5600);
+    G.UI.announce(rewardText(res));
+    return G.Party.start(res, quiet === "talk" ? null : res.lines);
   }
 
-  /** Show feedback for a notify() result. Returns the result unchanged. */
+  /**
+   * Show feedback for a notify() result and return it unchanged. quiet: true = words at the top only; "talk" = the
+   * giver says the thanks in a talk, so the party leaves them out.
+   */
   function applyResult(res, quiet) {
     if (res && res.miss) G.UI.toast("Not here... keep looking around!", "hint", 2400);
     if (!res || !res.changed) return res;
     S().hudDirty = true;
     if (res.completed) {
-      sim().economy.add(res.reward.coins);
-      G.Audio.play("good");
-      setTimeout(() => G.Audio.play("coin"), 350);
-      G.UI.toast(rewardText(res), "gold", 5600);
-      if (!quiet) thanksCard(res);
+      complete(res, quiet);
     } else if (res.stepDone) {
       G.Audio.play("good");
       G.UI.toast("Step done! Next: " + sim().missions.progress().label, "good");
-    } else applySmall(res);
+    } else if (!res.gate) applySmall(res);
     return res;
   }
 
@@ -110,7 +108,9 @@
    * returns the result.
    */
   function notify(event, quiet) {
-    return applyResult(sim().missions.notify(event), quiet);
+    const res = sim().missions.notify(event);
+    if (res && event.type === "course") res.gate = true; // mission-course.js shows the count itself
+    return applyResult(res, quiet);
   }
 
   /**
@@ -126,6 +126,23 @@
       choices: [
         { label: "Waalaikumsalam! Yes", primary: true, onPick: () => accept(m, A) },
         { label: "Later" },
+      ],
+      onClose: () => G.Npcs.endTalk(A),
+    });
+  }
+
+  /** Someone whose race was run today chats, and would love to see it again. */
+  function offerAgain(A, m) {
+    const best = sim().missions.bestOf(m.id);
+    const time = best ? " Your best time is " + Math.round(best) + " seconds." : "";
+    G.Dialogue.open({
+      id: A.id,
+      name: A.name,
+      muslim: profileOf(A).muslim,
+      lines: [chatLine(A), m.title + ", once more?" + time],
+      choices: [
+        { label: "Yes, again!", primary: true, onPick: () => accept(m, A) },
+        { label: "Not now" },
       ],
       onClose: () => G.Npcs.endTalk(A),
     });
@@ -160,20 +177,19 @@
     });
   }
 
-  /** Say the NPC's next small-talk line, cycling through their lines on repeat visits. */
-  function smallTalk(A) {
+  /** The NPC's next small-talk line, cycling through their lines on repeat visits. */
+  function chatLine(A) {
     chat[A.id] = (chat[A.id] || 0) + 1;
     G.Hi.noteTalk(A.id); // small talk is a friendly hello too
     const line = KQ.Sim.Missions.chatLine(A.id, chat[A.id] - 1);
-    const lines = Array.isArray(line) ? line : [line];
-    say(A, lines);
+    return Array.isArray(line) ? line.join(" ") : line;
   }
 
   /**
    * Talk to an NPC for the active step: notify the sim, and say its reply or the completion lines.
    */
   function stepTalk(A, opt) {
-    const res = notify({ type: opt.type, target: A.id, item: opt.item }, true);
+    const res = notify({ type: opt.type, target: A.id, item: opt.item }, "talk");
     if (opt.type === "deliver") G.Moves.handOver(A, opt.item);
     const lines = res.completed
       ? KQ.Sim.Missions.completionLines(res.mission, A.id)
@@ -218,7 +234,9 @@
     if (!prog && giver) return offer(A, giver);
     const active = m.active();
     if (active && KQ.Sim.Flex.giversOf(active).indexOf(A.id) !== -1) return say(A, active.reminder);
-    smallTalk(A);
+    const again = prog || paused ? null : m.againFor(A.id);
+    if (again) return offerAgain(A, again);
+    say(A, [chatLine(A)]);
   }
 
   /** Proximity "goto" steps (and the world-bound verbs: ride and escort are checked by MissionSteps). */
@@ -266,9 +284,18 @@
     return best;
   }
 
+  /** The steps on the move know their own place: a gate, a ride, a runaway, a passenger. */
+  const GO = {
+    mount: (o) => G.MissionCourse.target(o),
+    course: (o) => G.MissionCourse.target(o),
+    chase: () => G.MissionChase.target(),
+    lift: (o) => G.MissionLift.target(o),
+  };
+
   /** Where one option is: a neighbour, a place, today's hidden spot (once hinted) or the nearest pick-up. */
   function optionPos(o, prog) {
     const world = S().world;
+    if (GO[o.type]) return GO[o.type](o);
     if (o.type === "find")
       return prog.pick && world.pois[prog.pick] ? poiPos(world.pois[prog.pick]) : null;
     if (o.markerKind === "npc") return npcPos(o.target);
@@ -314,6 +341,8 @@
 
   G.MissionFlow = {
     talk,
+    accept,
+    npcPos,
     notify,
     checkGoto,
     pickup,

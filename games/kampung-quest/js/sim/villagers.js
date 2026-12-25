@@ -184,6 +184,13 @@
       bakri: ["busStop", -6, 5],
       zaki: ["nabGate", -7, -5],
     },
+    taif: {
+      samad: ["taif_hall", 6, -6],
+      faiz: ["flower_market", 0, 6],
+      suri: ["fruit_market", -6, 0],
+      zaki: ["palace_garden", 6, 6],
+      hadi: ["taif_garden", -2, -5],
+    },
   };
 
   /** Ids of the villagers of a region ("kampung" or "haramain"). */

@@ -97,7 +97,7 @@
     if (M.ready || !s || !s.world || !s.scene || !KQ.WorldParts.Stables) return;
     M.ready = true;
     const st = KQ.WorldParts.Stables;
-    const defs = G.VehicleSpots.region() === "haramain" ? st.makkah.MOUNTS : st.kampung.MOUNTS;
+    const defs = G.VehicleSpots.region() === "haramain" ? st.makkah.MOUNTS.concat(st.taif.MOUNTS) : st.kampung.MOUNTS; // prettier-ignore
     defs.forEach(spawn);
     setTier(s.quality);
   }

@@ -67,7 +67,7 @@
     boat: { parts: ["rider_boat"], pivot: [0, 0.02, 0], axis: "z", seats: [[-0.1, 0.54, 0, PI / 2]] },
   }; // prettier-ignore
 
-  /** The two playgrounds: { y: the floor's height, items: [{ id, kind, x, z, rot }] }. */
+  /** The playgrounds: { y: the floor's height, items: [{ id, kind, x, z, rot }] }. */
   const PLACES = {
     kampung: {
       y: 0.17,
@@ -91,6 +91,17 @@
         { id: "wheel", x: -101.6, z: 233.6, rot: 0 },
         { id: "duck", x: -110.4, z: 231.2, rot: 0.6 },
         { id: "boat", x: -108.6, z: 232.6, rot: 2.4 },
+      ],
+    },
+    taif: {
+      y: 0.12,
+      poi: "taif_garden",
+      items: [
+        { id: "slide", tower: 1, x: 1204, z: 24, rot: 0 },
+        { id: "swing", x: 1204, z: 37, rot: 0 },
+        { id: "wheel", x: 1212, z: 34, rot: 0 },
+        { id: "duck", x: 1216, z: 24, rot: 0.6 },
+        { id: "boat", x: 1217.5, z: 28, rot: 2.4 },
       ],
     },
   };

@@ -71,6 +71,11 @@
       park: FAR,
       mosque: { x0: 565, x1: 635, z0: -30, z1: 30, hall: { x0: 566, x1: 634, z0: -29, z1: 29 } },
     },
+    taif: {
+      hawker: FAR,
+      park: FAR,
+      mosque: { x0: 1152, x1: 1184, z0: 12, z1: 44, hall: { x0: 1168, x1: 1182, z0: 18, z1: 37 } },
+    },
   };
 
   /** The prayer times the day is built on: the real ones, or a built-in copy if the data did not load. */
@@ -83,8 +88,10 @@
    * (with its hall). Falls back to a built-in copy when the layout is not loaded.
    */
   function rects(x) {
-    if (KQ.region === "haramain")
+    if (KQ.region === "haramain") {
+      if (x > KQ.HOLY.taifSplit) return HOLY_RECTS.taif;
       return x > KQ.HOLY.citySplit ? HOLY_RECTS.madinah : HOLY_RECTS.makkah;
+    }
     const L = KQ.WorldParts && KQ.WorldParts.LAYOUT;
     return L && L.hawker && L.park && L.mosque && L.mosque.hall ? L : FALLBACK_RECTS;
   }

@@ -467,7 +467,7 @@
   function save() {
     const s = S();
     if (!s.started || !s.storage) return false;
-    const at = G.Home.savePos(s.player.pos);
+    const at = G.CableRide.savePos(G.Home.savePos(s.player.pos));
     const state = G.Sim.capture(s.sim, { x: at.x, z: at.z });
     const res = KQ.Sim.Save.save(s.storage, state);
     if (!res.ok && res.reason === "unavailable" && !s.saveWarned) {

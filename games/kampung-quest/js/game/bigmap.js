@@ -18,7 +18,7 @@
   const G = (KQ.Game = KQ.Game || {});
   const U = G.U;
   const MV = () => KQ.Sim.MapView;
-  const CITY_NAME = { kampung: "the kampung", makkah: "Makkah", madinah: "Madinah" };
+  const CITY_NAME = { kampung: "the kampung", makkah: "Makkah", madinah: "Madinah", taif: "Ta'if" };
   const KEY_PAN = 90;
   const TAP_SLOP = 6;
   const FOCUS_LEVEL = 4;
@@ -372,13 +372,13 @@
     return canvas;
   }
 
-  /** The Makkah / Madinah switch (Haramain only) and the Places toggle in the header. */
+  /** The city switch (Haramain only) and the Places toggle in the header. */
   function headerExtras() {
     const extras = [];
     B.refs.cityBtns = {};
     if (G.MapPlaces.cities(G.S).length > 1) {
       G.MapPlaces.cities(G.S).forEach(function (c) {
-        const btn = G.UI.btn(c === "makkah" ? "Makkah" : "Madinah", {
+        const btn = G.UI.btn(CITY_NAME[c], {
           onClick: () => B.city !== c && setCity(c),
         });
         B.refs.cityBtns[c] = btn;

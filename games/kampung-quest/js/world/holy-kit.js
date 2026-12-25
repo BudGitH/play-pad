@@ -22,6 +22,7 @@
     dirt: 3.4,
     limestone: 4,
     sandstone: 2.2,
+    stone: 4,
   };
 
   /** Draw one prayer-carpet tile: base colour, four rows (a row = one worshipper's width) with small arches. */
@@ -101,6 +102,7 @@
       rock: photoMat("rock", 1, 1.1, { envMapIntensity: 0.35 }),
       limestone: photoMat("limestone", 0.55, 0.5),
       sandstone: photoMat("sandstone", 0.9, 0.9),
+      stone: photoMat("limestone", 0.95, 0.9), // the boulders and far ridges of Ta'if (modelled)
     };
     out.dust = photoMat("dirt", 1, 0.5, {
       envMapIntensity: 0.3,
@@ -116,6 +118,7 @@
     out.rock.color.setRGB(1.08, 0.96, 0.84);
     out.limestone.color.setRGB(1.04, 0.97, 0.86);
     out.sandstone.color.setRGB(1.1, 0.96, 0.78);
+    out.stone.color.setRGB(1.02, 0.94, 0.84);
     out.dust.userData.cast = false;
     out.sand.userData.cast = false;
     out.dirt.userData.cast = false;

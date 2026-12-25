@@ -26,6 +26,11 @@
     return { label: [city, "Take the fast train to " + city], key, run: () => G.RailRide.ride() };
   }
 
+  /** The cable car at a station: its button word (the other town) and Action key. */
+  function cable(place, key) {
+    return { label: [place, "Take the cable car to " + place], key, run: () => G.CableRide.ride() };
+  }
+
   /** Something to play on at a playground (play-ride.js): its button word, spoken line and Action key. */
   const fun = (word, line, key) => ({
     label: [word, line],
@@ -48,6 +53,13 @@
     },
     rail_makkah: railway("Madinah", "rail-madinah"),
     rail_madinah: railway("Makkah", "rail-makkah"),
+    cable_taif: cable("Makkah", "cable-makkah"),
+    cable_makkah: cable("Ta'if", "cable-taif"),
+    taif_card_: {
+      label: ["Look", "Look and read about it"],
+      key: "taif-card",
+      run: (id) => G.TaifThings.open(id),
+    },
     play_slide: fun("Slide", "Climb up and slide down", "slide"),
     play_swing: fun("Swing", "Sit on the swing", "swing"),
     play_seesaw: fun("See-saw", "Rock on the see-saw", "seesaw"),

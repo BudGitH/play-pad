@@ -27,6 +27,8 @@ const STEP_TYPES = [
   "sit",
   "story",
   "dua",
+  "course",
+  "mount",
   "any",
 ];
 

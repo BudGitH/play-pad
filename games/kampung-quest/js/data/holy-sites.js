@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: holy-sites.js
- * PURPOSE: Shared anchors for the Haramain region (Makkah + Madinah): where each
+ * PURPOSE: Shared anchors for the Haramain region (Makkah, Madinah and Ta'if): where each
  *          site sits in world metres, so world, crowd, ritual and vehicle code agree.
  * BUSINESS CONTEXT: features/kampung-quest-haramain/requirements.md (the region contract).
  *   Distances are scaled down for play (the real mas'a is ~450 m; here it is 80 m).
@@ -43,6 +43,17 @@
     }),
     /** x where Makkah's ground ends and Madinah's begins (the two cities share one scene, 70 m of hills apart). */
     citySplit: 445,
+    /** x beyond which lies Ta'if (PLAY-036), the hill town east of Makkah in the mountains. */
+    taifSplit: 900,
+    taif: Object.freeze({
+      origin: p(1120, 0, 0),
+      cableStation: p(1043, -21, 6),
+      viewpoint: p(1034, 19, 8),
+      roseHouse: p(1082, -26, 10),
+      shubra: p(1164, -58, 14),
+      miqatStop: p(1093, 68, 10),
+      mosque: p(1167, 27, 10),
+    }),
     madinah: Object.freeze({
       origin: p(600, 0, 0),
       nabawi: Object.freeze({ x: 600, z: 0, w: 70, d: 60 }), // prayer hall footprint

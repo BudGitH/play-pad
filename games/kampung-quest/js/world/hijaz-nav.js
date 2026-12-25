@@ -27,6 +27,7 @@
       makkah_station: [R.makkah.cx, R.makkah.at(4), 0, 12],
     },
     madinah: { madinah_station: [R.madinah.cx, R.madinah.at(4), PI, 12] },
+    taif: {},
   };
   /** A spot as a walk point [x, z, id, facing]. */
   const poi = (city, id) => {
@@ -119,6 +120,7 @@
   /** The things to act on in one city: the train at the station's desk line, and the carts. */
   function interactables(city) {
     const r = R[city];
+    if (!r) return []; // Ta'if has no station and no carts
     const V = (x, z) => new THREE.Vector3(x, 0, z);
     const out = [
       { id: "rail_" + city, poi: r.id, pos: V(r.cx, r.at(20.6)), label: "Take the train to " + r.to, range: 4 }, // prettier-ignore

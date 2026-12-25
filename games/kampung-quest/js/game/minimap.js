@@ -146,7 +146,7 @@
   /** The sand under the Haramain world (the radar paints one big rectangle, the full map one per city). */
   function paintHolySand(ctx) {
     ctx.fillStyle = PAL.sand;
-    ctx.fillRect(-420, -720, 1400, 1400);
+    ctx.fillRect(-420, -720, 1900, 1400);
   }
 
   /** The sa'i lane, the round and boxed sites (mataf, Zamzam, Safa and Marwa, Mina ..., the Prophet's Mosque). */
@@ -170,6 +170,7 @@
   function paintHoly(ctx) {
     paintHolySand(ctx);
     if (G.MinimapHijaz) G.MinimapHijaz.paint(ctx, PAL, rect, disc);
+    if (G.MinimapTaif) G.MinimapTaif.paint(ctx, PAL);
     paintHolySites(ctx);
   }
 

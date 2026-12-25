@@ -61,7 +61,8 @@
       x < KQ.HOLY.citySplit && r > 31 && r < 44 && x > -46 && x < 37 && Math.abs(z) < 43;
     const nabawi = x > 568 && x < 633 && z > -27 && z < 28 && !(x > 599 && x < 602);
     const quba = x > 548 && x < 572 && z > 112 && z < 128;
-    return haram || nabawi || quba;
+    const taif = x > 1167 && x < 1183 && z > 17 && z < 37;
+    return haram || nabawi || quba || taif;
   }
 
   /** Is the walkway from a to b free of prayer rows (sampled every 3 m)? */
@@ -95,8 +96,9 @@
     return out;
   }
 
-  /** The stroller group of a walk edge: the Prophet's Mosque, the Hajj road (east of x = 140; white dress), or Makkah. */
+  /** The stroller group of a walk edge: Ta'if, the Prophet's Mosque, the Hajj road (east of x = 140; white dress), or Makkah. */
   function cityOfEdge(x) {
+    if (x > KQ.HOLY.taifSplit) return "taif";
     if (x > KQ.HOLY.citySplit) return "nabawi";
     return x > 140 ? "hajj" : "makkah";
   }
@@ -118,8 +120,8 @@
   function doorFace(c) {
     const cx = (c.minX + c.maxX) / 2;
     const cz = (c.minZ + c.maxZ) / 2;
-    const tx = cx > KQ.HOLY.citySplit ? 600 : 0;
-    const tz = cx > KQ.HOLY.citySplit ? -30 : 0;
+    const town = cx > KQ.HOLY.taifSplit ? [1131, 0] : cx > KQ.HOLY.citySplit ? [600, -30] : [0, 0];
+    const [tx, tz] = town;
     const alongZ = Math.abs(tz - cz) * (c.maxX - c.minX) > Math.abs(tx - cx) * (c.maxZ - c.minZ);
     if (alongZ) {
       const s = tz > cz ? 1 : -1;

@@ -116,6 +116,13 @@
       word: "Makkah",
       say: "Tap Makkah to ride the fast train there.",
     },
+    "cable-taif": { icon: "train", word: "Ta'if", say: "Tap Ta'if to ride the cable car up." },
+    "cable-makkah": {
+      icon: "train",
+      word: "Makkah",
+      say: "Tap Makkah to ride the cable car down.",
+    },
+    "taif-card": { icon: "book", word: "Look", say: "Tap Look to read about it." },
     boat: { icon: "boat", word: "Boat ride", say: "Tap Boat ride to sail round the bay." },
     slide: { icon: "slide", word: "Slide", say: "Tap Slide to climb up and whoosh down." },
     swing: { icon: "swingset", word: "Swing", say: "Tap Swing to sit on the swing." },

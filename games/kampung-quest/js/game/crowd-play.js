@@ -21,13 +21,23 @@
   /** Which seats children take: one swing, one end of the wheel and the duck stay free for the hero. */
   const FREE = { swing: (n) => n === 0, wheel: (n, s) => s === 0, duck: () => true };
 
-  /** The children's slots of the region's playground (empty without one). */
+  /** The children's slots of the region's playgrounds (empty without one). */
   function slots(world) {
-    const p = world.play;
-    if (!p) return [];
+    return (world.plays || [world.play]).filter(Boolean).flatMap(slotsOf);
+  }
+
+  /** The children's slots of one playground; each remembers its place. */
+  function slotsOf(p) {
     const out = [];
     const add = (key, at, ride) =>
-      out.push({ id: "ride:" + key, kind: "play", x: at.x, z: at.z, heading: 0, ride });
+      out.push({
+        id: "ride:" + p.name + ":" + key,
+        kind: "play",
+        x: at.x,
+        z: at.z,
+        heading: 0,
+        ride: Object.assign({ place: p.name }, ride),
+      });
     p.movers.forEach((m, i) =>
       m.kind.seats.forEach((_, s) => {
         if (FREE[m.id] && FREE[m.id](m.n, s)) return;
@@ -108,6 +118,7 @@
     m.rate = G.CrowdMembers.rateOf(m.pose);
     const { ride } = m.slot;
     let own = false;
+    if (ride.place !== C.world.play.name) return; // the other town's playground: nobody there to see
     if (ride.slide !== undefined) sliding(m, dt, C);
     else if (ride.dome) onDome(m, C);
     else own = seated(m, C);

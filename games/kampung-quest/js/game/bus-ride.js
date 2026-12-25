@@ -48,6 +48,7 @@
     bus_town: "Town Centre",
     bus_bay: "Gelam Bay",
     bus_pasir: "Pasir Ris",
+    bus_483: "Block 483",
   };
   const townOf = (id) => String(id).replace(/_n$/, "");
   const nameOf = (id) => TOWNS[townOf(id)] || "the next stop";

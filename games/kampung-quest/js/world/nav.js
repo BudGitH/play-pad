@@ -8,7 +8,7 @@
   const N = Math.PI;
   const W = -Math.PI / 2;
   const SW = 4.75; // sidewalk centre line offset
-  let ROADS = [0]; // x of every N-S road (a walk line never runs straight across one)
+  let mouths = () => [0]; // x of every N-S road on a side of Drive 1 (a walk line never runs straight across one)
 
   /**
    * Spurs: polylines that start ON a sidewalk centre line. A point may carry a POI id
@@ -98,7 +98,7 @@
       [-37, 15.5],
       [-36.6, 17.4],
       [-36.6, 22.4],
-      [-40, 22.4, "home", N],
+      [-40, 22.4, "home_kampung", N],
       [-46, 22.6, "block_a", 0],
     ],
     [
@@ -195,7 +195,7 @@
       [b.x0 + 1.5, L.road.x1 - 1.5].forEach((e) => g.node(e, c));
       [b.z0 + 1.5, b.z1 - 1.5].forEach((e) => g.node(c, e));
     });
-    ROADS = [0, L.centre.ns.x];
+    mouths = (side) => [0].concat(L.mouths(side));
     SPURS.forEach((spur) => {
       let prev = -1;
       spur.forEach(([x, z, id, facing]) => {
@@ -221,7 +221,7 @@
       const a = on[i - 1];
       const b = on[i];
       const mid = ln.axis === "x" ? (a.x + b.x) / 2 : (a.z + b.z) / 2;
-      const roads = ln.axis === "x" ? ROADS : [0];
+      const roads = ln.axis === "x" ? mouths(Math.sign(ln.c)) : [0];
       if (roads.some((r) => Math.abs(mid - r) < 3.5)) continue; // never walk straight across a junction: use a zebra
       g.link(a.id, b.id);
     }

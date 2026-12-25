@@ -26,7 +26,7 @@
   const KERB_LANE = 1.9;
   /** Where it leaves and enters town (the west end x = -END_W, the east end x = END_E), its cruising speed (m/s), how long it waits with the doors open (s). */
   const END_W = 70;
-  const END_E = 694;
+  const END_E = 889;
   const CRUISE = 7;
   /** Out of the hero's sight (m from him) it makes up time (m/s), so nobody waits much longer now that the road is twice as long. */
   const FAR = 95;
@@ -98,7 +98,7 @@
    * The stops of one run in driving order ([{ id, x }], x = the bus's middle when its front door is at the shelter):
    * westbound the town centre stop (south side) then the kampung stop; eastbound the town centre stop on the north
    * side (the bus's left doors face the pavement either way); eastbound it first serves the kampung's north-side stop. PLAY-018.
-   * Gelam Bay (PLAY-033) and Pasir Ris (PLAY-036) are the first stops westbound and the last ones eastbound.
+   * Gelam Bay (PLAY-033) and Pasir Ris with Block 483 (PLAY-036) are the first stops westbound and the last ones eastbound.
    */
   function routeOf(dir) {
     const c = KQ.WorldParts.LAYOUT.centre;
@@ -109,8 +109,10 @@
         { id: "bus_town_n", x: mid(c.busStops[1]) - DOOR },
         { id: "bus_bay_n", x: mid(c.busStops[4]) - DOOR },
         { id: "bus_pasir_n", x: mid(c.busStops[6]) - DOOR },
+        { id: "bus_483_n", x: mid(c.busStops[8]) - DOOR },
       ];
     return [
+      { id: "bus_483", x: mid(c.busStops[7]) + DOOR },
       { id: "bus_pasir", x: mid(c.busStops[5]) + DOOR },
       { id: "bus_bay", x: mid(c.busStops[3]) + DOOR },
       { id: "bus_town", x: mid(c.busStops[0]) + DOOR },

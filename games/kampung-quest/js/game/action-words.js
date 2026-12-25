@@ -106,6 +106,15 @@
       word: "Gelam Bay",
       say: "Tap Gelam Bay to ride to the waterfront.",
     },
+    "mrt-pasir": {
+      icon: "train",
+      word: "Pasir Ris",
+      say: "Tap Pasir Ris to ride to the end of the line.",
+    },
+    bowl: { icon: "star", word: "Bowl", say: "Tap Bowl to knock down the pins." },
+    arcade: { icon: "star", word: "Play", say: "Tap Play to try the machine." },
+    flag: { icon: "star", word: "Flag", say: "You found it! Tap Flag to touch it." },
+    race: { icon: "slide", word: "Race", say: "Tap Race to whoosh down on a mat." },
     "rail-madinah": {
       icon: "train",
       word: "Madinah",

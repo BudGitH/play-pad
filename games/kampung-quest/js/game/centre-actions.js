@@ -46,6 +46,23 @@
     mrt_to_kampung_bay: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
     mrt_to_town_bay: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
     mrt_to_bay_kampung: train("Kampung", "mrt-kampung", "the kampung"),
+    mrt_gate_pasir: train("Gelam Bay", "mrt-bay", "Gelam Bay"),
+    mrt_to_kampung_pasir: train("Pasir Ris", "mrt-pasir", "Pasir Ris"),
+    mrt_to_town_pasir: train("Pasir Ris", "mrt-pasir", "Pasir Ris"),
+    mrt_to_bay_pasir: train("Pasir Ris", "mrt-pasir", "Pasir Ris"),
+    mrt_to_pasir_town: train("Town", "mrt-town", "the Town Centre"),
+    mrt_to_pasir_kampung: train("Kampung", "mrt-kampung", "the kampung"),
+    bowl_play: {
+      label: ["Bowl", "Play a game of bowling"],
+      key: "bowl",
+      run: () => G.Bowling.open(),
+    },
+    arcade_: {
+      label: ["Play", "Play at this machine"],
+      key: "arcade",
+      run: (id) => G.Arcade.open(id.replace("arcade_", "")),
+    },
+    maze_flag: { label: ["Flag", "Touch the red flag"], key: "flag", run: () => G.Arcade.flag() },
     bay_boat: {
       label: ["Boat ride", "Take a boat ride round the bay"],
       key: "boat",
@@ -61,6 +78,9 @@
       run: (id) => G.TaifThings.open(id),
     },
     play_slide: fun("Slide", "Climb up and slide down", "slide"),
+    play_raft: fun("Ring", "Up the tower, down the big slide on a ring", "slide"),
+    play_racer: fun("Race", "Up the tower, race down on a mat", "race"),
+    play_birds: fun("Climb", "Climb the bird tower", "climb"),
     play_slide_purple: fun("Slide", "Up the stairs, over to the purple slide", "slide"),
     play_slide_green: fun("Climb", "Up the climbing wall, down the green slide", "climb"),
     play_slide_ladder: fun("Climb", "Up the red ladder, over the bridge, down the slide", "climb"),
@@ -105,9 +125,10 @@
     bus_town_bench: { label: ["Sit", "Sit and wait"], key: "sit", run: () => G.Services.bench() },
   };
 
-  /** The row whose prefix starts this id, or null. */
+  /** The row whose prefix starts this id (the longest one that does), or null. */
   function rowOf(id) {
-    const k = Object.keys(ROWS).find((p) => String(id).indexOf(p) === 0);
+    const hits = Object.keys(ROWS).filter((p) => String(id).indexOf(p) === 0);
+    const k = hits.sort((a, b) => b.length - a.length)[0];
     return k ? ROWS[k] : null;
   }
 

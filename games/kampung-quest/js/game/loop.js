@@ -68,6 +68,8 @@
     (G.Mrt && G.Mrt.busy()) ||
     (G.BusRide && G.BusRide.busy()) ||
     G.PlayRide.busy() ||
+    G.Bowling.busy() ||
+    G.Arcade.busy() ||
     G.VisitStage.holding();
 
   /** Move the hero from input (blocked while a menu is open), then the NPCs, Mimi the cat and the camera by dt. */
@@ -132,6 +134,8 @@
     G.Crowd.update(s.crowd, dt, { x: P.pos.x, z: P.pos.z }, crowdContext(s));
     G.Greetings.update(s, dt, P);
     G.Hi.update(dt, P.pos);
+    G.Bowling.update(dt);
+    G.Arcade.update(dt);
     G.WorldEvents.update(dt);
     G.MissionSteps.update(dt);
     G.Moves.update(dt);

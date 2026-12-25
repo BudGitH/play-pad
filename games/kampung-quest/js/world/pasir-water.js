@@ -7,7 +7,6 @@
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.CentreKit;
   const put = (...a) => P.Env.put(...a);
-  const PI = Math.PI;
   const pt = (x, y, z) => ({ x, y, z });
   const TOWER = { x: 688, z: -164 };
   const START = { x: 2.3, z: 1.1 }; // where the slides leave the tower's deck, each on its side

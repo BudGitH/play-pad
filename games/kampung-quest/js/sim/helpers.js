@@ -21,6 +21,21 @@
   }
 
   const HELPERS = {
+    kak_lina: helper("Kak Lina", true, true, "kampung", "block_483", -3.4, 0, PI / 2, "neighbour"),
+    ranger_mei: helper("Ranger Mei", false, true, "kampung", "mangrove", 1.6, 1.4, PI, "ranger"),
+    abang_hafiz: helper(
+      "Abang Hafiz",
+      true,
+      true,
+      "kampung",
+      "water_park",
+      2.4,
+      -1,
+      0,
+      "lifeguard",
+    ),
+    pakcik_man: helper("Pakcik Man", true, true, "kampung", "pasir_jetty", 1, 0, PI / 2, "angler"),
+    kid_priya: helper("Priya", false, false, "kampung", "pasir_maze", 1.8, 1, 0, "birthday girl"),
     cik_dewi: helper("Cik Dewi", true, true, "kampung", "mall_kiosk", 2.2, 1.6, PI, "kiosk keeper"),
     aunty_rose: helper("Aunty Rose", false, true, "kampung", "mall_floor", -3, 1.5, PI, "cat lady"),
     mr_tan: helper("Mr Tan", false, true, "kampung", "mrt_town", 3, 3.5, PI, "station officer"),
@@ -165,6 +180,17 @@
   };
 
   const HELPER_CHAT = {
+    kak_lina: [
+      "Assalamualaikum, neighbour! The lift is so shiny today.",
+      "See you at the playground!",
+    ],
+    ranger_mei: ["Hello! Walk softly, the birds are listening.", "Mangroves keep our coast safe."],
+    abang_hafiz: ["Assalamualaikum! Walk, don't run, by the pool.", "Sunscreen on? Good!"],
+    pakcik_man: [
+      "Assalamualaikum! Shh, the fish can hear us.",
+      "I always put the little ones back.",
+    ],
+    kid_priya: ["Hi! Is it left or right? I always forget.", "I am going to be seven!"],
     cik_dewi: ["Selamat datang! Everything at my kiosk is halal.", "Busy day at the mall today!"],
     aunty_rose: ["Hello, dear! Have you seen my Coco?", "Cats make a house a home."],
     mr_tan: ["Good day! Mind the gap at the platform.", "Tap in, tap out, and smile."],

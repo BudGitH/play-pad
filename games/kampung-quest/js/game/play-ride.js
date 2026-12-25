@@ -142,7 +142,7 @@
     };
   }
 
-  /** Along a line of points in `dur` seconds: o = { pose, heading (fixed), tilt(at), ease(k), start }. */
+  /** Along a line of points in `dur` seconds: o = { pose, heading (fixed), tilt(at), ease(k), start, each(at, k) }. */
   function way(pts, dur, o) {
     return {
       dur,
@@ -154,6 +154,7 @@
         const at = M().along(pts, o.ease ? o.ease(k) : k);
         const heading = o.heading === undefined ? at.heading : o.heading;
         put({ x: at.x, y: at.y, z: at.z, heading, tilt: o.tilt ? o.tilt(at) : 0 });
+        if (o.each) o.each(at, k);
       },
     };
   }
@@ -176,6 +177,53 @@
   }
 
   // ------------------------------------------------------------------ the slide and the dome
+  /** What the rider takes along sits under him (a ring, a mat); shown from the first step down. */
+  function prop(r, on, at) {
+    const m = run.play && run.play.props && run.play.props[r.id];
+    if (!m) return;
+    m.visible = on;
+    if (on) m.position.set(at.x, at.y - 0.1, at.z);
+    if (on) m.rotation.set(at.slope || 0, at.heading || 0, 0, "YXZ");
+  }
+
+  /** A long climb can be skipped: the button ends the whole scene, and the hero stands at its end. */
+  function skippable(r) {
+    if (r.upTime) G.RideUI.skip(true, "Skip to the end", () => Q().skip(), "Skip");
+  }
+
+  /** Down a water slide on a ring or a mat: round its bends, and a splash at the end. */
+  function whoosh(r) {
+    return [
+      way(r.down, r.downTime, {
+        pose: "slide",
+        ease: M().slideWay,
+        tilt: (at) => at.slope * 0.6,
+        each: (at) => prop(r, true, at),
+        start() {
+          film(r.rot + PI * 0.8, 11, 1.4);
+          G.Audio.play("whee");
+          G.Expr.flash("laugh", r.downTime);
+          G.UI.toast(r.line, "good", 2600);
+        },
+      }),
+      {
+        dur: 0.8,
+        start() {
+          G.Audio.play("splash");
+          G.UI.toast("Splash!", "good", 1800);
+        },
+      },
+      glide(() => Object.assign({ heading: S().player.heading, tilt: 0 }, ground(r.off)), 0.8, "idle", 0.5), // prettier-ignore
+      {
+        dur: 0.9,
+        start() {
+          prop(r, false);
+          G.Player.lock(S().player, null, "hop");
+        },
+      },
+    ];
+  }
+
   /** Up the steps (or the net), sit down, whoosh, walk off. */
   function slideScene(r) {
     const P = S().player;
@@ -184,13 +232,20 @@
     const side = r.rot + (r.climb === "climb" ? PI + 0.9 : PI * 0.92);
     const steps = [
       way(first, walkTime(first), { pose: "walk", start: () => film(side, 7.4, 1.1) }),
-      way(r.up, walkTime(r.up, 1.25), { pose: r.climb, start: () => G.Audio.play("step") }),
+      way(r.up, r.upTime || walkTime(r.up, 1.25), {
+        pose: r.climb,
+        start() {
+          skippable(r);
+          G.Audio.play("step");
+        },
+      }),
     ];
     if (r.over) steps.push(way(r.over, walkTime(r.over), { pose: "walk" }));
     const face = M().along(r.down, 0.5).heading;
     const sit = () => ({ x: top.x, y: top.y, z: top.z, heading: face, tilt: 0 });
+    steps.push(glide(sit, 0.7, "sit_legs"));
+    if (r.prop) return steps.concat(whoosh(r));
     return steps.concat([
-      glide(sit, 0.7, "sit_legs"),
       way(r.down, 1.7, {
         pose: "slide",
         ease: M().slideWay,
@@ -215,6 +270,7 @@
       .slice()
       .reverse()
       .concat([ground(play().use[r.id])]);
+    if (r.look) return towerScene(r, first, back);
     const o = { pose: "climb", heading: face };
     return [
       way(first, walkTime(first), { pose: "walk", start: () => film(face + 0.7, 6.2, 1) }),
@@ -231,12 +287,42 @@
     ];
   }
 
+  /** Birds that live in the mangroves of Pasir Ris; one is spotted from the top each time. */
+  const BIRDS = [
+    "Look, a grey heron! It stands very still to catch fish.",
+    "A collared kingfisher! See its bright blue wings.",
+    "There, an egret, white as a cloud.",
+    "A little sunbird! It drinks from the flowers.",
+  ];
+
+  /** Up the stairs of the bird tower, a slow look over the mangroves, and down again. */
+  function towerScene(r, first, back) {
+    const top = r.up[r.up.length - 1];
+    return [
+      way(first, walkTime(first), { pose: "walk", start: () => film(r.rot + 0.7, 12, 1) }),
+      way(r.up, r.upTime, { pose: "walk", start: () => skippable(r) }),
+      {
+        dur: 5,
+        start() {
+          G.Player.lock(S().player, null, "wave");
+          G.Audio.play("good");
+          G.UI.toast(BIRDS[Math.floor(Math.random() * BIRDS.length)], "good", 4600);
+        },
+        tick(k) {
+          const at = { x: top.x, y: top.y + 0.6, z: top.z };
+          G.Camera.shot({ target: at, yaw: -0.6 + k * 2.2, pitch: 0.12, dist: 5, lift: 0.8, rate: 3 });
+        },
+      },
+      way(back, r.upTime * 0.7, { pose: "walk", start: () => film(r.rot + 0.7, 12, 1) }),
+    ]; // prettier-ignore
+  }
+
   /** Where the compass's yellow arm may stop: the quarter turns from "up", as on a map. */
   const POINTS = [
-    "North! That way is the sea.",
-    "East! That way are the pony paddock and the mangroves.",
-    "South! That way is Downtown East.",
-    "West! That way are Gelam Bay and the kampung.",
+    "North! That way are the beach and the sea.",
+    "East! That way is the mosque.",
+    "South! That way is the bus stop.",
+    "West! That way are Downtown East and the MRT.",
   ];
 
   /** Turn the compass on its board: three rounds and a bit, slower and slower. */
@@ -338,6 +424,8 @@
     G.Player.place(P, P.pos.x, P.pos.z, P.heading, S().world.heightAt);
     G.Player.release(P);
     G.Camera.clearShot();
+    G.RideUI.skip(false);
+    Object.values((run.play && run.play.props) || {}).forEach((m) => (m.visible = false));
     run = { id: null, phase: "idle", mover: -1, seat: 0, count: 0 };
     G.MissionFlow.notify({ type: "take", target: "play_" + id });
   }

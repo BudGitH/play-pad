@@ -34,6 +34,14 @@
     ["sedan", 6], // jade
     ["mpv", 4], // wine
     ["sedan", 14], // pink
+    ["sedan", 8],
+    ["mpv", 2],
+    ["sedan", 3],
+    ["mpv", 6],
+    ["sedan", 16],
+    ["taxi", 2],
+    ["mpv", 10],
+    ["sedan", 7],
   ];
   const HOLY_LOOKS = [
     ["sedan", 1], // white
@@ -89,6 +97,16 @@
     [84, -2.66, PI / 2],
     [140, 2.66, -PI / 2],
     [186, -2.66, PI / 2],
+    // Pasir Ris: by Block 483, along its streets, at the mall and in front of Downtown East
+    [849.3, -44, PI],
+    [854.7, -30, 0],
+    [854.7, -78, 0],
+    [780, -103.4, PI / 2],
+    [712, -103.4, PI / 2],
+    [668, -108.6, -PI / 2],
+    [601.3, -76, PI],
+    [727.7, -48, 0],
+    [486.7, -52, 0],
   ];
   const KAMPUNG_BIKES = [
     [-33, 8.4, PI / 2],
@@ -101,6 +119,17 @@
     [36.5, 43.2, PI / 2],
     [37.3, 43.2, PI / 2],
     [25.4, 7.6, PI / 2],
+    // Pasir Ris: under Block 483's trees, at the hawker centre, the station, Downtown East and the park
+    [806.9, -63.2, PI / 2],
+    [806.9, -62.2, PI / 2],
+    [806.9, -61.2, PI / 2],
+    [642.2, -52, 0],
+    [643.2, -52, 0],
+    [728.4, -158.6, 0],
+    [729.4, -158.6, 0],
+    [680.4, -112.4, PI],
+    [681.4, -112.4, PI],
+    [563, -243.6, PI / 2],
   ];
   const KAMPUNG_MOTOS = [
     [-19.2, 41.3, PI / 2],
@@ -109,6 +138,8 @@
     [61, -7.3, PI / 2],
     [63, -7.3, PI / 2],
     [-21.5, 50.5, PI / 2],
+    [830.4, -61.6, -PI / 2],
+    [642.6, -58, PI / 2],
   ];
 
   /**
@@ -199,7 +230,22 @@
     zones.push(rect(L.library, "Let's walk into the library"));
     zones.push(rect(L.playground, "Let's walk to the playground"));
     L.blocks.forEach((b) => zones.push(rect(b, "Let's walk under the flats", 1)));
-    return zones;
+    return zones.concat(pasirZones(L.pasir));
+  }
+
+  /** Pasir Ris: where one walks. The open sides are named here; walls and fences stop a car by themselves. */
+  function pasirZones(S) {
+    if (!S) return [];
+    return [
+      rect(S.play483, "Let's walk to the playground", 1),
+      rect(S.mall, "Let's walk in the mall", 1),
+      rect(S.plaza, "Let's walk on the plaza"),
+      rect(S.hawker, "Let's walk in the hawker centre", 1),
+      rect(S.east, "Let's walk in Downtown East", 1),
+      rect(S.water, "Let's walk to the water park", 1),
+      rect(S.playground, "Let's walk to the playground"),
+      rect(S.maze, "Let's walk into the maze", 1),
+    ];
   }
 
   /** Fallback Haramain zones from the anchors in KQ.HOLY: the mataf, the Masjid al-Haram's mas'a, Nabawi and its courtyard. */

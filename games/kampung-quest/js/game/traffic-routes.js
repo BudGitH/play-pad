@@ -68,7 +68,24 @@
       bayLat: BAY_X,
       rightHand: false,
     });
-    return list;
+    return list.concat(pasirRoutes(L.pasir));
+  }
+
+  /** The streets of Pasir Ris (all but its Drive 1, which the bus has for itself). */
+  function pasirRoutes(S) {
+    if (!S) return [];
+    return S.roads
+      .filter((r) => r.to - r.from > 60)
+      .map((r) => ({
+        id: "pasir:" + r.id,
+        axis: r.axis,
+        centre: r.at,
+        from: r.from + (r.axis === "z" ? 6 : 0),
+        to: r.to - (r.axis === "z" ? 6 : 0),
+        lane: LANE,
+        bays: [],
+        rightHand: false,
+      }));
   }
 
   /** Is a lane of a Haramain street clear of every no-drive zone along its whole stretch? */
@@ -110,7 +127,7 @@
   /** The lateral coordinate (x for an N-S road, z for an E-W one) of a car's lane going `dir`. */
   function laneCoord(r, dir) {
     if (r.axis === "z") return (r.centre || 0) + dir * r.lane; // left-hand traffic: south-bound (heading 0) on +x
-    return r.centre + dir * r.lane; // right-hand traffic: east-bound (heading +x) on the +z side
+    return r.centre + (r.rightHand ? dir : -dir) * r.lane; // right-hand traffic: east-bound (heading +x) on +z
   }
 
   /** The bay's lateral coordinate for a car going `dir` (the kerb on its left, kampung only). */
@@ -125,11 +142,15 @@
   /** The zebra crossings over a route's road, for Sim.Traffic.crossingCap: {axis, at, half, margin}. */
   function crossingsOf(r) {
     const L = KQ.WorldParts && KQ.WorldParts.LAYOUT;
+    if (L && r.id.indexOf("pasir:") === 0)
+      return L.pasir.zebras
+        .filter((z) => "pasir:" + z[0] === r.id)
+        .map((z) => ({ axis: r.axis, at: z[1], mid: r.centre, half: L.road.half, margin: 0.8 }));
     if (!L || r.axis !== "z") return [];
     const list = r.centre && L.centre ? L.centre.crossings : L.crossings;
     return list
       .filter((c) => c.axis === "z")
-      .map((c) => ({ axis: "z", at: c.at, half: L.road.half, margin: 0.8 }));
+      .map((c) => ({ axis: "z", at: c.at, mid: r.centre || 0, half: L.road.half, margin: 0.8 }));
   }
 
   /** The look of the nth traffic car on its `trip`th trip: its body style and one of its colours. */

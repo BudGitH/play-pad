@@ -96,6 +96,7 @@
     const shrubs = P.Trees.shrubs(group, kit.mats, potPlants.concat(P.Town.shrubSpots()));
     ctx.vehicleColliders = P.Town.shrubBoxes(); // solid to wheels only (the rows are decoration for walkers)
     ctx.plays.forEach((play) => P.Playground.movers(group, null, play));
+    P.PasirEast.movers(group);
     ctx.hens = P.KampungCorner.hens(group);
     P.Detail.skyline(group, kit.mats);
     P.Trees.tables(group, kit.mats, ctx.tables, ctx.colliders);
@@ -129,9 +130,10 @@
     add("clinic_desk", "clinic", a.clinic.desk.x, a.clinic.desk.z - 0.5, "Clinic check-up");
     add("library_desk", "library", a.library.desk.x, a.library.desk.z - 0.5, "Borrow a story");
     add("wardrobe_stall", "tailor", a.tailor.stand.x, a.tailor.stand.z, "Change clothes");
-    const st = a.home.street.stand; // the lobby lift of the hero's block
-    add("home_door", "home", st.x, st.z, "Take the lift home");
-    list[list.length - 1].range = 1.2; // the lift prompt only when the hero is at the doors (the new-game spot is 1.4 m away)
+    Object.entries(a.home.streets).forEach(([id, { stand, poi }]) => {
+      add(id, poi, stand.x, stand.z, "Take the lift home");
+      list[list.length - 1].range = 1.2; // the lift prompt only when the hero is at the doors
+    });
     add("recycling_bins", "recycling", a.bins.x, a.bins.z - 0.5, "Recycle");
     a.plays.forEach(({ use, poi }) =>
       Object.keys(use).forEach((id) => add("play_" + id, poi, use[id].x, use[id].z, "Play")),
@@ -143,24 +145,41 @@
     return list.concat(a.centre.list);
   }
 
-  /** The hero's home (js/world/home.js): its lobby lift is block A's carved lift, its set is built on first visit. */
+  /** The blocks with a lift to the hero's flat, his own block first: [block, the lift's action id, its place]. */
+  const LIFTS = [
+    ["block_483", "home_door", "home"],
+    ["block_a", "home_door_118", "home_kampung"],
+  ];
+
+  /**
+   * The hero's home (js/world/home.js), built on the first visit. Two lifts lead up to it: the one of block 483 in Pasir
+   * Ris, where a new game starts, and the one of block 118 in the kampung, near Nenek.
+   */
   function makeHome(scene, kit, areas) {
-    const h = areas.blocks[0].lift.home;
-    const street = P.HomeStreet.create(scene, kit.mats, {
-      x: h.x,
-      fz: h.fz,
-      s: h.s,
-      w: 1.4,
-      h: 2.15,
-      depth: h.depth,
+    const streets = {};
+    LIFTS.forEach(([block, id, poi]) => {
+      const i = P.LAYOUT.blocks.findIndex((b) => b.id === block);
+      const { x, fz, s, depth } = areas.blocks[i].lift.home;
+      const spec = {
+        x,
+        fz,
+        s,
+        w: 1.4,
+        h: 2.15,
+        depth,
+        sign: { text: "BLK " + P.LAYOUT.blocks[i].num },
+      };
+      streets[id] = Object.assign(P.HomeStreet.create(scene, kit.mats, spec), { poi });
     });
+    P.Centre.ctx.homeStand = streets.home_door.stand; // for the walk graph (pasir-nav.js)
     return P.Home.create({
       kind: "hdb",
       mats: kit.mats,
       scene,
       origin: { x: 0, z: 140 },
       topFloor: 7,
-      street,
+      street: streets.home_door,
+      streets,
     });
   }
 

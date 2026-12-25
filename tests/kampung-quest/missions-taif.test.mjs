@@ -40,6 +40,6 @@ test("the Ta'if courses lie inside the town and can be run", () => {
   assert.equal(mine.length, 4);
   for (const c of mine) {
     for (const [x, z] of c.at) assert.ok(x > 1000 && x < 1240 && Math.abs(z) < 90, c.id);
-    assert.ok(Course.create(c, c.at.length), c.id);
+    assert.ok(Course.create(c), c.id);
   }
 });

@@ -337,6 +337,7 @@
       G.CrowdStores.build(world),
       G.CrowdZonesCentre ? G.CrowdZonesCentre.build(world) : [],
       G.CrowdZonesGelam ? G.CrowdZonesGelam.build(world) : [],
+      G.CrowdZonesPasir ? G.CrowdZonesPasir.build(world) : [],
       G.CrowdPlay.slots(world),
     );
     all.forEach(function (s) {

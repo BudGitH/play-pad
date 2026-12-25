@@ -169,5 +169,69 @@
     resort(B, ctx);
   }
 
-  P.PasirEast = { build, LANES, ARCADE, pins, FLOOR };
+  /** The meshes of the hero's lane: ten pins, the ball and its radius. */
+  function laneMeshes(group) {
+    const paint = { vertexColors: true, roughness: 0.3, metalness: 0.05 };
+    const mat = new THREE.MeshStandardMaterial(paint);
+    const pinGeo = P.Env.geometry("pr_pin");
+    const ballGeo = P.Env.geometry("pr_ball", { c: { ball: 0x2f6fd0 } });
+    ballGeo.center();
+    ballGeo.computeBoundingBox();
+    const make = (geo) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = true;
+      group.add(m);
+      return m;
+    };
+    const set = Array.from({ length: 10 }, () => make(pinGeo));
+    return { set, ball: make(ballGeo), r: ballGeo.boundingBox.max.y };
+  }
+
+  /** One pin `k` (0..1) of the way over: it tips, slides back and leans to its side. */
+  function tip(m, [x, z], y, lean, k) {
+    m.rotation.set(-k * 1.45, 0, -lean * k * 0.9);
+    m.position.set(x + lean * k * 0.3, y + k * 0.05, z - k * 0.35);
+  }
+
+  /** The ball and the ten pins of the hero's lane, as meshes of their own (game/bowling.js moves them). */
+  function movers(group) {
+    const { x, z } = LANES[1];
+    const y = FLOOR + 0.119;
+    const at = pins(x, z);
+    const { set, ball, r } = laneMeshes(group);
+    const start = z + 4.6;
+    /** The pins that stand. */
+    const show = (standing) =>
+      set.forEach((m, i) => {
+        tip(m, at[i], y, 0, 0);
+        m.visible = standing[i];
+      });
+    P.PasirEast.game = {
+      at: { x, z },
+      /** Metres from the line to the head pin. */
+      reach: start - at[0][1] - r,
+      show,
+      /** The ball `side` metres off the middle, `d` metres down the lane, turned by `turn`; gone at the back. */
+      ball(side, d, turn) {
+        ball.position.set(x + side, y + r, start - d);
+        ball.rotation.x = -turn;
+        ball.visible = start - d > z - 5.6;
+      },
+      /** The falling pins `t` seconds after the ball reached them; then they are swept away. */
+      tumble(fallen, t) {
+        fallen.forEach((f) => {
+          tip(set[f.pin], at[f.pin], y, f.lean, Math.max(0, Math.min(1, (t - f.t * 0.18) / 0.4)));
+          set[f.pin].visible = t < 1.5;
+        });
+      },
+      /** As it stands when nobody plays. */
+      rest() {
+        show(set.map(() => true));
+        ball.visible = false;
+      },
+    };
+    P.PasirEast.game.rest();
+  }
+
+  P.PasirEast = { build, movers, LANES, ARCADE, pins, FLOOR };
 })((window.KQ = window.KQ || {}));

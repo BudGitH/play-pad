@@ -48,6 +48,8 @@ export const SIM_FILES = [
   "missions-hijaz",
   "course",
   "missions-go",
+  "missions-pasir",
+  "bowling",
   "missions-taif",
   "missions",
   "schedule",

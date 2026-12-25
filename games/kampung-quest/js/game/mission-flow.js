@@ -160,6 +160,7 @@
     }
     G.Audio.play("good");
     G.UI.dismissToast("nenek");
+    G.UI.dismissToast("first-friend");
     const seen = sim().missions.completed().indexOf(m.id) !== -1;
     G.UI.toast((seen ? "Once more: " : "New mission: ") + m.title, "gold", 4200);
     if (m.beat) G.UI.toast("Beat the bubble for a bonus. No rush, though!", "hint", 4200);
@@ -300,8 +301,24 @@
     if (o.type === "find")
       return prog.pick && world.pois[prog.pick] ? poiPos(world.pois[prog.pick]) : null;
     if (o.markerKind === "npc") return npcPos(o.target);
-    const poi = world.pois[o.target] || trainThere(o, world);
+    const poi = world.pois[o.target] || gameThere(o, world) || trainThere(o, world);
     return poi ? poiPos(poi) : null;
+  }
+
+  /** Things to do that are not places themselves: where the way to each leads. */
+  const DO_AT = [
+    [/^play_(raft|racer)$/, "water_park"],
+    [/^play_birds$/, "bird_tower"],
+    [/^play_/, "playground_483"],
+    [/^bowling$/, "east_bowling"],
+    [/^arcade_/, "east_arcade"],
+    [/^maze_flag$/, "pasir_maze"],
+  ];
+
+  /** The place of a ride or a game ("take" play_raft, bowling ...), or null. */
+  function gameThere(o, world) {
+    const row = o.type === "take" && DO_AT.find((r) => r[0].test(o.target));
+    return (row && world.pois[row[1]]) || null;
   }
 
   /** A "take" step to another holy city's station points at the station here: that is where the ride begins. */

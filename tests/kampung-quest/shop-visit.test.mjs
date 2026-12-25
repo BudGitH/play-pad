@@ -115,7 +115,7 @@ test("mixing keeps to the two colours, and article and capitals are right", () =
 });
 
 test("every shop has three things to look at and something to make, in short plain words", () => {
-  assert.equal(SHOPS.length, 43);
+  assert.equal(SHOPS.length, 45);
   const places = ["left", "right", "back", "table", "wall", "up", "front", "till"];
   SHOPS.forEach(({ sign, def }) => {
     assert.equal(def.see.length, 3, sign);
@@ -268,5 +268,5 @@ test("the shops explored: once each, known ones only, and none without the data"
   seen.restore("junk");
   assert.deepEqual(plain(seen.snapshot()), []);
   assert.deepEqual(plain(loadSim().Sim.Visit.sanitize([a.id])), []);
-  assert.equal(new Set(EVERY.map((e) => Visit.idOf(e.r, e.sign))).size, 44);
+  assert.equal(new Set(EVERY.map((e) => Visit.idOf(e.r, e.sign))).size, 46);
 });

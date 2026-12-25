@@ -191,6 +191,14 @@
           x: it.x,
           z: it.z,
           say: q.say,
+          ...{
+            upTime: q.upTime,
+            downTime: q.downTime,
+            prop: q.prop,
+            splash: q.splash,
+            line: q.line,
+          },
+          look: q.look,
         };
         ["up", "over", "down", "back", "kid"].forEach((k) => (r[k] = q[k] ? q[k].map(w) : null));
         if (q.off) r.off = w(q.off);
@@ -229,7 +237,23 @@
     mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x / n, 1.2, c.z / n), 14);
     group.add(mesh);
     play.mesh = mesh;
+    play.props = held(group, mesh.material, play);
     return play;
+  }
+
+  /** What a rider takes along (a swim ring, a mat): ride id -> a hidden mesh of its own, shown by play-ride.js. */
+  function held(group, mat, play) {
+    const out = {};
+    Object.values(play.rides).forEach((r) => {
+      if (!r.prop) return;
+      const m = new THREE.Mesh(P.Env.geometry(r.prop), mat);
+      m.name = "playProp:" + r.id;
+      m.visible = false;
+      m.castShadow = true;
+      group.add(m);
+      out[r.id] = m;
+    });
+    return out;
   }
 
   /** The parts' geometry joined, every vertex tied to its own bone. */

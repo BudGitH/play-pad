@@ -29,15 +29,15 @@
 
 ## What is in each town
 
-| Pasir Ris (east of Gelam Bay)                                | Ta'if (a city of its own, by cable car)                        |
-| ------------------------------------------------------------ | -------------------------------------------------------------- |
-| MRT station, last stop of the line; road, bridge and bus     | Cable car from Makkah and back, a filmed ride                  |
-| Pasir Ris 8: seven shops, plaza with market stalls, bus hall | Shubra palace: a museum to walk in                             |
-| Downtown East: food, arcade, bowling to play                 | Rose terraces, the rose-water house (help to distil)           |
-| Water park: raft slide, racer, splash bucket                 | Flower, honey and fruit stalls; the old souq with shops        |
-| Park: boardwalk, bird tower to climb, maze, kitchen garden   | Mosque with wudu; miqat stop                                   |
-| Playground, pony stable, play garden, beach and jetty        | Viewpoint with telescopes, garden, playground, horses, camels  |
-| Six missions                                                 | Six missions                                                   |
+| Pasir Ris (east of Gelam Bay)                                | Ta'if (a city of its own, by cable car)                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| MRT station, last stop of the line; road, bridge and bus     | Cable car from Makkah and back, a filmed ride                 |
+| Pasir Ris 8: seven shops, plaza with market stalls, bus hall | Shubra palace: a museum to walk in                            |
+| Downtown East: food, arcade, bowling to play                 | Rose terraces, the rose-water house (help to distil)          |
+| Water park: raft slide, racer, splash bucket                 | Flower, honey and fruit stalls; the old souq with shops       |
+| Park: boardwalk, bird tower to climb, maze, kitchen garden   | Mosque with wudu; miqat stop                                  |
+| Playground, pony stable, play garden, beach and jetty        | Viewpoint with telescopes, garden, playground, horses, camels |
+| Six missions                                                 | Six missions                                                  |
 
 ## Acceptance criteria
 

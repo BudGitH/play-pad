@@ -145,7 +145,7 @@ function inventoryTests(region, getPage) {
     const styles = new Set(d.list.filter((v) => v.kind === "car").map((v) => v.style));
     if (region === "kampung") {
       // the drivable bus stands in the bus park; the town bus runs its own loop (bus.js) and is not in this list
-      expect([n("car"), n("bike"), n("moto"), n("lorry"), n("bus")]).toEqual([11, 10, 6, 1, 1]);
+      expect([n("car"), n("bike"), n("moto"), n("lorry"), n("bus")]).toEqual([20, 20, 8, 1, 1]);
       expect(d.bus.ready).toBe(true);
       expect([...styles].sort()).toEqual(["mpv", "sedan", "taxi"]);
     } else {

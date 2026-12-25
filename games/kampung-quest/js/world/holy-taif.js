@@ -577,6 +577,7 @@
     [palace, palaceGarden, mansion, fruitMarket, mosque, garden, homes, yards, wild].forEach((f) =>
       f(c),
     );
+    P.TaifDress.build(c);
     roseVisit();
     return { hills: hills() };
   }

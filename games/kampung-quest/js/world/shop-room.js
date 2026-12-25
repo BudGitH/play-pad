@@ -171,7 +171,7 @@
     });
     const spots = [-(R.half - 0.6), R.half - 0.6];
     if (R.half > 2.9) spots.push(-(R.half - 2));
-    spots.forEach((a) => table(R, a, 3.12));
+    spots.forEach((a) => table(R, a, 3.05));
   }
 
   /** A marble table at (a, d) with a chair on the door side and one toward the middle of the room. */

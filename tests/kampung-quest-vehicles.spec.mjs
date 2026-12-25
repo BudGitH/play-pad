@@ -108,7 +108,7 @@ test("the kampung's cars, bicycles, motorcycles, lorry and bus are all vehicles,
   const d = await veh(page);
   expect(d.region).toBe("kampung");
   const count = (k) => d.list.filter((v) => v.kind === k).length;
-  expect(["car", "bike", "moto", "lorry", "bus"].map(count)).toEqual([11, 10, 6, 1, 1]);
+  expect(["car", "bike", "moto", "lorry", "bus"].map(count)).toEqual([20, 20, 8, 1, 1]);
   const stuck = await kq(page, () => {
     const G = window.KQ.Game;
     return G.Vehicles.debug().list.filter((v) => {

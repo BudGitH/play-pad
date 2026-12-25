@@ -60,7 +60,7 @@
     const wide = trade.left.length ? T.SIZE[trade.left[0]][1] : 0;
     const spots = {
       left: side(R, -1, 3.95),
-      right: side(R, 1, 3.75),
+      right: side(R, 1, 3.6),
       back: spot(F, behind, lane, behind * 1.15, o.back - 0.2, 1.62),
       table: middle(R),
       wall: spot(F, -(half - wide - ARM), 3.93, -half, 3.93, 1.72),

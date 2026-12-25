@@ -318,7 +318,7 @@
     const active = Boolean(sim.missions.active());
     const waiting = sim.missions.available().length;
     const shown = active ? 1 : waiting;
-    H().setText("badge", R.badge, shown ? String(shown) : "");
+    H().setText("badge", R.badge, shown > 9 ? "9+" : shown ? String(shown) : "");
     R.badge.hidden = !shown;
     flag("misactive", R.badge, "is-active", active);
     flag("misbtn", R.dockBtns.missions, "is-active", active);

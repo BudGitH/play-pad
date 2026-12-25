@@ -220,6 +220,11 @@
     if (quiet) G.MissionOffers.quietTime(quiet);
     const p = live();
     escortUpdate(p, dt);
+    const all = S().sim.missions.progress(); // the steps on the move also hold still for a prayer
+    G.MissionCourse.update(all, dt);
+    G.MissionChase.update(all, dt);
+    G.MissionLift.update(all);
+    G.Party.update(dt);
     M.checkT += dt;
     if (M.checkT < CHECK_EVERY) return;
     M.checkT = 0;

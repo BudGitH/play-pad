@@ -252,5 +252,13 @@
     C.cat.userData.tail.rotation.z = Math.sin(t * 5) * 0.4;
   }
 
-  G.Collectibles = { catMesh, create, sync, available, take, resetAll, updateCat };
+  G.Collectibles = {
+    catMesh,
+    create,
+    sync,
+    available,
+    take,
+    resetAll,
+    updateCat,
+  };
 })((window.KQ = window.KQ || {}));

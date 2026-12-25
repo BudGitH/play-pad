@@ -24,7 +24,7 @@
   /**
    * Build the chip box inside the game root (once). Its event rows sit in a polite status region that
    * exists, empty, from boot, so the first event hint is announced (a live region that is created with its
-   * text already in it is not). The "Beat the bubble" countdown is NOT in that region: it changes every
+   * text already in it is not). The "Beat the bubble" countdown and the clock of a race ("run") are NOT in that region: they change every
    * second, so mission-steps.js announces only its start and its last ten seconds (G.UI.announce).
    */
   function init() {
@@ -38,7 +38,7 @@
   /** The element a row goes in: the live status region for events, the quiet area for the countdown. */
   function parentFor(key) {
     init();
-    return key === "bubble" ? L.box : L.live;
+    return key === "bubble" || key === "run" ? L.box : L.live;
   }
 
   /** Show (or change) a row of text under a key (e.g. "event", "bubble"). */

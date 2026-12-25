@@ -8,8 +8,8 @@ import { loadSim, plain } from "./load-sim.mjs";
 const KQ = loadSim();
 const { Missions, Flex, MISSIONS_FLEX, HELPERS, GUIDES, NPC_IDS, POI_IDS, HOLY_POI_IDS, STICKERS } =
   KQ.Sim;
-const SG = MISSIONS_FLEX.filter((m) => !m.region);
-const HOLY = MISSIONS_FLEX.filter((m) => m.region === "haramain");
+const SG = MISSIONS_FLEX.filter((m) => !m.region && m.area !== "go"); // those on the move: missions-go.test.mjs
+const HOLY = MISSIONS_FLEX.filter((m) => m.region === "haramain" && m.area !== "go");
 const STEP_TYPES = [
   "goto",
   "talk",
@@ -125,7 +125,7 @@ test("there are 14+ new Singapore and 12+ new Makkah / Madinah missions, all rea
   );
   const stickers = STICKERS.map((s) => s.id);
   const places = POI_IDS.concat(HOLY_POI_IDS);
-  for (const m of MISSIONS_FLEX) {
+  for (const m of SG.concat(HOLY)) {
     assert.ok(isPerson(m.giver), m.id + " giver");
     (m.givers || []).forEach((g) => assert.ok(isPerson(g), m.id + " alt giver " + g));
     assert.ok(

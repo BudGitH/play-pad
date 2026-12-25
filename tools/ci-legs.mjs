@@ -241,7 +241,7 @@ export const LEGS = [
     id: "startup",
     name: "KQ start-up",
     // 166 s in CI on 2026-12-25 (one run, so rounded up). Room for the next specs of the boot.
-    steps: [kq({ startup: 200 })],
+    steps: [kq({ startup: 200, mrt: 200 })],
   },
   {
     id: "nightly",

@@ -18,16 +18,16 @@
   const CEIL = 4.2;
   const LINING = 0.05;
 
-  /** The concourse floor: polished stone everywhere except the pit under the escalators' lower landing. */
+  /** The concourse floor: speckled granite everywhere except the pit under the escalators' lower landing. */
   function floor(B, M, S) {
     const h = S.hall;
     const pit = E().pitRect(S, M);
     const z1 = h.z1 + 0.4;
     const c = 0xf3ede2;
-    B.aabb("marble", h.x0, 0, h.z0, pit.x0, 0.12, z1, c);
-    B.aabb("marble", pit.x1, 0, h.z0, h.x1, 0.12, z1, c);
-    B.aabb("marble", pit.x0, 0, h.z0, pit.x1, 0.12, pit.z0, c);
-    B.aabb("marble", pit.x0, 0, pit.z1, pit.x1, 0.12, z1, c);
+    B.aabb("terrazzo", h.x0, 0, h.z0, pit.x0, 0.12, z1, c);
+    B.aabb("terrazzo", pit.x1, 0, h.z0, h.x1, 0.12, z1, c);
+    B.aabb("terrazzo", pit.x0, 0, h.z0, pit.x1, 0.12, pit.z0, c);
+    B.aabb("terrazzo", pit.x0, 0, pit.z1, pit.x1, 0.12, z1, c);
     inlay(B, S);
   }
 
@@ -171,6 +171,19 @@
     );
   }
 
+  /** The train boards over the gates hang here (what they say: centre-train.js): [{ x, y, z, ahead }]. */
+  const boards = (S) =>
+    [-7.2, 5.6].map((o) => ({ x: S.gate.x + o, y: CEIL, z: S.gate.z + 0.2, ahead: true }));
+
+  /** Where one can go from here: the names of the line's two ends, less this station. */
+  function ends(S) {
+    const all = P.LAYOUT.centre.mrt.stations;
+    return [all[0], all[all.length - 1]]
+      .filter((e) => e !== S)
+      .map(P.CentreMrt.title)
+      .join(" and ");
+  }
+
   /** The "tap in here" board and the platform board hung from the ceiling, next-train displays, the maps. */
   function gateSigns(B, ctx, S) {
     const cx = S.gate.x;
@@ -194,10 +207,10 @@
       h: 0.55,
       rot: 0,
       text: "PLATFORM 1",
-      sub: "Trains to " + S.towards,
+      sub: "Trains to " + ends(S),
       bg: BLUE,
     });
-    [-7.2, 5.6].forEach((o) => put(B, "mrt_display", cx + o, CEIL, S.gate.z + 0.2, EAST));
+    boards(S).forEach((b) => put(B, "ew_info", b.x, b.y, b.z));
     put(B, "mrt_mapstand", cx - 8.4, 0.12, S.hall.z0 + T / 2 + LINING + 0.02);
   }
 
@@ -257,5 +270,5 @@
     lift(B, ctx, S, 0.12, 0.97);
   }
 
-  P.CentreMrtHall = { build, lift };
+  P.CentreMrtHall = { boards, build, lift };
 })((window.KQ = window.KQ || {}));

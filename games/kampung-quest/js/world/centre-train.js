@@ -1,112 +1,91 @@
-/* Kampung Quest — the MRT train (KQ.WorldParts.CentreTrain): three furnished cars (centre-train-car.js) on the viaduct
-   that shuttle between the two stations, dwelling at each platform with every platform-side door open. One merged mesh
-   set, ONE InstancedMesh for the 12 sliding door leaves of the train and ONE for the platform screen doors' leaves of
-   both stations (they open with the train when it stands at their platform). The position is a pure function of a
-   small state machine stepped by world.update(dt), so `?still` tests drive it with __kq.step. The hero ride
-   (game/mrt.js) takes the state machine over with hold(), setX() and setDoors(), then hands it back with release().
-   The station escalators' moving steps (escalator.js) ride on the same update (`train.escalators`), because this
-   object is the world's one per-frame mesh owner for the line. Generic livery, no real brand. */
+/* Kampung Quest — the MRT train on its line (KQ.WorldParts.CentreTrain): three furnished cars (centre-train-car.js) on
+   the viaduct that shuttle between the stations, dwelling at each platform with every platform-side door open. The
+   platform screen doors of all stations are ONE InstancedMesh that opens with the train, the platforms' ceiling fans
+   another; what the displays say is centre-train-screens.js. The position is a pure function of a small state machine
+   stepped by world.update(dt), so `?still` tests drive it with __kq.step. The hero ride (game/mrt.js) takes the state
+   machine over with hold(), setX() and setDoors(), then hands it back with release(). The station escalators' moving
+   steps (escalator.js) ride on the same update (`train.escalators`), because this object is the world's one per-frame
+   mesh owner for the line. No operator's logo, no car numbers. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const Car = () => P.CentreTrainCar;
-  const CAR = 11.5;
-  const CARS = 3;
   const DWELL = 16;
   const TRAVEL = 14;
   const RAIL = 0.05; // the cars sit this far above the deck
-  const OPEN = 0.75; // how far a door leaf slides (its own width: it clears the opening)
-  /** Door centres in the train frame (every car has two on each side). */
-  const DOORS = [-14.9, -8.1, -3.4, 3.4, 8.1, 14.9];
-  const TRAIN_DOORS = DOORS;
+  /** Door centres in the train frame. */
+  const DOORS = P.CentreTrainCar.ALL_DOORS;
+  /** Beyond this many metres from the train's side its plain version is drawn; doors, fans and boards of a platform too. */
+  const NEAR = 62;
 
-  /** Build the train mesh (centred at x = 0), parent group at (0, deck + RAIL, trackZ). */
-  function mesh(kit) {
-    const B = new P.Batch(P.Materials.UV_SCALES);
-    const total = CAR * CARS;
-    for (let i = 0; i < CARS; i++)
-      Car().build(B, -total / 2 + CAR * (i + 0.5), i === 0 ? -1 : i === CARS - 1 ? 1 : 0, i);
-    const g = new THREE.Group();
-    g.name = "mrtTrain";
-    B.build(kit.mats, g);
-    g.traverse((o) => (o.castShadow = o.receiveShadow = o.isMesh));
-    return g;
-  }
-
-  /** A train door leaf (0.75 x 1.9 m, origin at its centre): white skin, red band, tinted window. */
-  function trainLeafGeo() {
-    return P.Escalator.boxGeometry([
-      [[-0.375, -0.95, -0.035, 0.375, 0.95, 0.035], 0xdfe3e8],
-      [[-0.375, -0.4, -0.04, 0.375, -0.15, 0.04], 0xc0392b],
-      [[-0.3, 0.0, -0.042, 0.3, 0.8, 0.042], 0x20303c],
-    ]);
-  }
-
-  /** A platform screen door leaf (0.75 x 1.45 m, origin at its centre): solid lower part, yellow foot, tinted glass, rail. */
-  function psdLeafGeo() {
-    return P.Escalator.boxGeometry([
-      [[-0.375, -0.725, -0.04, 0.375, 0.075, 0.04], 0xe9ecef],
-      [[-0.375, -0.725, -0.045, 0.375, -0.625, 0.045], 0xf2c230],
-      [[-0.33, 0.1, -0.045, 0.33, 0.66, 0.045], 0x44606f],
-      [[-0.375, 0.665, -0.05, 0.375, 0.725, 0.05], 0x2f3338],
-    ]);
-  }
-
-  /** An InstancedMesh of `n` leaves that is never frustum-culled (its leaves are spread along the line). */
-  function leafMesh(geo, mat, n, name) {
-    const m = new THREE.InstancedMesh(geo, mat, n);
-    m.name = name;
-    m.frustumCulled = false;
-    m.castShadow = false;
-    m.receiveShadow = true;
-    return m;
-  }
-
-  /** Door leaf homes: per door centre `d`, the two leaves {x (home), dir} (left slides -x, right slides +x). */
-  function homes(centres) {
-    const out = [];
-    centres.forEach((d) =>
-      [-1, 1].forEach((half) => out.push({ x: d + half * (Car().GAP / 2), dir: half })),
+  /** The platform screen doors of every station (world frame): `set(S)` opens those the train stands at. */
+  function screenDoors(kit, root, M, stations) {
+    const C = Car();
+    const n = DOORS.length * 2;
+    const mesh = C.many(
+      root,
+      kit.mats.plastic,
+      "ew_psd_door",
+      n * stations.length,
+      "mrtTrainScreenDoors",
     );
-    return out;
-  }
-
-  /** Write one leaf's translation (the leaf meshes carry no rotation or scale). */
-  function putLeaf(mesh, k, x, y, z) {
-    const a = mesh.instanceMatrix.array;
-    a.fill(0, k * 16, k * 16 + 16);
-    a[k * 16] = a[k * 16 + 5] = a[k * 16 + 10] = a[k * 16 + 15] = 1;
-    a[k * 16 + 12] = x;
-    a[k * 16 + 13] = y;
-    a[k * 16 + 14] = z;
-  }
-
-  /** The train's 12 leaves (in the car group's frame) and every station's screen-door leaves (world frame). */
-  function leaves(kit, group, root, M, stations) {
-    const train = homes(TRAIN_DOORS);
-    const tm = leafMesh(trainLeafGeo(), kit.mats.plastic, train.length, "mrtTrainDoors");
-    group.add(tm);
-    const mid = homes(TRAIN_DOORS);
-    const psdGeo = psdLeafGeo();
-    const pm = leafMesh(psdGeo, kit.mats.plastic, mid.length * stations.length, "mrtScreenDoors");
-    root.add(pm);
     const y = P.CentreMrt.platY(M) + 0.725;
-    return { tm, pm, train, psd: mid, psdY: y, psdZ: P.CentreMrt.psdZ(M) };
+    const z = P.CentreMrt.psdZ(M);
+    return {
+      mesh,
+      set(S) {
+        stations.forEach(function (st, si) {
+          const k = Math.abs(S.x - st.x) < 0.5 ? S.doors : 0;
+          DOORS.forEach((d, i) =>
+            [-1, 1].forEach((half, j) =>
+              C.put(mesh, si * n + i * 2 + j, st.x + d + half * (C.GAP / 2 + C.SLIDE * k), y, z),
+            ),
+          );
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      },
+    };
   }
 
-  /** Slide the leaves for door opening `k` (train) and `psdK[i]` (station i's screen doors), then flag the buffers. */
-  function placeLeaves(L, S, stations) {
-    const z = Car().LEAF_Z;
-    const y = Car().FLOOR + 0.95;
-    L.train.forEach((l, i) => putLeaf(L.tm, i, l.x + l.dir * OPEN * S.doors, y, z));
-    stations.forEach((st, si) => {
-      const k = Math.abs(S.x - st.x) < 0.5 ? S.doors : 0;
-      L.psd.forEach((l, i) =>
-        putLeaf(L.pm, si * L.psd.length + i, st.x + l.x + l.dir * OPEN * k, L.psdY, L.psdZ),
+  /** The big ceiling fans of the platforms, turning slowly. spots: [{ x, y, z }] (the middle of the blades). */
+  function fans(kit, root, spots) {
+    const mesh = Car().many(root, kit.mats.metal, "ew_fan_blades", spots.length, "mrtTrainFans");
+    let turn = 0;
+    const m = new THREE.Matrix4();
+    const spin = function (dt) {
+      turn = (turn + dt * 2.4) % (Math.PI * 2);
+      spots.forEach((s, i) =>
+        mesh.setMatrixAt(i, m.makeRotationY(turn + i).setPosition(s.x, s.y, s.z)),
       );
-    });
-    L.tm.instanceMatrix.needsUpdate = true;
-    L.pm.instanceMatrix.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    spin(0);
+    return { mesh, spin };
+  }
+
+  /** What the displays say now (see centre-train-screens.js): the next stop, the last one, each platform's wait. */
+  function displays(S, st) {
+    const near = S.moving || S.held ? S.next : S.i;
+    const at = S.held ? S.doors > 0 && Math.abs(S.x - st[S.next].x) < 0.5 : !S.moving;
+    const dir = S.dir;
+    return {
+      at,
+      dir,
+      stop: { name: st[near].name, code: st[near].code },
+      last: st[dir > 0 ? st.length - 1 : 0].name,
+      boards: st.map((_, i) => ({ line: waitAt(S, st, i, at, near) })),
+    };
+  }
+
+  /** The line on station `i`'s board. */
+  function waitAt(S, st, i, at, near) {
+    if (i === near) return at ? "At platform" : "Arriving";
+    const n = st.length;
+    const from = near;
+    const ahead = S.dir > 0 ? i > from : i < from;
+    const end = S.dir > 0 ? n - 1 : 0;
+    const legs = ahead ? Math.abs(i - from) : Math.abs(end - from) + Math.abs(end - i);
+    return legs * 2 + " min";
   }
 
   /** x of the train centre for a state: dwelling at a station or between the two. */
@@ -115,10 +94,12 @@
     return from + (to - from) * (k * k * (3 - 2 * k));
   }
 
-  /** Put the model at the train's x and slide every door leaf open (doors = 1) or shut (0). */
-  function placeModel(group, L, S, stations) {
-    group.position.x = S.x;
-    placeLeaves(L, S, stations);
+  /** Put the model at the train's x, slide every door leaf open (doors = 1) or shut (0), bring the displays up to date. */
+  function placeModel(o) {
+    o.car.position.x = o.S.x;
+    o.cars.setDoors(o.S.doors);
+    o.psd.set(o.S);
+    o.screens.show(displays(o.S, o.st));
   }
 
   /** One tick of the shuttle: dwell with the doors open, close them, run to the next station. */
@@ -130,11 +111,12 @@
       if (S.t >= DWELL) {
         if (S.i + S.dir < 0 || S.i + S.dir >= st.length) S.dir = -S.dir;
         S.moving = true;
+        S.next = S.i + S.dir;
         S.t = 0;
       }
       return;
     }
-    const to = S.i + S.dir;
+    const to = S.next;
     S.x = xOf(S.t / TRAVEL, st[S.i].x, st[to].x);
     S.doors = 0;
     if (S.t >= TRAVEL) dwellAt(S, st, to);
@@ -142,7 +124,7 @@
 
   /** The train stands in station index `i`, the doors just starting to open. */
   function dwellAt(S, st, i) {
-    S.i = i;
+    S.i = S.next = i;
     S.x = st[i].x;
     S.moving = false;
     S.t = 0;
@@ -175,7 +157,34 @@
   /** The train starts dwelling at the east station with its doors open. */
   function startState(st) {
     const i = st.length - 1;
-    return { i, moving: false, t: 0, x: st[i].x, dir: -1, held: false, doors: 1 };
+    return { i, next: i, moving: false, t: 0, x: st[i].x, dir: -1, held: false, doors: 1 };
+  }
+
+  /** How hard the train pulls and how fast it runs, felt by the straps: measured from where it was last frame. */
+  function motion(o, dt) {
+    const F = o.felt;
+    if (dt <= 0) return;
+    let v = (o.S.x - F.x) / dt;
+    if (Math.abs(v) > 90) v = 0; // it was put somewhere else
+    const pull = (v - F.v) / dt;
+    F.pull += (pull - F.pull) * Math.min(1, dt * 8);
+    Object.assign(F, { x: o.S.x, v });
+    o.cars.straps.swing(dt, F.pull, v);
+  }
+
+  /** The parts worth drawing from `at` (the hero): the furnished train or its plain version, a platform's moving things. */
+  function level(o, at, dt) {
+    if (!at) return;
+    const d = Math.max(0, Math.abs(at.x - o.S.x) - 17);
+    const near = Math.hypot(d, at.z - o.car.position.z) < NEAR;
+    o.cars.near.visible = o.screens.train.visible = near;
+    o.cars.far.visible = !near;
+    const by = o.st.some(
+      (s) => Math.hypot(Math.max(0, Math.abs(at.x - s.x) - 18), at.z + 43) < NEAR,
+    );
+    o.psd.mesh.visible = o.fans.mesh.visible = o.screens.platform.visible = by;
+    if (by) o.fans.spin(dt);
+    if (near) motion(o, dt);
   }
 
   /**
@@ -183,19 +192,41 @@
    * @returns {object} `{ group, update, stopAt, hold, setX, setDoors, release, state }`
    */
   function create(kit, M) {
-    const car = mesh(kit);
+    const car = new THREE.Group();
+    car.name = "mrtTrain";
     const root = new THREE.Group();
     root.name = "mrtLine";
     root.add(car);
-    const st = M.stations.map((s) => ({ id: s.id, x: s.gate.x }));
-    const L = leaves(kit, car, root, M, st);
-    const esc = P.Escalator.create(kit, M);
-    root.add(esc.mesh);
+    const cars = Car().build(kit, car);
+    const st = M.stations.map((s) => ({
+      id: s.id,
+      x: s.gate.x,
+      name: P.CentreMrt.title(s),
+      code: s.code,
+    }));
+    const psd = screenDoors(kit, root, M, st);
+    const hung = P.CentreMrt.hung(M);
+    const screens = P.CentreTrainScreens.create(hung.boards);
+    car.add(screens.train);
+    root.add(screens.platform);
     const S = startState(st);
+    const o = { root, car, cars, st, psd, screens, fans: fans(kit, root, hung.fans), S };
+    o.esc = P.Escalator.create(kit, M);
+    root.add(o.esc.mesh);
+    o.felt = { x: S.x, v: 0, pull: 0 };
     car.position.set(S.x, M.deckY + RAIL, M.trackZ);
-    const place = () => placeModel(car, L, S, st);
-    place();
-    return api({ root, car, st, esc, S, place });
+    o.place = () => placeModel(o);
+    o.place();
+    return api(o);
+  }
+
+  /** The ride takes the train over (toward station `id`, for the displays) or gives it back. */
+  function hold(S, st, on, id) {
+    S.held = Boolean(on);
+    const to = st.findIndex((s) => s.id === id);
+    if (to < 0) return;
+    if (st[to].x !== S.x) S.dir = st[to].x > S.x ? 1 : -1;
+    S.next = to;
   }
 
   /** The object `create` hands out: the group, the per-frame update and the hooks the ride and the tests use. */
@@ -205,16 +236,20 @@
     return {
       group: o.root,
       car: o.car,
+      cars: o.cars,
+      screens: o.screens,
       stations: st,
       escalators: esc,
       stopAt,
       update(dt, at) {
         esc.update(dt, at);
-        if (S.held) return;
-        advance(S, st, dt);
-        place();
+        if (!S.held) {
+          advance(S, st, dt);
+          place();
+        }
+        level(o, at, dt);
       },
-      hold: (on) => void (S.held = Boolean(on)),
+      hold: (on, id) => hold(S, st, on, id),
       setX(x) {
         S.x = x;
         place();
@@ -231,5 +266,5 @@
     };
   }
 
-  P.CentreTrain = { create, CAR, CARS, DWELL, TRAVEL, DOORS, RAIL };
+  P.CentreTrain = { create, CAR: Car().CAR, CARS: Car().CARS, DWELL, TRAVEL, DOORS, RAIL };
 })((window.KQ = window.KQ || {}));

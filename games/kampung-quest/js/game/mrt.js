@@ -18,13 +18,13 @@
   const S = () => G.S;
   const Q = () => G.HomeSeq;
   const PI = Math.PI;
-  /** Seconds of the ride between the stations, the hero's pace on foot and on the escalator (m/s). */
-  const RIDE = 10;
+  /** Seconds of a ride: the longer the way the longer, at about 18 m/s; the hero's pace on foot and on the escalator (m/s). */
+  const RIDE = { min: 8, max: 17, pace: 18 };
   const WALK = 1.9;
   /** Hall floor height, and the platform strip (z) the hero walks along between the escalator opening and the screen doors. */
   const G0 = 0.12;
-  /** Where the hero stands in the carriage (x from the train's centre, z from the track) and the platform door spot. */
-  const IN = { x: 1.2, z: 0 };
+  /** Where the hero stands in the carriage, beside the poles (x from the train's centre, z from the track) and the platform door spot. */
+  const IN = { x: 1.2, z: 0.3 };
   const STAND_Z = -48.4;
   let riding = false;
   let info = { phase: "idle", aboard: false, from: null, to: null, skipped: false };
@@ -89,6 +89,7 @@
       },
     };
   }
+  const nameOf = (st) => KQ.WorldParts.CentreMrt.title(st);
   const pt = (x, y, z) => ({ x, y, z });
   const here = () => pt(S().player.pos.x, S().player.pos.y, S().player.pos.z);
 
@@ -105,7 +106,7 @@
           return this.skipIn ? 0.02 : 3.5;
         },
         start() {
-          T().hold(true);
+          T().hold(true, st.id);
           const s = T().state();
           this.skipIn = s.at === st.id && Math.abs(s.x - cx) < 0.5;
           if (!this.skipIn) {
@@ -129,14 +130,14 @@
 
   /**
    * Point the scene's camera (and let it see the floor the hero is on: the hall's walls must not stop it up on the
-   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance.
+   * platform): the way it looks (yaw: PI = at the track, PI / 2 = east), its tilt and distance; `cut` = jump there (a half turn beside a wall).
    */
-  function look(yaw, pitch, dist) {
+  function look(yaw, pitch, dist, cut) {
     return {
       dur: 0.01,
       start() {
         G.EscalatorRide.updateLevel(S().player);
-        G.Camera.shot({ target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4 });
+        G.Camera.shot({ target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4, cut });
       },
     };
   }
@@ -145,12 +146,24 @@
   function insideShot() {
     G.Camera.shot({
       target: S().player.pos,
-      yaw: -PI / 2,
+      yaw: -PI / 2 + 0.1,
       pitch: 0.12,
       dist: 3.1,
       lift: 1.0,
       rate: 8,
+      follow: true, // the train is faster than the camera's own easing
+      open: true, // what the train passes is no wall behind the hero
     });
+  }
+
+  /** The outside shot: a camera on the platform that sees the hero step out through the doors. */
+  function outsideShot() {
+    const at = { yaw: PI - 0.35, pitch: 0.1, dist: 3.4, lift: 0.8 };
+    return {
+      dur: 0.01,
+      start: () =>
+        G.Camera.shot(Object.assign({ target: S().player.pos, cut: true, open: true }, at)),
+    };
   }
 
   /** The ride card (text only): the skip button. */
@@ -206,29 +219,28 @@
     const head = fromDeck
       ? onDeck(null, e)
       : toLane(e).concat(onDeck(pt(f + up.g.xt, py, up.z), e));
-    return head
-      .concat(trainIn(e.from, e.to.gate.x))
-      .concat([
-        path(
-          [
-            pt(f + 3.4, py, STAND_Z),
-            pt(f + 3.4, py, psdZ()),
-            pt(f + 3.4, py, tz + 1.55),
-            pt(f + 3.4, fy, tz + 0.7),
-            pt(f + IN.x, fy, tz + IN.z),
-          ],
-          WALK,
-        ),
-        { dur: 0.01, start: () => ((info.aboard = true), insideShot()) },
-        face(-PI / 2),
-      ]);
+    return head.concat(trainIn(e.from, e.to.gate.x)).concat([
+      path(
+        [
+          pt(f + 3.4, py, STAND_Z),
+          pt(f + 3.4, py, psdZ()),
+          pt(f + 3.4, py, tz + 1.55),
+          pt(f + 3.4, fy, tz + 0.7),
+          pt(f + 2.2, fy, tz + 0.6), // round the pole
+          pt(f + IN.x, fy, tz + IN.z),
+        ],
+        WALK,
+      ),
+      { dur: 0.01, start: () => ((info.aboard = true), insideShot()) },
+      face(-PI / 2),
+    ]);
   }
 
   /** The carriage runs from gate x `f` to gate x `t`; the hero stands in it. */
   function runStep(e, f, t) {
     return {
       get dur() {
-        return info.skipped ? 0.02 : RIDE;
+        return info.skipped ? 0.02 : U.clamp(Math.abs(t - f) / RIDE.pace, RIDE.min, RIDE.max);
       },
       start() {
         info.phase = "riding";
@@ -258,14 +270,21 @@
     return [
       {
         dur: 1.1,
-        start: () => (info.phase = "closing"),
+        start() {
+          info.phase = "closing";
+          T().hold(true, e.to.id);
+          G.Voice.hint("Doors are closing. Next station, " + nameOf(e.to) + ".");
+        },
         tick: (k) => T().setDoors(1 - k),
         end: () => T().setDoors(0),
       },
       runStep(e, e.from.gate.x, e.to.gate.x),
       {
         dur: 1.1,
-        start: () => (info.phase = "arrived"),
+        start() {
+          info.phase = "arrived";
+          G.Voice.hint(nameOf(e.to) + ". Please mind the platform gap.");
+        },
         tick: (k) => T().setDoors(k),
         end: () => T().setDoors(1),
       },
@@ -277,9 +296,9 @@
     const t = e.to.gate.x;
     const dn = lane(e.to, "down");
     return [
-      look(-PI / 2 - 0.12, 0.2, 3.4),
+      look(-PI / 2 - 0.12, 0.62, 3.6, true), // steeper than the treads that rise behind her
       G.EscalatorRide.rideStep(dn),
-      look(0.35, 0.14, 4),
+      look(0.35, 0.14, 4, true),
       path(
         [
           pt(t - 1.5, G0 + 0.02, dn.z),
@@ -303,6 +322,7 @@
     const dn = lane(e.to, "down");
     const door = [
       pt(t + IN.x, fy, tz + IN.z),
+      pt(t + 2.2, fy, tz + 0.6),
       pt(t + 3.4, fy, tz + 0.7),
       pt(t + 3.4, py, tz + 1.55),
       pt(t + 3.4, py, psdZ()),
@@ -311,7 +331,8 @@
     const top = [pt(t + 12.0, py, STAND_Z), pt(t + 12.0, py, dn.z), pt(t + dn.g.xt, py, dn.z)];
     const off = { dur: 0.01, start: () => (info.aboard = false) };
     const deck = look(PI / 2 + 0.08, 0.1, 3.6);
-    return [path(door, WALK), off, deck, path([door[4]].concat(top), WALK)].concat(downAndOut(e));
+    const out = [outsideShot(), path(door, WALK), off, deck];
+    return out.concat(path([door[5]].concat(top), WALK), downAndOut(e));
   }
 
   /** Hand the hero back on the ground at the gate stand, and the train back to its shuttle. */

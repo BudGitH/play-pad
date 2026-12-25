@@ -138,7 +138,7 @@
   );
   C.crossings.push(...S.crossings);
   C.mrt.x1 = 582; // the end of the line
-  C.mrt.stations.push(P.station("mrt_pasir", "PASIR RIS", 560, P.STATION_LOOK.pasir, "KAMPUNG"));
+  C.mrt.stations.push(P.station("mrt_pasir", "PASIR RIS", 560, P.STATION_LOOK.pasir, "EW 1"));
 
   /** Where a street joins the E-W road on side `s` (-1 north, 1 south): the x of its middle line. */
   L.mouths = (s) => [C.ns.x].concat(

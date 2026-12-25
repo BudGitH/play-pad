@@ -104,7 +104,9 @@
   /** Ease yaw, pitch and distance toward the fixed prayer / wudu frame. */
   function easeFrame(dt) {
     const f = C.frame;
-    const k = f.rate || 2.6;
+    const k = f.cut ? 1e6 : f.rate || 2.6;
+    if (f.cut) C.snapNext = true;
+    f.cut = false;
     C.yaw = U.dampAngle(C.yaw, f.yaw, k, dt);
     C.pitch = U.damp(C.pitch, f.pitch, k, dt);
     C.dist = U.damp(C.dist, f.dist, k, dt);
@@ -314,7 +316,7 @@
      * dist, lift, rate } where `yaw` is the direction the camera looks along (the camera sits
      * behind the target), `lift` the height of the look-at point above the target and `rate` how
      * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to a fast-moving target (a bus ride); `open: true` = nothing pulls the camera in (a train
-     * filmed from beside its line, where the hero cannot go); `seek(by)` = take the nearest direction
+     * filmed from beside its line, where the hero cannot go); `cut: true` = jump there instead of easing; `seek(by)` = take the nearest direction
      * nothing blocks, and call back with the angle it turned. The follow camera is untouched: clearShot() hands the
      * view back to it.
      */

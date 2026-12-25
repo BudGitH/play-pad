@@ -132,16 +132,6 @@
     words(g, "Pusat Perkhidmatan", w * 0.15, h * 0.78, w * 0.8, h * 0.26, "#d7dde2", 600, "left");
   }
 
-  /** The next-train display: orange dot text on black. */
-  function nextTrain(g, w, h) {
-    fill(g, "#101418", 0, 0, w, h);
-    fill(g, "#1f5fa8", 0, 0, w * 0.2, h);
-    words(g, "1", w * 0.1, h * 0.55, w * 0.16, h * 0.7, "#fff", 900);
-    words(g, "Next train", w * 0.24, h * 0.24, w * 0.4, h * 0.24, "#cfd8df", 700, "left");
-    words(g, "Gelam Bay line", w * 0.24, h * 0.62, w * 0.46, h * 0.36, "#ffb03a", 800, "left");
-    words(g, "1 min", w * 0.86, h * 0.56, w * 0.22, h * 0.44, "#ffb03a", 900);
-  }
-
   /** The entrance pillar: a front-view train in a rounded square and the letters MRT. */
   function totem(g, w, h) {
     fill(g, "#1f5fa8", 0, 0, w, h);
@@ -259,7 +249,6 @@
     service: [512, 64, service],
     leaflet: [96, 64, leaflet],
     door_label: [48, 72, doorLabel],
-    next_train: [384, 100, nextTrain],
     totem: [160, 344, totem],
     route_map: [320, 264, routeMap],
     area_map: [320, 264, areaMap],

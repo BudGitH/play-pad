@@ -97,6 +97,15 @@
     };
   }
 
+  /** What the light of a room falls on (steel too: outside it mirrors the sky, in here that would be a blue pole). */
+  const ROOM_KEYS = new Set(["plastic", "dark", "metal", "chrome"]);
+
+  /** The material of a part: the lamps of a shop are on by day too, and a `lit` room (a train's inside) has its own light. */
+  function litKey(key, opt) {
+    if (key === "lamp" && opt.near === "shop") return "bulb";
+    return opt.lit && ROOM_KEYS.has(key) ? "shop" : key;
+  }
+
   /** Queue one asset's parts under a matrix, then the assets it reuses (their places are in the table's `u`). */
   function place(B, name, m, opt) {
     const it = find(name);
@@ -104,8 +113,8 @@
     const foot = footprint(it.e.b, m);
     it.e.p.forEach((p) => {
       const [, slot, near, nv] = p;
-      const key = p[0] === "lamp" && opt.near === "shop" ? "bulb" : p[0]; // the lamps of a shop are on by day too
-      const group = opt.near || (near ? "near" : "");
+      const key = litKey(p[0], opt);
+      const group = opt.whole ? "" : opt.near || (near ? "near" : "");
       const bucket = B.bucket(group ? key + "~" + group : key);
       const rect = slot ? rectOf(slot, opt.art, key === "shop" ? P.ShopArt : P.EnvArt) : null;
       const pr = { part: viewsOf(it, p), m, cols, count: nv, scale: B.uvScales[key], rect };
@@ -118,7 +127,8 @@
 
   /**
    * Place an asset. o: { c: {colour name: hex}, art: {card name: art slot or uv rect}, s: scale or [x, y, z],
-   * near: "shop" for things inside a shop, drawn only from close by }.
+   * near: "shop" for things inside a shop, drawn only from close by; whole: its small parts stay with the rest;
+   * lit: a room with its own light }.
    * @returns the asset's box { x0, y0, z0, x1, y1, z1 } in its own axes, scaled (for colliders).
    */
   function put(B, name, x, y, z, rot, o) {

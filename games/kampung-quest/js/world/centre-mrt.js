@@ -2,8 +2,10 @@
    (LAYOUT.centre.mrt), modelled on Singapore's elevated stations. Under the platform slab: the concourse
    (centre-mrt-hall.js) with the escalators (escalator.js) rising through an opening in the slab. On top: a side
    platform level with the carriage floor, a yellow tactile strip, half-height platform screen doors that line up with
-   the train doors (their sliding leaves live in centre-train.js), and each station's own roof: a terracotta gable
-   (Kampung), a steel barrel (Town Centre) a glass and timber wave (Gelam Bay) or a pink ribbed dome (Pasir Ris). The buildings are Blender models
+   the train doors (their sliding leaves, the turning fans and what the boards say live in centre-train.js), and each
+   station's own roof: a terracotta gable as at Eunos (Kampung), a steel barrel (Town Centre), a glass and timber wave
+   (Gelam Bay) or, as at Pasir Ris today, a ribbed barrel over a cream vault with a red duct down its middle. The
+   platform's furniture follows today's East-West Line (features/kampung-quest-mrt/). The buildings are Blender models
    (features/kampung-quest-environment) set through env-kit.js; floors, colliders and signs are made here.
    The gate line is the "MRT" action spot. Colliders of the concourse are tagged "low", those of the platform "high"
    (Escalator.setLevel switches them with the hero). Generic, unbranded. */
@@ -28,6 +30,36 @@
   /** The roofs' eaves height, and the middle line of a roof (it spans platform and track). */
   const eavesY = (M) => platY(M) + 4.0;
   const roofZ = (M, S) => (M.trackZ - 2.6 + S.platform.z1 + 0.6) / 2;
+
+  /** "PASIR RIS" as people write it. */
+  const title = (S) => S.name.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  /** The middle line of the platform (z), where the vault of Pasir Ris is highest. */
+  const midZ = (M, S) => (edgeZ(M) + S.platform.z1) / 2;
+  const vaulted = (S) => S.look.roof === "ribs";
+
+  /** Where things hang over a platform, as offsets from the station's centre: station signs, train boards, fans. */
+  const HANG = { signs: [-9, 9], boards: [-3, 15], fans: [-15, 3] };
+  /** A plain roof's tie beams carry them; under the vault they hang from its duct. */
+  const hookY = (M, S) => (vaulted(S) ? platY(M) + 4.35 : eavesY(M) - 0.3);
+  const FAN = 0.95; // from a fan's hook down to its blades
+
+  /** The hooks of the moving or changing things: { boards: [{ x, y, z, i, ahead? }], fans: [{ x, y, z }] } (i = the station). */
+  function hung(M) {
+    const boards = M.stations.flatMap((S, i) =>
+      HANG.boards
+        .map((o) => ({ x: S.gate.x + o, y: hookY(M, S), z: midZ(M, S), i }))
+        .concat(P.CentreMrtHall.boards(S).map((b) => Object.assign(b, { i }))),
+    );
+    return { boards, fans: M.stations.flatMap((S) => fansOf(M, S)) };
+  }
+
+  /** The blades of one platform's fans: two by two on each side of its middle. */
+  function fansOf(M, S) {
+    const y = vaulted(S) ? platY(M) + 4.885 : eavesY(M) - 0.3;
+    return HANG.fans.flatMap((o) =>
+      [-3.2, 3.2].map((z) => ({ x: S.gate.x + o, y: y - FAN, z: midZ(M, S) + z })),
+    );
+  }
 
   /** The viaduct: girders and track in 6 m spans, parapets, piers (never on a road), a buffer stop at each end. */
   function viaduct(B, ctx, M) {
@@ -98,19 +130,18 @@
     }
   }
 
-  /** Half-height platform screen doors: fixed panels between the door openings, a post at each side of an opening. */
+  /** Half-height platform screen doors: fixed glass panels with a green top rail between the door openings. */
   function screens(B, ctx, M, S) {
     const p = S.platform;
     const y = platY(M);
     const z = psdZ(M);
     const panel = (a, b) =>
-      b - a > 0.2 && put(B, "mrt_psd", (a + b) / 2, y, z, 0, { s: [b - a, 1, 1] });
+      b - a > 0.2 && put(B, "ew_psd", (a + b) / 2, y, z, 0, { s: [b - a, 1, 1] });
     let from = p.x0 + 0.3;
     P.CentreTrain.DOORS.map((d) => S.gate.x + d)
       .sort((a, b) => a - b)
       .forEach((g) => {
         panel(from, g - 0.75);
-        [g - 0.8, g + 0.8].forEach((x) => put(B, "mrt_psd_post", x, y, z));
         from = g + 0.75;
       });
     panel(from, p.x1 - 0.3);
@@ -147,24 +178,27 @@
 
   /* ------------------------------------------------------------------ the roof and what hangs from it */
 
-  /** Pasir Ris: ribbed arches in a row under a domed skin, like a caterpillar, open at both ends. */
+  /** Pasir Ris: ribbed arches in a row, like a caterpillar, open at both ends; under them the cream vault. */
   function ribs(B, M, S) {
     const n = 8;
     const step = 36 / n;
     const side = (S.platform.z1 + 0.5 - (M.trackZ - 2.6)) / 14;
-    for (let i = 0; i < n; i += 1)
-      put(B, "pr_station_rib", S.gate.x - 18 + step * (i + 0.5), eavesY(M), roofZ(M, S), 0, {
-        s: [step / 4.2, 0.7, side],
-      });
+    const c = { hump: S.look.c.roof };
+    for (let i = 0; i < n; i += 1) {
+      const x = S.gate.x - 18 + step * (i + 0.5);
+      put(B, "pr_station_rib", x, eavesY(M), roofZ(M, S), 0, { s: [step / 4.2, 0.7, side], c });
+      put(B, "ew_vault", x, platY(M), midZ(M, S), 0, { s: [step / 4.2, 1, 1] });
+    }
     [-1, 1].forEach((s) =>
       put(B, "pr_station_end", S.gate.x + s * 18, eavesY(M), roofZ(M, S), (s * Math.PI) / 2, {
         s: [side, 0.7, 1],
+        c,
       }),
     );
-    // slim tie beams from column to column: they carry the lamps and the next-train displays
-    const [z0, z1] = [M.trackZ - 2.5, S.platform.z1 - 0.6];
+    // brackets from the north columns over the track to the vault's edge beam
+    const [z0, z1] = [M.trackZ - 2.5, edgeZ(M) + 0.1];
     BAYS.forEach((o) =>
-      B.box("metal", S.gate.x + o, eavesY(M) - 0.2, (z0 + z1) / 2, 0.14, 0.2, z1 - z0, 0xe6e9eb),
+      B.box("metal", S.gate.x + o, eavesY(M) - 0.42, (z0 + z1) / 2, 0.14, 0.2, z1 - z0, 0xe6e9eb),
     );
   }
 
@@ -172,7 +206,7 @@
   function roof(B, ctx, M, S) {
     const cx = S.gate.x;
     const top = eavesY(M);
-    if (S.look.roof === "ribs") ribs(B, M, S);
+    if (vaulted(S)) ribs(B, M, S);
     else put(B, "station_roof_" + S.look.roof, cx, top, roofZ(M, S), 0, { c: S.look.c });
     const zs = S.platform.z1 - 0.6;
     const zn = M.trackZ - 2.5;
@@ -190,6 +224,13 @@
   function roofLamps(B, ctx, M, S) {
     const cx = S.gate.x;
     const y = eavesY(M) - 0.3;
+    if (vaulted(S)) {
+      // its lamps are in the duct
+      [-12, -4, 4, 12].forEach((o) =>
+        ctx.pools.push({ x: cx + o, z: midZ(M, S), s: 1, y: platY(M) + 4.8, warm: false }),
+      );
+      return;
+    }
     [-44.5, -40].forEach((z) => {
       B.aabb("plastic", cx - 15.1, y - 0.12, z - 0.09, cx + 15.1, y, z + 0.09, 0xe6e9eb);
       for (let o = -12; o <= 12; o += 6) {
@@ -199,13 +240,52 @@
     });
   }
 
-  /** Name boards on the platform (both faces), next-train displays under the tie beams, the name on the street side. */
+  /** The words of a station sign: its code on the green plate, its name; both faces. at: middle of the board, its turn. */
+  function lettered(B, S, at) {
+    [0, 1].forEach(function (back) {
+      const rot = at.rot + back * Math.PI;
+      const [c, n] = [Math.cos(rot), Math.sin(rot)];
+      const on = (u, w, text, bg) =>
+        P.Env.board(B, {
+          x: at.x + u * c + 0.076 * n,
+          y: at.y,
+          z: at.z - u * n + 0.076 * c,
+          w,
+          h: 0.27,
+          rot,
+          text,
+          bg,
+          fg: "#ffffff",
+        });
+      on(-at.half + 0.56, 0.6, S.code, "#1fa84c");
+      on(0.24, 2.1, title(S), "#10242a");
+    });
+  }
+
+  /** What hangs over the platform: station signs across it, the boards with the next train, the rods of the fans. */
+  function hanging(B, M, S) {
+    const cx = S.gate.x;
+    const y = hookY(M, S);
+    const z = midZ(M, S);
+    const rod = (x, zz, h) => h > 0 && B.cyl("metal", x, y + h / 2, zz, 0.022, h, 8, 0x8f959b);
+    const up = vaulted(S) ? 1.0 : 0; // the longer rods up into the vault
+    HANG.signs.forEach(function (o) {
+      put(B, "ew_sign", cx + o, y, z, Math.PI / 2);
+      lettered(B, S, { x: cx + o, y: y - 0.64, z, rot: Math.PI / 2, half: 1.7 });
+      [-1.45, 1.45].forEach((d) => rod(cx + o, z + d, up));
+    });
+    HANG.boards.forEach(function (o) {
+      put(B, "ew_info", cx + o, y, z, Math.PI / 2);
+      [-0.4, 0.4].forEach((d) => rod(cx + o, z + d, up ? 0.5 : 0));
+    });
+    fansOf(M, S).forEach((f) => put(B, "ew_fan_rod", f.x, f.y, f.z));
+  }
+
+  /** The station's name on the street side of the platform, and the map of the line. */
   function signs(B, ctx, M, S) {
     const cx = S.gate.x;
     const y = platY(M);
-    const name = "label|" + S.name + "|MRT|#1b2a38|#ffffff|384|120";
-    [-6, 6].forEach((o) => put(B, "mrt_nameboard", cx + o, y, -38.35, 0, { art: { name } }));
-    [-3, 9].forEach((o) => put(B, "mrt_display", cx + o, eavesY(M) - 0.3, -42.2));
+    hanging(B, M, S);
     put(B, "mrt_mapstand", cx + 14, y, -37.62, Math.PI);
     const z = S.platform.z1 + 0.62;
     const board = { x: cx, y: eavesY(M) - 0.95, z: z + 0.07, w: 8.4, h: 0.9, rot: 0 };
@@ -229,15 +309,25 @@
     );
   }
 
-  /** Seats, a lean bar and planters on the platform (colliders for the walker up here). */
+  /** Granite benches and a lean bar on the platform (colliders for the walker up here). */
   function furniture(B, ctx, M, S) {
     const y = platY(M);
     [-12, -9.4, 2.2].forEach((o) => {
-      put(B, "mrt_seat", S.gate.x + o, y, -39.2, 0, { c: { seat: S.look.seat } });
-      K().col(ctx, S.gate.x + o - 1.05, S.gate.x + o + 1.05, -39.5, -38.9, "bench");
+      put(B, "ew_seat", S.gate.x + o, y, -39.2, 0);
+      K().col(ctx, S.gate.x + o - 0.95, S.gate.x + o + 0.95, -39.45, -38.95, "bench");
     });
     put(B, "mrt_lean", S.gate.x + 11.4, y, -38.4, 0, { c: { seat: S.look.seat } });
     K().col(ctx, S.gate.x + 10.6, S.gate.x + 12.2, -38.7, -38.1, "bench");
+  }
+
+  /** The sign on two posts beside the way in. */
+  function entrance(B, ctx, S) {
+    const at = { x: S.gate.x - 5.4, y: 2.85, z: S.hall.z1 + 4.4, rot: 0, half: 1.72 };
+    put(B, "ew_entry_sign", at.x, 0, at.z);
+    lettered(B, S, at);
+    [-1.76, 1.76].forEach((o) =>
+      K().col(ctx, at.x + o - 0.15, at.x + o + 0.15, at.z - 0.15, at.z + 0.15, "pillar"),
+    );
   }
 
   /** The whole platform level of one station (its colliders are tagged "high" by `station`). */
@@ -264,6 +354,7 @@
   function station(B, ctx, M, S) {
     tagged(ctx, "high", () => platform(B, ctx, M, S));
     tagged(ctx, "low", () => supports(B, ctx, M, S));
+    tagged(ctx, "low", () => entrance(B, ctx, S));
     tagged(ctx, "low", () => P.CentreMrtHall.build(B, ctx, M, S));
     E().build(B, ctx, M, S);
     P.Props.linkway(B, S.walkway, ctx);
@@ -279,5 +370,5 @@
     E().setLevel(ctx.colliders, "low");
   }
 
-  P.CentreMrt = { build, platY, edgeZ, psdZ, PSD_H };
+  P.CentreMrt = { build, title, hung, platY, edgeZ, psdZ, PSD_H };
 })((window.KQ = window.KQ || {}));

@@ -42,5 +42,5 @@
   );
   C.crossings.push(...L.gelam.crossings);
   C.mrt.x1 = 474; // the line crosses the bay to the far shore
-  C.mrt.stations.push(P.station("mrt_bay", "GELAM BAY", 254, P.STATION_LOOK.bay, "KAMPUNG"));
+  C.mrt.stations.push(P.station("mrt_bay", "GELAM BAY", 254, P.STATION_LOOK.bay, "EW 2"));
 })((window.KQ = window.KQ || {}));

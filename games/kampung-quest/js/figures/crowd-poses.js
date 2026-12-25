@@ -252,6 +252,19 @@
     };
   }
 
+  /** Standing in the train with the right hand up at a strap: a slow sway from foot to foot. */
+  function strap(p) {
+    const s = Math.sin(p * TAU);
+    return {
+      hips: [0, 0, 0.02 * s],
+      armR: [-2.5 + 0.03 * s, 0, -0.1],
+      foreR: [-0.35, 0, 0],
+      armL: [-0.1, 0, 0.12],
+      torso: [0.02, 0, -0.03 * s],
+      head: [0.05, 0.35 * Math.sin(p * TAU * 2), 0.02 * s],
+    };
+  }
+
   /** The new poses by name, and the loop speed (cycles per second) each one reads best at. */
   F.CROWD_POSES = {
     wait: wait,
@@ -267,6 +280,7 @@
     walkbag: walkbag,
     browse: browse,
     pedal: pedal,
+    strap: strap,
   };
   F.CROWD_RATES = {
     wait: 0.12,
@@ -282,6 +296,7 @@
     walkbag: 1.5,
     browse: 0.16,
     pedal: 1.5,
+    strap: 0.25,
   };
   Object.keys(F.CROWD_POSES).forEach(function (name) {
     F.POSES[name] = F.CROWD_POSES[name];

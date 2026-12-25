@@ -14,12 +14,12 @@
   const L = P.LAYOUT;
 
   /** One station: the open concourse under the platform, the gate line, the covered walkway to the road. */
-  function station(id, name, cx, look, towards) {
+  function station(id, name, cx, look, code) {
     return {
       id,
       name,
       look, // the roof model and the station's own colours (centre-mrt.js, centre-mrt-hall.js)
-      towards, // the last stops of the line, on the platform board
+      code, // its number on the line, counted from Pasir Ris in the east (EW 1, as in life)
       platform: { x0: cx - 18, x1: cx + 18, z0: -49, z1: -37 },
       hall: { x0: cx - 12, x1: cx + 12, z0: -48, z1: -37 },
       gate: { x: cx, z: -43, stand: { x: cx, z: -40.8 } },
@@ -27,7 +27,7 @@
     };
   }
 
-  /** Each station has its own architecture: a terracotta gable, a steel barrel, a white wave, a pink ribbed dome. */
+  /** Each station has its own architecture: a terracotta gable, a steel barrel, a white wave, a ribbed barrel over a vault. */
   const LOOK = {
     kampung: {
       roof: "gable",
@@ -47,7 +47,7 @@
     pasir: {
       roof: "ribs",
       seat: 0xd9668c,
-      c: { roof: 0xf1c9d6, post: 0xe6a3b8, stone: 0xb98a96, panel: 0xfaf0f3, trim: 0xd9668c },
+      c: { roof: 0xa9b7c4, post: 0xe9ecee, stone: 0xa89c92, panel: 0xf4f0ea, trim: 0xa8665f },
     },
   };
 
@@ -74,8 +74,8 @@
       x0: 72, // the buffer stop
       x1: 330, // the line runs on out of town
       stations: [
-        station("mrt_kampung", "KAMPUNG", 98, LOOK.kampung, "TOWN CENTRE"),
-        station("mrt_town", "TOWN CENTRE", 176, LOOK.town, "KAMPUNG"),
+        station("mrt_kampung", "KAMPUNG", 98, LOOK.kampung, "EW 4"),
+        station("mrt_town", "TOWN CENTRE", 176, LOOK.town, "EW 3"),
       ],
     },
     mall: { x0: 112, x1: 144, z0: -34, z1: -12, h: 9, door: { x0: 123, x1: 133 } },

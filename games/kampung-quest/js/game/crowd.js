@@ -373,6 +373,7 @@
     KQ.Figures.CrowdKit.begin(C.kit);
     for (let i = 0; i < vis.length && i < cap; i += 1) drawMember(C.kit, vis[i]);
     if (G.Occupants) G.Occupants.draw(C.kit, C, dt); // people in cars and the bus (vehicle-occupants.js)
+    G.TrainPeople.draw(C.kit, C, dt); // and in the train (train-people.js)
     KQ.Figures.CrowdKit.end(C.kit);
     return hero;
   }

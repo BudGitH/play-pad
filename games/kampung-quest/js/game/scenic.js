@@ -45,12 +45,24 @@
     above: { at: (k, half) => ({ x: -16 + 22 * k, y: 24, z: -half - 9 }) },
     farside: { at: (k, half) => ({ x: -15, y: 4.4, z: -half * 0.6 + 6 * k }) },
   };
+  /**
+   * Under a roof (a station, a flyover) no angle sees the vehicle: then the camera stands well back, on the side that
+   * is open, and one sees the roof and the vehicle come out from under it. After OUTDOORS seconds a new try.
+   */
+  const BACK = {
+    left: { at: () => ({ x: 28, y: 14, z: 10 }) },
+    right: { at: () => ({ x: -28, y: 14, z: 10 }) },
+  };
+  const OUTDOORS = 2.5;
+  /** A roof is what hides the vehicle within so many metres of it; anything nearer to the camera is in the way. */
+  const ROOF = 18;
   const ORDER = ["behind", "beside", "roadside", "above", "ahead", "farside"];
 
   let ride = null;
   const V = {
     on: false,
     name: "",
+    past: "", // the last angle of the round
     t: 0,
     hidden: 0,
     stand: null,
@@ -85,10 +97,23 @@
     return (free[0] + free[1] + free[2]) / 3;
   }
 
+  /** From this place one sees the vehicle, or the roof right over it. */
+  function open(at, cam) {
+    const to = toWorld(at, { x: 0, y: LOOK_AT + 1, z: 0 }).sub(cam);
+    const len = to.length();
+    const hit = G.CamOcclude.firstHit(
+      G.CamOcclude.indexFor(S().world.group),
+      cam,
+      to.normalize(),
+      len,
+    );
+    return !hit || hit.t > len - ROOF;
+  }
+
   /** Where this angle's camera is at `k` of its time. */
   function spotOf(name, at, k) {
     const way = Math.max(AHEAD.least, V.speed * AHEAD.time);
-    const p = ANGLES[name].at(k, ride.length / 2, way);
+    const p = (ANGLES[name] || BACK[name]).at(k, ride.length / 2, way);
     p.y += ride.lift || 0;
     return overGround(toWorld(at, p));
   }
@@ -98,7 +123,7 @@
    * own inside view stays for a moment.
    */
   function next(at) {
-    const from = ORDER.indexOf(V.name) + 1;
+    const from = ORDER.indexOf(V.past) + 1;
     let best = null;
     for (let i = 0; i < ORDER.length; i += 1) {
       const name = ORDER[(from + i) % ORDER.length];
@@ -106,10 +131,18 @@
       if (!best || free > best.free + 0.05) best = { name, free };
       if (free === 1) break;
     }
-    V.inside = best.free < SEEN ? INSIDE : 0;
-    if (V.inside) return;
-    Object.assign(V, { name: best.name, t: 0, hidden: 0 });
-    V.stand = ANGLES[V.name].stand ? spotOf(V.name, at, 0) : null;
+    if (best.free < SEEN) {
+      const sides = BACK[V.name] ? [V.name] : Object.keys(BACK);
+      best.name = sides.find((k) => open(at, spotOf(k, at, 0)));
+    }
+    V.inside = best.name ? 0 : INSIDE;
+    if (V.inside) return void (V.name = "");
+    // still under the roof: the same view goes on
+    if (BACK[best.name] && best.name === V.name)
+      return void (V.t = Math.min(V.t, LASTS - OUTDOORS));
+    Object.assign(V, { name: best.name, t: BACK[best.name] ? LASTS - OUTDOORS : 0, hidden: 0 });
+    if (ANGLES[V.name]) V.past = V.name;
+    V.stand = (ANGLES[V.name] || {}).stand ? spotOf(V.name, at, 0) : null;
   }
 
   /** The player takes the camera: from where it is, round the vehicle. */
@@ -147,6 +180,7 @@
     const cam = V.stand
       ? V.stand.clone()
       : spotOf(V.name, at, G.Settings.reduced() ? 0.3 : V.t / LASTS);
+    if (BACK[V.name]) return cam;
     const free = clear(at, cam);
     V.hidden = free < SEEN ? V.hidden + (free < 0.4 ? HIDDEN : dt) : 0; // a roof right in front: at once
     return cam;

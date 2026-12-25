@@ -332,7 +332,8 @@ test("scenic view of the train: it goes outside, and the ride ends as ever", asy
   await page.getByRole("button", { name: /^Scenic view/ }).tap();
   const seen = await page.evaluate(scenicFilm, 30);
   expect(seen.angles.length).toBeGreaterThanOrEqual(1);
-  expect(seen.n).toBeGreaterThan(60);
+  // outside from the first moment, also while the train is still under the station's roof
+  expect(seen.n, "frames filmed from outside, of a ride of ten seconds").toBeGreaterThan(200);
   expect(seen.least).toBeGreaterThan(6);
   const end = await page.evaluate(() => {
     window.KQ.Game.HomeSeq.skip();

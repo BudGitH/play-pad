@@ -73,7 +73,7 @@ test("anything unexpected in the page stops the build", () => {
   stops({ middle: `    <script defer src="js/x.js"></script>\n` }, /between the game/);
   stops({ last: `    <script src="js/x.js" defer></script>\n` }, /not packed/);
   stops({ style: "    <style>a { color: green }</style>\n" }, /between the style/);
-  stops({ css: "a { background: url(assets/a.webp) }" }, /wrong place/);
+  stops({ last: `    <script src="js/x.js" data-own></script>\n` }, /comes after/);
   stops({ middle: "    <!-- open\n" }, /does not end/);
   stops({ middle: "    <!<!-- a -->-- b -->\n" }, /inside a comment/);
   stops({ bar: "" }, /loading bar/);
@@ -83,6 +83,32 @@ test("a script tag in a comment stays dead, a picture inside the stylesheet is f
   const middle = `    <!--\n    <script src="js/gone.js"></script>\n    -->\n`;
   const { files } = packed({ middle, css: 'a { background: url("data:image/svg+xml,x") }' });
   assert.ok(![...files.values()].join().includes("gone"));
+});
+
+test("a script with data-own stays a file of its own before the packs, and the bar counts it", () => {
+  const style = `    <script src="js/early.js" data-own></script>\n`;
+  const { html } = packed({
+    style: "",
+    names: ["a", "b", "c"],
+    bar: `const all = 470;\n    </script>\n${style}    <script>`,
+  });
+  assert.ok(html.indexOf("js/early.js") < html.indexOf('src="pack/'));
+  assert.match(html, /const all = 10;/);
+});
+
+test("files a stylesheet names by a relative path are found from the pack's folder", () => {
+  const css = `a { background: url(assets/a.webp) } b { background: url("./assets/b.webp") }
+    i { background: url(/icons/c.png) } u { background: url(https://x.test/d.png) } s { filter: url(#e) }`;
+  const { files } = packed({ css });
+  const text = [...files].find(([name]) => name.endsWith(".css"))[1];
+  const urls = [...text.matchAll(/url\(["']?([^"')]+)/g)].map((m) => m[1]);
+  assert.deepEqual(urls, [
+    "../assets/a.webp",
+    ".././assets/b.webp",
+    "/icons/c.png",
+    "https://x.test/d.png",
+    "#e",
+  ]);
 });
 
 test("split keeps the order and gives runs of about the same size", () => {

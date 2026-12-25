@@ -34,6 +34,9 @@ const TARGET = "es2020";
 const SCRIPT = /^[ \t]*<script src="(js\/[^"?]+\.js)"><\/script>[ \t]*\n/gm;
 const STYLE = /^[ \t]*<link rel="stylesheet" href="([^"?/]+\.css)" \/>[ \t]*\n/gm;
 
+/** A script that runs before the packs and stays a file of its own: `<script src="js/x.js" data-own></script>`. */
+const OWN = /<script src="js\/[^"?]+\.js" data-own><\/script>/g;
+
 /** How many scripts the loading bar expects (the small script in index.html). */
 const BAR = /const all = \d+;/;
 
@@ -73,6 +76,11 @@ function minified(dir, name, loader) {
   return { name, code, size: code.length };
 }
 
+/** The stylesheets lie in the game's folder, the joined one in pack/: files they name by a relative path are one up. */
+function fromPack(css) {
+  return css.replace(/url\((["']?)(?!["']|data:|#|\/|[a-z][a-z0-9+.-]*:)/gi, "url($1../");
+}
+
 /** The page without its comments. */
 function withoutComments(html) {
   const [start, ...rest] = html.split("<!--");
@@ -102,13 +110,10 @@ export function pack(dir) {
   const scripts = [...html.matchAll(SCRIPT)].map((m) => minified(dir, m[1], "js"));
   const styles = [...html.matchAll(STYLE)].map((m) => minified(dir, m[1], "css"));
   if (!scripts.length || !styles.length) throw new Error("index.html: no scripts or styles found");
-  // the joined stylesheet lies in another folder than its sources
-  const moved = styles.find((f) => /url\((?!["']?(data:|#))/.test(f.code));
-  if (moved) throw new Error(`${moved.name}: a url() would point to the wrong place in the pack`);
   const js = split(scripts, PACKS).map((p, i) =>
     put(`code-${i + 1}`, "js", p.map((f) => f.code.trimEnd()).join("\n;") + "\n"),
   );
-  const css = put("style", "css", styles.map((f) => f.code).join(""));
+  const css = put("style", "css", styles.map((f) => fromPack(f.code)).join(""));
   let out = swap(html, SCRIPT, js.map((n) => `    <script src="${n}"></script>\n`).join(""));
   out = swap(out, STYLE, `    <link rel="stylesheet" href="${css}" />\n`);
   out = out.replace(
@@ -116,9 +121,10 @@ export function pack(dir) {
     (line, pad) =>
       line + js.map((n) => `${pad}<link rel="preload" href="${n}" as="script" />\n`).join(""),
   );
-  // the loading bar counts scripts: the packs, three.min.js and the first model files
+  const own = [...out.matchAll(OWN)].length;
+  // the loading bar counts scripts: the packs, those that stay by themselves, three.min.js and the first model files
   if (!BAR.test(out)) throw new Error("index.html: the loading bar's script count is not there");
-  out = out.replace(BAR, `const all = ${js.length + 6};`);
+  out = out.replace(BAR, `const all = ${js.length + own + 6};`);
   check(html, out, js);
   return { html: out, files };
 }
@@ -135,7 +141,10 @@ function onlyTags(html, pattern, what) {
 function check(html, out, packs) {
   onlyTags(html, SCRIPT, "game's scripts");
   onlyTags(html, STYLE, "stylesheets");
-  if (/<script[^>]*src="js\//.test(out)) throw new Error("index.html: a script tag was not packed");
+  if (/<script[^>]*src="js\//.test(out.replace(OWN, "")))
+    throw new Error("index.html: a script tag was not packed");
+  if (out.lastIndexOf(" data-own>") > out.indexOf(`src="${packs[0]}"`))
+    throw new Error("index.html: a script with data-own comes after the game's scripts");
   packs.forEach((n) => {
     if (out.split(`src="${n}"`).length !== 2) throw new Error(`index.html: ${n} is not there once`);
   });

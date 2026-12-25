@@ -74,7 +74,9 @@ async function play(page, url) {
         (meshes[o.name] || 0) + (o.geometry.index || o.geometry.attributes.position).count;
     });
     const cast = S.npcs.agents.map((a) => a.id).sort();
-    return { meshes, cast, colliders: S.world.colliders.length, badSeats: Seats.rejected.length };
+    // the cars of the traffic are not part of the town: each comes when there is room for it on the road
+    const colliders = S.world.colliders.filter((c) => !/^traffic/.test(c.kind)).length;
+    return { meshes, cast, colliders, badSeats: Seats.rejected.length };
   });
   return { town, scripts };
 }

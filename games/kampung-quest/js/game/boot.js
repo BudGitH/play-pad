@@ -115,6 +115,8 @@
     G.BootPerf.worldBudget(tier);
     s.bootSpot = saved.state.pos || startSpot();
     KQ.WorldParts.Tex.reliefLater = s.stream;
+    // the town waits for its models, but only the last step for the photos: they do not share the line
+    if (s.stream) KQ.WorldParts.Tex.turn = KQ.Files.models();
     KQ.WorldParts.Stream.begin({ on: s.stream, at: s.bootSpot });
     s.world = await KQ.World.build(s.scene, {
       quality: tier,
@@ -134,7 +136,7 @@
   async function buildActors(s, saved) {
     BU().setStep(1, "now");
     await nextFrame();
-    if (!(await KQ.Files.load(KQ.Files.people))) throw new Error("the people could not be loaded");
+    if (!(await KQ.Files.people())) throw new Error("the people could not be loaded");
     s.player = G.Player.create(s.scene);
     s.player.group.visible = false;
     if (s.stream) linkTown(s, saved);

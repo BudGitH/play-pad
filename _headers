@@ -76,6 +76,12 @@
 /games/kampung-quest/js/figures/crowd-body-data.js
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+/games/kampung-quest/js/figures/dani-body-data.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/games/kampung-quest/js/figures/helmet-data.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 # The joined scripts and styles of the published copy (tools/build-site.mjs) carry their hash in the name.
 /games/kampung-quest/pack/*
   Cache-Control: public, max-age=31536000, immutable

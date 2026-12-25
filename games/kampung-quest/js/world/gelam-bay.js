@@ -37,14 +37,14 @@
     g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(70, 150);
+    t.repeat.set(137, 150);
     return t;
   }
 
   /** The water: one big plane from the quay to the horizon. */
   function water(L) {
     const G = L.gelam;
-    const w = 460;
+    const w = 900;
     const map = rippleNormals();
     const mat = new THREE.MeshStandardMaterial({
       color: 0x14606e,
@@ -140,21 +140,12 @@
     const G = L.gelam;
     const w = L.road.walk;
     const end = G.far.x0;
-    const from = P.Roads.reach(L).x1;
     B.aabb("concrete", G.quay, -1.0, -w - 0.4, end, -0.21, w + 0.4, 0xd6d0c4);
-    B.aabb("asphalt", from, -0.2, -L.road.half, end, 0.01, L.road.half, 0x707070);
     [-1, 1].forEach((s) => {
       const a = Math.min(s * L.road.half, s * w);
-      B.aabb("concrete", from, -0.2, a, end, 0.12, a + w - L.road.half, 0xd9d4c8);
+      B.aabb("concrete", G.quay, -0.21, a, end, 0, a + w - L.road.half, 0xd9d4c8); // under the pavement
       for (let x = G.quay + 1.5; x < end; x += 3) put(B, "bay_rail", x, 0.1, s * (w - 0.1), 0);
-      K().col(
-        ctx,
-        G.quay,
-        L.bounds.x1,
-        s * w - (s < 0 ? 0.3 : 0.1),
-        s * w + (s < 0 ? 0.1 : 0.3),
-        "rail",
-      );
+      K().col(ctx, G.quay, end, s * w - (s < 0 ? 0.3 : 0.1), s * w + (s < 0 ? 0.1 : 0.3), "rail");
     });
     for (let x = G.quay + 14; x < end; x += 22) {
       B.aabb("concrete", x - 1.2, -3, -w - 0.2, x + 1.2, -0.95, w + 0.2, 0xc4beb2);
@@ -166,7 +157,7 @@
   function footings(B, L) {
     const M = L.centre.mrt;
     for (let x = M.x0 + 12; x < M.x1; x += 18)
-      if (x > L.gelam.quay)
+      if (x > L.gelam.quay && x < L.gelam.far.x0)
         B.aabb(
           "concrete",
           x - 1.6,
@@ -179,16 +170,16 @@
         );
   }
 
-  /** The far shore: a green strip with a stone edge, the hotel, the museum, the wheel and garden trees. */
+  /** The far shore south of Pasir Ris (its ground is pasir-shore.js): the stone edge, the hotel, the museum, the wheel, garden trees. */
   function farShore(B, L) {
     const F = L.gelam.far;
-    B.aabb("grass", F.x0, -2, -480, F.x1, 0, 480);
-    B.aabb("concrete", F.x0 - 1.5, -2, -480, F.x0, 0.15, 480, 0xcfc9bd);
-    B.aabb("paving", F.x0, 0, -160, F.x0 + 10, 0.1, 160, 0xefe6d6);
-    put(B, "bay_hotel", F.x0 + 34, 0, 34, -PI / 2);
-    put(B, "bay_museum", F.x0 + 18, 0, -36, 0.4);
-    put(B, "bay_wheel", F.x0 + 16, 0, -104, -PI / 2);
-    [96, 108, 117, 128, 140].forEach((z, i) =>
+    const { zone: Z, edge: E } = L.pasir;
+    B.aabb("concrete", F.x0 - 1.5, -2, E.north, F.x0, 0.15, 480, 0xcfc9bd);
+    B.aabb("paving", F.x0, 0, Z.z1 + 1, F.x0 + 10, 0.1, 180, 0xefe6d6);
+    put(B, "bay_hotel", F.x0 + 30, 0, 62, -PI / 2);
+    put(B, "bay_museum", F.x0 + 20, 0, 104, 0.4);
+    put(B, "bay_wheel", F.x0 + 16, 0, 148, -PI / 2);
+    [176, 186, 195, 206, 218].forEach((z, i) =>
       put(B, "garden_tree", F.x0 + 14 + (i % 2) * 14, 0, z, i, {
         s: 1.5 + (i % 3) * 0.4,
         c: { rod: [0xb0598f, 0x7a4fa8, 0xc86a4a][i % 3] },

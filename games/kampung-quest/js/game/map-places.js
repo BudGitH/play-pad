@@ -33,7 +33,7 @@
   function bounds(city) {
     if (city === "makkah") return WP().HolyMakkah.BOUNDS;
     if (city === "madinah") return WP().HolyMadinah.BOUNDS;
-    const b = WP().LAYOUT.bounds;
+    const b = WP().LAYOUT.extent;
     return { x0: b.x0 - 2, z0: b.z0 - 2, x1: b.x1 + 2, z1: b.z1 + 2 };
   }
 

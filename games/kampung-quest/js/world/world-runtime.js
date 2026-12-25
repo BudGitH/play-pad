@@ -213,7 +213,7 @@
       train: s.areas.centre.train,
       bay: s.areas.centre.bay,
       seatSpots: s.ctx.seatSpots || [],
-      play: s.ctx.play || null,
+      plays: s.ctx.plays || [],
       hens: s.ctx.hens || null,
     });
     applyTime(s, s.minute);

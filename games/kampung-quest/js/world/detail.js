@@ -66,7 +66,7 @@
     const r = P.rng(404);
     const H = Math.PI / 2;
     const b = L.bounds;
-    for (let t = b.x0 - 40; t < b.x1 + 12; t += 7) {
+    for (let t = b.x0 - 40; t < L.road.x1; t += 7) {
       const ns = t < 112 && t > -112; // the N-S road is shorter than the E-W one
       [-2.2, -1.3, 1.3, 2.2].forEach((c) => {
         B.decal("grime", t + 3.5, 0.016, c, 7.4, 0.5, 0);
@@ -77,15 +77,15 @@
       if (r() < 0.35) B.decal("grime", bb, 0.018, a, 2 + r() * 2, 1 + r(), r(), 0x777777);
       if (r() < 0.35 && ns) B.decal("grime", a, 0.018, bb, 2 + r() * 2, 1 + r(), H + r(), 0x777777);
     }
-    kerbGrime(B, b);
+    kerbGrime(B, L);
   }
   /**
    * Lay grime strips along both kerbs of the road, with storm drains and manhole covers along the
    * way.
    */
-  function kerbGrime(B, b) {
+  function kerbGrime(B, L) {
     const e = 3.5 - 0.25;
-    for (let t = b.x0 - 40; t < b.x1 + 12; t += 12) {
+    for (let t = L.bounds.x0 - 40; t < L.road.x1; t += 12) {
       const ns = t < 112 && t > -112;
       [-e, e].forEach((c) => {
         B.decal("grime", t + 6, 0.019, c, 12, 0.5, 0);
@@ -147,10 +147,13 @@
     return { x: b.x0 - d, z: b.z1 - (t - 2 * w - h), face: Math.PI / 2 };
   }
 
-  /** Is this skyline spot in the bay's water or in front of the far shore's landmarks? */
+  /** Is this skyline spot in the water (the bay, the sea north of Pasir Ris), in the town or in front of the far shore's landmarks? */
   function inBay(at) {
-    const G = P.LAYOUT.gelam;
-    return at.x > G.quay - 30 && at.x < G.far.x0 + 70;
+    const { gelam: G, pasir: S } = P.LAYOUT;
+    const strait = at.x > G.quay - 30 && at.x < G.far.x0 + 70;
+    const Z = S.zone;
+    const town = at.x > Z.x0 && at.x < Z.x1 + 25 && at.z < Z.z1 + 25;
+    return strait || town || (at.x > G.far.x0 && at.z < S.shore.north + 20);
   }
 
   /** A far block's geometry (town_set.py) with the far-window picture wrapped round it: 22 m and 12 floors a repeat. */
@@ -168,9 +171,8 @@
   /** Two rings of distant HDB slabs and point blocks round the whole town (rect, PLAY-018), hazed towards the fog colour. */
   function skyline(group, mats) {
     const r = P.rng(2024);
-    const b = P.LAYOUT.bounds;
     const lists = { far_slab: [], far_point: [] };
-    const ring = (n, d0, d1, tone) => {
+    const ring = (b, n, d0, d1, tone) => {
       for (let i = 0; i < n; i++) {
         const at = aroundBounds(b, (i + r() * 0.8) / n, d0 + r() * (d1 - d0));
         const point = r() < 0.3;
@@ -185,8 +187,10 @@
         );
       }
     };
-    ring(44, 60, 100, 0.95);
-    ring(70, 150, 230, 0.88);
+    [P.LAYOUT.bounds, P.LAYOUT.pasir.zone].forEach((b) => {
+      ring(b, 44, 60, 100, 0.95);
+      ring(b, 60, 150, 230, 0.88);
+    });
     const mat = mats.skyline.userData.far ? hazeMaterial(mats.skyline) : mats.skyline;
     mat.vertexColors = true;
     Object.keys(lists).forEach((k) => {

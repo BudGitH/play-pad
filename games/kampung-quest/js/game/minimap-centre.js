@@ -51,11 +51,12 @@
     const c = lay.centre;
     road(ctx, lay, PAL);
     if (G.MinimapGelam) G.MinimapGelam.paint(ctx, lay, PAL, rect);
+    if (G.MinimapPasir) G.MinimapPasir.paint(ctx, lay, PAL, rect);
     rect(ctx, c.plaza, TOWN.plaza);
     connector(ctx, c.connector);
     rect(
       ctx,
-      { x0: c.mrt.x0, x1: Math.min(c.mrt.x1, lay.bounds.x1), z0: c.mrt.z0, z1: c.mrt.z1 },
+      { x0: c.mrt.x0, x1: Math.min(c.mrt.x1, lay.extent.x1), z0: c.mrt.z0, z1: c.mrt.z1 },
       TOWN.track,
     );
     c.mrt.stations.forEach((s) => rect(ctx, s.platform, TOWN.station));

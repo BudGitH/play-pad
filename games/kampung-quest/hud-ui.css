@@ -1141,3 +1141,50 @@
 .kq-wd-panel.kq-can-down {
   --kq-more-gap: 6px;
 }
+
+/* The bus ride's buttons (js/game/ride-ui.js): a row of pills at the bottom right, wrapping on a narrow phone. */
+.kq-ride-bar {
+  position: absolute;
+  right: 14px;
+  bottom: 96px;
+  z-index: 70;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: min(560px, calc(100% - 28px));
+}
+.kq-ride-bar[hidden] {
+  display: none;
+}
+.kq-ride-bar button {
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  color: #1f3a6a;
+  font: 700 16px system-ui, sans-serif;
+  box-shadow: 0 2px 8px #0005;
+}
+.kq-ride-bar button.lit {
+  background: #ffcf5a;
+  color: #4a2f00;
+}
+.kq-ride-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 69;
+  background: #10202c;
+  pointer-events: none;
+  animation: kq-curtain 0.9s ease-in forwards;
+}
+@keyframes kq-curtain {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

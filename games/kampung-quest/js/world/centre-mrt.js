@@ -3,7 +3,7 @@
    (centre-mrt-hall.js) with the escalators (escalator.js) rising through an opening in the slab. On top: a side
    platform level with the carriage floor, a yellow tactile strip, half-height platform screen doors that line up with
    the train doors (their sliding leaves live in centre-train.js), and each station's own roof: a terracotta gable
-   (Kampung), a steel barrel (Town Centre) or a glass and timber wave (Gelam Bay). The buildings are Blender models
+   (Kampung), a steel barrel (Town Centre) a glass and timber wave (Gelam Bay) or a pink ribbed dome (Pasir Ris). The buildings are Blender models
    (features/kampung-quest-environment) set through env-kit.js; floors, colliders and signs are made here.
    The gate line is the "MRT" action spot. Colliders of the concourse are tagged "low", those of the platform "high"
    (Escalator.setLevel switches them with the hero). Generic, unbranded. */
@@ -29,7 +29,7 @@
   const eavesY = (M) => platY(M) + 4.0;
   const roofZ = (M, S) => (M.trackZ - 2.6 + S.platform.z1 + 0.6) / 2;
 
-  /** The viaduct: girders and track in 6 m spans, parapets, piers (never on a road), a buffer stop at the west end. */
+  /** The viaduct: girders and track in 6 m spans, parapets, piers (never on a road), a buffer stop at each end. */
   function viaduct(B, ctx, M) {
     const { x0, x1, z0, z1, deckY } = M;
     const zc = (z0 + z1) / 2;
@@ -38,7 +38,9 @@
       put(B, "viaduct_track", x, deckY, M.trackZ);
     }
     parapets(B, M);
-    B.aabb("paint", x0, deckY, M.trackZ - 1.2, x0 + 0.5, deckY + 0.9, M.trackZ + 1.2, 0xc0392b);
+    [x0, x1 - 0.5].forEach((x) =>
+      B.aabb("paint", x, deckY, M.trackZ - 1.2, x + 0.5, deckY + 0.9, M.trackZ + 1.2, 0xc0392b),
+    );
     for (let x = x0 + 12; x < x1; x += 18) {
       if (Math.abs(x - ctx.L.centre.ns.x) < 9) continue;
       put(B, "viaduct_pier", x, 0, zc);
@@ -144,11 +146,28 @@
 
   /* ------------------------------------------------------------------ the roof and what hangs from it */
 
+  /** Pasir Ris: ribbed arches in a row under a domed skin, like a caterpillar, open at both ends. */
+  function ribs(B, M, S) {
+    const n = 8;
+    const step = 36 / n;
+    const side = (S.platform.z1 + 0.5 - (M.trackZ - 2.6)) / 14;
+    for (let i = 0; i < n; i += 1)
+      put(B, "pr_station_rib", S.gate.x - 18 + step * (i + 0.5), eavesY(M), roofZ(M, S), 0, {
+        s: [step / 4.2, 0.7, side],
+      });
+    [-1, 1].forEach((s) =>
+      put(B, "pr_station_end", S.gate.x + s * 18, eavesY(M), roofZ(M, S), (s * Math.PI) / 2, {
+        s: [side, 0.7, 1],
+      }),
+    );
+  }
+
   /** The station's own roof on its two rows of columns (north ones on the viaduct deck, south ones on the platform). */
   function roof(B, ctx, M, S) {
     const cx = S.gate.x;
     const top = eavesY(M);
-    put(B, "station_roof_" + S.look.roof, cx, top, roofZ(M, S), 0, { c: S.look.c });
+    if (S.look.roof === "ribs") ribs(B, M, S);
+    else put(B, "station_roof_" + S.look.roof, cx, top, roofZ(M, S), 0, { c: S.look.c });
     const zs = S.platform.z1 - 0.6;
     const zn = M.trackZ - 2.5;
     BAYS.forEach((o) => {

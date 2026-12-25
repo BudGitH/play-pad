@@ -27,7 +27,7 @@
     };
   }
 
-  /** Each station has its own architecture: a terracotta gable, a steel barrel, a white wave. */
+  /** Each station has its own architecture: a terracotta gable, a steel barrel, a white wave, a pink ribbed dome. */
   const LOOK = {
     kampung: {
       roof: "gable",
@@ -43,6 +43,11 @@
       roof: "wave",
       seat: 0x1a8c7a,
       c: { roof: 0xf6f7f4, post: 0xdfe3e4, stone: 0x6f8f8a, panel: 0xf4f6f2, trim: 0x1a8c7a },
+    },
+    pasir: {
+      roof: "ribs",
+      seat: 0xd9668c,
+      c: { roof: 0xf1c9d6, post: 0xe6a3b8, stone: 0xb98a96, panel: 0xfaf0f3, trim: 0xd9668c },
     },
   };
 

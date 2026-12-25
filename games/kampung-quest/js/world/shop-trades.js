@@ -108,6 +108,8 @@
     BASIKAL: { look: "cycle", left: ["bicycle", "shelf_boxes"], right: ["bicycle", "shelf_boxes"], back: ["tyres_wall"], top: ["top_boxes"], counter: "counter_shop", front: "bicycle" }, // prettier-ignore
     PERMAINAN: { look: "toys", left: twice("shelf_toys"), right: twice("shelf_toys"), back: ["kites_wall"], top: ["top_boxes"], counter: "counter_shop", table: "table_toys" }, // prettier-ignore
     "KEDAI GAMBAR": { look: "studio", left: ["frames_wall"], right: ["frames_wall"], back: ["frames_wall"], mid: [["easel", 1.3, 3.4, -0.7]], counter: "counter_shop", carpet: 0 }, // prettier-ignore
+    "KEDAI PANTAI": { look: "blue", left: ["shelf_hats", "shelf_toys"], right: ["shelf_cloth_b", "shelf_shoes"], back: ["kites_wall"], top: ["top_baskets", "top_cloth"], counter: "counter_shop", table: "table_toys", front: "rack_clothes" }, // prettier-ignore
+    "KEDAI RUNCIT": { look: "warm", left: ["shelf_tins", "shelf_jars"], right: ["shelf_boxes", "shelf_bottles"], back: ["shelf_tins", "shelf_bread"], top: ["top_boxes", "top_baskets"], counter: "counter_shop" }, // prettier-ignore
     TANAMAN: { look: "green", left: twice("plants_steps"), right: ["plants_steps", "shelf_pots"], back: ["shelf_pots"], top: ["top_pots", "top_baskets"], counter: "counter_shop", front: "plants_steps" }, // prettier-ignore
     "KEDAI KOPI": { look: "kopi", cafe: "s_kopi", left: [], right: [], wall: "frames_wall", back: ["shelf_tins"], top: ["top_boxes", "top_pots"] }, // prettier-ignore
     FARMASI: { look: "clinic", left: ["drawers", "shelf_boxes"], right: twice("shelf_boxes"), back: ["shelf_boxes", "drawers"], top: ["top_boxes"], counter: "counter_shop", table: "table_gifts" }, // prettier-ignore

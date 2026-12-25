@@ -126,6 +126,8 @@
       `<path d="M20 22q-9-2-9-11 9 1 9 11zM20 22q9-2 9-11-9 1-9 11zM20 22q-2-8 0-15 2 7 0 15z" fill="#4a9a5a"/><path d="M13 22h14l-2 10H15z" fill="${c}"/>`,
     tin: (c) =>
       `<rect x="8" y="12" width="24" height="18" rx="3" fill="${c}"/><path d="M20 15v12M14 21h12" stroke="#fff" stroke-width="4"/><path d="M16 12V9h8v3" stroke="#8a8578" stroke-width="2" fill="none"/>`,
+    bucket: (c) =>
+      `<path d="M9 15h16l-2.4 16H11.4z" fill="${c}"/><path d="M8 15a9 8 0 0 1 18 0" fill="none" stroke="#8a8578" stroke-width="1.8"/><path d="M30 6v13" stroke="#e2503a" stroke-width="2.4"/><path d="M26.5 19h7v7q-3.5 5-7 0z" fill="#e2503a"/>`,
     comb: (c) =>
       `<rect x="8" y="10" width="24" height="7" rx="3" fill="${c}"/><path d="M11 17v12M15 17v12M19 17v12M23 17v12M27 17v12" stroke="${c}" stroke-width="2.4"/>`,
     star: (c) =>

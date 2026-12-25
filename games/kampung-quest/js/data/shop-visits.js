@@ -309,6 +309,30 @@
         { say: "Colour it in, right up to the line.", tap: 5, act: "Colour", unit: "stroke", sound: "pose", grow: true },
       ] },
     },
+    "KEDAI PANTAI": {
+      see: [
+        ["left", "👒", "Sun hats", "The sun is strongest around the middle of the day. A wide hat shades your face and your neck."],
+        ["back", "🪁", "Beach kites", "At the beach the wind comes in from the sea in the afternoon. That is the time for kites."],
+        ["right", "🩴", "Beach slippers", "Dry sand gets very hot. Slippers keep your feet happy on the way to the water."],
+      ],
+      make: { title: "Pack a beach bag", emoji: "🏖️", end: "{0}, {1} and {2}. Off to the beach!", steps: [
+        { say: "Something to play with.", pick: [["bucket", "🪣", "A bucket", "#f2b632"], ["ball", "🏐", "A ball", "#e8554a"], ["kite", "🪁", "A kite", "#3a86d8"]], into: "a", show: "try_basket" },
+        { say: "Something against the sun.", pick: [["hat", "👒", "a hat", "#e8d8a8"], ["cream", "🧴", "sun cream", "#f7f7f7"], ["shirt", "👕", "a swim shirt", "#4aa3c7"]], into: "b" },
+        { say: "And something for a thirsty swimmer.", pick: [["water", "💧", "water", "#7fd0f0"], ["coconut", "🥥", "a coconut", "#8aa84a"], ["orange", "🍊", "an orange", "#f2943a"]], into: "c" },
+      ] },
+    },
+    "KEDAI RUNCIT": {
+      see: [
+        ["left", "🥫", "Tins and jars", "Food in a tin has been sealed and heated, so it keeps for a long time without a fridge."],
+        ["right", "🧼", "Soap and sponges", "A shop under the block sells what people run out of: soap, batteries, thread, light bulbs."],
+        ["till", "🧮", "The shopkeeper's sums", "Many shopkeepers used to add up on an abacus, faster than you can type!"],
+      ],
+      make: { title: "Be the shopkeeper", emoji: "🛒", end: "Well counted! The neighbour says thank you.", steps: [
+        { say: "Rice costs 5 and eggs cost 3. How much is that together?", quiz: [["eight", "8️⃣", "Eight", "#6fbf73"], ["six", "6️⃣", "Six", "#f2b632"], ["ten", "🔟", "Ten", "#e8829a"]], right: "eight", yes: "Yes! Five and three make eight.", show: "try_tin" },
+        { say: "Pack it all into the bag.", tap: 4, act: "Pack", unit: "thing", sound: "tap" },
+        { say: "She pays with a 10. How much does she get back?", quiz: [["two", "2️⃣", "Two", "#6fbf73"], ["three", "3️⃣", "Three", "#f2b632"], ["one", "1️⃣", "One", "#e8829a"]], right: "two", yes: "Yes! Eight and two make ten." },
+      ] },
+    },
     "MINI MART": {
       see: [
         ["left", "🥛", "The cold shelf", "Milk, eggs and tofu live in the fridge. Close the door quickly to keep the cold in."],

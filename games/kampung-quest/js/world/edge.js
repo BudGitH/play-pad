@@ -1,6 +1,6 @@
 /* Kampung Quest — the edge of the world (KQ.WorldParts.Edge, PLAY-018). The invisible box is gone: round the whole
-   playable land runs a low wall with a clipped hedge and a belt of trees; the east side is the bay, with the quay's own
-   railing (gelam-bay.js). Where a road leaves town there is a road barrier (red and white bar, cones, a "Road
+   playable land runs a low wall with a clipped hedge and a belt of trees, up to the bay with the quay's own railing (gelam-bay.js); Pasir Ris
+   beyond it is closed by the sea (pasir-shore.js) and by a hedge in the south and the west. Where a road leaves town there is a road barrier (red and white bar, cones, a "Road
    works" board) instead of a wall. The solid edge colliders themselves are made in world-build.js boundary(). */
 (function (KQ) {
   "use strict";
@@ -17,12 +17,12 @@
     const b = L.bounds;
     const cx = L.centre.ns.x;
     return [
-      { side: "E", x: b.x1, z: 0 },
       { side: "W", x: b.x0, z: 0 },
       { side: "N", x: 0, z: b.z0 },
       { side: "S", x: 0, z: b.z1 },
       { side: "N", x: cx, z: b.z0 },
       { side: "S", x: cx, z: b.z1 },
+      { side: "E", x: L.road.x1 - 2, z: 0 },
     ];
   }
 
@@ -119,6 +119,15 @@
     }
   }
 
+  /** The hedges of Pasir Ris: its south side and, beyond the road works, its east side. */
+  function acrossTheBay(B, L) {
+    const { zone: Z, shore: S } = L.pasir;
+    const w = L.road.walk + 0.9;
+    segment(B, { axis: "x", at: Z.z1 - 0.45 }, Z.x0, Z.x1);
+    segment(B, { axis: "z", at: Z.x1 - 0.45 }, S.north, -w);
+    segment(B, { axis: "z", at: Z.x1 - 0.45 }, w, Z.z1);
+  }
+
   /** Dress the whole edge. */
   function build(B, ctx) {
     const L = ctx.L;
@@ -130,6 +139,7 @@
     run(B, { axis: "x", at: at(b.z1, -1), a: b.x0, b: wallEnd(L), gaps: g("S", "x") });
     run(B, { axis: "z", at: at(b.x0, 1), a: b.z0, b: b.z1, gaps: g("W", "z") });
     ex.forEach((e) => roadBarrier(B, ctx, e));
+    acrossTheBay(B, L);
     belt(L);
   }
 

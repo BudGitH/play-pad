@@ -68,6 +68,8 @@
     P.BusPark.build(B, ctx);
     P.Gelam.build(B, ctx);
     const bay = P.GelamBay.build(B, ctx, kit);
+    P.PasirShore.build(B, ctx);
+    P.Pasir.build(B, ctx);
     P.Edge.build(B, ctx);
     const train = P.CentreTrain.create(kit, L.centre.mrt);
     P.Centre.fill = {

@@ -262,19 +262,20 @@
   }
 
   /** The walls and folding doors one cannot walk through, and the floor one walks on. */
-  function shell(R, w) {
+  function shell(R, w, deep) {
     const h = w / 2;
     [-1, 1].forEach((s) => {
-      R.F.box(s * (h - LINING), s * h, DOOR - 0.1, 10, "shop-wall");
+      R.F.box(s * (h - LINING), s * h, DOOR - 0.1, deep, "shop-wall");
       R.F.box(s * (h - 0.36), s * (h - LINING), DOOR - 0.05, DOOR + 0.64, "shelf");
     });
-    R.F.box(-h, h, BACK, 10, "shop-wall");
+    R.F.box(-h, h, BACK, deep, "shop-wall");
     const f = R.F.rect(-h, h, 0, BACK);
     R.B.floors.push({ minX: f.x0, maxX: f.x1, minZ: f.z0, maxZ: f.z1, y: FLOOR });
   }
 
   /**
-   * Furnish and finish a shophouse. o: { x, z (its arcade front), rot, w, text (its board), bg (the board's colour) }.
+   * Furnish and finish a shophouse. o: { x, z (its arcade front), rot, w, text (its board), bg (the board's colour),
+   * deep (how far its walls go back, 10 m if not given) }.
    */
   function room(B, ctx, o) {
     const trade = T.SHOPS[o.text];
@@ -289,7 +290,7 @@
     });
     const flip = Math.round(o.x) % 2 ? 1 : -1;
     const R = { B, ctx, F, id, sign: o.text, rec, trade, half, flip, uniform: o.bg, look: T.LOOKS[trade.look] }; // prettier-ignore
-    shell(R, o.w);
+    shell(R, o.w, o.deep || 10);
     side(R, -1, trade.left);
     side(R, 1, trade.right);
     backWall(R, trade.back);

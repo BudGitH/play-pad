@@ -87,12 +87,17 @@
   /** Invisible map-edge walls just outside the dressed edge (none inside: the town joins the kampung). */
   function boundary(L, colliders) {
     const b = L.bounds;
-    colliders.push(
-      { minX: b.x0 - 2, maxX: b.x1 + 2, minZ: b.z0 - 2, maxZ: b.z0, kind: "edge" },
-      { minX: b.x0 - 2, maxX: b.x1 + 2, minZ: b.z1, maxZ: b.z1 + 2, kind: "edge" },
-      { minX: b.x0 - 2, maxX: b.x0, minZ: b.z0, maxZ: b.z1, kind: "edge" },
-      { minX: b.x1, maxX: b.x1 + 2, minZ: b.z0, maxZ: b.z1, kind: "edge" },
-    );
+    const Z = L.pasir.zone;
+    const w = L.road.walk;
+    const add = (minX, maxX, minZ, maxZ) =>
+      colliders.push({ minX, maxX, minZ, maxZ, kind: "edge" });
+    add(b.x0 - 2, b.x1, b.z0 - 2, b.z0);
+    add(b.x0 - 2, b.x1, b.z1, b.z1 + 2);
+    add(b.x0 - 2, b.x0, b.z0, b.z1);
+    add(Z.x0 - 2, Z.x0, Z.z0, -w); // Pasir Ris: its quay north and south of the bridge, its hedges
+    add(Z.x0 - 2, Z.x0, w, Z.z1);
+    add(Z.x0 - 2, Z.x1 + 2, Z.z1 - 0.9, Z.z1 + 2);
+    add(Z.x1 - 0.9, Z.x1 + 2, Z.z0, Z.z1);
   }
 
   /** Merge nav POIs with the contract ids, adding radii for the big areas (and the pony_ride POI, AC-P6). */
@@ -112,6 +117,7 @@
       mrt_kampung: 3,
       mrt_town: 3,
       mrt_bay: 3,
+      mrt_pasir: 3,
       mall: 6,
       town_library: 5,
       bazaar: 8,

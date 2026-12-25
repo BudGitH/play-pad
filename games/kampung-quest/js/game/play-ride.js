@@ -1,12 +1,12 @@
 /* ============================================================================
  * FILE: play-ride.js
- * PURPOSE: Using a playground (G.PlayRide): the hero climbs the slide and whooshes down, swings, rocks on the see-saw,
- *          turns on the merry-go-round, climbs the dome and bounces on a spring rider. Getting on and off is a short
+ * PURPOSE: Using a playground (G.PlayRide): the hero climbs a slide and whooshes down, swings, rocks on the see-saw,
+ *          turns on the merry-go-round, climbs the dome or the net, bounces on a spring rider and spins the compass. Getting on and off is a short
  *          scripted scene (G.HomeSeq); on a swing, see-saw, wheel or rider the big Action button gives a push ("Higher")
  *          and the second tile gets off. It costs nothing, it takes no time limit and nothing can go wrong.
  *          It also keeps every moving part going while the crowd's children sit on it (crowd-play.js).
  * BUSINESS CONTEXT: PLAY-033 ("let the user interact with playground slides and so on").
- * DEPENDENCIES: KQ.Sim.PlayRide (the motion), the world's `play` (world/playground.js), home-seq.js, player.js,
+ * DEPENDENCIES: KQ.Sim.PlayRide (the motion), the world's `plays` (world/playground.js), home-seq.js, player.js,
  *   camera.js, audio.js, action-words.js / centre-actions.js (the buttons).
  * ========================================================================== */
 (function (KQ) {
@@ -27,44 +27,58 @@
   };
   /** How long a child counts as sitting on something after it was last drawn there (seconds). */
   const RECENT = 0.6;
+  /** Playgrounds farther from the hero than this stand still (metres). */
+  const ACTIVE = 70;
   let run = { id: null, phase: "idle", mover: -1, seat: 0, count: 0 };
-  let motion = null;
-  let motionOf = null;
+  /** The motion states of each playground's parts. */
+  const motions = new WeakMap();
   let clock = 0;
 
-  const play = () => (S().world && S().world.play) || null;
+  const plays = () => (S().world && S().world.plays) || [];
+  const away = (p) => {
+    const it = p.items[0];
+    return Math.hypot(it.x - S().player.pos.x, it.z - S().player.pos.z);
+  };
+  /** The playground in use, else the one nearest the hero. */
+  function play() {
+    if (run.play) return run.play;
+    return plays().reduce((best, p) => (!best || away(p) < away(best) ? p : best), null);
+  }
   const smooth = (k) => k * k * (3 - 2 * k);
 
-  /** The motion state of every moving part (made anew when the world is another one). */
-  function parts() {
-    const p = play();
-    if (motionOf === p) return motion;
-    motionOf = p;
-    motion = p.movers.map((m, i) => ({
-      st: M().create(m.id === "duck" || m.id === "boat" ? "rider" : m.id, i * 1.7),
-      on: false,
-      kids: m.kind.seats.map(() => -9),
-    }));
-    return motion;
+  /** The motion state of every moving part of a playground. */
+  function parts(p) {
+    const own = p || play();
+    if (!motions.has(own))
+      motions.set(
+        own,
+        own.movers.map((m, i) => ({
+          st: M().create(m.id === "duck" || m.id === "boat" ? "rider" : m.id, i * 1.7),
+          on: false,
+          kids: m.kind.seats.map(() => -9),
+        })),
+      );
+    return motions.get(own);
   }
 
-  /** A child of the crowd sits on seat `s` of part `i` this frame. */
-  function kidOn(i, s) {
-    parts()[i].kids[s] = clock;
+  /** A child of the crowd sits on seat `s` of part `i` of playground `p` this frame. */
+  function kidOn(p, i, s) {
+    parts(p)[i].kids[s] = clock;
   }
-  /** Is seat `s` of part `i` the hero's (also while getting on or off)? */
-  const heroOn = (i, s) => run.mover === i && run.seat === s;
+  /** Is seat `s` of part `i` of playground `p` the hero's (also while getting on or off)? */
+  const heroOn = (p, i, s) => run.play === p && run.mover === i && run.seat === s;
 
-  /** Keep every part moving that somebody sits on, and let the others come to rest. */
-  function animate(dt) {
-    parts().forEach((q, i) => {
-      const hero = run.mover === i;
+  /** Keep every part of a playground moving that somebody sits on, and let the others come to rest. */
+  function animate(p, dt) {
+    parts(p).forEach((q, i) => {
+      if (!p.movers[i].kind.seats.length) return; // the compass turns only by hand (spinScene)
+      const hero = run.play === p && run.mover === i;
       const on = hero || q.kids.some((t) => clock - t < RECENT);
       if (on !== q.on) M().occupy(q.st, on);
       q.on = on;
       // children keep a merry-go-round turning; the hero's own push does the rest
       if (on && q.st.kind === "wheel" && q.st.spin < 0.55) M().push(q.st);
-      if (on || q.st.amp > 0 || q.st.spin > 0) PG().set(play(), i, M().step(q.st, dt));
+      if (on || q.st.amp > 0 || q.st.spin > 0) PG().set(p, i, M().step(q.st, dt));
     });
   }
 
@@ -163,8 +177,7 @@
 
   // ------------------------------------------------------------------ the slide and the dome
   /** Up the steps (or the net), sit down, whoosh, walk off. */
-  function slideScene() {
-    const r = play().slide;
+  function slideScene(r) {
     const P = S().player;
     const first = [here(), ground(r.up[0])];
     const top = r.down[0];
@@ -193,15 +206,15 @@
     ]);
   }
 
-  /** Up the dome, a wave from the top, down again backwards. */
-  function domeScene() {
-    const { up } = play().dome;
+  /** Up the dome (or the rope net), a wave from the top, down again backwards. */
+  function domeScene(r) {
+    const { up } = r;
     const first = [here(), ground(up[0])];
     const face = M().along(up, 0.4).heading;
     const back = up
       .slice()
       .reverse()
-      .concat([ground(play().use.dome)]);
+      .concat([ground(play().use[r.id])]);
     const o = { pose: "climb", heading: face };
     return [
       way(first, walkTime(first), { pose: "walk", start: () => film(face + 0.7, 6.2, 1) }),
@@ -211,10 +224,49 @@
         start() {
           G.Player.lock(S().player, null, "wave");
           G.Expr.flash("laugh", 1.8);
-          G.UI.toast("You can see the whole playground from here!", "good", 2400);
+          G.UI.toast(r.say || "You can see the whole playground from here!", "good", 2400);
         },
       },
       way(back, 2.4, o),
+    ];
+  }
+
+  /** Where the compass's yellow arm may stop: the quarter turns from "up", as on a map. */
+  const POINTS = [
+    "North! That way is the sea.",
+    "East! That way are the pony paddock and the mangroves.",
+    "South! That way is Downtown East.",
+    "West! That way are Gelam Bay and the kampung.",
+  ];
+
+  /** Turn the compass on its board: three rounds and a bit, slower and slower. */
+  function spinScene() {
+    const p = play();
+    const i = p.movers.findIndex((m) => m.id === "compass");
+    const first = [here(), ground(p.use.compass)];
+    const from = p.movers[i].angle % (2 * PI);
+    const quarter = Math.floor(Math.random() * 4);
+    const to = 6 * PI + (quarter * PI) / 2;
+    const face = Math.atan2(p.movers[i].at.x - first[1].x, p.movers[i].at.z - first[1].z);
+    return [
+      way(first, walkTime(first), { pose: "walk", start: () => film(face + 0.55, 4.2, 1.1) }),
+      {
+        dur: 2.6,
+        start() {
+          put(Object.assign({ heading: face, tilt: 0 }, first[1]));
+          G.Player.lock(S().player, null, "climb");
+          G.Audio.play("whee");
+        },
+        tick: (k) => PG().set(p, i, from + (to - from) * (1 - (1 - k) ** 3)),
+      },
+      {
+        dur: 1.1,
+        start() {
+          G.Player.lock(S().player, null, "hop");
+          G.Audio.play("good");
+          G.UI.toast(POINTS[quarter], "good", 3200);
+        },
+      },
     ];
   }
 
@@ -304,10 +356,11 @@
     if (what === "push") return pushOn();
     if (what === "off") return getOff();
     if (!ready()) return undefined;
-    run = { id: what, phase: "in", mover: -1, seat: 0, count: 0 };
+    run = { id: what, phase: "in", mover: -1, seat: 0, count: 0, play: play() };
     G.Player.lock(S().player, null, "idle");
-    if (what === "slide") Q().play(slideScene(), finish, "play");
-    else if (what === "dome") Q().play(domeScene(), finish, "play");
+    const r = play().rides[what];
+    if (r) Q().play(r.kind === "slide" ? slideScene(r) : domeScene(r), finish, "play");
+    else if (what === "compass") Q().play(spinScene(), finish, "play");
     else getOn(what);
     return undefined;
   }
@@ -335,9 +388,9 @@
 
   /** Once a frame: move the equipment, and the hero with it. */
   function update(dt) {
-    if (!play()) return;
+    if (!plays().length) return;
     clock += dt;
-    animate(dt);
+    plays().forEach((p) => (p === run.play || away(p) < ACTIVE) && animate(p, dt));
     if (run.phase !== "on") return;
     put(seated());
     const at = phase();
@@ -374,11 +427,12 @@
     heroOn,
     bodyAt,
     phase,
-    state: (i) => parts()[i].st,
+    state: (p, i) => parts(p)[i].st,
     clock: () => clock,
     riding: () => run.phase === "on",
     busy: () => run.id !== null,
-    sliding: () => run.id === "slide",
+    /** Is the hero on this climb or slide (a route of the playground) now? */
+    using: (r) => run.id === r.id && run.play !== undefined && run.play.rides[r.id] === r,
     debug,
   };
 })((window.KQ = window.KQ || {}));

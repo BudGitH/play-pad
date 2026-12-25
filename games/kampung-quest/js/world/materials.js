@@ -30,6 +30,7 @@
     paint: 3.2,
     wood: 1.4,
     soil: 1.6,
+    sand: 3.4,
     cladding: 4,
   };
 
@@ -78,6 +79,7 @@
       hedge: photo("hedge", 0.85, 0.6),
       wood: photo("wood", 0.68, 0.45),
       soil: photo("soil", 1.0, 0.8),
+      sand: photo("sand", 1.0, 0.8, { envMapIntensity: 0.35 }),
     };
   }
 

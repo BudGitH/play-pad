@@ -45,6 +45,12 @@
     BASIKAL: [keep("bell", "Bicycle bell", "Loceng basikal", 2, "bell", "#d9b23a")],
     PERMAINAN: [keep("wau", "Small wau kite", "Wau kecil", 3, "kite", "#e2503a")],
     "KEDAI GAMBAR": [keep("picture", "Harbour picture", "Gambar pelabuhan", 3, "frame", "#c98f3a")],
+    "KEDAI PANTAI": [
+      keep("bucket", "Bucket and spade", "Baldi dan penyodok", 3, "bucket", "#f2b632"),
+    ],
+    "KEDAI RUNCIT": [
+      keep("biscuit_tin", "Tin of little biscuits", "Tin biskut", 2, "jar", "#e8829a"),
+    ],
     TANAMAN: [keep("plant", "Pot plant", "Pokok pasu", 2, "plant", "#c4663a")],
     "KEDAI KOPI": [
       food("sh_coklat_panas", "Hot chocolate", "Coklat panas", 2, 8, 6),

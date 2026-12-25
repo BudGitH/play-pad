@@ -21,35 +21,47 @@
   /** Which seats children take: one swing, one end of the wheel and the duck stay free for the hero. */
   const FREE = { swing: (n) => n === 0, wheel: (n, s) => s === 0, duck: () => true };
 
-  /** The children's slots of the region's playground (empty without one). */
-  function slots(world) {
-    const p = world.play;
-    if (!p) return [];
+  /** The children's slots of the region's playgrounds. */
+  const slots = (world) => world.plays.flatMap(slotsOf);
+
+  /** The children's slots of one playground: on its seats, two (or one each) on its slides, one on a climb. */
+  function slotsOf(p) {
     const out = [];
     const add = (key, at, ride) =>
-      out.push({ id: "ride:" + key, kind: "play", x: at.x, z: at.z, heading: 0, ride });
+      out.push({
+        id: "ride:" + p.name + ":" + key,
+        kind: "play",
+        x: at.x,
+        z: at.z,
+        heading: 0,
+        ride: Object.assign({ p }, ride),
+      });
     p.movers.forEach((m, i) =>
       m.kind.seats.forEach((_, s) => {
         if (FREE[m.id] && FREE[m.id](m.n, s)) return;
         add(m.id + ":" + m.n + ":" + s, KQ.WorldParts.Playground.seat(p, i, s), { i, s });
       }),
     );
-    [0, 1].forEach((n) => add("slide:" + n, p.use.slide, { slide: n }));
-    if (p.dome) add("dome", p.use.dome, { dome: 1 });
+    const all = Object.values(p.rides);
+    const down = all.filter((r) => r.kind === "slide" && r.back);
+    [0, 1].forEach((n) => {
+      const r = down[n % down.length];
+      add(r.id + ":" + n, p.use[r.id], { slide: n, r });
+    });
+    all.filter((r) => r.kind === "climb").forEach((r) => add(r.id, p.use[r.id], { r }));
     return out;
   }
 
   /** A child on a moving seat; steps aside while the hero has it. */
   function seated(m, C) {
-    const p = C.world.play;
-    const { i, s } = m.slot.ride;
+    const { p, i, s } = m.slot.ride;
     const { id } = p.movers[i];
-    if (G.PlayRide.heroOn(i, s)) return aside(m, p.use[id], C);
-    G.PlayRide.kidOn(i, s);
+    if (G.PlayRide.heroOn(p, i, s)) return aside(m, p.use[id], C);
+    G.PlayRide.kidOn(p, i, s);
     const q = KQ.WorldParts.Playground.seat(p, i, s);
     Object.assign(m, G.PlayRide.bodyAt(q, G.CrowdMembers.seatDrop(m)));
     m.pose = POSE[id];
-    const st = G.PlayRide.state(i);
+    const st = G.PlayRide.state(p, i);
     if (st.kind !== "wheel") m.phase = st.phase / (Math.PI * 2);
     return true;
   }
@@ -67,11 +79,10 @@
 
   /** Round and round the slide: up, sit, down, off and back; waits at the foot while the hero slides. */
   function sliding(m, dt, C) {
-    const r = C.world.play.slide;
-    const n = m.slot.ride.slide;
+    const { r, slide: n } = m.slot.ride;
     if (m.roundT === undefined) m.roundT = (n * M().TOTAL) / 2 + 1.5;
     const now = M().round(m.roundT);
-    const wait = G.PlayRide.sliding() && now.leg === "back" && now.k > 0.88 - 0.3 * n;
+    const wait = G.PlayRide.using(r) && now.leg === "back" && now.k > 0.88 - 0.3 * n;
     if (!wait) m.roundT += dt;
     const { leg, k } = M().round(m.roundT);
     const line = { up: r.up.concat(r.over || []), down: r.down, back: r.back }[leg];
@@ -89,15 +100,14 @@
     if (leg !== "up" && leg !== "down" && leg !== "sit") m.y = C.world.heightAt(m.x, m.z);
   }
 
-  /** Up the dome a bit, look around, down a bit; on the far side from the hero's way up. */
-  function onDome(m, C) {
-    const r = C.world.play.dome;
-    const it = C.world.play.items.find((q) => q.id === "dome");
+  /** Up a bit, look around, down a bit: on the dome's far side from the hero's way up, on a net beside it. */
+  function onClimb(m) {
+    const { r } = m.slot.ride;
     const k = 0.42 + 0.3 * Math.sin(m.t * 0.35);
-    const at = M().along(r.up, k);
+    const at = M().along(r.kid || r.up, k);
+    if (r.kid) Object.assign(m, { x: at.x, y: at.y, z: at.z, heading: at.heading, tilt: 0 });
     // the same line, half-way round the dome
-    Object.assign(m, { x: 2 * it.x - at.x, y: at.y, z: 2 * it.z - at.z, tilt: 0 });
-    m.heading = at.heading + Math.PI;
+    else Object.assign(m, { x: 2 * r.x - at.x, y: at.y, z: 2 * r.z - at.z, heading: at.heading + Math.PI, tilt: 0 }); // prettier-ignore
     m.pose = "climb";
     m.rate = 0.9 * Math.abs(Math.cos(m.t * 0.35));
   }
@@ -109,10 +119,10 @@
     const { ride } = m.slot;
     let own = false;
     if (ride.slide !== undefined) sliding(m, dt, C);
-    else if (ride.dome) onDome(m, C);
+    else if (ride.r) onClimb(m);
     else own = seated(m, C);
     if (!own) m.phase = (m.phase + dt * m.rate) % 1;
-    m.floor = C.world.play.y; // where the soft shadow lies while the child is up in the air
+    m.floor = ride.p.y; // where the soft shadow lies while the child is up in the air
     m.show = U.damp(m.show, m.leaving ? 0 : 1, 6, dt);
   }
 

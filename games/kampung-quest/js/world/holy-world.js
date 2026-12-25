@@ -64,7 +64,7 @@
     const pigeons = P.HolyPigeons.build(group, mats);
     P.HolyWater.build(group); // fountains, the oasis pond and the Zamzam streams: 3 draw calls
     ctx.cooking = P.Cook.finish(group, mats, ctx); // the kitchens' fire, smoke and turning spits
-    if (ctx.play) P.Playground.movers(group, null, ctx.play); // the garden's swings, wheel and riders: 1 draw call
+    (ctx.plays || []).forEach((play) => P.Playground.movers(group, null, play)); // the garden's swings, wheel and riders: 1 draw call
     const hl = halos(ctx);
     if (hl) group.add(hl);
     edges(ctx.colliders, P.HolyMadinah.BOUNDS);

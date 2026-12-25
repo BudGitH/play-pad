@@ -147,7 +147,7 @@
     const b = L.bounds;
     const lines = [];
     [-SW, SW].forEach((c) => {
-      lines.push({ axis: "x", c, from: b.x0 + 1.5, to: b.x1 - 1.5 });
+      lines.push({ axis: "x", c, from: b.x0 + 1.5, to: L.road.x1 - 1.5 });
       lines.push({ axis: "z", c, from: b.z0 + 1.5, to: b.z1 - 1.5 });
     });
     return lines;
@@ -192,7 +192,7 @@
     [-SW, SW].forEach((a) => [-SW, SW].forEach((b) => g.node(a, b)));
     const b = L.bounds;
     [-SW, SW].forEach((c) => {
-      [b.x0 + 1.5, b.x1 - 1.5].forEach((e) => g.node(e, c));
+      [b.x0 + 1.5, L.road.x1 - 1.5].forEach((e) => g.node(e, c));
       [b.z0 + 1.5, b.z1 - 1.5].forEach((e) => g.node(c, e));
     });
     ROADS = [0, L.centre.ns.x];

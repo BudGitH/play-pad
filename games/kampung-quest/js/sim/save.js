@@ -39,8 +39,10 @@
   const LOOK_KEY = "kampung-quest:look";
   /** The walkable world is about +/-72 m (edge colliders); a saved position must sit inside it. */
   const WORLD_HALF = REGION ? 1000 : 70;
-  /** The kampung world grew east into the town centre and Gelam Bay (x to about 372 m). */
-  const WORLD_X = REGION ? 1000 : 371;
+  /** Pasir Ris reaches farther north than the rest of the town (z to -262 m, from x 478 on; PLAY-036). */
+  const NORTH = REGION ? null : { x: 478, z: -282 };
+  /** The kampung world grew east into the town centre Gelam Bay and Pasir Ris (x to 892 m). */
+  const WORLD_X = REGION ? 1000 : 890;
   const MAX_REV = 1e9;
   /**
    * The revision this tab last loaded or wrote (tab-local: every page has its own copy of this
@@ -164,7 +166,8 @@
     if (!isObject(raw)) return null;
     const x = clampNumber(raw.x, -1e6, 1e6, NaN);
     const z = clampNumber(raw.z, -1e6, 1e6, NaN);
-    const inside = x >= -WORLD_HALF && x <= WORLD_X && Math.abs(z) <= WORLD_HALF;
+    const zMin = NORTH && x > NORTH.x ? NORTH.z : -WORLD_HALF;
+    const inside = x >= -WORLD_HALF && x <= WORLD_X && z >= zMin && z <= WORLD_HALF;
     return Number.isNaN(x) || Number.isNaN(z) || !inside ? null : { x, z };
   }
 

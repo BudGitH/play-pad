@@ -65,9 +65,10 @@
     },
     duck: { parts: ["rider_duck"], pivot: [0, 0.02, 0], axis: "z", seats: [[-0.1, 0.54, 0, PI / 2]] },
     boat: { parts: ["rider_boat"], pivot: [0, 0.02, 0], axis: "z", seats: [[-0.1, 0.54, 0, PI / 2]] },
+    compass: { parts: ["b483_compass"], pivot: [0, 1.6, 0], axis: "z", seats: [] },
   }; // prettier-ignore
 
-  /** The two playgrounds: { y: the floor's height, items: [{ id, kind, x, z, rot }] }. */
+  /** The playgrounds (block-play.js adds the one of block 483): { y: the floor's height, items: [{ id, kind, x, z, rot }] }. */
   const PLACES = {
     kampung: {
       y: 0.17,
@@ -96,6 +97,13 @@
   };
 
   const slide = (it) => (it.tower ? TOWER : ELEPHANT);
+
+  /** What one can climb on an item: [{ id, kind: "slide" | "climb", climb, up, over, down, off, back, use }]. */
+  function ridesOf(it) {
+    if (it.rides) return it.rides;
+    if (it.id === "slide") return [Object.assign({ id: "slide", kind: "slide" }, slide(it))];
+    return it.id === "dome" ? [Object.assign({ id: "dome", kind: "climb" }, DOME)] : [];
+  }
 
   /** A point of an item's own axes in the world. */
   function toWorld(it, p, y) {
@@ -137,6 +145,7 @@
     swing: ["play_frame", [[-2.05, -1, 2.05, 1]]],
     seesaw: ["play_pivot", [[-1.95, -0.3, 1.95, 0.3]]],
     wheel: [null, [[-1, -1, 1, 1]]],
+    compass: [null, []],
     duck: [null, [[-0.5, -0.3, 0.55, 0.3]]],
     boat: [null, [[-0.5, -0.3, 0.55, 0.3]]],
   };
@@ -146,7 +155,7 @@
     const spec = PLACES[name];
     const play = { name, y: spec.y, poi: spec.poi, items: spec.items, movers: [] };
     spec.items.forEach((it) => {
-      const big = it.id === "slide" ? slide(it) : it.id === "dome" ? DOME : null;
+      const big = it.id === "slide" ? slide(it) : it.id === "dome" ? DOME : it.model ? it : null;
       const [model, boxes] = big ? [big.model, big.boxes] : STILL[it.id];
       if (model) P.Env.put(B, model, it.x, spec.y, it.z, it.rot);
       if (big || it.rot === 0) solids(ctx, it, boxes);
@@ -158,18 +167,28 @@
 
   /** The ways up and down the slide and the dome, in the world, and where each ride is used from. */
   function routes(play) {
-    const out = { slide: null, dome: null, use: {} };
+    const out = { rides: {}, use: {} };
     play.items.forEach((it) => {
       const w = (p) => toWorld(it, p, play.y);
-      const big = it.id === "slide" ? slide(it) : it.id === "dome" ? DOME : null;
-      if (big) {
-        const r = { climb: big.climb, rot: it.rot };
-        ["up", "over", "down", "back"].forEach((k) => (r[k] = big[k] ? big[k].map(w) : null));
-        if (big.off) r.off = w(big.off);
-        out[it.id] = r;
-      }
+      const rides = ridesOf(it);
+      rides.forEach((q) => {
+        const r = {
+          id: q.id,
+          kind: q.kind,
+          climb: q.climb,
+          rot: it.rot,
+          x: it.x,
+          z: it.z,
+          say: q.say,
+        };
+        ["up", "over", "down", "back", "kid"].forEach((k) => (r[k] = q[k] ? q[k].map(w) : null));
+        if (q.off) r.off = w(q.off);
+        out.rides[q.id] = r;
+        out.use[q.id] = w(q.use);
+      });
+      if (rides.length) return;
       const near = { swing: pt(0, 0, 1.35), seesaw: pt(0, 0, 0.75), wheel: pt(0, 0, 1.45) }[it.id];
-      out.use[it.id] = w(big ? big.use : near || pt(0, 0, 1.1 * (it.side || 1)));
+      out.use[it.id] = w(it.use || near || pt(0, 0, 1.1 * (it.side || 1)));
     });
     return out;
   }

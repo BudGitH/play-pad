@@ -26,12 +26,14 @@
   const KERB_LANE = 1.9;
   /** Where it leaves and enters town (the west end x = -END_W, the east end x = END_E), its cruising speed (m/s), how long it waits with the doors open (s). */
   const END_W = 70;
-  const END_E = 362;
+  const END_E = 694;
   const CRUISE = 7;
   /** Out of the hero's sight (m from him) it makes up time (m/s), so nobody waits much longer now that the road is twice as long. */
   const FAR = 95;
   const FAR_CRUISE = 13;
   const DWELL = 8;
+  /** With the hero aboard and staying on, the doors stay open only this long (s). */
+  const DWELL_RIDER = 3.5;
   /** The bus waits at most this long (s) beyond DWELL for people still walking up to it. */
   const WAIT_MORE = 6;
   /** Held this long (s) by someone beside its path, the bus creeps past at CREEP m/s (see creepCap). */
@@ -96,7 +98,7 @@
    * The stops of one run in driving order ([{ id, x }], x = the bus's middle when its front door is at the shelter):
    * westbound the town centre stop (south side) then the kampung stop; eastbound the town centre stop on the north
    * side (the bus's left doors face the pavement either way); eastbound it first serves the kampung's north-side stop. PLAY-018.
-   * Gelam Bay (PLAY-033) is the first stop westbound and the last one eastbound.
+   * Gelam Bay (PLAY-033) and Pasir Ris (PLAY-036) are the first stops westbound and the last ones eastbound.
    */
   function routeOf(dir) {
     const c = KQ.WorldParts.LAYOUT.centre;
@@ -106,8 +108,10 @@
         { id: "bus_stop_n", x: mid(c.busStops[2]) - DOOR },
         { id: "bus_town_n", x: mid(c.busStops[1]) - DOOR },
         { id: "bus_bay_n", x: mid(c.busStops[4]) - DOOR },
+        { id: "bus_pasir_n", x: mid(c.busStops[6]) - DOOR },
       ];
     return [
+      { id: "bus_pasir", x: mid(c.busStops[5]) + DOOR },
       { id: "bus_bay", x: mid(c.busStops[3]) + DOOR },
       { id: "bus_town", x: mid(c.busStops[0]) + DOOR },
       { id: "bus_stop", x: stopX() },
@@ -266,14 +270,17 @@
     sim.x = nx;
     sim.z = nz;
     if (target() && before(sim.x, target()) < 0.05 && sim.speed < 0.25) arrive();
-    if (B.dir * sim.x > exitX(B.dir) * B.dir) leave();
+    if (B.dir * sim.x > exitX(B.dir) * B.dir) {
+      leave();
+      if (B.rider) enter(true); // the hero stays on: the bus turns round at the end of the line
+    }
   }
 
   /** At the stop: stand still, kneel, open the doors and plan who gets off and on. */
   function arrive() {
     B.sim.speed = 0;
     B.state = "stop";
-    B.t = DWELL;
+    B.t = B.rider ? DWELL_RIDER : DWELL;
     B.elapsed = 0;
     B.stops += 1;
     G.VehicleSound.cue("kneel", B.sim);
@@ -328,8 +335,9 @@
     B.mesh.group.visible = true;
     B.pending = B.leaving = 0;
     B.reserved = [];
-    B.trip += 1; // each time round it comes in the next livery
     KQ.Figures.Vehicles.rest(B.mesh);
+    if (B.rider) return;
+    B.trip += 1; // each time round it comes in the next livery
     KQ.Figures.Vehicles.repaint(B.mesh, KQ.VehicleColours.pick("bus", "bus", B.trip).color);
     G.Occupants.fillBus(B.car, 2 + Math.floor(G.Occupants.rng() * 4));
   }
@@ -425,6 +433,28 @@
     return true;
   }
 
+  /** The stop of `town` (the first part of its stops' ids) in one direction's route: its place in the list, or -1. */
+  const stopIn = (route, id) => route.findIndex((s) => s.id.replace(/_n$/, "") === id);
+
+  /** The hero skips the ride: the bus is put just before the stop `id` (without its "_n"), on whichever side it reaches first. */
+  function jumpTo(id) {
+    const ahead = stopIn(B.route, id) - (B.state === "stop" ? B.next + 1 : B.next);
+    if (ahead < 0) {
+      B.dir = -B.dir;
+      B.route = routeOf(B.dir);
+    }
+    const at = stopIn(B.route, id);
+    if (at < 0) return null;
+    B.next = at;
+    B.state = "drive";
+    B.doors = 0;
+    B.pending = B.leaving = 0;
+    B.sim.heading = B.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    KQ.Figures.Vehicles.rest(B.mesh);
+    skipToStop();
+    return B.route[at].id;
+  }
+
   /** What the ride needs to know: the stop it stands at (or null), the next one, its doors and who is where. */
   function stopInfo() {
     const here = B.state === "stop" && B.route[B.next] ? B.route[B.next] : null;
@@ -433,6 +463,7 @@
       state: B.state,
       here: here ? here.id : null,
       next: here && B.route[B.next + 1] ? B.route[B.next + 1].id : null,
+      heading: B.state === "drive" && target() ? target().id : null,
       nextIndex: B.next + 1,
       doors: B.doors,
       dir: B.dir,
@@ -517,6 +548,7 @@
     summon,
     setRider,
     skipToStop,
+    jumpTo,
     stopInfo,
     obstacle,
     emitter,

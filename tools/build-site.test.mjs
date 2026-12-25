@@ -9,19 +9,32 @@ import { build, hidden, pack, split } from "./build-site.mjs";
 const tag = (n) => `    <script src="js/${n}.js"></script>\n`;
 
 /** A tiny game folder; `middle` stands between its scripts. Returns what `pack` makes of it. */
-function packed({ middle = "", bar = "const all = 470;", names = ["a", "b", "c"] } = {}) {
+function packed(o = {}) {
+  const { middle = "", last = "", style = "", css = "a { color: red }" } = o;
+  const { bar = "const all = 470;", names = ["a", "b", "c"] } = o;
   const dir = mkdtempSync(join(tmpdir(), "pack-"));
   mkdirSync(join(dir, "js"));
   names.forEach((n) =>
     writeFileSync(join(dir, "js", n + ".js"), `window.order.push("${n}") // end`),
   );
-  writeFileSync(join(dir, "one.css"), "a { color: red }");
+  writeFileSync(join(dir, "one.css"), css);
   writeFileSync(join(dir, "two.css"), "a { color: blue }");
-  const styles = ["one", "two"].map((n) => `    <link rel="stylesheet" href="${n}.css" />\n`);
+  const [one, two] = ["one", "two"].map((n) => `    <link rel="stylesheet" href="${n}.css" />\n`);
   const preload = `    <link rel="preload" href="three.min.js" as="script" />\n`;
   const inline = `    <script>\n      ${bar}\n    </script>\n`;
   const [first, ...rest] = names.map(tag);
-  const html = [...styles, preload, inline, first, middle, ...rest, "    <script>go()</script>\n"];
+  const html = [
+    one,
+    style,
+    two,
+    preload,
+    inline,
+    first,
+    middle,
+    ...rest,
+    last,
+    "    <script>go()</script>\n",
+  ];
   writeFileSync(join(dir, "index.html"), html.join(""));
   try {
     return pack(dir);
@@ -55,12 +68,19 @@ test("a pack's name follows its content", () => {
 });
 
 test("anything unexpected in the page stops the build", () => {
-  assert.throws(() => packed({ middle: "    <script>early()</script>\n" }), /between/);
-  assert.throws(
-    () => packed({ middle: `    <script defer src="js/x.js"></script>\n` }),
-    /not packed/,
-  );
-  assert.throws(() => packed({ bar: "" }), /loading bar/);
+  const stops = (page, why) => assert.throws(() => packed(page), why);
+  stops({ middle: "    <script>early()</script>\n" }, /between the game/);
+  stops({ middle: `    <script defer src="js/x.js"></script>\n` }, /between the game/);
+  stops({ last: `    <script src="js/x.js" defer></script>\n` }, /not packed/);
+  stops({ style: "    <style>a { color: green }</style>\n" }, /between the style/);
+  stops({ css: "a { background: url(assets/a.webp) }" }, /wrong place/);
+  stops({ bar: "" }, /loading bar/);
+});
+
+test("a script tag in a comment stays dead, a picture inside the stylesheet is fine", () => {
+  const middle = `    <!--\n    <script src="js/gone.js"></script>\n    -->\n`;
+  const { files } = packed({ middle, css: 'a { background: url("data:image/svg+xml,x") }' });
+  assert.ok(![...files.values()].join().includes("gone"));
 });
 
 test("split keeps the order and gives runs of about the same size", () => {
@@ -76,7 +96,8 @@ test("what _redirects hides from visitors is known; other redirects are not touc
   assert.deepEqual(hidden(text), ["docs", "games/a/CLAUDE.md"]);
 });
 
-test("the build never empties a folder outside the repository, nor the repository", () => {
+test("the build empties nothing but dist", () => {
   assert.throws(() => build(tmpdir()), /refusing/);
-  assert.throws(() => build(join(import.meta.dirname, "..")), /refusing/);
+  for (const path of ["..", "../games", "../.git", "../dist-old", "../dist/.."])
+    assert.throws(() => build(join(import.meta.dirname, path)), /refusing/);
 });

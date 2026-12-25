@@ -4,7 +4,7 @@
 // minified packs, and its stylesheets into one, so that a phone asks for a handful of files instead of 500. The sources
 // stay the truth: development, tests and file:// use them as they are, and nothing generated here is committed.
 //
-//   node tools/build-site.mjs [out]     (out: dist, always emptied first; it must lie inside the repository)
+//   node tools/build-site.mjs [out]     (out: dist, always emptied first; it must be dist or lie inside it)
 //
 // Packs are named by their content, so a browser keeps them for good (_headers: /games/kampung-quest/pack/*) and a new
 // release has new names. Anything unexpected in the page stops the build: Cloudflare then keeps the last good release.
@@ -78,7 +78,8 @@ function minified(dir, name, loader) {
  * @param dir the game's folder. @returns { html, files: Map(path in the game's folder -> text) }
  */
 export function pack(dir) {
-  const html = readFileSync(join(dir, "index.html"), "utf8");
+  // without the comments: a script tag in one of them must not come to life
+  const html = readFileSync(join(dir, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
   const files = new Map();
   const put = (stem, ext, text) => {
     const name = `pack/${stem}-${hashOf(text)}.${ext}`;
@@ -88,6 +89,9 @@ export function pack(dir) {
   const scripts = [...html.matchAll(SCRIPT)].map((m) => minified(dir, m[1], "js"));
   const styles = [...html.matchAll(STYLE)].map((m) => minified(dir, m[1], "css"));
   if (!scripts.length || !styles.length) throw new Error("index.html: no scripts or styles found");
+  // the joined stylesheet lies in another folder than its sources
+  const moved = styles.find((f) => /url\((?!["']?(data:|#))/.test(f.code));
+  if (moved) throw new Error(`${moved.name}: a url() would point to the wrong place in the pack`);
   const js = split(scripts, PACKS).map((p, i) =>
     put(`code-${i + 1}`, "js", p.map((f) => f.code.trimEnd()).join("\n;") + "\n"),
   );
@@ -106,16 +110,19 @@ export function pack(dir) {
   return { html: out, files };
 }
 
-/** Nothing may stand between two packed scripts that the packs would jump over, and none may be left behind. */
+/** Nothing may stand between the first and the last tag of a kind: packing them would change the order. */
+function onlyTags(html, pattern, what) {
+  const tags = [...html.matchAll(pattern)];
+  const last = tags.at(-1);
+  const between = html.slice(tags[0].index, last.index + last[0].length).replace(pattern, "");
+  if (between.trim()) throw new Error(`index.html: something stands between the ${what}`);
+}
+
+/** Stop where packing would change what the page does. */
 function check(html, out, packs) {
+  onlyTags(html, SCRIPT, "game's scripts");
+  onlyTags(html, STYLE, "stylesheets");
   if (/<script[^>]*src="js\//.test(out)) throw new Error("index.html: a script tag was not packed");
-  const from = html.indexOf('<script src="js/');
-  const to = html.lastIndexOf('<script src="js/');
-  const between = html.slice(from, to).replace(/<!--[\s\S]*?-->/g, "");
-  if (between.replace(/<script src="js\/[^"]+"><\/script>/g, "").trim())
-    throw new Error(
-      "index.html: something stands between the game's scripts; packing would change the order",
-    );
   packs.forEach((n) => {
     if (out.split(`src="${n}"`).length !== 2) throw new Error(`index.html: ${n} is not there once`);
   });
@@ -130,8 +137,8 @@ export function hidden(redirects) {
 
 /** Copy the site to `out` and pack the game there. */
 export function build(out) {
-  const inside = relative(ROOT, out);
-  if (!inside || inside.startsWith("..")) throw new Error(`refusing to empty ${out}`);
+  const [top] = relative(ROOT, out).split(sep);
+  if (top !== "dist") throw new Error(`refusing to empty ${out}: not in dist/`);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const leaveOut = new Set(NOT_SITE.concat(hidden(readFileSync(join(ROOT, "_redirects"), "utf8"))));

@@ -1,0 +1,160 @@
+// Browser spec for the start of Kampung Quest (PLAY-039): Start is there long before the whole town is; the rest is
+// built while the player reads the title card or already walks about, and ends as exactly the town a full build makes.
+// - Start is there while the stream still runs, for both places, and the final town equals a full build;
+// - pressing Start at once gives a complete first view: ground, walls, the first neighbour, no missing piece near by;
+// - the stream ends: every mesh, neighbour, seat, crowd spot, car and the bus are there, with no error on the way;
+// - a saved game far from the default spot starts where the player was, with that place built;
+// - a model file that cannot be loaded costs its models, not the game.
+// Times are not checked here: software GL on a shared runner says nothing about a phone. The order of things is.
+// Run: npx playwright test tests/kampung-quest-startup.spec.mjs
+import { test, expect } from "@playwright/test";
+
+const GAME = "/games/kampung-quest/index.html?autoq=0&q=low";
+const NEAR = 45; // metres; everything this close must be there at Start (js/world/stream.js: NEAR = 60)
+test.use({ viewport: { width: 390, height: 700 }, hasTouch: true });
+
+/** Collect page errors and console errors; the ones a test provokes itself are named in `expected`. */
+function watch(page, expected = /^$/) {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on(
+    "console",
+    (m) => m.type() === "error" && !expected.test(m.text()) && errors.push(m.text()),
+  );
+  return errors;
+}
+
+const loaded = (page) =>
+  page.waitForFunction(() => window.__kq && window.__kq.loaded, null, { timeout: 90_000 });
+const streamed = (page) =>
+  page.waitForFunction(() => window.__kq.stream().state !== "busy", null, { timeout: 110_000 });
+
+/** What the town consists of, as one comparable object. */
+function census(page) {
+  return page.evaluate(() => {
+    const { S, Seats } = window.KQ.Game;
+    const meshes = {};
+    S.world.group.traverse(function (o) {
+      if (!o.isMesh || o.isInstancedMesh) return;
+      const g = o.geometry;
+      const n = (g.index || g.attributes.position).count;
+      meshes[o.name] = (meshes[o.name] || 0) + n;
+    });
+    return {
+      meshes,
+      colliders: S.world.colliders.length,
+      cast: S.npcs.agents.map((a) => a.id).sort(),
+      seats: S.npcs.seats.length,
+      badSeats: Seats.rejected.length,
+      spots: S.crowd.slots.length,
+      vehicles: window.__kq.vehicles().ready,
+    };
+  });
+}
+
+for (const region of ["kampung", "haramain"]) {
+  test(`${region}: Start comes first, then the rest, and it ends as the same town as a full build`, async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(300_000);
+    const errors = watch(page);
+    await page.goto(`${GAME}&region=${region}`);
+    await loaded(page);
+    await expect(page.locator("#kqStart")).toBeEnabled();
+    const early = await page.evaluate(() => window.__kq.stream());
+    expect(early.state, "Start does not wait for the whole town").toBe("busy");
+    await streamed(page);
+    const grown = await census(page);
+    const stream = await page.evaluate(() => window.__kq.stream());
+    expect(stream).toMatchObject({ state: "done", meshes: 0, cast: 0 });
+    expect(errors).toEqual([]);
+    await page.close();
+
+    const full = await context.newPage();
+    await full.goto(`${GAME}&region=${region}&stream=0`);
+    await loaded(full);
+    expect(await full.evaluate(() => window.__kq.stream().state)).toBe("off");
+    expect(grown).toEqual(await census(full));
+  });
+}
+
+test("Start pressed at once: the place round the hero is complete, and the town grows during play", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors = watch(page);
+  await page.goto(GAME);
+  await loaded(page);
+  const missing = await page.evaluate(function (near) {
+    document.getElementById("kqStart").click();
+    return window.KQ.WorldParts.Stream.missing(near);
+  }, NEAR);
+  expect(missing, "scenery near the hero that is not there yet").toEqual([]);
+  expect(await page.evaluate(() => window.__kq.ready)).toBe(true);
+  expect(await page.evaluate(() => window.__kq.npc("nenek") !== null)).toBe(true);
+  await streamed(page);
+  await page.waitForFunction(() => window.__kq.crowd().active > 20, null, { timeout: 60_000 });
+  expect(await page.evaluate(() => window.__kq.stream().state)).toBe("done");
+  expect(await page.evaluate(() => window.KQ.Game.Warm.waiting().length), "held back").toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("a saved game starts where the player was, with that place built", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watch(page);
+  await page.goto(GAME + "&still=1");
+  await loaded(page);
+  const at = await page.evaluate(function () {
+    document.getElementById("kqStart").click();
+    const { S, Loop, Player } = window.KQ.Game;
+    const [x, z] = [104, 6]; // by the town bus stop, 150 m from the void deck
+    Player.place(S.player, x, z, 0, S.world.heightAt);
+    Loop.save();
+    return { x: S.player.pos.x, z: S.player.pos.z };
+  });
+  await page.goto(GAME);
+  await loaded(page);
+  const now = await page.evaluate(function (near) {
+    const missing = window.KQ.WorldParts.Stream.missing(near);
+    document.getElementById("kqStart").click();
+    const { x, z } = window.KQ.Game.S.player.pos;
+    return { missing, x, z };
+  }, NEAR);
+  expect(now.missing).toEqual([]);
+  expect(Math.hypot(now.x - at.x, now.z - at.z)).toBeLessThan(3);
+
+  await page.goto(GAME);
+  await loaded(page);
+  const x = await page.evaluate(function () {
+    document.getElementById("kqNew").click(); // the first press asks who the hero is
+    document.getElementById("kqNew").click();
+    return window.KQ.Game.S.player.pos.x;
+  });
+  expect(x, "a new game begins in the void deck, not at the save").toBeLessThan(0);
+  // what needs a model file that is still on its way follows as soon as it is there
+  await page.waitForFunction((near) => !window.KQ.WorldParts.Stream.missing(near).length, NEAR, {
+    timeout: 20_000,
+  });
+  expect(errors).toEqual([]);
+});
+
+const LOST = {
+  "scenery and vehicles": /env-data-(gelam|green|town|play)\.js|vehicle-data-seal\.js/,
+  "the crowd's bodies": /crowd-body-data\.js/,
+};
+for (const [what, lost] of Object.entries(LOST))
+  test(`files that cannot be loaded cost their models, not the game: ${what}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = watch(page, /Failed to load resource/);
+    await page.route(lost, (route) => route.abort());
+    await page.goto(GAME);
+    await loaded(page);
+    await streamed(page);
+    const s = await page.evaluate(() => window.__kq.stream());
+    expect(s).toMatchObject({ state: "done", cast: 0, meshes: 0 });
+    await page.evaluate(() => document.getElementById("kqStart").click());
+    await page.waitForTimeout(6000); // traffic and bus try to come
+    expect(await page.evaluate(() => window.__kq.ready)).toBe(true);
+    expect(errors).toEqual([]);
+  });

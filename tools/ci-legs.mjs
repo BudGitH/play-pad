@@ -226,9 +226,9 @@ export const LEGS = [
   },
   {
     id: "visits",
-    name: "KQ visits: the clinic, an experience in every shop",
-    // local seconds x 1.5 (2026-12-24), not measured in CI yet
-    steps: [kq({ visits: 170, clinic: 60 })],
+    name: "KQ visits: the clinic, an experience in every shop; start-up",
+    // local seconds x 1.5 (visits, clinic 2026-12-24; startup 2026-12-25), not measured in CI yet
+    steps: [kq({ visits: 170, clinic: 60, startup: 220 })],
   },
   {
     id: "nightly",

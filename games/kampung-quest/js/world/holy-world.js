@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: holy-world.js
- * PURPOSE: Builds the Haramain world (KQ.Holy.buildWorld): the same contract object as the
+ * PURPOSE: Builds the Haramain world (KQ.Holy.buildSteps): the same contract object as the
  *          kampung's KQ.World.build (pois, colliders, walkGraph, interactables, update,
  *          setQuality, setShadowTarget, heightAt, ...) for Makkah and Madinah together. The
  *          sky, sun, shadows and night glow are the kampung's own modules (sky.js, lighting.js),
@@ -72,20 +72,24 @@
     return { pigeons, hl };
   }
 
-  /** The scenery steps, in order; each is named so the debug hook can list what exists. */
-  function steps(c, out) {
+  /** The scenery steps, in order, with a pause after each; each is named so the debug hook can list what exists. */
+  function* steps(c, out) {
     const list = [
-      ["haram", () => P.HolyHaram.build(c)],
-      ["makkah", () => Object.assign(out, P.HolyMakkah.build(c))],
-      ["nabawi", () => P.HolyNabawi.build(c)],
-      ["nabawiInside", () => P.HolyNabawiInside.build(c)],
-      ["madinah", () => (out.mad = P.HolyMadinah.build(c))],
+      ["haram", () => void P.HolyHaram.build(c)],
+      ["makkah", () => P.HolyMakkah.build(c)],
+      ["nabawi", () => void P.HolyNabawi.build(c)],
+      ["nabawiInside", () => void P.HolyNabawiInside.build(c)],
+      ["madinah", () => P.HolyMadinah.build(c)],
     ];
     const done = [];
-    list.forEach((s) => {
-      s[1]();
-      done.push(s[0]);
-    });
+    for (const [name, build] of list) {
+      const parts = build(); // the two cities pause between their quarters
+      const made = parts && (yield* parts);
+      if (name === "makkah") Object.assign(out, made);
+      if (name === "madinah") out.mad = made;
+      done.push(name);
+      yield;
+    }
     return done;
   }
 
@@ -102,7 +106,7 @@
     // Madinah's west hill ring would sit on Makkah's east ground (x ~ 300): the hills between the cities are Makkah's.
     const madHills = out.mad.hills.filter((h) => h.x > 470);
     P.HolyRocks.mountains(group, mats, out.hills.concat(madHills));
-    P.HolyMina.tentMesh(group, mats, out.tents);
+    P.Stream.whenSet("madinah", group, () => P.HolyMina.tentMesh(group, mats, out.tents));
     P.HolyArafah.pebbleMesh(group, mats, out.pebbles);
     const ctx = { colliders };
     const mk = P.HolyMakkah.BOUNDS;
@@ -442,18 +446,13 @@
   /** The train is its own group, because it moves; it is the last model built, so the decoded shapes can go. */
   function addTrain(scene, kit) {
     const rail = P.HolyRail.build(kit);
-    P.Env.release();
+    if (!P.Stream.pending()) P.Env.release();
     scene.add(rail.group);
     return rail;
   }
 
-  /**
-   * Build the whole Haramain world once.
-   * @param scene the THREE scene; opts { quality, renderer, assetBase } like KQ.World.build.
-   * @returns the world object (update, heightAt, pois, colliders, walkGraph, ...).
-   */
-  function buildWorld(scene, opts) {
-    opts = opts || {};
+  /** The ground, the buildings and the furniture of both cities, as merged meshes in one group. */
+  function* holyScenery(opts) {
     const kit = holyKit(opts);
     const B = new P.Batch(Object.assign({}, P.Materials.UV_SCALES, P.HolyKit.UV), CHUNK);
     B.floors = [];
@@ -461,9 +460,24 @@
     group.name = "holyWorld";
     const ctx = { B, colliders: [], lamps: [], mats: kit.mats, atlas: kit.atlas };
     const out = {};
-    const sites = steps(ctx, out);
+    yield;
+    const sites = yield* steps(ctx, out);
     instanced(group, kit.mats, out, ctx.colliders);
-    B.build(kit.mats, group);
+    yield P.Stream.sets(["play"]); // the garden's swings (`extras`)
+    yield P.Stream.nearSets(B);
+    B.build(kit.mats, group, true);
+    yield;
+    return { kit, B, group, ctx, out, sites };
+  }
+
+  /**
+   * Build the Haramain world, in steps (KQ.World.build runs them; far meshes are left to P.Stream).
+   * @param scene the THREE scene; opts { quality, renderer, assetBase } like KQ.World.build.
+   * @returns the world object (update, heightAt, pois, colliders, walkGraph, ...).
+   */
+  function* buildSteps(scene, opts) {
+    const c = yield* holyScenery(opts);
+    const { kit, B, group, ctx, out, sites } = c;
     const { pigeons, hl } = extras(group, ctx, kit.mats);
     freeze(group);
     scene.add(group);
@@ -485,6 +499,8 @@
       herd: out.herd,
       home: makeHome(scene, kit, nav),
     });
+    KQ.World.helpers.letGrow(s);
+    yield;
     setCity(s, "makkah");
     const api = runtime(s);
     applyTime(s, s.minute);
@@ -503,6 +519,6 @@
     };
   }
 
-  Holy.buildWorld = buildWorld;
+  Holy.buildSteps = buildSteps;
   Holy.titleCamera = titleCamera;
 })((window.KQ = window.KQ || {}));

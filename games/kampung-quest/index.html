@@ -135,10 +135,31 @@
       window.KQ = window.KQ || {};
       window.KQ.ASSET_BASE = "assets/";
       window.KQ.CAN_FETCH = location.protocol !== "file:";
+      // The bar moves from the first file on, before any of the game's own code is there (PLAY-039); boot-ui.js goes on.
+      (function () {
+        const bar = document.getElementById("kqBar");
+        const say = document.getElementById("kqLoadStatus");
+        const all = 470; // about how many scripts there are; only the pace of the bar depends on it
+        let n = 0;
+        document.addEventListener(
+          "load",
+          function (e) {
+            if (e.target.tagName !== "SCRIPT" || window.KQ.Game?.Boot?.ready) return;
+            const pct = Math.min(30, Math.round((++n / all) * 30));
+            if (pct <= (parseFloat(bar.style.width) || 0)) return;
+            bar.style.width = pct + "%";
+            say.textContent = "Opening the kampung... " + pct + "%";
+          },
+          true,
+        );
+      })();
     </script>
     <script src="three.min.js"></script>
     <!-- data -->
     <script src="js/data/region.js"></script>
+    <!-- the big generated files (js/*-data*.js) have no tag here: KQ.Files loads them; after adding one: npm run kq:files -->
+    <script src="js/data/file-tables.js"></script>
+    <script src="js/data/files.js"></script>
     <script src="js/data/prayer-times.js"></script>
     <script src="js/data/prayer-times-makkah.js"></script>
     <script src="js/data/azan.js"></script>
@@ -259,12 +280,6 @@
     <script src="js/figures/seat-fit.js"></script>
     <script src="js/figures/vehicle-parts.js"></script>
     <script src="js/figures/vehicle-mats.js"></script>
-    <script src="js/figures/vehicle-atlas-data.js"></script>
-    <script src="js/figures/vehicle-data-seal.js"></script>
-    <script src="js/figures/vehicle-data-alphard.js"></script>
-    <script src="js/figures/vehicle-data-dyna.js"></script>
-    <script src="js/figures/vehicle-data-bus.js"></script>
-    <script src="js/figures/vehicle-data-vstrom.js"></script>
     <script src="js/figures/vehicle-traced.js"></script>
     <script src="js/figures/vehicle-traced-specs.js"></script>
     <script src="js/figures/vehicle-taxi-sign.js"></script>
@@ -302,7 +317,6 @@
     <script src="js/figures/hero-look.js"></script>
     <script src="js/figures/hero-wear.js"></script>
     <script src="js/figures/crowd-cast.js"></script>
-    <script src="js/figures/crowd-body-data.js"></script>
     <script src="js/figures/crowd-paint.js"></script>
     <script src="js/figures/crowd-body.js"></script>
     <!-- world (prayer-times.js above is loaded first so the sun follows Syuruk / Maghrib) -->
@@ -317,21 +331,7 @@
     <script src="js/world/patterns3.js"></script>
     <script src="js/world/materials.js"></script>
     <!-- the modelled environment: Blender assets (generated data), their loader and pictures -->
-    <script src="js/world/env-data-mrt.js"></script>
-    <script src="js/world/env-data-station.js"></script>
-    <script src="js/world/env-data-street.js"></script>
-    <script src="js/world/env-data-gelam.js"></script>
-    <script src="js/world/env-data-town.js"></script>
-    <script src="js/world/env-data-green.js"></script>
-    <script src="js/world/env-data-play.js"></script>
-    <script src="js/world/env-data-cook.js"></script>
-    <script src="js/world/env-data-shops.js"></script>
-    <script src="js/world/env-data-shopfit.js"></script>
-    <script src="js/world/env-data-corner.js"></script>
-    <script src="js/world/env-data-clinic.js"></script>
-    <script src="js/world/env-data-haram.js"></script>
-    <script src="js/world/env-data-madinah.js"></script>
-    <script src="js/world/env-data-hijaz.js"></script>
+    <script src="js/world/stream.js"></script>
     <script src="js/world/env-kit.js"></script>
     <script src="js/world/facade-art.js"></script>
     <script src="js/world/facade-kit.js"></script>
@@ -602,6 +602,8 @@
     <script src="js/game/boot-ui.js"></script>
     <script src="js/game/defer.js"></script>
     <script src="js/game/boot-perf.js"></script>
+    <script src="js/game/warm.js"></script>
+    <script src="js/game/boot-stream.js"></script>
     <script src="js/game/hooks.js"></script>
     <script src="js/game/boot.js"></script>
     <script>

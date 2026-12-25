@@ -59,6 +59,20 @@
 # and the assets are cached long: a changed asset gets a new filename.
 /games/kampung-quest/js/*
   Cache-Control: public, max-age=0, must-revalidate
+# The big generated model files are asked for with their content hash (?v=..., js/data/files.js), so a copy is good for
+# ever: a changed file has a new address. "!" takes away the rule above first (Cloudflare joins repeated headers).
+/games/kampung-quest/js/world/env-data-*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/games/kampung-quest/js/figures/vehicle-data-*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/games/kampung-quest/js/figures/vehicle-atlas-data.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/games/kampung-quest/js/figures/crowd-body-data.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 /games/kampung-quest/three.min.js
   Cache-Control: public, max-age=604800
 /games/kampung-quest/assets/*

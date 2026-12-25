@@ -27,12 +27,15 @@
   /** The light at a point of the room with a normal, 0..1: the lamps, and a little from everywhere. */
   function lightAt(R, p, n) {
     let e = 0.36;
-    R.lamps.forEach((l) => {
-      const v = [l.a - p[0], l.h - p[1], l.d - p[2]];
-      const r = Math.hypot(...v) || 1e-3;
-      const face = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) / r;
+    // plain numbers: this runs for every corner of every room while the player waits (PLAY-039)
+    for (const l of R.lamps) {
+      const x = l.a - p[0];
+      const y = l.h - p[1];
+      const z = l.d - p[2];
+      const r = Math.sqrt(x * x + y * y + z * z) || 1e-3;
+      const face = (x * n[0] + y * n[1] + z * n[2]) / r;
       e += ((0.25 + 0.75 * Math.max(0, face)) * (l.k || 1) * 1.25) / (1 + (r * r) / 1.5);
-    });
+    }
     return e * edges(R, p, n);
   }
 
@@ -44,13 +47,11 @@
     if (Math.abs(n[1]) < 0.5) k *= dip(p[1] - R.y0, 0.18, 0.4) * dip(R.y1 - p[1], 0.24, 0.36);
     if (Math.abs(n[2]) < 0.5) k *= dip(R.d1 - p[2], 0.3, 0.3);
     if (n[1] > 0.5)
-      R.things.forEach((b) => {
-        const t = Math.hypot(
-          Math.max(b.a0 - p[0], 0, p[0] - b.a1),
-          Math.max(b.d0 - p[2], 0, p[2] - b.d1),
-        );
-        k *= dip(t, 0.17, 0.52);
-      });
+      for (const b of R.things) {
+        const x = Math.max(b.a0 - p[0], 0, p[0] - b.a1);
+        const z = Math.max(b.d0 - p[2], 0, p[2] - b.d1);
+        k *= dip(Math.sqrt(x * x + z * z), 0.17, 0.52);
+      }
     return k;
   }
 

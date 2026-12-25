@@ -130,29 +130,48 @@
   /** Neutral colours for a failed non-colour map (flat normal, rough, invisible alpha). */
   const NEUTRAL = { n: [128, 128, 255], r: [255, 255, 255], a: [0, 0, 0], colour: [200, 200, 200] };
 
+  /** Photos still on their way: texture -> the colour that stands in for it. */
+  const late = new Map();
+
+  /** The picture of a texture is here. */
+  function arrive(tex, image) {
+    late.delete(tex);
+    if (tex.image) tex.dispose(); // a stand-in of another size is on the GPU
+    tex.image = image;
+    tex.needsUpdate = true;
+  }
+
+  /** The game starts now: photos that are not here yet show one plain colour until they are (else three draws black). */
+  function standInLate() {
+    late.forEach(function (rgb, tex) {
+      tex.image = solid(rgb);
+      tex.needsUpdate = true;
+    });
+    return late.size;
+  }
+
   /**
    * Load one photo file (async; the Texture fills in when the image arrives). If the request
    * fails (404, flaky network, blocked host) the texture is swapped for `standIn()` so the world
    * never renders black: the procedural texture for colour maps, a neutral 1x1 for the rest.
    */
-  function loadPhoto(file, srgb, standIn) {
+  function loadPhoto(file, srgb, standIn, neutral) {
     const url = P.Tex.base + "textures/" + (P.Tex.half && HALF.has(file) ? "half/" : "") + file;
     const tex = new THREE.Texture();
     const mgr = THREE.DefaultLoadingManager; // boot.js waits on it and shows its progress
     const img = new Image();
     mgr.itemStart(url);
+    late.set(tex, neutral);
     img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () =>
       decodeOffThread(img).then(() => {
-        tex.image = img;
-        tex.needsUpdate = true;
+        arrive(tex, img);
         mgr.itemEnd(url);
       });
     img.onerror = () => {
       console.warn("[KQ.World] texture failed, using the procedural stand-in:", file);
-      tex.image = standIn();
-      tex.needsUpdate = true;
+      arrive(tex, standIn());
       mgr.itemEnd(url);
     };
     img.src = url;
@@ -197,6 +216,9 @@
     };
   }
 
+  /** The one colour that is nearest to a set's photo. */
+  const plain = (s) => (s.fb ? s.fb.base : s.linear ? [128, 128, 128] : NEUTRAL.colour);
+
   /** Get the map set for `name`: { map, normalMap, roughnessMap } (missing ones are null). */
   function set(name) {
     if (cache.has(name)) return cache.get(name);
@@ -205,10 +227,10 @@
     out.photo = KQ.CAN_FETCH;
     if (KQ.CAN_FETCH) {
       const f = standIns(name, s);
-      if (s.colour !== false) out.map = loadPhoto(name + ".jpg", !s.linear, f.colour);
-      if (s.n) out.normalMap = loadPhoto(name + "_n.jpg", false, f.n);
-      if (s.r) out.roughnessMap = loadPhoto(name + "_r.jpg", false, f.r);
-      if (s.a) out.alphaMap = loadPhoto(name + "_a.jpg", false, f.a);
+      if (s.colour !== false) out.map = loadPhoto(name + ".jpg", !s.linear, f.colour, plain(s));
+      if (s.n) out.normalMap = loadPhoto(name + "_n.jpg", false, f.n, NEUTRAL.n);
+      if (s.r) out.roughnessMap = loadPhoto(name + "_r.jpg", false, f.r, NEUTRAL.r);
+      if (s.a) out.alphaMap = loadPhoto(name + "_a.jpg", false, f.a, NEUTRAL.a);
     } else if (s.fb) {
       out.map = prep(new THREE.CanvasTexture(drawFallback(name, s.fb)), true);
     }
@@ -243,5 +265,6 @@
     setAnisotropy,
     valueNoise,
     image,
+    standInLate,
   };
 })((window.KQ = window.KQ || {}));

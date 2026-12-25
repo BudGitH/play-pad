@@ -29,26 +29,54 @@
   /** A shopkeeper takes a place in the crowd before a passer-by who is this much nearer (m): no stall without a cook. */
   const STAFF_FIRST = 26;
   const RECONCILE_S = 0.4;
+  /** The crowd that comes into a game that has started may appear in sight (faded in) for this long. */
+  const OPENING_S = 2;
   const MAX_PEOPLE = KQ.region === "haramain" ? 480 : 320;
   const CROWD_SEAT = "crowd";
 
   /**
    * Build the crowd: the instanced kit, every fixed spot and the bookkeeping.
    * @param scene the THREE scene; world the neighbourhood; npcs the NPC manager (seats, walk graph);
-   *   renderer the WebGL renderer (for the reflection); camera the game camera.
+   *   renderer the WebGL renderer (for the reflection); camera the game camera;
+   *   empty true = only the bookkeeping: nobody comes until `fill` (the game starts before the crowd is there).
    */
-  function create(scene, world, npcs, renderer, camera) {
-    const kit = KQ.Figures.CrowdKit.create(scene, MAX_PEOPLE, KQ.Figures.makeEnv(renderer));
-    G.CrowdStores.init(world);
-    const slots = G.CrowdZones.build(world, npcs.seats, npcs.pathP);
-    G.CrowdZonesMore.addRugs(scene, world, slots); // a picnic circle sits on a rug, not on bare grass
+  function create(scene, world, npcs, renderer, camera, empty) {
+    const C = bare(scene, world, npcs, renderer, camera);
+    C.visibleNear = (x, z) => visibleNear(C, x, z);
+    if (!empty) for (const step of fill(C)) void step;
+    return C;
+  }
+
+  /** Make the people and find their places, in steps (a generator). In a running game they then fade in. */
+  function* fill(C) {
+    const { CrowdKit, CrowdBody, CrowdCast, crowdGeometries, makeEnv } = KQ.Figures;
+    for (const id of Object.keys(CrowdCast.BODIES)) {
+      CrowdBody.person(id);
+      yield;
+    }
+    crowdGeometries();
+    yield;
+    const kit = CrowdKit.create(C.scene, MAX_PEOPLE, makeEnv(C.renderer));
+    yield;
+    G.CrowdStores.init(C.world);
+    const slots = G.CrowdZones.build(C.world, C.npcs.seats, C.pathP);
+    G.CrowdZonesMore.addRugs(C.scene, C.world, slots); // a picnic circle sits on a rug, not on bare grass
+    C.opening = Boolean(G.S && G.S.started);
+    Object.assign(C, { kit, slots });
+  }
+
+  /** The bookkeeping of a crowd without any people. */
+  function bare(scene, world, npcs, renderer, camera) {
     return {
+      scene,
+      renderer,
       world,
       npcs,
       pathP: npcs.pathP,
       camera,
-      kit,
-      slots,
+      kit: null,
+      slots: [],
+      opening: false,
       members: [],
       byId: new Map(),
       others: [],
@@ -135,7 +163,7 @@
 
   /** May a person appear or vanish at (x, z) right now? */
   function mayPop(C, x, z) {
-    return C.instant || !visibleNear(C, x, z);
+    return C.instant || C.opening || !visibleNear(C, x, z);
   }
 
   /** The seat object of the cast manager that goes with a crowd slot, or null for standing spots. */
@@ -352,14 +380,14 @@
    * @param {{minute:number, tier:string, night:number}} ctx game minute, quality tier, 0..1 night
    */
   function update(C, dt, hero, ctx) {
+    if (!C.kit) return;
     C.tier = ctx.tier;
     C.clock += dt;
     C.canSee = (x, z) => canSee(C, x, z);
-    C.visibleNear = (x, z) => visibleNear(C, x, z);
     readView(C);
     G.CrowdStores.tick(ctx.minute);
     gatherOthers(C, hero);
-    if (detectJump(C, hero, ctx.minute)) C.instant = true;
+    if (detectJump(C, hero, ctx.minute) && !C.opening) C.instant = true;
     if (KQ.region === "haramain") G.CrowdHoly.tick(C.slots, C.clock);
     C.accT += dt;
     if (C.accT >= RECONCILE_S || C.instant) {
@@ -367,6 +395,7 @@
       reconcile(C, hero, ctx.minute);
       if (C.instant) reconcile(C, hero, ctx.minute);
       C.instant = false;
+      C.opening = C.opening && C.clock < OPENING_S;
     }
     C.kit.material.envMapIntensity = 0.7 * (1 - 0.6 * ctx.night);
     stepAndDraw(C, dt, hero);
@@ -378,7 +407,7 @@
     C.members.forEach((m) => (byKind[m.kind] = (byKind[m.kind] || 0) + 1));
     return {
       active: C.members.length,
-      drawn: C.kit.drawn,
+      drawn: C.kit ? C.kit.drawn : 0,
       walkers: C.members.filter((m) => m.walker).length,
       byKind,
       slots: C.slots.length,
@@ -404,7 +433,7 @@
 
   /** Show every crowd mesh for a shader compile (true) or hide the unused ones again (false). */
   function showAll(C, on) {
-    KQ.Figures.CrowdKit.showAll(C.kit, on);
+    if (C.kit) KQ.Figures.CrowdKit.showAll(C.kit, on);
   }
 
   /**
@@ -413,7 +442,7 @@
    * bar; otherwise the first reconcile does it.
    */
   function prune(C) {
-    if (C.pruned) return;
+    if (C.pruned || !C.kit) return;
     C.slots = G.CrowdZones.prune(C.world, C.slots);
     C.pruned = true;
   }
@@ -421,6 +450,7 @@
   G.Crowd = {
     inPicture,
     create,
+    fill,
     update,
     prune,
     debug,

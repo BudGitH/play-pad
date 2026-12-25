@@ -210,6 +210,15 @@
     KQ.Figures.eachHumanMaterial((m) => (m.envMap = env));
   }
 
+  /** A neighbour who joins a running scene gets the same reflection and shadow bookkeeping as the others. */
+  function addFigure(s, A) {
+    const { material } = A.rig;
+    material.envMap = KQ.Figures.humanEnv;
+    material.needsUpdate = true;
+    s.figureMats.push(material);
+    if (s.shadowRigs) s.shadowRigs.npcs.push(shadowRig(A.group));
+  }
+
   /** Scale the figures' studio reflection down at night (to 40 %) so the toy plastic does not glow in the dark. */
   function shineFor(s) {
     const k = 0.9 * (1 - 0.6 * s.world.night());
@@ -223,17 +232,19 @@
     kit.material.needsUpdate = true;
   }
 
+  /** The meshes of one figure, all casting at first. */
+  function shadowRig(group) {
+    const meshes = [];
+    group.traverse((o) => o.isMesh && meshes.push(o));
+    return { meshes, cast: true };
+  }
+
   /** Every mesh under a figure, remembered with its current castShadow state. */
   function shadowRigs(s) {
     if (!s.shadowRigs) {
-      const rigOf = (group) => {
-        const meshes = [];
-        group.traverse((o) => o.isMesh && meshes.push(o));
-        return { meshes, cast: true };
-      };
       s.shadowRigs = {
-        hero: rigOf(s.player.group),
-        npcs: s.npcs.agents.map((a) => rigOf(a.group)),
+        hero: shadowRig(s.player.group),
+        npcs: s.npcs.agents.map((a) => shadowRig(a.group)),
       };
     }
     return s.shadowRigs;
@@ -436,6 +447,7 @@
     const s = S();
     if (!s.started || s.paused || s.hidden || s.frozen || !G.Settings.prefs.autoQuality || !s.autoQ)
       return;
+    if (G.BootStream.busy()) s.graceT = 2; // the town is still being built: not the device's own pace
     if (s.graceT > 0 || real > STALL) {
       s.graceT = Math.max(0, s.graceT - real);
       s.slowT = 0;
@@ -550,6 +562,7 @@
 
   G.Loop = {
     studioShine,
+    addFigure,
     start,
     frame,
     step,

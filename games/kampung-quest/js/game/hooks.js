@@ -237,6 +237,8 @@
       // hooks.js loads before boot.js: a poll that lands between the two must read false, not throw.
       return Boolean(G.Boot && G.Boot.ready);
     },
+    /** How far the town is that is built after Start was enabled (PLAY-039); state "off" in a full boot. */
+    stream: () => G.BootStream.debug(),
     state,
     stats,
     villagers: () => (S() && S().npcs ? G.Villagers.debug(S().npcs) : []),

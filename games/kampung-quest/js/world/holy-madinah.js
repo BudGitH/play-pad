@@ -207,14 +207,15 @@
     [r.x0, r.x1].forEach((x) => K().lamp(c.B, c, x, -164.5, 7));
   }
 
-  /** Build Madinah outside the mosque. Returns what the world needs (palms, hills). */
-  function build(c) {
+  /** Build Madinah outside the mosque, in steps. Returns what the world needs (palms, hills). */
+  function* build(c) {
     P.HolyGround.sand(c, { x0: 360, z0: -440, x1: 950, z1: 340 });
     const free = P.HolyLots.make("madinah");
     ROADS.forEach((r) => P.HolyMakkah.road(c, r));
     c.B.aabb("marble", 585, 0, -200, 615, 0.1, -180, 0xe9e3d2);
     c.B.aabb("marble", 590, 0, -116, 610, 0.1, -88, 0xe9e3d2);
     hotels(c, free);
+    yield;
     quba(c);
     baqi(c);
     const tl = KQ.HOLY.madinah.tailor;
@@ -225,6 +226,7 @@
     P.Env.put(c.B, "shuttle_stop", bs.x, 0.1, bs.z, Math.PI);
     railway(c);
     for (let x = 500; x <= 700; x += 40) K().lamp(c.B, c, x, -96, 8);
+    yield;
     cityFill(c, free);
     return { palms: palmSpots(), hills: hillsList(), free };
   }

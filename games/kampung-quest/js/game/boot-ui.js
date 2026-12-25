@@ -52,7 +52,8 @@
 
   /** Update the loading bar (0..1), its spoken value and the status text. */
   function setProgress(p, text) {
-    const pct = Math.round(U.clamp(p, 0, 1) * 100);
+    const was = parseFloat(B.bar.style.width) || 0; // the page itself has moved it already (index.html)
+    const pct = Math.max(was, Math.round(U.clamp(p, 0, 1) * 100));
     B.bar.style.width = pct + "%";
     B.bar.parentElement.setAttribute("aria-valuenow", String(pct));
     B.status.textContent = (text || "Building the town...") + " " + pct + "%";

@@ -185,7 +185,7 @@
     [s.pools, s.halos] = ["lampPools", "lampHalos"].map((n) => s.group.getObjectByName(n));
     s.roam = makeRoam(s.group, s.ctx);
     s.near = P.Env.nearSet(s.group);
-    P.Env.release();
+    if (!P.Stream.pending()) P.Env.release();
     const api = {
       group: s.group,
       pois: W.helpers.finishPois(st.nav.pois, st.nav.graph),

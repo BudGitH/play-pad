@@ -336,6 +336,18 @@
     });
   };
 
+  /** A shape of the body that is made the first time a pose asks for it (PLAY-039: most are never seen). */
+  function whenWorn(L, name, make) {
+    const keep = (value) =>
+      Object.defineProperty(L, name, { value, enumerable: true, configurable: true });
+    const get = () => keep(make())[name];
+    Object.defineProperty(L, name, { get, enumerable: false, configurable: true });
+  }
+
+  /** The shapes of a look that have been made. */
+  const madeShapes = (L) =>
+    ["geo", "seated", "stride", "knelt"].filter((k) => "value" in Object.getOwnPropertyDescriptor(L, k)).map((k) => L[k]); // prettier-ignore
+
   /** Everything shared by the figures of one look. */
   function look(spec) {
     if (made.has(spec.id)) return made.get(spec.id);
@@ -350,9 +362,9 @@
     L.sole = soleOf(mesh);
     L.hemR = hemOf(mesh) / SCALE;
     L.lap = lapOf(L.parts, J);
-    L.seated = spec.skirt ? seatedGeometry(L) : L.geo;
-    L.stride = spec.skirt ? strideGeometry(L, mesh) : L.geo;
-    L.knelt = spec.skirt ? kneltGeometry(L, mesh) : L.geo;
+    whenWorn(L, "seated", () => (spec.skirt ? seatedGeometry(L) : L.geo));
+    whenWorn(L, "stride", () => (spec.skirt ? strideGeometry(L, mesh) : L.geo));
+    whenWorn(L, "knelt", () => (spec.skirt ? kneltGeometry(L, mesh) : L.geo));
     L.contour = F.headContour(L.parts.head, false);
     made.set(spec.id, L);
     return L;
@@ -767,7 +779,7 @@
       const old = heroIds.shift();
       [old, old + "~bare"].forEach(function (k) {
         const L = made.get(k);
-        if (L) [L.geo, L.seated, L.stride, L.knelt].forEach((g) => g.dispose());
+        if (L) madeShapes(L).forEach((g) => g.dispose());
         made.delete(k);
       });
     }

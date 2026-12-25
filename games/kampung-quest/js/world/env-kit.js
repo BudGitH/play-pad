@@ -38,25 +38,31 @@
     return index.get(name);
   }
 
-  /** The typed views of one packed part (kept on the table entry). */
+  /** One packed part (kept on the table entry): its sizes; `opened` adds its points when a mesh is made of it. */
   function viewsOf(it, p) {
-    if (p.view) return p.view;
-    const [, slot, , nv, ni, off, cast] = p;
-    const buf = blobOf(it.set);
-    let at = it.e.o + off;
+    const [, , , nv, ni, , cast] = p;
+    // cast: the first entries of the index throw shadows
+    if (!p.view) p.view = { nv, ni, cast, k: it.e.k, set: it.set, it, p };
+    return p.view;
+  }
+
+  /** The typed views of a part, read from its set's blob the first time. */
+  function opened(v) {
+    if (v.pos) return v;
+    const [, slot, , nv, ni, off] = v.p;
+    const buf = blobOf(v.set);
+    let at = v.it.e.o + off;
     const take = (T, n) => {
-      const v = new T(buf, at, n);
-      at += v.byteLength;
-      return v;
+      const view = new T(buf, at, n);
+      at += view.byteLength;
+      return view;
     };
-    const v = { nv, ni, cast, k: it.e.k }; // cast: the first entries of the index throw shadows
     v.pos = take(Int16Array, nv * 3);
     v.idx = take(Uint16Array, ni);
     v.uv = slot ? take(Uint16Array, nv * 2) : null;
     v.nor = take(Int8Array, nv * 3);
     v.ao = take(Uint8Array, nv);
     v.pal = take(Uint8Array, nv);
-    p.view = v;
     return v;
   }
 
@@ -156,7 +162,7 @@
    * `out` has pos, ix, uv (or null) and `put(corner, normal xyz, colour rgb)` (batch-build.js, `floats`).
    */
   function write(pr, out, at, ai, bi) {
-    const v = pr.part;
+    const v = opened(pr.part);
     const n = mn.getNormalMatrix(pr.m).elements;
     const flip = pr.m.determinant() < 0;
     for (let i = 0; i < v.ni; i += 1) {
@@ -240,6 +246,16 @@
     return g;
   }
 
+  /** A geometry with no triangles, with every list that a merged one has. */
+  function nothing() {
+    const g = new THREE.BufferGeometry();
+    const list = (n) => new THREE.BufferAttribute(new Float32Array(0), n);
+    Object.entries({ position: 3, normal: 3, color: 3, uv: 2 }).forEach(([k, n]) =>
+      g.setAttribute(k, list(n)),
+    );
+    return g;
+  }
+
   /**
    * An asset as one BufferGeometry (position, normal, colour; plain triangles) for instancing: use it with a single
    * vertex-coloured material, whatever materials its parts name. opt.c recolours like `put`.
@@ -247,6 +263,7 @@
   function geometry(name, opt) {
     const it = find(name);
     placed[name] = (placed[name] || 0) + 1;
+    if (!KQ.EnvData[it.set].b) return nothing(); // its file could not be loaded: the town does without
     return merged(it, it.e.p, palette(it.e, opt && opt.c)).toNonIndexed();
   }
 
@@ -299,11 +316,12 @@
     const cells = group.children.filter((m) => !m.userData.near && CELL.test(m.name));
     const small = cells.filter((m) => SMALL.test(m.name));
     const houses = houseCells(cells.filter((m) => !SMALL.test(m.name)));
-    return { list, small, houses, tier: "high", x: 1e9, z: 1e9 };
+    return { group, list, small, houses, tier: "high", x: 1e9, z: 1e9, stale: false };
   }
 
   /** Show what is within the tier's distance of (x, z); cheap enough to call every frame. */
   function updateNear(s, x, z, tier) {
+    if (s.stale) Object.assign(s, nearSet(s.group)); // the town has grown (stream.js)
     if (tier === s.tier && Math.abs(x - s.x) + Math.abs(z - s.z) < 2) return;
     Object.assign(s, { tier, x, z });
     const within = (m, d) => {

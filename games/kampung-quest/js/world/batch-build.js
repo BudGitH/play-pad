@@ -167,23 +167,44 @@
 
   /** The metres of one cell of the near-only parts. */
   const NEAR_CELL = 24;
-  /** A bucket's packed arrays, whole or per ground cell: [[cell name or null, arrays], ...]. */
-  function cellsOf(b, key, near, chunk, withUv) {
+  /** A bucket's primitives, whole or per ground cell: [[cell name or null, primitives], ...]. */
+  function cellsOf(b, key, near, chunk) {
     const fine = near ? NEAR_CELL : chunk && chunk.fine && chunk.fine[key];
     const tris = b.prims.reduce((n, pr) => n + cornersOf(pr), 0) / 3;
     if (near || (chunk && (fine || tris > chunk.minTris))) {
       const c = chunk || { cell: NEAR_CELL };
-      return Array.from(chunkPrims(b, c, fine || c.cell), ([cell, prims]) => [
-        cell,
-        slice(b, prims, withUv),
-      ]);
+      return Array.from(chunkPrims(b, c, fine || c.cell));
     }
-    return [[null, slice(b, b.prims, withUv)]];
+    return [[null, b.prims]];
   }
 
   const PICTURES = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "alphaMap", "bumpMap", "aoMap"]; // prettier-ignore
   /** Does a material read UVs (a picture of any kind, or a photo that may still arrive: a key with a texture scale)? */
   const usesUv = (mat, scale) => Boolean(scale) || PICTURES.some((k) => mat[k]);
+
+  /** The meshes a batch will become, nothing made yet: [{ name, mat, bucket, prims, near, plain, withUv }]. */
+  function plan(batch, materials) {
+    const jobs = [];
+    batch.buckets.forEach((bucket, key) => {
+      const [base, near] = key.split("~"); // "metal~near" = the small parts of the modelled assets (env-kit.js)
+      const mat = materials[base];
+      if (!mat || !bucket.prims.length) return;
+      const withUv = usesUv(mat, batch.uvScales[key]);
+      const plain = Boolean(near) || NO_SHADOW_KEYS.has(base);
+      cellsOf(bucket, key, near, batch.chunk).forEach(([cell, prims]) => {
+        const name = "batch:" + key + (cell === null ? "" : "@" + cell);
+        jobs.push({ name, mat, bucket, prims, near: near || "", plain, withUv });
+      });
+    });
+    return jobs;
+  }
+
+  /** Make one planned mesh from all or some of its primitives. */
+  function make(job, prims) {
+    const mesh = meshFrom(slice(job.bucket, prims, job.withUv), job.mat, job.name, job.plain);
+    mesh.userData.near = job.near;
+    return mesh;
+  }
 
   /**
    * Turn every bucket into a Mesh using `materials[key]`; returns the meshes. With a `chunk`
@@ -192,23 +213,11 @@
    * stay one draw call. `fine[key]` = a smaller cell (metres) for a bucket the crowded town piles
    * tens of thousands of triangles into (a 72 m cell drew the whole street's shop fronts and
    * shelves to show one corner of it; AC-14 at 4x CPU throttle).
+   * `town` = the big batch in world coordinates: far meshes may be made after Start (stream.js).
    */
-  Batch.prototype.build = function (materials, group) {
-    const meshes = [];
-    this.buckets.forEach((b, key) => {
-      const [base, near] = key.split("~"); // "metal~near" = the small parts of the modelled assets (env-kit.js)
-      const mat = materials[base];
-      if (!mat || !b.prims.length) return;
-      const withUv = usesUv(mat, this.uvScales[key]);
-      cellsOf(b, key, near, this.chunk, withUv).forEach(([cell, part]) => {
-        const name = "batch:" + key + (cell === null ? "" : "@" + cell);
-        const mesh = meshFrom(part, mat, name, near || NO_SHADOW_KEYS.has(base));
-        mesh.userData.near = near || "";
-        meshes.push(mesh);
-      });
-    });
-    if (group) meshes.forEach((m) => group.add(m));
+  Batch.prototype.build = function (materials, group, town) {
+    const jobs = plan(this, materials);
     this.buckets.clear();
-    return meshes;
+    return P.Stream.sort(jobs, make, group, town);
   };
 })((window.KQ = window.KQ || {}));

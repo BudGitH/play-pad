@@ -1,4 +1,4 @@
-# Kampung Quest: a lighter hawker centre (PLAY-044)
+# Kampung Quest: a lighter hawker centre (PLAY-045)
 
 **Tier:** Standard. **Date:** 2026-12-25. **Asked by:** the owner: "yes, make the hawker centre lighter".
 

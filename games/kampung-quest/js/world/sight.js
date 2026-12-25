@@ -3,7 +3,7 @@
  * PURPOSE: What can the picture show? (KQ.WorldParts.Sight.) A thing far to the side of the camera still costs a walk
  *          through all its parts, and its shadow a draw. `aim` takes the camera and the sun once a frame; `sphere` and
  *          `box` then tell whether a thing, or the shadow it throws, can reach the picture at all.
- * BUSINESS CONTEXT: AC-14: the hawker centre stays smooth on a slow phone (PLAY-044). Nothing that could be seen may be
+ * BUSINESS CONTEXT: AC-14: the hawker centre stays smooth on a slow phone (PLAY-045). Nothing that could be seen may be
  *   left out, so every answer errs on the side of "yes".
  * DEPENDENCIES: THREE. Used by js/world/shadow-cast.js and js/game/draw-list.js.
  * ========================================================================== */

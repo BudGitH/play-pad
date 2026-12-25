@@ -1,4 +1,4 @@
-// Kampung Quest, PLAY-044 (a lighter hawker centre): what a frame leaves out must never be missed.
+// Kampung Quest, PLAY-045 (a lighter hawker centre): what a frame leaves out must never be missed.
 //   - the same moment drawn with everything and drawn as the game does is the same picture, pixel for pixel, in several
 //     places, four ways, at noon and with the long shadows of morning and evening;
 //   - the check can fail: with the room around people and vehicles taken away, pictures differ;
@@ -99,7 +99,7 @@ for (const [name, { url, views, slack = 0 }] of Object.entries(PLACES)) {
       const at = place || (await kq(page, () => Object.keys(window.KQ.Game.S.world.pois)[0]));
       rows.push(...(await kq(page, ([p, m, n]) => window.compare(p, m, n), [at, minute, slack])));
     }
-    console.log(`[PLAY-044] ${name}:`, JSON.stringify(rows));
+    console.log(`[PLAY-045] ${name}:`, JSON.stringify(rows));
     expect(rows.filter((r) => r.diff).map((r) => `${r.at}: ${r.diff}`)).toEqual([]);
     expect(
       rows.reduce((n, r) => n + r.saved, 0),

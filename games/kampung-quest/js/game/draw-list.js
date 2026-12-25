@@ -5,7 +5,7 @@
  *          in the picture, neither they nor their shadow (world/sight.js), and the joints of those that can: a
  *          neighbour is drawn as one mesh, the joints only move it (unless food or a bag hangs on them). `restore` puts everything back, so the rest of the
  *          game never sees a difference.
- * BUSINESS CONTEXT: AC-14: the hawker centre stays smooth on a slow phone (PLAY-044).
+ * BUSINESS CONTEXT: AC-14: the hawker centre stays smooth on a slow phone (PLAY-045).
  * DEPENDENCIES: KQ.WorldParts.Sight, the neighbours (npc-manager.js), vehicles as top-level "vehicle-*" groups.
  * ========================================================================== */
 (function (KQ) {

@@ -41,6 +41,8 @@
 
   const bus = () => G.Bus.model();
   const car = () => bus().B.car;
+  /** Seats before this z (m, bus frame) are the front row, behind the box over the front wheels. */
+  const FRONT_ROW = 2;
   const floorOf = () => G.Occupants.BUS_FLOOR;
   /** The towns of the line from west to east, by their stop (the north side's stop has "_n" behind it). */
   const TOWNS = {
@@ -145,9 +147,10 @@
     const seats = G.Occupants.seatsOf(car());
     const free = G.Occupants.freeSeats(car(), "bus").filter((i) => taken.indexOf(i) === -1);
     if (!free.length) return null;
-    const inFront = (i, j) => seats[j].z - seats[i].z;
+    const row = (i) => (seats[i].z > FRONT_ROW ? -99 : seats[i].z); // the front row last: it looks at a wall
+    const inFront = (i, j) => row(j) - row(i);
     const byWindow = (i, j) => Math.abs(seats[j].x) - Math.abs(seats[i].x);
-    free.sort((i, j) => inFront(i, j) || byWindow(i, j)); // the front row, by the window
+    free.sort((i, j) => inFront(i, j) || byWindow(i, j)); // far forward, by the window
     taken.push(free[0]);
     return Object.assign({ index: free[0] }, seats[free[0]]);
   }

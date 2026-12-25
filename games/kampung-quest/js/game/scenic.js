@@ -56,6 +56,8 @@
   const OUTDOORS = 2.5;
   /** A roof is what hides the vehicle within so many metres of it; anything nearer to the camera is in the way. */
   const ROOF = 18;
+  /** On a phone held upright the camera stands farther off by this, else the vehicle is cut at both ends. */
+  const NARROW = 1.35;
   const ORDER = ["behind", "beside", "roadside", "above", "ahead", "farside"];
 
   let ride = null;
@@ -114,6 +116,7 @@
   function spotOf(name, at, k) {
     const way = Math.max(AHEAD.least, V.speed * AHEAD.time);
     const p = (ANGLES[name] || BACK[name]).at(k, ride.length / 2, way);
+    if (G.Camera.state.cam.aspect < 1) [p.x, p.y, p.z] = [p.x * NARROW, p.y * NARROW, p.z * NARROW]; // prettier-ignore
     p.y += ride.lift || 0;
     return overGround(toWorld(at, p));
   }

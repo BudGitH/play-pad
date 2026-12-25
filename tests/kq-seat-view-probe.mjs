@@ -92,6 +92,9 @@ export function seatViews({ carrier, best }) {
     return free.length / PIXELS.length;
   }
 
+  /** How far from the middle of the bus that camera stands (m). */
+  const aside = (x, yaw, dist) => Math.abs(x - Math.sin(yaw) * Math.cos(pitch) * dist * FIG);
+
   const rows = G.Occupants.seatsOf({ mesh, kind: "bus", style: "bus", occ: [] }).map((s, index) => {
     if (s.kind === "driver") return null;
     const P = group.localToWorld(new THREE.Vector3(s.x, SEATED, s.z));
@@ -99,11 +102,13 @@ export function seatViews({ carrier, best }) {
     const { side, turn, dist } = G.CamScene.seatView({ x: s.x, index, mirror });
     const yawOf = (turn) => side * (Math.PI / 2 + turn);
     const row = { index, x: s.x, z: s.z, turn, dist, seen: seen(T, P, yawOf(turn), dist) };
+    row.aside = aside(s.x, yawOf(turn), dist);
     if (!best) return row;
     let top = null;
     for (const d of [1.75, 1.5, 1.3])
       for (let t = -1.2; t < 1.25; t += 0.1) {
         const face = -Math.cos(yawOf(t) - s.heading); // 1 = the camera looks him in the face
+        if (aside(s.x, yawOf(t), d) > 1.1) continue; // too near the wall
         const share = seen(T, P, yawOf(t), d);
         const score = share - 0.1 * Math.abs(t - 0.9) - 0.3 * (1.75 - d) - (face < 0.15 ? 0.4 : 0);
         if (!top || score > top.score) top = { score, share, view: [Number(t.toFixed(1)), d] };

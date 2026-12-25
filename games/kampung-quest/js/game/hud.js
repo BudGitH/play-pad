@@ -358,7 +358,7 @@
       U.el("span", {}, k("Shift"), " run"),
       U.el("span", {}, k("Space"), " jump"),
       U.el("span", {}, k("E"), " interact"),
-      U.el("span", {}, k("Click"), " mouse look"),
+      U.el("span", {}, k("Drag"), " or ", k("Click"), " look"),
       U.el("span", {}, k("?"), " this help"),
     );
     return R.keys;

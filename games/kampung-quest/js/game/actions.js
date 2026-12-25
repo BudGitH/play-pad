@@ -226,11 +226,8 @@
     );
   }
 
-  /** Turn the camera a step left or right (keyboard look) and reset its idle timer. */
-  function nudgeCamera(dir) {
-    G.Camera.state.yaw += dir * 0.35;
-    G.Camera.state.idle = 0;
-  }
+  /** Turn the view a step left or right (keyboard look), as a drag would: also in a scene and in the scenic view. */
+  const nudgeCamera = (dir) => G.Input.look((-dir * 0.35) / G.Camera.DRAG.x, 0);
 
   G.Actions = { handle, dock, openPause, setMuted, canJump };
 })((window.KQ = window.KQ || {}));

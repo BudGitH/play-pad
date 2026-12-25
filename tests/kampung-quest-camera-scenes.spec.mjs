@@ -224,7 +224,10 @@ test("every seat of the bus and of the shuttle: no seat back and no pole before 
   for (const carrier of ["bus", "shuttle"]) {
     const rows = await phone.page.evaluate(seatViews, { carrier });
     expect(rows.length, carrier).toBeGreaterThan(30);
-    for (const r of rows) expect(r.seen, `${carrier}, seat ${r.index}`).toBeGreaterThan(0.85);
+    for (const r of rows) {
+      expect(r.seen, `${carrier}, seat ${r.index}`).toBeGreaterThan(0.85);
+      expect(r.aside, `${carrier}, seat ${r.index}: camera inside the wall`).toBeLessThan(1.15);
+    }
   }
 });
 
@@ -329,6 +332,10 @@ test("in his seat a finger looks out of the window, and it stays there for a whi
   await swipe(page, 200, 0);
   await run(page, 30 * 8);
   expect(turn((await face(page)).yaw, before.yaw)).toBeGreaterThan(0.4);
+  const seat = await face(page);
+  await page.evaluate(() => window.KQ.Game.Actions.handle("camLeft")); // the comma key
+  await run(page, 2);
+  expect(turn((await face(page)).yaw, seat.yaw), "by keyboard").toBeGreaterThan(0.25);
   await page.waitForTimeout(600);
   await page.getByRole("button", { name: /Ring the bell/ }).tap();
   const left = await page.evaluate(() => {

@@ -13,6 +13,7 @@
 
 ## ⏭️ Next (ready, not started)
 
+- **Kampung Quest missions on the move (PLAY-035, panel feedback):** intros read aloud or shown as a picture for children who cannot read yet; pick a mission on the phone without walking to the giver first; a table of best times. The clock and the "Turn sideways" hint share a corner (with the menu redesign, PLAY-038).
 - **Kampung Quest follow-ups** (QA round 1 LOWs, ledger `kq-review-lows-open`): cut material switches at the hawker (shared atlases) to bring the throttled frame under 20 ms; unit tests for pathing / collision / seats; Tier-1 file headers on the older files in `js/world` and `js/figures` (the five realism-round files have them); a Subuh-specific azan recording with the tatswib line; local-only read-to-me voices; browser probes for the mini-mart / barber / clinic / library sheets, the blocked-storage notice and the qada UI; a `probes.yml` leg for AC-14 on a real-GPU runner.
 - **Kampung Quest persona ideas (5B, non-blocking):** spoken wayfinding for screen-reader players (goal, distance and bearing on a key; the Map's Places list shipped in the playability round); a shorter wudu / prayer mode for little ones; NPCs praying in step with the hero; a livelier opening street; a lighter opening HUD on portrait phones (the fixed Action control shipped); a short-session "quick day" or "since you left" recap; earned / unearned stickers in the Bag; a "Start wudu" shortcut on the azan card at the mosque.
 

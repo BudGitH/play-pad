@@ -522,6 +522,10 @@ async function completeNenekErrand(page) {
   }
   expect((await state(page)).ui.modal, "every dialogue closed").toBeNull();
   expect((await state(page)).completed).toContain("prata_for_nenek");
+  // the celebration opens by itself once the talk is over (PLAY-035); its big button goes on with the day
+  await step(page, 600);
+  await page.locator(".kq-party-acts button.primary").click();
+  expect((await state(page)).ui.modal, "the party is over").toBeNull();
 }
 
 async function checkPrayedAtHome(page) {

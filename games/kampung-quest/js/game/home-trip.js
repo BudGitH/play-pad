@@ -17,6 +17,8 @@
   /** The lift outside: seconds a storey while it comes to fetch the hero, and at most so many storeys away. */
   const FETCH = 0.42;
   const AWAY = 4;
+  /** How far the camera stands from the lift doors (as in Camera.shot). */
+  const LOBBY = 2.9;
 
   /** Add or remove the closed-door barrier of the interior lift on the live colliders. */
   function block(on) {
@@ -112,9 +114,56 @@
     G.UI.toast("The lift is resting. Try again in a little while.", "hint", 4200);
   }
 
+  /** Seen from the lobby, a little from the side: the doors, the hero before them and in the lift, and the doors shut on him. */
+  const lobbyShot = (st, cut) => ({
+    dur: 0.01,
+    start() {
+      const { x, z, heading } = st.stand;
+      const at = { x, y: S().player.pos.y, z };
+      const { yaw } = G.CamScene.plan([at, st.out], heading + 0.4, LOBBY * G.Camera.FIG, 0.8);
+      G.Camera.shot({
+        target: S().player.pos,
+        yaw,
+        pitch: 0.12,
+        dist: LOBBY,
+        lift: 0.75,
+        rate: 3,
+        open: true,
+        near: 2.6,
+        cut: Boolean(cut),
+      });
+    },
+  });
+
+  /** Out of the lift: the hero turns to where the camera has room behind him (the wall is at his back), and it comes round. */
+  function comeRound(way) {
+    return {
+      dur: 0.9,
+      start() {
+        const { colliders, group: occluders } = S().world;
+        const hero = S().player;
+        const at = { colliders, occluders, groundY: hero.pos.y };
+        way.heading = G.Camera.openHeading(hero.heading, hero.pos, at);
+        const turn = Q().turn(way.heading, 0.9);
+        turn.start();
+        this.tick = turn.tick;
+        const shot = {
+          target: hero.pos,
+          yaw: way.heading,
+          pitch: 0.2,
+          dist: 2.7,
+          rate: 4,
+          near: 2.6,
+        };
+        G.Camera.shot(shot);
+      },
+    };
+  }
+
   /** The steps from the lobby doorstep to standing in the street lift, doors closed. */
   function boardStreet(st) {
     return [
+      lobbyShot(st),
       Q().walk(st.call),
       Q().turn(st.call.heading, 0.2),
       call(() => st.doors, 1 + Math.min(AWAY, st.floors - 1), 1, 1),
@@ -172,6 +221,7 @@
   function down(done) {
     const h = G.Home.home();
     const c = h.spots;
+    const way = { heading: h.street.out.heading };
     G.Player.lock(S().player, null, "idle");
     skippable(true);
     const steps = [
@@ -187,12 +237,14 @@
       G.LiftRide.step(h.topFloor, 1),
       Q().fade(true, 0.4),
       intoStreet(),
+      lobbyShot(h.street, true),
       Q().fade(false, 0.4),
       street(1, true),
       Q().walk(h.street.out),
       street(0, false),
+      comeRound(way),
     ];
-    Q().play(steps, () => finish(h.street.out.heading, done), "down");
+    Q().play(steps, () => finish(way.heading, done), "down");
   }
 
   /** Leave: out of the flat door into the corridor, facing the lift. */

@@ -34,6 +34,8 @@
   }
 
   let row = null;
+  /** Is there a button of a ride to press? */
+  const open = () => Boolean((btn && btn.style.display === "block") || (row && !row.hidden));
   /** Show a row of pills [{ word, line (spoken), fn, lit }], wrapping on a narrow phone; null hides it. */
   function bar(list) {
     if (!row) {
@@ -61,5 +63,5 @@
     G.S.root.appendChild(c);
   }
 
-  G.RideUI = { skip, bar, curtain };
+  G.RideUI = { open, skip, bar, curtain };
 })((window.KQ = window.KQ || {}));

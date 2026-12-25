@@ -62,10 +62,11 @@
   }
 
   /**
-   * A scripted ride (the MRT, the bus, a slide), a visit to a shop or the seat of a vehicle places the hero itself:
+   * A scripted scene (the lift, the MRT, the bus, a slide), a visit to a shop or the seat of a vehicle places the hero itself:
    * no push-out. (At the wheel the vehicle has its own; pushing its driver out of the seat ended the ride.)
    */
   const scripted = () =>
+    G.HomeSeq.busy() ||
     G.Vehicles.seated() ||
     (G.Mrt && G.Mrt.busy()) ||
     (G.BusRide && G.BusRide.busy()) ||
@@ -147,6 +148,7 @@
   function stepUi(dt) {
     const s = S();
     s.uiT += dt;
+    G.MouseLook.update();
     const targets = G.Interact.find();
     s.targets = targets;
     s.target = targets[0] || null;

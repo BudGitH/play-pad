@@ -207,7 +207,7 @@ export const LEGS = [
   {
     id: "camera",
     name: "KQ camera, map, HUD move",
-    steps: [kq({ camera: 245, map: 159, "hud-move": 119 })],
+    steps: [kq({ camera: 245, "camera-scenes": 45, map: 159, "hud-move": 119 })],
   },
   {
     id: "ac-shared",

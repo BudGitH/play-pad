@@ -146,7 +146,7 @@
       dur: 0.01,
       start() {
         G.EscalatorRide.updateLevel(S().player);
-        const at = { target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4 };
+        const at = { target: S().player.pos, yaw, pitch, dist, lift: 0.9, rate: 4, near: 2.6 };
         G.Camera.shot(Object.assign(at, more));
       },
     };
@@ -202,7 +202,7 @@
         ],
         WALK,
       ),
-      look(PI / 2 + 0.12, 0.02, 3.4),
+      look(PI / 2 + 0.12, 0.02, 3.4, { open: true }), // the hall's ceiling is no wall: he rides up through it
       G.EscalatorRide.rideStep(up),
     ];
   }

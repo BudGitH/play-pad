@@ -77,6 +77,8 @@
       dist: 6.4,
       lift: 0.9,
       rate: 3,
+      open: true,
+      near: 4,
     });
   }
 
@@ -85,21 +87,40 @@
     const j = plan().jetty;
     const P = S().player.pos;
     const door = toWorld(DOOR, DECK);
+    const way = [
+      pt(P.x, P.y, P.z),
+      pt(j.x - 3.5, 0.12, j.z),
+      pt(door.x, 0.12, j.z),
+      pt(door.x, 0.12, j.z - 1.5),
+      door,
+      toWorld({ x: DOOR.x, z: 0 }, DECK),
+      toWorld({ x: SEAT.x, z: 0 }, DECK),
+      toWorld({ x: SEAT.x, z: SEAT.z - 0.35 }, DECK),
+    ];
     return [
-      { dur: 0.4, start: () => G.Audio.play("ding") },
-      G.Mrt.path(
-        [
-          pt(P.x, P.y, P.z),
-          pt(j.x - 3.5, 0.12, j.z),
-          pt(door.x, 0.12, j.z),
-          pt(door.x, 0.12, j.z - 1.5),
-          door,
-          toWorld({ x: DOOR.x, z: 0 }, DECK),
-          toWorld({ x: SEAT.x, z: 0 }, DECK),
-          toWorld({ x: SEAT.x, z: SEAT.z - 0.35 }, DECK),
-        ],
-        WALK,
-      ),
+      {
+        dur: 0.4,
+        start() {
+          G.Audio.play("ding");
+          G.CamScene.along(way.slice(0, 5), PI / 2 + 0.5, 4.4, 0.9); // over the railings, never up against them
+        },
+      },
+      G.Mrt.path(way.slice(0, 4), WALK),
+      {
+        dur: 0.01,
+        start: () =>
+          G.Camera.shot({
+            target: P,
+            yaw: boat().rotation.y + 0.5, // low over the water, as the sail begins: the roof hides nobody
+            pitch: 0.1,
+            dist: 5,
+            lift: 0.9,
+            rate: 4,
+            open: true,
+            near: 4,
+          }),
+      },
+      G.Mrt.path(way.slice(3), WALK),
     ];
   }
 

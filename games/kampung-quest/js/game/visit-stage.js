@@ -219,10 +219,10 @@
   /** The camera over the hero's shoulder, on the thing he or she looks at. */
   function filmThing(spot) {
     const { x, y, z } = spot.look;
-    const near = narrow() ? 0.06 : 0.3; // a narrow screen has room for the thing itself only
+    const near = narrow() ? 0.45 : 0.3; // a narrow screen: a step back, and the hero's shoulder nearer the middle
     const to = { x: x + (spot.x - x) * near, y: 0, z: z + (spot.z - z) * near };
     const tries = [];
-    [2.5, 2.1, 1.7].forEach((dist) => [0.62, -0.62, 0.95, -0.95, 0.3, -0.3].forEach((side) => tries.push({ dist, yaw: spot.heading + side }))); // prettier-ignore
+    (narrow() ? [3.3, 2.9, 2.5, 2.1] : [3, 2.6, 2.2, 1.8]).forEach((dist) => [0.62, -0.62, 0.95, -0.95, 0.3, -0.3].forEach((side) => tries.push({ dist, yaw: spot.heading + side }))); // prettier-ignore
     const lift = U.clamp(y * 0.7 + 0.35, 0.8, 1.9);
     shoot({ target: to, ...best(tries, to), pitch: y > 2 ? -0.2 : 0.14, lift });
   }

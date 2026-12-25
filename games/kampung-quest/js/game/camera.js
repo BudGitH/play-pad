@@ -25,6 +25,13 @@
   /** The camera's body for wall tests, the shortest arm, and how much it rises as the arm shortens. */
   const ARM_R = 0.28;
   const MIN_ARM = 0.35;
+  /** How far the view tilts: LEVEL = the camera's lowest place; below that it stays there and looks up, to LOOK_UP. */
+  const LEVEL = 0.08;
+  const LOOK_UP = -0.75;
+  const LOOK_DOWN = 1.05;
+  /** The player's own look during a scripted shot: seconds it stays after the last touch, and how it goes back. */
+  const TURN_HOLD = 4;
+  const TURN_BACK = 1.6;
   const ARM_LIFT = 1.1;
   /** Occlusion (camera-occlude.js): the head the camera aims at, and the rays' clearance and minimum. */
   const HEAD_H = 1.35;
@@ -35,6 +42,8 @@
   /** Ease back out over about 0.4 s (exp(-k * 0.4) ~ 0.1); pulling in is near-instant. */
   const OCC_EASE_OUT = 5.8;
   const OCC_EASE_IN = 25;
+
+  const UP = new THREE.Vector3(0, 1, 0);
 
   const C = {
     cam: null,
@@ -51,6 +60,8 @@
     shiftXTarget: 0,
     idle: 0,
     size: { w: 1, h: 1 },
+    /** What the player has turned a scripted shot by (radians, a zoom factor), and seconds since. */
+    turn: { yaw: 0, pitch: 0, zoom: 1, idle: 0 },
     /** Current allowed arm length from the head (OCC_OPEN when nothing is in the way). */
     occ: OCC_OPEN,
   };
@@ -90,15 +101,45 @@
     if (look.x || look.y) C.idle = 0;
     else C.idle += dt;
     C.yaw -= look.x * 0.0058;
-    C.pitch = U.clamp(C.pitch + look.y * 0.004, 0.08, 1.05);
+    C.pitch = U.clamp(C.pitch + look.y * 0.004, LOOK_UP, LOOK_DOWN);
     C.dist = U.clamp(C.dist + look.zoom, MIN_DIST, MAX_DIST);
   }
+
+  /**
+   * Look round during a scripted shot: the player's own turn, tilt and zoom are added to the shot, stay for some
+   * seconds after the last touch and then go back. `fixed: true` on a shot = the drag has another meaning there.
+   */
+  function turnShot(dt, look) {
+    const t = C.turn;
+    if (C.frame.fixed) return;
+    if (look.x || look.y || look.zoom || look.held) t.idle = 0;
+    else t.idle += dt;
+    t.yaw = Math.atan2(Math.sin(t.yaw - look.x * 0.0058), Math.cos(t.yaw - look.x * 0.0058));
+    t.pitch = U.clamp(t.pitch + look.y * 0.004, LOOK_UP - C.pitch, LOOK_DOWN - C.pitch);
+    t.zoom = U.clamp(t.zoom + look.zoom * 0.15, 0.7, 1.6);
+    if (t.idle < TURN_HOLD) return;
+    t.yaw = U.damp(t.yaw, 0, TURN_BACK, dt);
+    t.pitch = U.damp(t.pitch, 0, TURN_BACK, dt);
+    t.zoom = U.damp(t.zoom, 1, TURN_BACK, dt);
+  }
+
+  /** The player's turn is over; `keep` = the free camera goes on from where it looks now. */
+  function endTurn(keep) {
+    const t = C.turn;
+    if (keep) C.yaw += t.yaw;
+    if (keep) C.pitch = U.clamp(C.pitch + t.pitch, LOOK_UP, LOOK_DOWN);
+    Object.assign(t, { yaw: 0, pitch: 0, zoom: 1, idle: 0 });
+  }
+
+  /** Has the player turned the shot? */
+  const turned = () => Math.abs(C.turn.yaw) + Math.abs(C.turn.pitch) > 0.02;
 
   /** After a short idle, swing the camera behind the hero's heading while they walk. */
   function autoFollow(dt, o, free) {
     if (!free || C.idle < 0.8 || !o.move) return;
     const follow = U.clamp(o.move.y + 0.8 * Math.abs(o.move.x), 0, 1);
     C.yaw = U.dampAngle(C.yaw, o.heading, 1.5 * follow, dt);
+    if (C.pitch < LEVEL) C.pitch = U.damp(C.pitch, 0.2, 1.5 * follow, dt); // a look at the sky ends with a walk
   }
 
   /** Ease yaw, pitch and distance toward the fixed prayer / wudu frame. */
@@ -106,6 +147,7 @@
     const f = C.frame;
     const k = f.cut ? 1e6 : f.rate || 2.6;
     if (f.cut) C.snapNext = true;
+    if (f.cut) endTurn(false);
     f.cut = false;
     C.yaw = U.dampAngle(C.yaw, f.yaw, k, dt);
     C.pitch = U.damp(C.pitch, f.pitch, k, dt);
@@ -118,27 +160,37 @@
    * rises a little, so it looks down over the hero instead of through the wall.
    */
   function place(dt, o) {
-    const cp = Math.cos(C.pitch);
-    const fx = Math.sin(C.yaw);
-    const fz = Math.cos(C.yaw);
-    const horiz = C.dist * cp;
-    const open = Boolean(C.frame && C.frame.open);
+    const f = C.frame;
+    const spot = Boolean(f && f.open && !f.near); // no room to circle the hero: the camera turns where it stands
+    const yaw = C.yaw + (f && !spot ? C.turn.yaw : 0);
+    const tilt = C.pitch + (f && !spot ? C.turn.pitch : 0);
+    const pitch = Math.max(tilt, f ? Math.min(C.pitch, LEVEL) : LEVEL);
+    const dist = C.dist * (f && !spot ? C.turn.zoom : 1);
+    const cp = Math.cos(pitch);
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const horiz = dist * cp;
+    const open = Boolean(f && f.open && (spot || !turned()));
+    const least = Math.min((f && f.near) || MIN_ARM, horiz);
     const safe = open
       ? horiz
-      : G.Collide.armLength(o.colliders, C.pivot.x, C.pivot.z, -fx, -fz, horiz, ARM_R, MIN_ARM);
+      : G.Collide.armLength(o.colliders, C.pivot.x, C.pivot.z, -fx, -fz, horiz, ARM_R, least);
     const k = safe < C.armDist ? 20 : 3;
-    C.armDist = U.damp(C.armDist, Math.min(horiz, safe), k, dt);
+    C.armDist = U.damp(C.armDist, Math.max(least, Math.min(horiz, safe)), k, dt);
     const ratio = C.armDist / Math.max(0.01, horiz);
     const lift = (1 - ratio) * ARM_LIFT;
     C.pos.set(
       C.pivot.x - fx * C.armDist,
-      Math.max(o.groundY + 0.35, C.pivot.y + Math.sin(C.pitch) * C.dist * ratio + lift),
+      Math.max(o.groundY + 0.35, C.pivot.y + Math.sin(pitch) * dist * ratio + lift),
       C.pivot.z - fz * C.armDist,
     );
     if (C.ceiling) C.pos.y = Math.min(C.pos.y, C.ceiling);
     if (!open) pullIn(dt, o);
     C.cam.position.copy(C.pos);
     C.cam.lookAt(C.pivot);
+    if (spot) C.cam.rotateOnWorldAxis(UP, C.turn.yaw);
+    const up = spot ? -C.turn.pitch : pitch - tilt;
+    if (up) C.cam.rotateX(up);
   }
 
   /**
@@ -200,7 +252,8 @@
       ? nearestOccluder(idx, { x: C.pivot.x, y: o.groundY + HEAD_H, z: C.pivot.z }, C.pos)
       : null;
     if (idx) G.CamOcclude.record(performance.now() - t0);
-    const want = hit === null ? OCC_OPEN : allowedArm(hit.t);
+    const near = (C.frame && C.frame.near) || 0;
+    const want = hit === null ? OCC_OPEN : Math.max(near, allowedArm(hit.t));
     C.occ = U.damp(C.occ, want, want < C.occ ? OCC_EASE_IN : OCC_EASE_OUT, dt);
     if (hit && hit.t < C.occ) G.CamOcclude.blocking(hit.box); // still between the head and the camera: a thin one fades
     const head = { x: C.pivot.x, y: o.groundY + HEAD_H, z: C.pivot.z };
@@ -285,8 +338,12 @@
   function update(dt, o, snap) {
     const free = !C.frame;
     seekOpen(o);
-    applyLook(dt, G.Input.takeLook(), free);
-    if (!free) easeFrame(dt);
+    const look = G.Input.takeLook();
+    applyLook(dt, look, free);
+    if (!free) {
+      easeFrame(dt);
+      turnShot(dt, look);
+    }
     autoFollow(dt, o, free);
     const jump = snap || C.snapNext || Boolean(C.frame && C.frame.follow); // follow: the subject is on a moving ride
     const k = jump ? 999 : 10;
@@ -308,6 +365,7 @@
     FIG,
     /** Fixed framing: {target:{x,y,z}, yaw, pitch, dist} or null to return to the free orbit. */
     setFrame(frame) {
+      if (!frame && C.frame) endTurn(true);
       C.frame = clampFrame(frame);
       if (!frame) C.idle = 0;
     },
@@ -318,15 +376,20 @@
      * fast it eases (default 2.6 per second); `follow: true` keeps the pivot glued to
      * a fast-moving target (a bus ride); `open: true` = nothing pulls the camera in (a train filmed from
      * beside its line, where the hero cannot go); `cut: true` = jump there instead of easing; `seek(by)` =
-     * take the nearest direction nothing blocks, and call back with the angle it turned. The follow camera is untouched: clearShot() hands the
+     * take the nearest direction nothing blocks, and call back with the angle it turned; `near` = metres the
+     * camera keeps from the hero whatever is in the way (a ride inside its own scenery); `fixed: true` = the player
+     * cannot turn it. In every other shot a drag looks round: the camera circles the hero, or, in an `open` shot
+     * without `near` (a carriage, a lift), turns where it stands. The follow camera is untouched: clearShot() hands the
      * view back to it.
      */
     shot(frame) {
+      if (!frame && C.frame) endTurn(true);
       C.frame = clampFrame(frame);
       if (!frame) C.idle = 0;
     },
     /** End the scripted shot: the free follow camera takes over again. */
     clearShot() {
+      if (C.frame) endTurn(true);
       C.frame = null;
       C.idle = 0;
     },
@@ -346,6 +409,8 @@
     openHeading: (heading, at, o) => openYaw({ target: at, dist: C.dist, yaw: heading }, o),
     /** Put the camera straight behind the hero (new game, teleport). */
     snapBehind(heading) {
+      endTurn(false);
+      C.pitch = Math.max(C.pitch, LEVEL);
       C.yaw = heading;
       C.armDist = C.dist;
       C.idle = 0;

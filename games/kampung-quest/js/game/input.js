@@ -174,7 +174,7 @@
    */
   function onPointerMoveLook(e) {
     const prev = pointers.get(e.pointerId);
-    if (!prev) return;
+    if (!prev || G.MouseLook.locked()) return; // mouse-look.js turns the view then
     const was = { x: prev.x, y: prev.y };
     prev.x = e.clientX;
     prev.y = e.clientY;
@@ -279,9 +279,15 @@
     setHandler(fn) {
       handler = fn;
     },
-    /** Camera look deltas since the last call (pixels) and zoom, then reset. */
+    /** Turn the view by so many pixels (mouse-look.js). */
+    look(x, y) {
+      state.lookX += x;
+      state.lookY += y;
+    },
+    /** Camera look deltas since the last call (pixels), zoom, and whether a finger or button is `held`; then reset. */
     takeLook() {
-      const out = { x: state.lookX, y: state.lookY, zoom: state.zoom };
+      const held = pointers.size > 0;
+      const out = { x: state.lookX, y: state.lookY, zoom: state.zoom, held };
       state.lookX = state.lookY = state.zoom = 0;
       return out;
     },

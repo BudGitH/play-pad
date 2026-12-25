@@ -59,8 +59,12 @@
     return { minute: s.sim.clock.minute, tier: s.quality, night: s.world.night() };
   }
 
-  /** A scripted ride (the MRT, the bus, a slide) or a visit to a shop places the hero itself: no push-out. */
+  /**
+   * A scripted ride (the MRT, the bus, a slide), a visit to a shop or the seat of a vehicle places the hero itself:
+   * no push-out. (At the wheel the vehicle has its own; pushing its driver out of the seat ended the ride.)
+   */
   const scripted = () =>
+    G.Vehicles.seated() ||
     (G.Mrt && G.Mrt.busy()) ||
     (G.BusRide && G.BusRide.busy()) ||
     G.PlayRide.busy() ||

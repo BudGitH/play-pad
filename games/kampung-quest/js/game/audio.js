@@ -216,6 +216,18 @@
       noise(c, t, { type: "bandpass", f: 1400, d: 0.2, g: 0.13 });
       tone(c, t, { f: 520, to: 300, d: 0.18, g: 0.05 });
     },
+    // a mission done: a short brass call; children who hide
+    fanfare: (c, t) => {
+      const call = [[0, 523], [0.13, 523], [0.26, 659], [0.39, 784], [0.62, 659], [0.75, 1047]]; // prettier-ignore
+      call.forEach(([dt, f], i) => {
+        const d = i === call.length - 1 ? 0.7 : 0.16;
+        tone(c, t + dt, { f, d, g: 0.1 });
+        tone(c, t + dt, { f: f / 2, d, g: 0.05 });
+      });
+    },
+    giggle: (c, t) => {
+      [880, 990, 880, 1046].forEach((f, i) => tone(c, t + i * 0.11, { f, to: f * 1.2, d: 0.08, g: 0.05 })); // prettier-ignore
+    },
     hint: (c, t) => tone(c, t, { f: 330, d: 0.18, g: 0.07 }),
     ding: (c, t) => {
       tone(c, t, { f: 1175, d: 0.5, g: 0.06 });
@@ -301,6 +313,14 @@
       });
     },
   };
+
+  /** "gate0" ... "gate7": a checkpoint's bell, a step higher each time (one major scale over a course). */
+  [523, 587, 659, 698, 784, 880, 988, 1047].forEach(function (f, i) {
+    SOUNDS["gate" + i] = (c, t) => {
+      tone(c, t, { f, d: 0.3, g: 0.11 });
+      tone(c, t + 0.06, { f: f * 1.5, d: 0.28, g: 0.06 });
+    };
+  });
 
   /**
    * Play a named UI sound (tap, good, coin, ...); returns whether it actually sounded (false when

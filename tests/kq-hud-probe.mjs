@@ -73,6 +73,19 @@ export async function reset(page) {
   await ev(page, () => window.__kq.step(300, true));
 }
 
+/** Wait until the cards have popped in: kq-pop overshoots by 8 %, so a card measured half way lies over its neighbour. */
+async function settled(page) {
+  await page.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getComputedTiming().endTime !== Infinity)
+        .every((a) => a.playState !== "running"),
+    null,
+    { timeout: 10_000 },
+  );
+}
+
 /** Put the game in one named state (see STATES). Always follow with a short step so the layout settles. */
 export async function setState(page, name) {
   await reset(page);
@@ -131,7 +144,8 @@ export async function setState(page, name) {
     },
     name,
   );
-  await page.waitForTimeout(450); // pop-in animations
+  await page.waitForTimeout(450);
+  await settled(page);
 }
 
 /**

@@ -263,3 +263,7 @@
 - 2026-12-25 · kq map (PLAY-034) **One route for radar, map, ground and distance** (`G.NavGuide`) · Three pictures of the way that disagree are worse than none; the place chosen by hand leads over the mission.
 - 2026-12-25 · kq map (PLAY-034) **Missing footpath links are found at run time** (`Sim.Nav.mend`) · 17 to 41 ms once per world, and a new district cannot forget one · Rejected: hand-written links per district.
 - 2026-12-25 · kq prayer mat (PLAY-034) **3 cm padded mat, drawn in front of floor paint** · Thinner mats lie level with the mosque carpet; thicker ones would make the hero step up visibly.
+- 2026-12-25 · kq missions (PLAY-035) **The clock only runs up and gives stars; nothing can be lost** · The game has no fail state, and a child who comes last still finished · Rejected: countdowns, a mission failed by a lost race.
+- 2026-12-25 · kq missions (PLAY-035) **Courses are data** (`Sim.COURSES`: points, ride, way to play) and missions only name them · One engine draws gates, balloons, papers and boxes, and the save keeps a best time per course.
+- 2026-12-25 · kq missions (PLAY-035) **A second go on the same day pays a few coins** · Replays are for the best time; ten coins each would empty every shop in an afternoon.
+- 2026-12-25 · kq missions (PLAY-035) **The end is a card over the living world, not a full screen** · The hero cheers behind it, so the reward belongs to the child's own hero; only the purse stays of the HUD.

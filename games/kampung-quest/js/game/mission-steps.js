@@ -211,8 +211,8 @@
   }
 
   /**
-   * Per-step update (from Loop.stepActors): the bubble clock, the chip, the escort follow and the
-   * ride check.
+   * Per-step update (from Loop.stepActors): the bubble clock, the chip, the escort follow, the
+   * steps on the move (course, chase, lift), the party and the ride check.
    */
   function update(dt) {
     M.now += dt;
@@ -220,6 +220,11 @@
     if (quiet) G.MissionOffers.quietTime(quiet);
     const p = live();
     escortUpdate(p, dt);
+    const all = S().sim.missions.progress(); // the steps on the move also hold still for a prayer
+    G.MissionCourse.update(all, dt);
+    G.MissionChase.update(all, dt);
+    G.MissionLift.update(all);
+    G.Party.update(dt);
     M.checkT += dt;
     if (M.checkT < CHECK_EVERY) return;
     M.checkT = 0;

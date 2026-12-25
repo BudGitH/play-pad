@@ -228,8 +228,8 @@ export const LEGS = [
     id: "visits",
     name: "KQ visits: the clinic, every shop; menus at every size, the way there",
     // local seconds x 1.5 (2026-12-24), not measured in CI yet
-    // menus and navigation: local seconds x 1.5 (2026-12-25), not measured in CI yet
-    steps: [kq({ visits: 170, clinic: 60, menus: 130, navigation: 130 })],
+    // menus, navigation and missions-go: local seconds x 1.5 (2026-12-25), not measured in CI yet
+    steps: [kq({ visits: 170, clinic: 60, menus: 130, navigation: 130, "missions-go": 100 })],
   },
   {
     id: "startup",

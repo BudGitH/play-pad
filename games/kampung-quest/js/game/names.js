@@ -114,8 +114,21 @@
     kuih_lapis: "kuih",
   };
 
-  /** PLAY-019 step types whose own label already reads well on a chip. */
-  const NEW_STEPS = ["any", "take", "find", "feed", "sip", "sit", "story", "dua"];
+  /** PLAY-019 and PLAY-035 step types whose own label already reads well on a chip. */
+  const NEW_STEPS = [
+    "any",
+    "take",
+    "find",
+    "feed",
+    "sip",
+    "sit",
+    "story",
+    "dua",
+    "mount",
+    "course",
+    "chase",
+    "lift",
+  ];
 
   /** A neighbour's display name from their id (the id itself if unknown). */
   function npc(id) {

@@ -212,6 +212,20 @@ async function checkMission(page) {
   expect(s.completed).toContain("prata_for_nenek");
   expect(s.stickers).toContain("sticker_prata");
   expect(s.coins).toBeGreaterThanOrEqual(coins - 2 + 5);
+  await endParty(page);
+}
+
+/** The celebration opens by itself once the talk is over (PLAY-035); its big button goes on with the day. */
+async function endParty(page) {
+  for (
+    let i = 0;
+    i < 8 && (await page.locator(".kq-bubble-actions button.primary").count());
+    i += 1
+  )
+    await page.locator(".kq-bubble-actions button.primary").first().click();
+  await step(page, 600);
+  await page.locator(".kq-party-acts button.primary").click();
+  expect((await state(page)).ui.modal, "the party is over").toBeNull();
 }
 
 /** Being served at a counter is a short scene since PLAY-033: press its Skip button, if it plays. */
@@ -522,6 +536,7 @@ async function completeNenekErrand(page) {
   }
   expect((await state(page)).ui.modal, "every dialogue closed").toBeNull();
   expect((await state(page)).completed).toContain("prata_for_nenek");
+  await endParty(page);
 }
 
 async function checkPrayedAtHome(page) {

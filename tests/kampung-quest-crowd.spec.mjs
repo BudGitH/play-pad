@@ -64,9 +64,17 @@ test("the crowd exists, follows the time of day and fills the hawker at lunch", 
   expect(lunch.byKind.queue, "people queueing at stalls").toBeGreaterThanOrEqual(10);
   expect(lunch.walkers, "strollers out").toBeGreaterThanOrEqual(12);
   expect(lunch.drawn, "people in view (was 19 before the bigger crowd)").toBeGreaterThanOrEqual(35);
+  // the clock jumps from lunch: who is in the picture walks out of it first, nobody vanishes before one's eyes
+  await kq(page, visit, { ...HAWKER, minute: 100 });
   const night = await kq(page, visit, { ...HAWKER, minute: 120 });
-  // a handful at most: those a night bus or a car has just let out (more than 110 are about at lunch)
-  expect(night.active, "the town sleeps at 02:00").toBeLessThanOrEqual(6);
+  const pious = await kq(page, () => {
+    const at = (m) => m.toMosque || m.fromMosque || m.slot.reader !== undefined;
+    return window.KQ.Game.S.crowd.members.filter(at).length;
+  });
+  // a handful at most: those a night bus or a car has just let out (more than 110 are about at lunch), beside the few
+  // who read in the mosque or walk there, day and night (PLAY-044)
+  expect(night.active - pious, "the town sleeps at 02:00").toBeLessThanOrEqual(6);
+  expect(pious, "a few at the mosque").toBeLessThanOrEqual(8);
   const dawn = await kq(page, visit, { x: 46, z: 24, heading: 0, minute: 390 });
   expect(dawn.byKind.exercise, "tai chi in the park at dawn").toBeGreaterThanOrEqual(3);
   expect(errors).toEqual([]);
@@ -89,8 +97,10 @@ test("more characters doing more things: shops, picnics, kids at play, pavement 
     [450, 780, 1030].forEach((m) => {
       window.__kq.setMinute(m);
       window.__kq.place(0, 0, 0);
-      for (let i = 0; i < 1800; i += 1) window.KQ.Game.Loop.frame(1 / 30, true);
-      window.__kq.crowdPeople().forEach((p) => p.wtype && seen.add(p.wtype));
+      for (let i = 0; i < 1800; i += 1) {
+        window.KQ.Game.Loop.frame(1 / 30, true);
+        if (i % 150 === 0) window.__kq.crowdPeople().forEach((p) => p.wtype && seen.add(p.wtype));
+      }
     });
     return [...seen];
   });

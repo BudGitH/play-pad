@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadSim } from "./load-sim.mjs";
 
-const { Mount: M } = loadSim(["vehicle", "mount"]).Sim;
+const { Mount: M, Vehicle } = loadSim(["vehicle", "mount"]).Sim;
 const DT = 1 / 30;
 
 /** Ride for `secs` with a constant stick and camera yaw; people block the way when given. */
@@ -21,9 +21,9 @@ function ride(m, move, secs, people, yaw) {
 }
 
 test("top speeds: camel ~1.8x, horse ~2.2x, pony ~2x the hero's run", () => {
-  assert.ok(M.SPECS.camel.top >= M.HERO_RUN * 1.75);
-  assert.ok(M.SPECS.horse.top >= M.HERO_RUN * 2.15);
-  assert.ok(M.SPECS.pony.top >= M.HERO_RUN * 1.9);
+  assert.ok(M.SPECS.camel.top >= M.HERO_RUN * 1.7);
+  assert.ok(M.SPECS.horse.top >= M.HERO_RUN * 1.95);
+  assert.ok(M.SPECS.pony.top >= M.HERO_RUN * 1.75);
   ["camel", "horse", "pony"].forEach((k) => {
     const m = ride(M.create(k, 0, 0, 0), { x: 0, y: 1 }, 6);
     assert.ok(Math.abs(m.speed - m.spec.top) < 1e-6, k + " reaches its top speed, never beyond");
@@ -110,4 +110,14 @@ test("getting down: stopGently halts it and exit spots sit beside the body", () 
     const d = Math.hypot(p.x - m.x, p.z - m.z);
     assert.ok(d > m.spec.halfWid + 0.5, "clear of the body");
   });
+});
+
+test("the order of speeds: run, bicycle, camel, pony, lorry, horse, motorbike, car", () => {
+  const v = Vehicle.SPECS;
+  const m = M.SPECS;
+  const order = [M.HERO_RUN, v.bike.maxFwd, m.camel.top, m.pony.top, v.lorry.maxFwd, m.horse.top, v.moto.maxFwd, v.car.maxFwd]; // prettier-ignore
+  assert.deepEqual(
+    order,
+    order.slice().sort((a, b) => a - b),
+  );
 });

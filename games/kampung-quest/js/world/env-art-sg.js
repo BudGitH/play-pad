@@ -22,6 +22,36 @@
     words(g, "TAP CARD", w / 2, h * 0.2, w * 0.8, h * 0.18, "#ffffff", 800);
   }
 
+  /** The prayer hall as seen through the open door of a mosque: lamplight, the mihrab, rows on the green carpet. */
+  function hallView(g, w, h) {
+    const floor = h * 0.62;
+    const wall = g.createLinearGradient(0, 0, 0, floor);
+    wall.addColorStop(0, "#8a5f2e");
+    wall.addColorStop(0.45, "#f0c474");
+    wall.addColorStop(1, "#d99f52");
+    fill(g, wall, 0, 0, w, floor);
+    fill(g, "#2f7466", 0, floor - h * 0.11, w, h * 0.11); // the tiled dado
+    fill(g, "#e2b75a", 0, floor - h * 0.125, w, h * 0.015);
+    const niche = (x, half, top, c) => {
+      disc(g, c, x, top + half, half, half * 1.25);
+      fill(g, c, x - half, top + half, half * 2, floor - top - half);
+    };
+    niche(w / 2, w * 0.17, h * 0.27, "#d9b25c");
+    niche(w / 2, w * 0.135, h * 0.3, "#1f5f55");
+    [0.13, 0.87].forEach((k) => niche(w * k, w * 0.075, h * 0.3, "#b98240"));
+    fill(g, "#1f7a4d", 0, floor, w, h - floor);
+    [0.03, 0.09, 0.18, 0.3].forEach((k, i) =>
+      fill(g, "#8e2f2c", 0, floor + h * k, w, h * (0.006 + i * 0.004)),
+    );
+    [-0.9, -0.35, 0, 0.35, 0.9].forEach(
+      (k) =>
+      line(g, "#d8b24e", 1.2, [[w * (0.5 + k * 0.4), floor], [w * (0.5 + k * 1.1), h]]), // prettier-ignore
+    );
+    line(g, "#5a3a1a", 1.5, [[w / 2, 0], [w / 2, h * 0.1]]); // prettier-ignore
+    fill(g, "#e2b75a", w * 0.3, h * 0.1, w * 0.4, h * 0.012);
+    [0.32, 0.44, 0.56, 0.68].forEach((k) => disc(g, "#fff6da", w * k, h * 0.125, w * 0.028));
+  }
+
   /** The lit arrow (go) or cross (no entry) on a gate's nose. */
   const lamp = (go) => (g, w, h) => {
     fill(g, "#0f1417", 0, 0, w, h);
@@ -253,5 +283,6 @@
     route_map: [320, 264, routeMap],
     area_map: [320, 264, areaMap],
     lift: [160, 46, liftSign],
+    mosque_hall_view: [152, 200, hallView],
   });
 })((window.KQ = window.KQ || {}));

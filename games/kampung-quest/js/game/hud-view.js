@@ -173,6 +173,8 @@
     let text = (CHIP_VERB[step.type] || "") + G.Names.stepLabel(step, prog.stepIndex, mission);
     const need = step.need || step.count;
     if (need > 1) text += " " + prog.count + "/" + need;
+    const wait = G.ShopHours.waitOf(prog);
+    if (wait) text = "Come back at " + wait.at;
     setChip(G.Pictures.stepIcon(step.type), prog.paused ? "Waiting while we pray" : text, {
       total: mission.steps.length,
       done: prog.stepIndex,
@@ -186,7 +188,7 @@
   function renderMissionSteps(mission, prog) {
     const R = H().refs;
     R.missionTitle.textContent = mission.title;
-    R.missionText = mission.title + ". " + prog.label;
+    R.missionText = mission.title + ". " + G.ShopHours.label(prog);
     const row = U.el("div", { cls: "kq-steps" });
     mission.steps.forEach((s, i) => {
       if (i)
@@ -196,6 +198,11 @@
     R.missionBody.appendChild(row);
     if (prog.paused)
       R.missionBody.appendChild(U.el("p", { cls: "kq-waiting", text: "Waiting while we pray" }));
+    const wait = G.ShopHours.waitOf(prog);
+    if (wait)
+      R.missionBody.appendChild(
+        U.el("p", { cls: "kq-waiting", text: "Closed now. Come back at " + wait.at + "." }),
+      );
     chipFor(mission, prog);
   }
 
@@ -254,7 +261,13 @@
     const prog = sim.missions.progress();
     const mission = sim.missions.active();
     let sig = "none";
-    if (mission && prog) sig = mission.id + prog.stepIndex + ":" + prog.count + ":" + prog.paused;
+    if (mission && prog)
+      sig = [
+        mission.id + prog.stepIndex,
+        prog.count,
+        prog.paused,
+        G.ShopHours.waitOf(prog)?.at,
+      ].join(":");
     else if (sim.missions.available().length === 0) sig = "done";
     const state = sig;
     const rite = sim.umrah ? sim.umrah.summary() : null;

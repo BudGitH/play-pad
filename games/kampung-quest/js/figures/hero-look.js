@@ -258,6 +258,7 @@
     const under = girl
       ? headOf(h.hood || own, true)
       : { wear: [F.Hats.isGlobe(h.type) ? "mop" : "underhat"], hues: { hair: h.hair } };
+    if (h.shaved) under.wear = [];
     const hues = Object.assign({}, under.hues, F.helmetHues(h));
     return { wear: under.wear.concat(h.type), hat: under.hat || plain(WHITE), hues };
   }
@@ -275,7 +276,8 @@
       };
     if (HATS[type]) {
       const hat = type === "kufi" ? { style: "argyle", hexes: [h.colour, accent, accent] } : null;
-      const wear = [girl ? (h.style === "braids" ? "braids" : "bob") : "underhat", HATS[type]];
+      const hair = girl ? (h.style === "braids" ? "braids" : "bob") : "underhat";
+      const wear = h.shaved ? [HATS[type]] : [hair, HATS[type]];
       const hues = { hair: h.hair || "#3a2416", hat2: accent };
       return { wear, hat: hat || plain(h.colour), hues };
     }

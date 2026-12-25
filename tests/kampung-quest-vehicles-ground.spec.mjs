@@ -322,7 +322,7 @@ function solidAndFastTests(getPage) {
   });
 
   test("AC-P13: top speeds beat the hero's run (car 2.5x, scooter 2x, bicycle 1.5x), smoothly, camera behind", async () => {
-    const want = { car: 2.5, moto: 2, bike: 1.5, lorry: 2 };
+    const want = { car: 2.5, moto: 2, bike: 1.5, lorry: 1.8 }; // the lorry kept its speed when the hero got faster (PLAY-044)
     for (const kind of ["car", "moto", "bike", "lorry"]) {
       const r = await kq(getPage(), topSpeed, [kind, tryOne.toString(), camCheck.toString()]);
       const why = kind + " " + JSON.stringify(r);

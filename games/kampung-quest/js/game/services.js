@@ -8,7 +8,7 @@
  *   negative), AC-11 (a bought item for the active "buy" step is carried, not eaten), edge case
  *   "coins exactly 0 -> 'You need N more coins - try helping Pakcik Rahman!'".
  * DEPENDENCIES: KQ.Sim.Economy / Needs, ui-menus.js, mission-flow.js, player.js, seats.js,
- *   order-flow.js (being served), shop-buy.js (closed shops), KQ.Counters.
+ *   order-flow.js (being served), shop-hours.js (closed shops), KQ.Counters.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -121,15 +121,14 @@
 
   /**
    * Open the hawker stall menu for a counter, with an intro that says whether the hero is already
-   * full. A closed stall says when it opens, but still sells what the mission in hand needs.
+   * full. A closed stall says when it opens, also to somebody on a mission (shop-hours.js).
    */
   function stall(counterId) {
     const poiId = counterId.replace("counter_", "stall_");
     const counter = KQ.Counters.get(poiId) ? poiId : poiId.replace("stall_", "");
     const info = G.Names.STALL[poiId] || ["Hawker stall", null];
     const items = KQ.Sim.MENU.filter((m) => m.stall === poiId);
-    const wanted = items.some((m) => wantedByMission(poiId, m.id));
-    if (!wanted && G.ShopBuy.shut(counter)) return;
+    if (G.ShopHours.shut(counter)) return;
     G.Menus.itemSheet({
       title: info[0],
       items,
@@ -145,6 +144,7 @@
   /** Open the mini-mart (kedai runcit) sheet of halal shop items. */
   function minimart(placeId) {
     const at = typeof placeId === "string" ? placeId : "minimart";
+    if (G.ShopHours.shut(at)) return;
     G.Menus.itemSheet({
       title: at === "mall_kiosk" ? "Mall kiosk" : "Mini-mart (Kedai runcit)",
       halal: true,
@@ -157,6 +157,7 @@
 
   /** Open a souq kiosk's sheet: dates to carry home or to share (PLAY-019). */
   function souq(placeId) {
+    if (G.ShopHours.shut(placeId)) return;
     G.Menus.itemSheet({
       title: "Souq kiosk",
       halal: true,

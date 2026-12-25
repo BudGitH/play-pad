@@ -166,6 +166,7 @@
     const wall = (x0, z0, x1, z1) => K().col(ctx, x + x0, x + x1, z + z0, z + z1, "mosque-wall");
     B.aabb("limestone", x - 11, 0, z - 16, x + 11, 0.1, -6, 0xf6eedc);
     put(B, "quarter_mosque", x, 0.1, z, 0);
+    P.MosqueYard.openDoor(B, { x, y: 0.3, z: z - 3.5, w: 1.9, h: 2.6, rot: 0 });
     P.Env.board(B, { x, y: 5.18, z: z + 0.02, w: 3.4, h: 0.5, rot: 0, text: "MASJID PASIR RIS", bg: "#1f5f4a", fg: "#fbe9c0" }); // prettier-ignore
     wall(-9, -15, 9, -3.6);
     [-2, 2].forEach((d) => wall(d - 0.5, -0.8, d + 0.5, 0.05));

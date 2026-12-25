@@ -16,6 +16,16 @@
     return new THREE.Color(hex).convertSRGBToLinear();
   };
 
+  /**
+   * A hex colour in linear space, once. `lin` above converts twice since js/world/geo.js switched three.js to convert
+   * by itself, and every colour that was matched by eye since then counts on that; clothes that must match a print
+   * (a canvas) use this one.
+   */
+  F.trueLin = function (hex) {
+    const c = new THREE.Color(hex);
+    return THREE.ColorManagement.legacyMode ? c.convertSRGBToLinear() : c;
+  };
+
   /** Fill an ImageData buffer with smooth-ish value noise: rgb = normal jitter, b also drives roughness. */
   function fillMicroNoise(data, size) {
     let seed = 1337;

@@ -216,7 +216,7 @@
    */
   function update(dt) {
     M.now += dt;
-    const quiet = S().sim.missions.tick(dt);
+    const quiet = S().sim.missions.tick(dt, M.shopShut);
     if (quiet) G.MissionOffers.quietTime(quiet);
     const p = live();
     escortUpdate(p, dt);
@@ -231,6 +231,7 @@
     bubbleChip();
     G.LifeChip.update();
     if (p) checkRide(p);
+    M.shopShut = Boolean(G.ShopHours.update(all));
     G.MissionOffers.update(CHECK_EVERY);
   }
 

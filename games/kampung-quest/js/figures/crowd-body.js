@@ -238,6 +238,7 @@
     }
     // choose the packed colour first and unpack it once: this runs for every corner of every person
     vec3 tintOf(float k, float code) {
+      if (k == 5.0 && bitsOf(code, 1024.0, 2.0) > 0.5) return hexOf(iTint.x); // shoes off: skin
       if (k == 5.0) return vec3(0.045, 0.026, 0.018);
       if (k == 6.0) return vec3(0.9);
       if (k == 7.0) return vec3(0.012);

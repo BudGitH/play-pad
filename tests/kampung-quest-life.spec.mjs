@@ -36,7 +36,9 @@ test("Say hi to a crowd extra: a prompt, the hero's hello, a reply bubble and a 
   expect(r.dom.length, "real DOM bubbles").toBeGreaterThanOrEqual(2);
   expect(r.waving[0][1], "the person waves (the crowd's wave pose)").toBe("wave");
   expect(r.after, "the wave ends again").toBe(0);
-  const hero = r.showing.find((b) => b.who === "hero").text;
+  const said = r.showing.filter((b) => b.who === "hero");
+  expect(said.length, "one bubble over one head").toBe(1);
+  const hero = said[0].text;
   expect(hero).toBe(r.muslim ? "Assalamualaikum!" : "Hello!");
   expect(errors).toEqual([]);
 });
@@ -226,6 +228,10 @@ test("missions: Photo and Push work in the real game (AC-P19)", async () => {
   if (!push.lim) return; // Uncle Lim is indoors at this hour: the prompt is unit-tested
   expect(push.pushTarget).toMatchObject({ kind: "npc", label: "Push" });
   expect(push.afterPush.stepIndex, "three presses finish the push step").toBe(1);
+  expect(
+    push.strolled,
+    "with a word still to say he waits beside the hero (m in 6 s)",
+  ).toBeLessThan(0.5);
 });
 
 test("missions: an escorted kid follows the hero home, and 'ride to' counts on any ride (AC-P19)", async () => {

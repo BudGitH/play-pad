@@ -49,6 +49,7 @@
       byId: {},
       todo: [],
       lastMinute: -1,
+      door: new Set(),
       dirty: true,
     };
     const ids = holy ? Object.keys(KQ.Sim.GUIDES) : KQ.Sim.NPC_IDS;
@@ -257,6 +258,62 @@
     });
   }
 
+  /** How many neighbours come to the door of one block when the hero is near: by day, and late in the evening. */
+  const AT_DOOR = { day: 2, night: 1 };
+
+  /**
+   * Who may come to the door (M.door, ids): whoever the mission needs, then the ones with a mission to give; by day
+   * one more to say hello to. Late in the evening everybody else stays in: no crowd at the lift lobby at night.
+   * Whoever already stands there goes in only while nobody looks (`fresh`: a jump in time, nothing to keep).
+   */
+  function callToDoor(M, minute, fresh) {
+    const before = fresh || !M.door ? new Set() : M.door;
+    const night = minute >= 21 * 60 || minute < 6 * 60;
+    const count = {};
+    const missions = M.sim.missions;
+    const active = Boolean(missions && missions.progress());
+    const wants = (A) => Boolean(missions && missions.wantsTalk(A.id));
+    const home = M.agents.filter((A) => !A.villager && A.goal && A.goal.kind === "hide");
+    const rows = home.map((A) => ({ A, wanted: wants(A) }));
+    rows.sort((a, b) => Number(b.wanted) - Number(a.wanted));
+    M.door = new Set();
+    rows.forEach(function ({ A, wanted }) {
+      const seen = before.has(A.id) && !A.path.length && !unseen(A);
+      const n = count[A.goal.home] || 0;
+      const most = night ? AT_DOOR.night : AT_DOOR.day;
+      if (!seen && !(wanted && active) && (n >= most || (night && !wanted))) return;
+      count[A.goal.home] = n + 1;
+      M.door.add(A.id);
+    });
+  }
+
+  /** Is this figure where the player cannot see it: not drawn, or behind the camera? */
+  function unseen(A) {
+    if (A.hidden || !A.group.visible) return true;
+    const e = G.S.camera.matrixWorld.elements; // column 2 points back, away from what the camera sees
+    return (A.x - e[12]) * e[8] + (A.z - e[14]) * e[10] > 1;
+  }
+
+  /**
+   * The helpers of the kampung (a lost child, the kiosk keeper ...) go home from ten at night to six in the
+   * morning, out of sight, unless the mission of the moment is with them.
+   */
+  function helpersHome(M, minute) {
+    if (KQ.region === "haramain") return;
+    const night = minute >= 22 * 60 || minute < 6 * 60;
+    const missions = M.sim.missions;
+    const needed = (A) =>
+      Boolean(missions && (missions.progress() || missions.wanted()) && missions.wantsTalk(A.id));
+    M.agents.forEach(function (A) {
+      if (!A.guide || !A.home || A.escort) return;
+      const off = night && !needed(A);
+      if (off === Boolean(A.offDuty) || (off && !unseen(A))) return;
+      A.offDuty = off;
+      A.hidden = off;
+      A.show = off ? 0 : 1;
+    });
+  }
+
   /**
    * Show a hidden indoor NPC at its door while the hero is near, and hide it again once the hero
    * leaves.
@@ -266,6 +323,7 @@
     if (!g || g.kind !== "hide" || A.path.length) return;
     if (A.villager) return void (A.hidden = true); // at home: the doors belong to the cast and their missions
     const near = U.dist(hero.x, hero.z, g.x, g.z) < REVEAL_RANGE;
+    if (near && A.hidden && !M.door.has(A.id)) return;
     if (near && A.hidden) {
       A.hidden = false;
       A.show = 0;
@@ -329,6 +387,16 @@
     if (pts) G.NpcAgent.setPath(A, [{ x: A.x, z: A.z }].concat(pts), g.kind === "hide" ? null : g);
   }
 
+  /** The hero is this near (m) to somebody who has business with him: they stop and turn to him, not stroll on. */
+  const WAIT_RANGE = 2.6;
+
+  /** Is this stroller somebody whom a mission needs now (or who has one to give), with the hero beside them? */
+  function waitsFor(M, A, hero) {
+    if (!A.goal || A.goal.kind !== "wander" || A.escort) return false;
+    if (U.dist(A.x, A.z, hero.x, hero.z) > WAIT_RANGE) return false;
+    return Boolean(M.sim.missions && M.sim.missions.wantsTalk(A.id));
+  }
+
   /**
    * Per-frame step: re-evaluate routines each game minute, reveal / cull by distance, move agents,
    * then separate them.
@@ -339,6 +407,8 @@
     if (whole !== M.lastMinute || M.dirty) {
       M.lastMinute = whole;
       evaluate(M, false);
+      callToDoor(M, whole);
+      helpersHome(M, whole);
       M.dirty = false;
     }
     G.Villagers.step(M, dt, hero, placeAt);
@@ -355,11 +425,13 @@
       A.group.matrixWorldAutoUpdate = A.group.visible; // some thirty joints each: only for who is drawn
       if (A.hidden) return;
       env.nearColliders = far ? [] : nearColliders(M, A);
-      env.revealed = A.goal && A.goal.kind === "hide";
+      env.revealed = A.goal && A.goal.kind === "hide" && M.door.has(A.id);
+      env.waits = waitsFor(M, A, hero);
       G.NpcAgent.update(A, dt, env);
       if (A.replan) replan(M, A);
     });
     separate(M, hero);
+    G.Shoes.step(M.agents);
   }
 
   /** Put every NPC at the end of its current routine (load, teleport, time jump). */
@@ -368,6 +440,8 @@
     M.agents.forEach((A) => (A.routineKey = ""));
     G.Villagers.dressAll(M);
     evaluate(M, true);
+    callToDoor(M, M.lastMinute, true);
+    helpersHome(M, M.lastMinute);
     M.dirty = false;
   }
 

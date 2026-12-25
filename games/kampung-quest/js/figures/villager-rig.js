@@ -65,16 +65,20 @@
     const tint = tints(spec);
     const uv = new Float32Array(m.uv.length);
     const colour = new Float32Array(m.zone.length * 3);
+    const shoes = [];
+    const under = tint[zones.indexOf(spec.villager.wear.includes("socks") ? "sock" : "skin")];
     m.zone.forEach(function (z, i) {
       uv.set(F.VillagerPaint.place(zones[z], m.uv[i * 2], m.uv[i * 2 + 1]), i * 2);
       const k = (0.12 + 0.88 * m.light[i]) * (zones[z] === "hair" ? sheen(m, i) : 1);
       tint[z].forEach((v, c) => (colour[i * 3 + c] = v * k));
+      if (/^(strap|sole)$/.test(zones[z])) shoes.push({ i, off: under.map((v) => v * k) });
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(m.position, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(m.normal, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     g.setAttribute("color", new THREE.BufferAttribute(colour, 3));
+    F.markShoes(g, shoes);
     g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(m.bones), 4));
     g.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(m.shares), 4, true));
     g.setIndex(m.index);
@@ -212,9 +216,16 @@
     return [top + 0.02, Math.max(thigh * 0.75, belly + 0.03)];
   }
 
+  /** A copy of a look's body with a form of its own and the same colours (shoes-off.js changes them in one place). */
+  function reshaped(L) {
+    const g = L.geo.clone();
+    if (g.attributes.color) g.setAttribute("color", L.geo.attributes.color);
+    return g;
+  }
+
   /** A long skirt while seated: the cloth behind the calves falls in instead of standing in the seat. */
   function seatedGeometry(L) {
-    const g = L.geo.clone();
+    const g = reshaped(L);
     const { position: p, skinIndex, skinWeight } = g.attributes;
     const m = { bones: skinIndex.array, shares: skinWeight.array };
     const z0 = L.J.kneeL[2] - 0.02;
@@ -246,7 +257,7 @@
 
   /** The kneeling shape of a look with a skirt. */
   function kneltGeometry(L, m) {
-    const g = L.geo.clone();
+    const g = reshaped(L);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i += 1)
       p.setZ(i, p.getZ(i) + kneltShift(L.J, m.hung[i], p.getY(i), p.getZ(i)));

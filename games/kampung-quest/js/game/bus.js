@@ -199,6 +199,22 @@
     return out.concat(crossingHolds(out));
   }
 
+  /**
+   * Which of the hero's vehicles keeps the bus waiting (road-help.js): { v, at(d), x, z, name }, `at` = the lane d metres
+   * further on from that vehicle, x, z = where somebody can set off beside the bus's nose. Null when none does.
+   */
+  function heldBy(list) {
+    if (!B.ready || B.state !== "drive" || B.heldT < 0.5) return null;
+    const { sim, dir } = B;
+    const v = list.find((o) => SV().speedCap(sim, ends(o.sim)) < 0.5);
+    if (!v) return null;
+    const x0 = v.sim.x;
+    const z = (dir < 0 ? 1 : -1) * (LANE + 0.6);
+    const at = (d) => ({ x: x0 + dir * d, z, end: (x0 + dir * d) * dir > exitX(dir) * dir });
+    const nose = sim.x + dir * (sim.spec.halfLen - 1);
+    return { v, at, name: "bus", x: nose, z: sim.z - dir * (sim.spec.halfWid + 0.7) };
+  }
+
   /** Test hook: what holds the bus still right now ({x, z}), or null. */
   function blockedBy() {
     if (B.sim.speed > 0.2) return null;
@@ -228,15 +244,18 @@
     return out;
   }
 
-  /** A vehicle as two points, its nose and its tail (a car in the lane holds the bus short of its whole body). */
+  /**
+   * A vehicle as three points, nose, middle and tail. One that stands across the lane is as wide as it is there: its
+   * points lie on the side that faces the bus, or the bus would stop with its nose in the bodywork.
+   */
   function ends(v) {
-    const h = v.spec ? v.spec.halfLen : v.halfLen; // a vehicle sim, or a traffic obstacle
-    const fx = Math.sin(v.heading) * h;
-    const fz = Math.cos(v.heading) * h;
-    return [
-      { x: v.x + fx, z: v.z + fz },
-      { x: v.x - fx, z: v.z - fz },
-    ];
+    const { halfLen, halfWid } = v.spec || v; // a vehicle sim, or a traffic obstacle
+    const across = halfWid * Math.abs(Math.sin(v.heading - B.sim.heading));
+    const x = v.x - Math.sin(B.sim.heading) * across;
+    const z = v.z - Math.cos(B.sim.heading) * across;
+    const fx = Math.sin(v.heading) * halfLen;
+    const fz = Math.cos(v.heading) * halfLen;
+    return [-1, 0, 1].map((k) => ({ x: x + fx * k, z: z + fz * k }));
   }
 
   /** The speed the bus wants now: cruising, easing to a halt at the stop, never past anyone ahead. */
@@ -574,6 +593,7 @@
     jumpTo,
     stopInfo,
     obstacle,
+    heldBy,
     emitter,
     sourceFor,
     model,

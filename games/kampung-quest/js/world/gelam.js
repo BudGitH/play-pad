@@ -105,6 +105,7 @@
   function mosque(B, ctx, G) {
     const m = G.mosque;
     put(B, "masjid_gelam", m.x, 0.1, m.z, PI / 2);
+    P.MosqueYard.openDoor(B, { x: m.x1 + 0.12, y: 0.58, z: m.z, w: 2.6, h: 3.4, rot: PI / 2 });
     K().col(ctx, m.x0, m.x1 + 0.4, m.z0, m.z1, "mosque-wall");
     [-2.7, 2.7].forEach((o) =>
       [m.x1 + 0.7, m.x1 + 3.2].forEach((x) =>
@@ -122,7 +123,7 @@
       h: 0.9,
       rot: PI / 2,
       text: "MASJID GELAM",
-      sub: "Selamat datang · Welcome",
+      sub: "Open day and night",
       bg: "#1f6f4a",
       fg: "#ffffff",
     });

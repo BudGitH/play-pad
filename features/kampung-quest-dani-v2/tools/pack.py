@@ -75,6 +75,43 @@ def shape_ankles(P):
     return np.where((below > 0)[:, None], out, P)
 
 
+# The foot (metres, left side; z = forward). It came as a slab 14 cm wide from heel to toes and stood off to the outside
+# of the ankle, which read as a fin. Half widths wanted on the inner and the outer side of the ankle's middle:
+FOOT_X = 0.112
+FOOT_OLD = (0.040, 0.100)
+FOOT_IN = np.array([[-0.075, 0.041], [-0.02, 0.038], [0.03, 0.038], [0.09, 0.042], [0.16, 0.042]])
+FOOT_OUT = np.array([[-0.075, 0.052], [-0.02, 0.043], [0.03, 0.043], [0.09, 0.050], [0.16, 0.049]])
+# The gaps between the five toes: where the mesh has them (all toes alike), and where they belong (a big toe first).
+GAPS_OLD = np.array([0.0775, 0.1055, 0.1296, 0.1538, 0.1778, 0.2090])
+GAPS_NEW = np.array([0.0700, 0.1000, 0.1180, 0.1340, 0.1485, 0.1610])
+TOES_OLD = (GAPS_OLD[1:] + GAPS_OLD[:-1]) / 2
+TOE_LONG = np.array([1.12, 1.00, 0.84, 0.68, 0.80])  # how far each reaches, times what it did
+
+
+def shape_feet(P):
+    """A child's foot in place of the slab: slim at the heel, wider at the ball, five round toes with gaps between
+    them that get shorter to the outside. Vertices only move; loops stay."""
+    x, y, z = P.T.astype(float)
+    ax = np.abs(x)
+    low = 1 - ramp(y, 0.066, 0.098)
+    dx = ax - FOOT_X
+    k_in = np.interp(z, FOOT_IN[:, 0], FOOT_IN[:, 1]) / FOOT_OLD[0]
+    k_out = np.interp(z, FOOT_OUT[:, 0], FOOT_OUT[:, 1]) / FOOT_OLD[1]
+    slab = FOOT_X + dx * np.where(dx < 0, k_in, k_out)
+    toe = ramp(z, 0.080, 0.118)
+    nx = slab + (np.interp(ax, GAPS_OLD, GAPS_NEW) - slab) * toe
+    nx = np.where((toe > 0) & (ax > GAPS_OLD[-1]), GAPS_NEW[-1], nx)
+    # flatter to the front, and every toe its own length
+    ny = y * (1 - 0.36 * ramp(z, 0.045, 0.120))
+    nz = np.where(z > 0.1, 0.1 + (z - 0.1) * np.interp(ax, TOES_OLD, TOE_LONG), z)
+    # the gaps: back and down between two toes
+    gap = np.exp(-((ax[:, None] - GAPS_OLD[None, 1:-1]) / 0.0042) ** 2).max(1) * ramp(z, 0.106, 0.128)
+    nz -= gap * 0.013
+    ny -= gap * ramp(y, 0.018, 0.045) * 0.012
+    out = np.stack([np.sign(x) * (ax + (nx - ax) * low), y + (ny - y) * low, z + (nz - z) * low], 1)
+    return np.where((y < 0.098)[:, None], out, P)
+
+
 def renormal(P, N, F, moved):
     """Smooth normals for the moved vertices (seam copies share one), the model's own elsewhere."""
     _, weld = np.unique(np.round(P, 5), axis=0, return_inverse=True)
@@ -172,7 +209,7 @@ def main():
     P, N, UV, F = read_glb(HERE / "models/dani_game.glb")
     info = json.loads((HERE / "models/dani_joints.json").read_text())
     flat = P
-    P = shape_ankles(flat)
+    P = shape_feet(shape_ankles(flat))
     N = renormal(P, N, F, np.linalg.norm(P - flat, axis=1) > 1e-5)
     W = smooth(weights(P, info["joints"]), P, F, 3)
     idx, w = four(W)

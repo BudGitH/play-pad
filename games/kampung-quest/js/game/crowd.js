@@ -63,7 +63,8 @@
     const kit = CrowdKit.create(C.scene, MAX_PEOPLE, makeEnv(C.renderer));
     yield;
     G.CrowdStores.init(C.world);
-    const slots = G.CrowdZones.build(C.world, C.npcs.seats, C.pathP);
+    const all = G.CrowdZones.build(C.world, C.npcs.seats, C.pathP);
+    const slots = all.concat(G.CrowdMosque.slots(C.world, C.npcs.slots));
     G.CrowdZonesMore.addRugs(C.scene, C.world, slots); // a picnic circle sits on a rug, not on bare grass
     C.opening = Boolean(G.S && G.S.started);
     Object.assign(C, { kit, slots });
@@ -185,6 +186,7 @@
       slot.ride ||
       slot.serve ||
       slot.holy ||
+      slot.mosque ||
       G.CrowdZones.clear(C.world, slot.x, slot.z, 0.25)
     );
   }
@@ -210,6 +212,7 @@
   function isBusy(C, s, occ, minute) {
     if (s.serve) return G.CrowdService.active(C, s, minute);
     if (s.store) return G.CrowdStores.active(s, minute);
+    if (s.mosque) return G.CrowdMosque.active(C, s, minute);
     return SC().slotActive(
       s.id,
       s.outing ? Math.max(occ[s.kind], occ.outing) : occ[s.kind],
@@ -248,12 +251,19 @@
     return C.instant ? C.members.filter((m) => !m.leaving).length : C.members.length;
   }
 
+  /** Is the prayer over for this person in the rows, and do they get up and walk home? */
+  const goesHome = (C, m, hero, minute) =>
+    !G.CrowdMosque.active(C, m.slot, minute) &&
+    KQ.Sim.MosqueDay.state(minute).phase === "leave" &&
+    G.CrowdMosque.getUp(C, m, hero);
+
   /** Bring the fixed-spot population in line with what is wanted (only popping where nobody looks). */
   function reconcileSpots(C, hero, minute, budget) {
     const want = wantedSlots(C, hero, minute, budget);
     const ids = new Set(want.map((w) => w.s.id));
     C.members.slice().forEach(function (m) {
       if (m.walker || ids.has(m.id)) return;
+      if (m.slot.mosque && !C.instant && !m.leaving && goesHome(C, m, hero, minute)) return;
       const far = U.dist(m.x, m.z, hero.x, hero.z) > DESPAWN_R;
       m.leaving = far || mayPop(C, m.x, m.z) || m.leaving;
     });
@@ -297,19 +307,23 @@
     // a pair spawned into the last free place would overshoot the cap by one, so only room-many join
     G.CrowdWalkers.spawn(C, hero, minute, room)
       .slice(0, Math.max(0, room))
-      .forEach(function (m) {
-        if (C.instant) m.show = 1;
-        C.members.push(m);
-        C.byId.set(m.id, m);
-      });
+      .forEach((m) => join(C, m));
+  }
+
+  /** A new walker joins the crowd. */
+  function join(C, m) {
+    if (C.instant) m.show = 1;
+    C.members.push(m);
+    C.byId.set(m.id, m);
   }
 
   /** Spawn and retire strollers to follow the time-of-day target. */
   function reconcileWalkers(C, hero, minute, target) {
-    const walkers = C.members.filter((m) => m.walker);
-    walkers.forEach(function (m) {
+    const all = C.members.filter((m) => m.walker);
+    all.forEach(function (m) {
       if (U.dist(m.x, m.z, hero.x, hero.z) > DESPAWN_R) m.leaving = true;
     });
+    const walkers = all.filter((m) => !m.toMosque && !m.fromMosque);
     const live = walkers.filter((m) => !m.leaving).length;
     if (live > target + 2) {
       const far = walkers
@@ -331,6 +345,9 @@
     const target = SC().walkerTarget(minute, C.tier);
     reconcileSpots(C, hero, minute, Math.max(0, cap - target));
     reconcileWalkers(C, hero, minute, target);
+    const room = cap - liveCount(C);
+    G.CrowdMosque.stream(C, hero, minute, room).forEach((m) => join(C, m));
+    G.CrowdMosque.tidy(C);
     if (!C.instant) trimOver(C, hero);
     C.members.slice().forEach(function (m) {
       if (m.leaving && m.show < 0.06) release(C, m);
@@ -355,6 +372,7 @@
       tilt: m.tilt,
       held: m.held,
       floor: m.floor,
+      unshod: G.Shoes.inHall(m),
     });
   }
 
@@ -377,6 +395,7 @@
     const vis = C.vis;
     vis.length = 0;
     aimFrustum();
+    G.CrowdSpace.sort(C);
     C.members.forEach(function (m) {
       if (m.waveT > 0)
         G.Hi.hold(C, m, dt); // greeted: stands still and waves (say-hi.js)
@@ -474,7 +493,7 @@
    */
   function prune(C) {
     if (C.pruned || !C.kit) return;
-    C.slots = G.CrowdZones.prune(C.world, C.slots);
+    C.slots = G.CrowdSpace.thin(G.CrowdZones.prune(C.world, C.slots));
     C.pruned = true;
   }
 

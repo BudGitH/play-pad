@@ -40,7 +40,7 @@
       "pond_race",
       "gate",
       [[28, 19], [44.5, 19], [56, 16], [66, 16], [70, 24], [88, 24]], // prettier-ignore
-      { r: 2, rival: { actor: "go_rafi", name: "Rafi", speed: 3.7 } },
+      { r: 2, rival: { actor: "go_rafi", name: "Rafi", speed: 4.9 } },
     ),
     course(
       "paper_round",
@@ -82,7 +82,7 @@
       "trolley",
       "trolley",
       [[128, 28], [116, 37], [111.5, 42], [106, 42.6], [98, 35], [88, 24], [70, 24], [66, 16], [54, 16], [49, 17.2], [44.5, 19], [28, 19], [22, 20.5]], // prettier-ignore
-      { lead: { speed: 3.9, chase: true, reach: 1.7 } },
+      { lead: { speed: 5.1, chase: true, reach: 1.7 } },
     ),
     course(
       "cat_walk",

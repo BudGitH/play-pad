@@ -239,6 +239,8 @@
       drawSeated(kit, c, dt);
       if (c.active) drawActive(kit, c.active, dt);
     });
+    const by = G.RoadHelp.walker(); // the neighbour who pushes a bicycle to the side
+    if (by) addTo(kit, posed(by.person, "walk"), by.at, dt);
     O.transits.forEach((t) => stepWalk(t, dt, kit, C));
     O.transits = O.transits.filter((t) => !t.done);
   }

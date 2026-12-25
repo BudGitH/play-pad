@@ -49,7 +49,62 @@ test("AC-1 the leg has an ankle: clearly narrower than the calf above and the fo
   const [foot, ankle, calf] = await page.evaluate(legWidths, [0.04, 0.12, 0.22]);
   // before PLAY-027 the ankle was 0.81 of the calf, which read as "no ankles"
   expect(ankle / calf).toBeLessThan(0.72);
-  expect(ankle / foot).toBeLessThan(0.5);
+  // the foot itself is a child's foot since PLAY-044, no longer a fin twice as wide as the ankle
+  expect(ankle / foot).toBeLessThan(0.75);
+});
+
+/** The left foot of the standing body, seen from above: its width at the heel and at the ball, and its length. */
+function footShape() {
+  const F = window.KQ.Figures;
+  const P = window.KQ.Game.S.player;
+  P.group.position.set(0, 0, 0);
+  P.group.rotation.set(0, 0, 0);
+  F.pose(P.rig, "idle", 0, 1);
+  P.rig.group.updateMatrixWorld(true);
+  const body = P.rig.daniBody;
+  body.skeleton.update();
+  const pos = body.geometry.attributes.position;
+  const foot = [];
+  for (let i = 0; i < pos.count; i += 1) {
+    const p = new window.THREE.Vector3().fromBufferAttribute(pos, i);
+    body.boneTransform(i, p);
+    if (p.x > 0 && p.y < 0.05) foot.push(p);
+  }
+  const span = (list, k) => Math.max(...list.map((p) => p[k])) - Math.min(...list.map((p) => p[k]));
+  const back = Math.min(...foot.map((p) => p.z));
+  const long = span(foot, "z");
+  const at = (from, to) => foot.filter((p) => p.z >= back + from * long && p.z <= back + to * long);
+  return { long, heel: span(at(0, 0.3), "x"), ball: span(at(0.55, 0.85), "x") };
+}
+
+test("PLAY-044 his bare foot is a child's foot, not a fin: longer than wide, slimmer at the heel", async ({
+  page,
+}) => {
+  await bootKq(page, BASE + "&hero=dani");
+  const f = await page.evaluate(footShape);
+  expect(f.ball / f.long, "ball against length").toBeLessThan(0.62);
+  expect(f.heel / f.ball, "heel against ball").toBeLessThan(0.9);
+  expect(f.heel / f.ball).toBeGreaterThan(0.5);
+});
+
+test("PLAY-044 after the haircut of the Umrah a chosen hat is still worn, on Dani and on the boy", async ({
+  page,
+}) => {
+  await bootKq(page, BASE + "&hero=dani");
+  const heads = await page.evaluate(() => {
+    const F = window.KQ.Figures;
+    const cap = { type: "cap", color: 1 };
+    const of = (spec, cut) => F.cutHead(spec, cut).type;
+    return {
+      cap: [of(cap, "trim"), of(cap, "shave")],
+      own: of(F.CAST.hero.head, "trim"),
+      cut: F.IHRAM_HEAD.trim.type,
+      none: F.cutHead(cap, "none") === cap,
+    };
+  });
+  expect(heads.cap).toEqual(["cap", "cap"]);
+  expect(heads.own).toBe(heads.cut);
+  expect(heads.none).toBe(true);
 });
 
 test("AC-2 the run: the knee folds behind and is never straight in front, feet stay out of the ground", async ({

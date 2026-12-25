@@ -288,5 +288,37 @@
     return spots;
   }
 
-  P.MosqueYard = { compound, minaret, wudu, womenWudu, courtLamps, TAPS };
+  /**
+   * The open door of a mosque whose hall is one closed model: the leaves stand open and the light of the hall falls
+   * out, day and night. `at` = { x, y, z: the middle of the sill, w, h, rot: 0 faces +Z, PI / 2 faces +X }.
+   */
+  function openDoor(B, at) {
+    const across = (d, out) => (at.rot ? [at.x + out, at.z + d] : [at.x + d, at.z + out]); // along the wall, away from it
+    const slab = (key, d0, d1, out0, out1, y0, y1, colour) => {
+      const [ax, az] = across(d0, out0);
+      const [bx, bz] = across(d1, out1);
+      const lo = [Math.min(ax, bx), at.y + y0, Math.min(az, bz)];
+      B.aabb(key, ...lo, Math.max(ax, bx), at.y + y1, Math.max(az, bz), colour);
+    };
+    const w = at.w / 2;
+    const [px, pz] = across(0, 0.03);
+    const view = P.EnvArt.rect("mosque_hall_view");
+    B.plane("artLit", px, at.y + at.h / 2, pz, at.w, at.h, at.rot || 0, view);
+    [-w, w].forEach(function (d) {
+      const o = d < 0 ? -0.07 : 0.07;
+      slab("wood", d, d + o, 0, w * 0.95, 0, at.h, 0x7a4a26);
+      slab(
+        "gold",
+        d,
+        d + o * 1.2,
+        w * 0.95 - 0.12,
+        w * 0.95 - 0.04,
+        at.h * 0.42,
+        at.h * 0.5,
+        0xd9b25c,
+      );
+    });
+  }
+
+  P.MosqueYard = { openDoor, compound, minaret, wudu, womenWudu, courtLamps, TAPS };
 })((window.KQ = window.KQ || {}));

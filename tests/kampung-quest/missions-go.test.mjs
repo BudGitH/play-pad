@@ -164,6 +164,7 @@ test("a giver offers the mission the player came for first, and a done race agai
   const t = Missions.create({ region: "kampung", hasPoi: () => true });
   assert.equal(t.offerFor("kid_wei").id, "visit_the_ponies");
   t.want("go_race");
+  assert.equal(t.wanted(), "go_race");
   assert.equal(t.offerFor("kid_wei").id, "go_race");
   assert.equal(t.againFor("kid_wei"), null);
   t.accept("go_race");

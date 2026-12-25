@@ -18,9 +18,6 @@
   /** "KEDAI KOPI" on the board is "Kedai Kopi" on the sheet. */
   const nice = (sign) => sign.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
-  /** 8.5 (hours) as "8:30". */
-  const clock = (h) => Math.floor(h) + ":" + String(Math.round((h % 1) * 60)).padStart(2, "0");
-
   /** Pay for a keepsake and put it into the bag. */
   function keepIt(item, counter) {
     const { economy, keepsakes } = S().sim;
@@ -50,21 +47,12 @@
     G.UI.toast(text, "good", 4200);
   }
 
-  /** Is the store of this counter shut? Then say when it opens. */
-  function shut(counter) {
-    const c = KQ.Counters.get(counter);
-    const rec = KQ.Stores.get(c ? c.store : counter); // the clinic has no till
-    if (!rec || KQ.Stores.isOpen(rec, S().sim.clock.minute)) return false;
-    G.UI.toast("Closed now. It opens at " + clock(rec.hours[0]) + ".", "hint", 2600);
-    return true;
-  }
-
   /** Open the sheet of a shop by its interactable id ("shop_<counter>" or "cafe_<counter>"). */
   function open(id) {
     const counter = id.replace(PREFIX, "");
     const c = KQ.Counters.get(counter);
     const rec = c && KQ.Stores.get(c.store);
-    if (!rec || shut(counter)) return undefined;
+    if (!rec || G.ShopHours.shut(counter)) return undefined;
     const items = KQ.Sim.Goods.sells(rec.name);
     const { sim } = S();
     return G.Menus.itemSheet({
@@ -79,5 +67,5 @@
     });
   }
 
-  G.ShopBuy = { open, shut };
+  G.ShopBuy = { open };
 })((window.KQ = window.KQ || {}));

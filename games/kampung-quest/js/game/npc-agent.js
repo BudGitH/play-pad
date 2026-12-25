@@ -204,7 +204,7 @@
   }
 
   /**
-   * Per-frame agent step: face the hero while talking, else follow a path, wander or settle at the
+   * Per-frame agent step: face the hero while talking or waiting for him (`env.waits`), else follow a path, wander or settle at the
    * goal; then pose it.
    */
   function update(A, dt, env) {
@@ -215,7 +215,7 @@
     A.speed = 0;
     if (A.greetT > 0) A.greetT -= dt;
     if (A.holdT > 0 && !A.talking) return holdStill(A, dt, env);
-    if (A.talking) {
+    if (A.talking || env.waits) {
       faceToward(A, env.hero, dt);
     } else if (A.path.length) {
       const next = A.path[A.wp];
@@ -270,7 +270,7 @@
       A.idleT = 2;
       return;
     }
-    A.path = [{ x: spot.x, z: spot.z }];
+    A.path = spot.way || [{ x: spot.x, z: spot.z }];
     A.wp = 0;
     A.bestD = Infinity;
     A.ghost = false;
@@ -394,6 +394,7 @@
     update,
     setPath,
     restPose,
+    prayPose,
     RADIUS,
     PRAY_TOTAL,
     WALK_SPEED,

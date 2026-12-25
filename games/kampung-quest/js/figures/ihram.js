@@ -93,9 +93,14 @@
     shave: { type: "hair_bald", colour: "#e3a97c" },
   };
 
-  /** The head piece after tahallul: the cap stays off so the short hair (or the shaved head) shows, until the barber gives a new look. */
+  /**
+   * The head piece after tahallul: the short hair (or the shaved head) shows until the hero picks another haircut. The
+   * boy's own blue cap stays off for it; a hat he chose, or one that goes with his clothes, is worn over it.
+   */
   F.cutHead = function (spec, cut) {
     if (!cut || cut === "none") return spec;
+    if (spec && spec !== F.CAST.hero.head && F.Hats.is(spec.type))
+      return cut === "shave" ? Object.assign({}, spec, { shaved: true }) : spec;
     return F.IHRAM_HEAD[cut === "shave" ? "shave" : "trim"];
   };
 })((window.KQ = window.KQ || {}));

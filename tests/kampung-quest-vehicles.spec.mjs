@@ -178,7 +178,7 @@ test("a bicycle: pedal pose, faster than running, bell on the Jump button", asyn
   await input(page, "up", true);
   await step(page, 2500);
   const bike = (await veh(page)).list.find((v) => v.id === "bike21");
-  expect(bike.speed).toBeGreaterThan(4.6); // the hero runs at 4.4
+  expect(bike.speed).toBeGreaterThan(6); // the hero runs at 5.8
   await orbit(page, Math.PI + 0.1);
   await shot(page, "hero-riding");
 });

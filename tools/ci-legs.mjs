@@ -245,14 +245,14 @@ export const LEGS = [
   },
   {
     id: "camera-scenes",
-    name: "KQ camera in scenes, scenic rides",
-    steps: [kq({ "camera-scenes": 350 })], // 366 s in CI with one retry (2026-12-25)
+    name: "KQ camera in scenes, mosque, night",
+    steps: [kq({ "camera-scenes": 350, mosque: 125, "night-life": 110 })], // 366 s in CI with one retry (2026-12-25)
   },
   {
     id: "signs",
-    name: "KQ menus as signs, MRT",
+    name: "KQ menus as signs, MRT, road help, shop hours",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet
-    steps: [kq({ signs: 180, mrt: 200 })],
+    steps: [kq({ signs: 180, mrt: 200, "road-help": 100, "shop-hours": 90 })],
   },
   {
     id: "nightly",

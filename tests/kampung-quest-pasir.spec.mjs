@@ -141,7 +141,7 @@ test("people are about in every part of the town", async () => {
       window.__kq.teleport(id);
       window.__kq.step(400, true);
       const at = window.KQ.Game.S.player.pos;
-      const near = window.KQ.Game.S.crowd.members.filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < 45).length;
+      const near = window.KQ.Game.S.crowd.members.filter((m) => Math.hypot(m.x - at.x, m.z - at.z) < 30).length;
       if (near < 6) out.push(id + " " + near);
     });
     return out;
@@ -314,6 +314,19 @@ test("the bus stops for the bell, and jumps to a picked town", async () => {
   expect(await kq(page, heroState)).toMatchObject(FREE);
 });
 
+/** Page side: ride the train from the tapped gate `id`, skipping the window seat. */
+function trainFrom(id) {
+  const G = window.KQ.Game;
+  const it = G.S.world.interactables.find((o) => o.id === id);
+  window.__kq.place(it.pos.x, it.pos.z, 0, true);
+  G.Interact.activate({ kind: "obj", id, enabled: true });
+  const began = window.__kq.mrt();
+  for (let i = 0; i < 300 && window.__kq.mrt().phase !== "riding"; i += 1)
+    window.__kq.step(100, true);
+  G.HomeSeq.skip();
+  return { from: began.from, to: began.to, end: window.__kq.mrt().phase };
+}
+
 test("the hero may sit through the whole line, and the train goes to Gelam Bay and back", async () => {
   await boardAt483();
   const seen = await kq(page, () => {
@@ -332,24 +345,36 @@ test("the hero may sit through the whole line, and the train goes to Gelam Bay a
   await press("Ring the bell");
   expect((await kq(page, untilPhase, "idle")).phase).toBe("idle");
 
-  const train = (gate) =>
-    kq(
-      page,
-      (id) => {
-        const G = window.KQ.Game;
-        const it = G.S.world.interactables.find((o) => o.id === id);
-        window.__kq.place(it.pos.x, it.pos.z, 0, true);
-        G.Interact.activate({ kind: "obj", id, enabled: true });
-        const began = window.__kq.mrt();
-        for (let i = 0; i < 300 && window.__kq.mrt().phase !== "riding"; i += 1)
-          window.__kq.step(100, true);
-        G.HomeSeq.skip();
-        return { from: began.from, to: began.to, end: window.__kq.mrt().phase };
-      },
-      gate,
-    );
-  expect(await train("mrt_gate_pasir")).toEqual({ from: "mrt_pasir", to: "mrt_bay", end: "idle" });
+  expect(await kq(page, trainFrom, "mrt_gate_pasir")).toEqual({
+    from: "mrt_pasir",
+    to: "mrt_bay",
+    end: "idle",
+  });
+  expect(await kq(page, trainFrom, "mrt_to_bay_pasir")).toEqual({
+    from: "mrt_bay",
+    to: "mrt_pasir",
+    end: "idle",
+  });
   expect(await kq(page, heroState)).toMatchObject(FREE);
+});
+
+test("nobody waits long: a tap at an empty stop brings the bus round the corner", async () => {
+  const r = await kq(page, () => {
+    const G = window.KQ.Game;
+    window.__kq.summonBus(1); // it starts at the far end of the line, going the other way
+    G.Bus.jumpTo("bus_town");
+    const it = G.S.world.interactables.find((o) => o.id === "bus_board_bus_483");
+    window.__kq.place(it.pos.x, it.pos.z, 0, true);
+    const taken = G.BusRide.board("bus_483");
+    let secs = 0;
+    while (G.Bus.stopInfo().here !== "bus_483" && secs < 60) {
+      window.__kq.step(500, true);
+      secs += 0.5;
+    }
+    return { taken, secs };
+  });
+  expect(r.taken).toBe(false);
+  expect(r.secs).toBeLessThan(20);
 });
 
 /** Page side: the most draw calls from a few places, four ways each. */
@@ -389,6 +414,7 @@ test("low tier: every place stays within the draw budget", async () => {
 });
 
 test("a hero saved in Pasir Ris wakes up there", async () => {
+  test.setTimeout(240_000); // it boots a second time
   await kq(page, () => {
     window.__kq.teleport("downtown_east");
     window.__kq.step(100, true);

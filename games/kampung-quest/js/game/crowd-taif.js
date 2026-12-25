@@ -29,6 +29,23 @@
     [1076, -6, 2],
     [1190, 8, 2],
     [1150, 8, 3],
+    // on the rose terraces, before the palace and at the viewpoint
+    [1090, -44.5, 3],
+    [1078, -55.5, 2],
+    [1108, -55.5, 3],
+    [1084, -64.5, 2],
+    [1106, -64.5, 2],
+    [1157, -38.5, 3],
+    [1171, -39, 3],
+    [1161, -54, 2],
+    [1041, 13, 3],
+    [1040, 25.5, 2],
+    [1048, 23, 3],
+    // in the garden
+    [1200, 21, 3],
+    [1206, 30, 3],
+    [1215, 23, 2],
+    [1221, 34, 3],
   ];
   /** Families sitting on the grass: [x, z, people]. */
   const PICNICS = [
@@ -47,6 +64,10 @@
     [1106, -30, PI / 2, "wait"],
     [1072, -54, PI, "wait"],
     [1110, -72, PI, "wait"],
+    [1088, -57.2, PI, "wait"],
+    [1099, -66.2, PI, "wait"],
+    [1033.4, 16, -PI / 2, "wait"],
+    [1033.4, 22, -PI / 2, "wait"],
   ];
 
   /** One person at a spot, dropped when something solid stands on it. */
@@ -87,7 +108,14 @@
       SC()
         .circleSlots(c[0], c[1], c[2], r, H(gid, "a") * PI * 2)
         .forEach((q, i) => {
-          const base = { id: gid + ":" + i, kind, x: q.x, z: q.z, heading: q.heading };
+          const base = {
+            id: gid + ":" + i,
+            kind,
+            x: q.x,
+            z: q.z,
+            heading: q.heading,
+            outing: true,
+          };
           const extra =
             kind === "chat"
               ? { group: gid, index: i, size: c[2] }

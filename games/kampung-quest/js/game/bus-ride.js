@@ -320,7 +320,8 @@
     }
     const info = G.Bus.stopInfo();
     if (!info.ready || info.here !== stopId || info.doors < 0.6) {
-      G.UI.toast("Bus 21 is on its way. Wait at the stop.", "hint", 3200);
+      if (G.Bus.call(stopId)) G.RideUI.curtain(); // nobody waits long: it comes round the corner
+      G.UI.toast("Bus 21 is coming!", "hint", 2600);
       return false;
     }
     begin(stopId);

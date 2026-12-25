@@ -102,6 +102,32 @@ test("the cable car goes down and up, and can be skipped", async () => {
   expect(up.blocked).toBe(false);
 });
 
+test("people are about in every part of the town", async () => {
+  const thin = await kq(page, () => {
+    const out = [];
+    const G = window.KQ.Game;
+    const places = G.S.world.poisOf("taif");
+    window.__kq.setMinute(620);
+    const ids = [
+      "rose_terraces",
+      "rose_house",
+      "shubra_palace",
+      "viewpoint",
+      "taif_souq",
+      "taif_garden",
+    ];
+    ids.forEach((id) => {
+      const { x, z } = places[id].pos;
+      window.__kq.place(x, z, 0, true);
+      window.__kq.step(400, true);
+      const near = G.S.crowd.members.filter((m) => Math.hypot(m.x - x, m.z - z) < 25).length;
+      if (near < 6) out.push(id + " " + near);
+    });
+    return out;
+  });
+  expect(thin).toEqual([]);
+});
+
 test("the courses of the Ta'if missions run over free ground", async () => {
   const bad = await kq(page, () => {
     const G = window.KQ.Game;

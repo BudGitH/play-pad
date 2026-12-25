@@ -1,20 +1,29 @@
 # PLAY-036 product validation
 
-One Claude Haiku 5.5 agent judged the three roles from the requirements, the mission texts, the code and pictures of both towns (2026-12-25, one round); each point was then checked against the running game.
+One Claude Haiku 5.5 agent acted the three roles in two rounds (2026-12-25), from the requirements, the mission texts, the code, the tests and pictures of both towns. The building session checked each point against the running game and fixed it. The fixes after round two were proven by tests and by looking, not by a third round.
 
-| Role        | Baseline         | Value | Notes                                                                                                           |
-| ----------- | ---------------- | ----- | --------------------------------------------------------------------------------------------------------------- |
-| Senior PM   | PASS after fixes | -     | Said NEEDS_REVISION; the points that hold are fixed below, the others came from misreading the pictures or code |
-| Priya & kid | met              | met   | Playground, water park, claw machine and bowling are play at once; some cards are long to read                  |
-| Maya        | met              | met   | Two towns that differ, rides between them, something to do in every corner                                      |
+| Role        | Round | Verdict / baseline | Value                            | Satisfaction |
+| ----------- | ----- | ------------------ | -------------------------------- | ------------ |
+| Senior PM   | 1     | NEEDS_REVISION     | -                                | -            |
+| Senior PM   | 2     | NEEDS_REVISION     | -                                | -            |
+| Priya & kid | 1     | met                | partial                          | 3 / 5        |
+| Priya & kid | 2     | met                | met (Pasir Ris), partial (Ta'if) | 3 / 5        |
+| Maya        | 1     | met                | partial                          | 2 / 5        |
+| Maya        | 2     | met                | partial                          | 3 / 5        |
 
-| Sev    | Finding                                                   | Resolution                                            |
-| ------ | --------------------------------------------------------- | ----------------------------------------------------- |
-| HIGH   | "Go and see Nenek" did not finish when one took the bus   | Fixed, and tested for every mission that names a stop |
-| MEDIUM | The guide card in Ta'if spoke of Makkah and Madinah       | Fixed: "Ta'if. Roses, rides and people to help"       |
-| MEDIUM | The requirements said six missions, there are more        | Requirements brought up to date                       |
-| MEDIUM | The town can be chosen only after boarding the bus        | On the backlog                                        |
-| LOW    | Long words when a new game starts and on winning the claw | Shortened                                             |
-| LOW    | "Leave" on the small games has little contrast            | On the backlog, with the new menus (PLAY-038)         |
+## What was raised, and what became of it
 
-**Gate:** baseline and value are met.
+| Round | Sev    | Finding                                                             | Resolution                                                                                                               |
+| ----- | ------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1     | HIGH   | "Go and see Nenek" could not be finished by bus                     | Fixed, and tested for every mission that names a stop                                                                    |
+| 1     | MEDIUM | Few people in the plaza, the park and the water park                | Fixed: more circles, picnics, and places for a day out are busy from morning to evening                                  |
+| 1     | MEDIUM | Mission count and scope of the homes unclear in the requirements    | Requirements brought up to date                                                                                          |
+| 1     | MEDIUM | The guide card in Ta'if spoke of Makkah                             | Fixed                                                                                                                    |
+| 1     | MEDIUM | Long words at the start and on the claw machine                     | Shortened                                                                                                                |
+| 2     | HIGH   | Nobody on the rose terraces, before the palace and at the viewpoint | Fixed: people in all three; the Ta'if spec counts them in six places                                                     |
+| 2     | HIGH   | "Roses are picked early" had no source                              | Both pages already used say so; added to `reference/reference.md`                                                        |
+| 2     | MEDIUM | A long wait for the bus before one can choose a town (Maya's value) | Fixed: a tap at an empty stop brings the bus round the corner in seconds; the town is then chosen on board, as asked for |
+| 2     | MEDIUM | The train was tested one way only                                   | Tested both ways                                                                                                         |
+| 2     | LOW    | Some intros are still long                                          | On the backlog, with reading aloud                                                                                       |
+
+**Gate:** baseline is met. The points that held value back in round two are fixed and tested.

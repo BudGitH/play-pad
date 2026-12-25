@@ -410,20 +410,35 @@
     if (B.rider === "riding" && B.state === "stop") B.t = Math.min(B.t, 0);
   }
 
+  /** Is the bus on its way to the stop `id`, or standing there? */
+  const comingTo = (id) => B.state !== "away" && Boolean(target()) && target().id === id;
+
   /**
-   * Test hook: call the bus now, heading `dir` (-1 west, +1 east), 30 m before its first stop (it stops there as usual).
-   * Returns the id of that stop, or null when the bus is not built yet or a rider is aboard.
+   * Call the bus to the stop `id`: it comes round 30 m before it and stops there as usual. Nothing happens while the
+   * hero rides, and it is not moved when it is coming anyway.
+   * @returns {boolean} whether it was brought here
    */
-  function summon(dir) {
+  function call(id) {
     ensure();
-    if (!B.ready || B.rider) return null;
+    if (!B.ready || B.rider || comingTo(id)) return false;
+    const dir = routeOf(1).some((s) => s.id === id) ? 1 : -1;
     if (B.state !== "away") leave();
     B.dir = -dir;
     enter(true);
-    const t = target();
-    B.sim.x = t.x - B.dir * 30;
+    B.next = Math.max(0, B.route.findIndex((s) => s.id === id)); // prettier-ignore
+    B.sim.x = target().x - B.dir * 30;
     B.sim.z = laneZ(B.sim.x);
-    return t.id;
+    return true;
+  }
+
+  /** Test hook: call the bus to the first stop of the way `dir` (-1 west, +1 east); the id of that stop, or null. */
+  function summon(dir) {
+    ensure();
+    if (!B.ready || B.rider) return null;
+    if (B.state !== "away") leave(); // from anywhere, even when it is coming
+    const { id } = routeOf(dir)[0];
+    call(id);
+    return id;
   }
 
   /** Skip the ride: the bus is put at the stop it is heading for (it then arrives as usual). */
@@ -548,6 +563,7 @@
   G.Bus = {
     update,
     debug,
+    call,
     summon,
     setRider,
     skipToStop,

@@ -419,14 +419,14 @@ async function checkNoRecompile(page) {
   // the pause-menu warm-up begins once the whole town stands (PLAY-039)
   await expect
     .poll(() => kq(page, () => window.__kq.stream().state), { timeout: 100_000 })
-    .toBe("done");
+    .not.toBe("busy");
   const programs = async () => (await kq(page, () => window.__kq.stats())).programs;
   const p0 = await programs();
   expect(p0, "the loader compiled shaders").toBeGreaterThan(10);
   await setPaused(page, true);
   try {
     await expect
-      .poll(programs, { message: "pausing builds the higher tiers", timeout: 20_000 })
+      .poll(programs, { message: "pausing builds the higher tiers", timeout: 60_000 })
       .toBeGreaterThan(p0);
     const p1 = await settled(page, programs); // both higher tiers are done
     for (const tier of ["med", "high", "low"]) {

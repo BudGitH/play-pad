@@ -146,6 +146,7 @@ test("every menu, the wardrobe and the prayer mat: words 4.5:1 or more, buttons 
   browser,
 }) => {
   const page = await play(browser);
+  await kq(page, () => window.__kq.setMinute(600)); // a new game began in the last test: open the clinic again
   const bad = [];
   for (const view of ["phone upright", "phone sideways", "laptop"]) {
     await resize(page, view);

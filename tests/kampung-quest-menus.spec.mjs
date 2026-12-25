@@ -144,9 +144,9 @@ async function wardrobeScrolls(page) {
 test("a finger scrolls the long sheets of a phone held sideways", async ({ browser }) => {
   const { page } = await play(browser);
   await resize(page, "phone sideways");
-  // the missions and the bag have pages instead (tests/kampung-quest-signs.spec.mjs)
+  // the missions and the bag have pages instead (tests/kampung-quest-signs.spec.mjs), the settings stand on one screen
   for (const [name, part] of [
-    ["settings", ".kq-settings"],
+    ["credits", ".kq-sheet-box"],
     ["minimart", ".kq-sheet-box"],
   ]) {
     await kq(page, `(${SHEETS[name].toString()})(); 0`);

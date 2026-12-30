@@ -392,10 +392,15 @@
 
   // ------------------------------------------------------------------ the pose
   const sharedPose = F.pose;
-  /** The way a pose is made, by its name: his own first, then the game's; standing still for a name nobody knows. */
+  // A Map (as in animator.js), so that only a real pose can ever be called: his own first, then the game's.
+  const MAKERS = new Map(
+    [...Object.entries(F.POSES), ...Object.entries(OWN)].filter(
+      ([, make]) => typeof make === "function",
+    ),
+  );
+  /** The way a pose is made, by its name; standing still for a name nobody knows. */
   function maker(name) {
-    const table = [OWN, F.POSES].find((t) => Object.prototype.hasOwnProperty.call(t, name));
-    const make = table && table[name];
+    const make = MAKERS.get(name);
     return typeof make === "function" ? make : OWN.idle;
   }
 

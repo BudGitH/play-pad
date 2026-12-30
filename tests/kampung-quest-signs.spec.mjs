@@ -1,5 +1,5 @@
 // Kampung Quest: the menus as station signs and the start screen (PLAY-038, direction C). The hero walks along five stops
-// while the game loads; the start screen is a station with three heroes and Play; Pause, the missions and the bag are lines
+// while the game loads; the start screen is a station with four heroes and Play; Pause, the missions and the bag are lines
 // and pages of pictures that never scroll. Every menu can be read (contrast) and hit with a finger (48 px).
 // Feature record: features/kampung-quest-menus/. Run: npx playwright test tests/kampung-quest-signs.spec.mjs
 import { test, expect } from "@playwright/test";
@@ -79,13 +79,13 @@ test("loading: the stops light up one after the other and the walk is told in nu
   await expect(page.locator(".kq-load")).toBeHidden();
 });
 
-test("start: Play and three heroes; the place button opens the regions and the credits", async ({
+test("start: Play and four heroes; the place button opens the regions and the credits", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 667, height: 331 });
   await page.goto(GAME);
   await loaded(page);
-  await expect(page.locator("#kqHeroPick .kq-hero-card")).toHaveCount(3);
+  await expect(page.locator("#kqHeroPick .kq-hero-card")).toHaveCount(4);
   await expect(page.locator("#kqHeroPick .is-on")).toHaveText("Dani");
   await expect(page.locator("#kqDay"), "a new game has no day").toBeHidden();
   expect(await kq(page, readable)).toEqual([]);

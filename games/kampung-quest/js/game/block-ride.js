@@ -23,8 +23,15 @@
    * `wide` = how much wider it is: his stiff arms cannot come together in front of his square body.
    */
   const BIKE = { bike: 0.66, crank: 0.2, hip: [0.612, -0.13], bars: 0.23, wide: 1.32 };
-  /** The steering wheel while he drives: its size and how far (m) it comes up from his laps. */
-  const WHEEL = { size: 1.27, up: 0.045 };
+  /** The steering wheel while he drives and how far (m) it comes up from his laps. */
+  const WHEEL = { size: 1.25, up: 0.03 };
+  /**
+   * His size in a cabin, by the vehicle's model: a solid toy cannot slouch, and the corners of his square head would go
+   * through the roof's edge. He is his full size again when he gets out.
+   */
+  const SNUG = { sedan: 0.87, taxi: 0.87, mpv: 0.9, buzz: 0.9, lorry: 0.9, bus: 0.9 };
+  /** How quickly he grows back (1/s). */
+  const GROW = 9;
   /** How far (m) he may sit in front of the seat's place to reach the wheel, and how much higher than the others. */
   const SCOOT = 0.36;
   const HIGHER = 0.005;
@@ -50,7 +57,7 @@
   function hold(rig, axis) {
     rig.torso.updateWorldMatrix(true, true);
     return SIDES.map(function ([name, side], i) {
-      const short = F().BlockPose.aim(rig, name, hands[i], 1) * rig.dims.scale;
+      const short = F().BlockPose.aim(rig, name, hands[i], 1) * rig.root.scale.x;
       F().BlockPose.grip(rig, name, axis(side, A.bar));
       return short;
     });
@@ -117,10 +124,13 @@
     }, 0);
   }
 
-  /** In a seat: legs straight out, and as far forward on it as his arms ask for. */
+  /**
+   * In a seat: legs straight out, the toes just low enough for the rim to pass over them, and as far forward on it as
+   * his arms ask for.
+   */
   function seated(rig, m, back) {
     SIDES.forEach(function ([name, side]) {
-      rig["leg" + name].rotation.set(-Math.PI / 2 + 0.04, 0, side * 0.04);
+      rig["leg" + name].rotation.set(-Math.PI / 2 + 0.08, 0, side * 0.04);
       rig["knee" + name].rotation.set(0, 0, 0);
     });
     const [, y, z] = m.spec.hip;
@@ -141,7 +151,7 @@
   function astride(rig, m) {
     const [, y, z] = m.spec.hip;
     SIDES.forEach(function ([name, side]) {
-      rig["leg" + name].rotation.set(-0.5, 0, side * 0.42);
+      rig["leg" + name].rotation.set(-0.5, 0, side * 0.58);
       rig["knee" + name].rotation.set(0.35, 0, 0);
     });
     let s = 0;
@@ -153,9 +163,22 @@
     rig.head.rotation.x = -0.8 * rig.torso.rotation.x;
   }
 
+  /** Make the whole figure `size` times its own size. */
+  const resize = (rig, size) => rig.root.scale.setScalar(rig.dims.scale * size);
+
+  /** After a drive: the step (an after-pose hook) that brings him back to his own size, and then takes itself off. */
+  const grow = (rig) =>
+    function step(dt) {
+      const left = (1 - rig.root.scale.x / rig.dims.scale) * Math.exp(-GROW * dt);
+      resize(rig, 1 - (left > 0.002 ? left : 0));
+      if (left <= 0.002 && rig.post === step) rig.post = null;
+    };
+
   /** At the wheel or astride the motorcycle; the hero is tilted with the vehicle already (drive-fit.js). */
   function drive(rig, v, parts) {
     const m = v.mesh;
+    const size = SNUG[m.style] || 1;
+    resize(rig, 1 + (size - 1) * parts.settled);
     if (m.steering) {
       m.steering.scale.setScalar(WHEEL.size);
       m.steering.position.y = WHEEL.up;
@@ -175,5 +198,5 @@
     });
   }
 
-  G.BlockRide = { BIKE, bike, drive, raiseBars };
+  G.BlockRide = { BIKE, bike, drive, raiseBars, grow };
 })((window.KQ = window.KQ || {}));

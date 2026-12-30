@@ -432,9 +432,9 @@ test("AC-10 one switch takes every maker's mark off; no piece of any model float
 }) => {
   await page.goto(BASE);
   await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 150_000 }).toBe(true);
-  const m = await kq(page, marks, MODELS);
+  const m = await kq(page, marks, [...MODELS, ["bike", "mobot"]]);
   m.on.forEach((n) => expect(n, "marks are layers of their own").toBeGreaterThan(0));
-  expect(m.off).toEqual([0, 0, 0, 0, 0]);
+  expect(m.off).toEqual(m.on.map(() => 0));
   const loose = await kq(page, loosePieces);
   expect(loose.seen).toBeGreaterThan(100);
   expect(loose.out).toEqual([]);

@@ -180,8 +180,7 @@
       );
     });
     if (KQ.Sim.Hero.dresses(api.hero().gender)) return [row];
-    const text =
-      "Pudina is a toy made of solid blocks. His body is his outfit, so there is nothing to change.";
+    const text = "Pudina is a solid block toy: his body is his outfit.";
     return [row, U.el("p", { cls: "kq-note", text })];
   }
 

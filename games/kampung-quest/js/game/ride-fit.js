@@ -225,7 +225,7 @@
   /** Stop fitting (the hero got off). */
   function remove(P) {
     if (!P.rig || !P.rig.post) return;
-    P.rig.post = null;
+    P.rig.post = KQ.Figures.isBlock(P.rig) ? G.BlockRide.grow(P.rig) : null;
     G.DriveFit.stop(P.rig);
     if (P.rig.footL)
       ["footL", "footR", "handL", "handR"].forEach((f) => P.rig[f].rotation.set(0, 0, 0));

@@ -129,7 +129,7 @@
     const place = (mesh, side, out) =>
       mesh.steering ? onRim(mesh, side, v.sim.steer, out) : onGrip(mesh, side, out);
     const back = THREE.MathUtils.degToRad(m.spec.lean);
-    [A.short.L, A.short.R] = G.BlockRide.drive(rig, v, { place, hub, back });
+    [A.short.L, A.short.R] = G.BlockRide.drive(rig, v, { place, hub, back, settled: A.k });
   }
 
   /**

@@ -174,8 +174,8 @@ export function installBlockProbe() {
         if (rig.kneeL.rotation.x < -1e-6 || rig.kneeR.rotation.x < -1e-6)
           tell("a knee bends forward");
         if (flies.test(name)) continue;
-        const low = Math.min(...["kneeL", "kneeR", "legL", "legR"].map((k) => low(rig, k)));
-        if (Math.abs(low) > sole) tell(`soles at ${(low * 1000).toFixed(1)} mm`);
+        const y = Math.min(...["kneeL", "kneeR", "legL", "legR"].map((k) => low(rig, k)));
+        if (Math.abs(y) > sole) tell(`soles at ${(y * 1000).toFixed(1)} mm`);
       }
     });
     return out;

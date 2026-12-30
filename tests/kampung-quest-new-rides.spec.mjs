@@ -24,19 +24,28 @@ async function boot(page, hero, q = "low") {
   await expect.poll(() => kq(page, () => window.__kq.ready), { timeout: 60_000 }).toBe(true);
 }
 
-/** In the page: get on the first e-bike, pedal, and measure hands and feet at eight places of the crank. */
-function rideEbike() {
+/** In the page: get on the first e-bike; its record. */
+function mountEbike() {
   const G = window.KQ.Game;
-  const T = window.THREE;
   const { id } = G.Vehicles.debug().list.find((v) => v.style === "mobot");
   const v = G.Vehicles.byId(id);
   const { x, z, heading } = v.sim;
   window.__kq.place(x + Math.cos(heading) * 1.6, z - Math.sin(heading) * 1.6, heading, true);
   G.Vehicles.press("vehicle:" + id);
   for (let i = 0; i < 50; i += 1) G.Loop.frame(1 / 30, true);
+  window.__ebike = v;
+}
+
+/** In the page: pedal, and measure hands and feet at eight places of the crank; then get off. */
+function rideEbike() {
+  const G = window.KQ.Game;
+  const T = window.THREE;
+  const v = window.__ebike;
   const m = v.mesh;
   const { rig } = G.S.player;
   const at = (o) => m.group.worldToLocal(o.getWorldPosition(new T.Vector3()));
+  // as drawn: the way up of the pedal in the world against the way up of the whole bike
+  const up = (o) => new T.Vector3(0, 1, 0).transformDirection(o.matrixWorld);
   const out = { hands: 0, tilt: 0, treads: 0, feet: [0, 0], size: m.group.scale.x, crank: [] };
   for (let i = 0; i < 8; i += 1) {
     m.rolled = (i * Math.PI) / 4 / 0.55;
@@ -49,7 +58,7 @@ function rideEbike() {
       const name = k ? "R" : "L";
       const foot = at(rig["foot" + name]);
       const { r, bbY, bbZ } = m.fit.pedal;
-      out.tilt = Math.max(out.tilt, Math.abs(tread.rotation.x));
+      out.tilt = Math.max(out.tilt, up(tread).angleTo(up(m.group)));
       const far = Math.hypot(tread.position.y - bbY, tread.position.z - bbZ) - r;
       out.treads = Math.max(out.treads, Math.abs(far));
       // the ankle over its own pedal: how far ahead or behind, and how high
@@ -57,8 +66,11 @@ function rideEbike() {
       out.feet[1] = Math.max(out.feet[1], (foot.y - tread.position.y) * out.size);
     });
   }
-  out.hip = at(rig.hips).toArray();
-  out.fit = m.fit;
+  // the drawn saddle right under his hips
+  const down = new T.Vector3(0, -1, 0).transformDirection(m.group.matrixWorld);
+  const from = rig.hips.getWorldPosition(new T.Vector3());
+  const saddle = new T.Raycaster(from, down, 0, 0.4).intersectObjects(m.layers, false)[0];
+  out.saddle = saddle ? saddle.distance : Infinity;
   G.Vehicles.returnAll();
   G.Loop.frame(1 / 30, true);
   out.parked = { stand: m.stand.rotation.x, lean: v.lean };
@@ -73,14 +85,17 @@ for (const hero of ["dani", "boy", "girl"])
   }) => {
     const errors = watch(page);
     await boot(page, hero);
+    await kq(page, mountEbike);
     const r = await kq(page, rideEbike);
     expect(r.hands, "a hand short of its grip (m)").toBeLessThan(0.01);
-    expect(r.tilt, "the pedals stay level").toBe(0);
+    expect(r.tilt, "the pedals stay level (radians)").toBeLessThan(0.001);
     expect(r.treads, "the pedals go round the bottom bracket").toBeLessThan(1e-6);
     expect(r.feet[0], "an ankle beside its pedal (m)").toBeLessThan(0.09);
     expect(r.feet[1], "an ankle over its pedal (m)").toBeLessThan(0.16);
     expect(r.feet[1]).toBeGreaterThan(0.02);
-    expect(Math.abs(r.hip[1] - r.fit.hip[0]), "on the saddle").toBeLessThan(0.02);
+    expect(r.saddle, "his hip joints over the drawn saddle (m)").toBeLessThan(0.14);
+    expect(r.saddle).toBeGreaterThan(0.02);
+    expect(Math.abs(r.parked.stand), "its stand is down").toBeLessThan(0.01);
     expect(Math.abs(r.parked.lean), "it stands on its stand").toBe(0);
     expect(errors).toEqual([]);
   });
@@ -156,7 +171,7 @@ test("light enough for a phone, in both tiers; doors slide; two colours; other s
   expect(r["buzz-low"].triangles).toBeLessThan(8_500);
   expect(r.mobot.triangles).toBeLessThan(12_600);
   expect(r["mobot-low"].triangles).toBeLessThan(5_800);
-  expect(r["mobot-low"].calls).toBeLessThanOrEqual(10);
+  for (const [name, { calls }] of Object.entries(r)) expect(calls, name).toBeLessThanOrEqual(10);
   const van = await kq(page, vanParts);
   expect(van.slides, "the side door runs back (m)").toBeGreaterThan(0.9);
   expect(van).toMatchObject({ second: "f1e6cf", fuel: "electric" });

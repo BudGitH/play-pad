@@ -137,7 +137,7 @@
   function faded(v) {
     if (v.fade) return v.fade;
     const paint = F.VehicleMats.roof(v.colour, v.tier);
-    const trim = F.VehicleMats.trim(v.colour);
+    const trim = F.VehicleMats.trim(v.colour, v.colour2);
     [paint, trim].forEach((m) =>
       Object.assign(m, { transparent: true, opacity: ROOF_FADE, depthWrite: false }),
     );

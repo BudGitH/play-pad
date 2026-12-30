@@ -49,6 +49,7 @@
   /** The materials of a vehicle by layer. */
   function materials(v, color, color2, low) {
     v.colour = color;
+    v.colour2 = color2;
     v.tier = low ? "low" : "hi";
     v.paintMat = Mats().paint(color, v.tier);
     v.trimMat = Mats().trim(color, color2);
@@ -327,7 +328,11 @@
 
   /** Give a built vehicle another body colour (a traffic car on its next trip), and another second colour if given. */
   function repaint(v, color, color2) {
-    if (v.layers && color2 !== undefined) v.trimMat.userData.uPaintB.value.set(color2);
+    if (v.layers && color2 !== undefined) {
+      v.colour2 = color2;
+      v.trimMat.userData.uPaintB.value.set(color2);
+      v.fade = null; // the see-through roof is made again in the new colours
+    }
     if (!v.layers || color === undefined || color === v.colour) return;
     const old = v.paintMat;
     const marks = v.mats.decal;
@@ -339,7 +344,7 @@
       if (m.material === old) m.material = v.paintMat;
       else if (m.material === marks) m.material = v.mats.decal;
     });
-    v.fade = null; // the see-through roof is made again in the new colour
+    v.fade = null;
   }
 
   F.VehicleBuild = {

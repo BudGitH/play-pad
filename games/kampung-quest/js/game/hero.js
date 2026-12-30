@@ -6,7 +6,7 @@
  *   player picks a hero among four figures, by touch or keyboard (arrow keys move the
  *   choice, Tab stays inside the title card's focus trap); the choice is saved (KQ.Sim.Save cleans
  *   it) and can be changed later at the tailor. Dani is pre-selected (features/kampung-quest-dani-default/,
- *   AC-3), so pressing Start straight away starts the game with him. `?hero=girl` or `?hero=boy`
+ *   AC-3), so pressing Start straight away starts the game with him. `?hero=girl`, `boy` or `block`
  *   pre-selects another card (tests, screenshots).
  * DEPENDENCIES: KQ.Sim.Hero (rules), util.js (U.el), boot-ui.js (askNew), ui-core.js (announce, optional).
  * ========================================================================== */
@@ -136,7 +136,7 @@
     if (G.UI && G.UI.announce) G.UI.announce(LABELS[P.choice] + " chosen");
   }
 
-  /** The card picked by the URL (?hero=girl / boy / dani), or null. */
+  /** The card picked by the URL (?hero=girl / boy / dani / block), or null. */
   function fromUrl() {
     const v = new URLSearchParams(location.search).get("hero");
     return CHOICES.indexOf(v) !== -1 ? v : null;

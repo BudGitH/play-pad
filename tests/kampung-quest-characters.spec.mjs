@@ -1,4 +1,4 @@
-// Kampung Quest, the humanoid heroes (homes round, C1-C3): the picker offers three heroes, choosing Dani
+// Kampung Quest, the humanoid heroes (homes round, C1-C3): the picker offers four heroes, choosing Dani
 // builds the humanoid rig (same joints, new body, smooth parts, a face you can change), the choice
 // survives a reload, the face switches by repainting (no geometry rebuild), and the toy hero comes back.
 // Pure rules: tests/kampung-quest/hero-gender.test.mjs. Run: npx playwright test tests/kampung-quest-characters.spec.mjs
@@ -61,11 +61,11 @@ const rigInfo = (page) =>
 
 test.describe.configure({ timeout: 240_000 });
 
-test("the picker shows three heroes with Dani chosen; ?hero= picks another", async ({ page }) => {
+test("the picker shows four heroes with Dani chosen; ?hero= picks another", async ({ page }) => {
   const errors = watch(page);
   await load(page);
-  await expect(page.getByRole("radio")).toHaveCount(3);
-  for (const g of ["boy", "girl", "dani"]) {
+  await expect(page.getByRole("radio")).toHaveCount(4);
+  for (const g of ["boy", "girl", "dani", "block"]) {
     await expect(card(page, g)).toBeVisible();
   }
   await expect(card(page, "dani")).toHaveAttribute("aria-checked", "true");

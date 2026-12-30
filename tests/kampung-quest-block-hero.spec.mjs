@@ -6,6 +6,8 @@
 // Run: npx playwright test tests/kampung-quest-block-hero.spec.mjs --project=kampung-quest
 import { test, expect } from "@playwright/test";
 import { installBlockProbe } from "./kq-block-probe.mjs";
+import { installSeatProbe } from "./kq-seating-probe.mjs";
+import { installVehicleFitProbe } from "./kq-vehicle-fit-probe.mjs";
 
 const URL = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 /** Deepest one solid piece may be in another (mm): the lap against the body of a toy that sits. */
@@ -145,7 +147,7 @@ test("fades between poses are clean too: walk, stop, wave, pray, sit", async ({ 
   expect(bad).toEqual([]);
 });
 
-test("he rides everything: both hooks round the bars, soles by the pedals", async ({ page }) => {
+test("he rides and drives everything: both hooks round the bars", async ({ page }) => {
   const errors = watch(page);
   await load(page, URL + "&enter=0&hero=block");
   await start(page);
@@ -164,6 +166,7 @@ test("he rides everything: both hooks round the bars, soles by the pedals", asyn
       for (let i = 0; i < 50; i += 1) G.Loop.frame(1 / 30, true);
       const fit = kind === "bike" ? G.RideFit.debug() : G.DriveFit.debug();
       const gaps = kind === "bike" ? fit : [fit.L, fit.R];
+      if (G.Vehicles.debug().mounted !== id) gaps.push(Infinity); // he did not get in
       out[name] = Math.max(...gaps.map(Math.abs));
       G.Vehicles.returnAll();
     });
@@ -177,4 +180,147 @@ test("he rides everything: both hooks round the bars, soles by the pedals", asyn
   );
   for (const [name, gap] of Object.entries(rides)) expect(gap, name).toBeLessThan(HOLD);
   expect(errors).toEqual([]);
+});
+
+/** In the page: ride the e-bike round one turn of the crank; how far each sole is from the drawn pedal (m, side view). */
+function pedalling() {
+  const G = window.KQ.Game;
+  const T = window.THREE;
+  const { id } = G.Vehicles.debug().list.find((v) => v.style === "mobot");
+  const v = G.Vehicles.byId(id);
+  const { x, z, heading } = v.sim;
+  window.__kq.place(x + Math.cos(heading) * 1.6, z - Math.sin(heading) * 1.6, heading, true);
+  G.Vehicles.press("vehicle:" + id);
+  for (let i = 0; i < 50; i += 1) G.Loop.frame(1 / 30, true);
+  const m = v.mesh;
+  const P = G.S.player;
+  /** Lowest and highest drawn point (a cut-out part shares its points with the rest: only its triangles count). */
+  const span = function (o) {
+    const p = new T.Vector3();
+    const ys = [];
+    o.traverse(function (mesh) {
+      if (!mesh.isMesh) return;
+      const { index, attributes } = mesh.geometry;
+      for (let i = 0; i < (index || attributes.position).count; i += 1)
+        ys.push(p.fromBufferAttribute(attributes.position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld).y); // prettier-ignore
+    });
+    return [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))];
+  };
+  const gaps = [];
+  for (let i = 0; i < 8; i += 1) {
+    m.rolled = (i * Math.PI) / 4 / 0.55;
+    m.rig.pedals(m.rolled * 0.55);
+    G.Player.sync(P);
+    P.anim.update(0.0001);
+    P.group.updateMatrixWorld(true);
+    m.group.updateMatrixWorld(true);
+    m.treads.forEach(function ([tread], k) {
+      gaps.push(span(P.rig["knee" + (k ? "R" : "L")])[0] - span(tread)[1]);
+    });
+  }
+  G.Vehicles.press("vehicle:exit");
+  for (let i = 0; i < 90; i += 1) G.Loop.frame(1 / 30, true);
+  return { least: Math.min(...gaps), most: Math.max(...gaps) };
+}
+
+/** In the page: get on one animal of each kind; how high the hip block he sits on is over its back (m). */
+function mounted() {
+  const { Game: G } = window.KQ;
+  const T = window.THREE;
+  const K = window.__kq;
+  const out = {};
+  K.mounts().list.forEach(function (a) {
+    if (a.kind in out) return;
+    K.mountAct("mount:ride:" + a.id);
+    K.step(1500);
+    const { rig } = G.S.player;
+    const from = rig.hips.getWorldPosition(new T.Vector3());
+    const back = G.Mounts.byId(a.id).rig.mesh;
+    const down = new T.Raycaster(from.clone().setY(from.y + 2), new T.Vector3(0, -1, 0));
+    const hit = down.intersectObject(back, false)[0];
+    rig.hips.updateWorldMatrix(true, false);
+    const { position } = rig.hips.geometry.attributes;
+    const v = new T.Vector3();
+    let low = Infinity;
+    for (let i = 0; i < position.count; i += 1)
+      low = Math.min(low, v.fromBufferAttribute(position, i).applyMatrix4(rig.hips.matrixWorld).y);
+    out[a.kind] = hit ? low - hit.point.y : Infinity;
+    K.mountAct("mount:exit");
+    K.step(2500);
+  });
+  return out;
+}
+
+test("his soles follow the e-bike's pedals, and he sits on the back of every animal", async ({
+  page,
+}) => {
+  await load(page, URL + "&enter=0&hero=block");
+  await start(page);
+  const feet = await kq(page, pedalling);
+  expect(feet.least, "a sole in or on its pedal (m)").toBeGreaterThan(-0.03);
+  expect(feet.most, "a sole over its pedal (m)").toBeLessThan(0.06);
+  const backs = await kq(page, mounted);
+  await load(page, URL + "&enter=0&hero=block&region=haramain");
+  await start(page);
+  Object.assign(backs, await kq(page, mounted));
+  expect(Object.keys(backs)).toEqual(expect.arrayContaining(["pony", "camel", "horse"]));
+  for (const [kind, gap] of Object.entries(backs)) {
+    expect(gap, `${kind}: over its back (m)`).toBeLessThan(0.02);
+    expect(gap, `${kind}: in its back (m)`).toBeGreaterThan(-0.03);
+  }
+});
+
+/** In the page: drive the first vehicle of [kind, style], straight and at full lock both ways; the fit in each. */
+function cabin([kind, style]) {
+  const G = window.KQ.Game;
+  const { id } = G.Vehicles.debug().list.find((v) => v.kind === kind && v.style === style);
+  const { x, z, heading } = G.Vehicles.byId(id).sim;
+  const frames = (n) => {
+    for (let i = 0; i < n; i += 1) G.Loop.frame(1 / 30, true);
+  };
+  const aside = kind === "bus" ? 2.4 : 1.6;
+  window.__kq.place(x + Math.cos(heading) * aside, z - Math.sin(heading) * aside, heading, true);
+  G.Vehicles.press("vehicle:" + id);
+  frames(45);
+  const out = { mounted: G.Vehicles.debug().mounted === id, fits: [] };
+  [[], ["up", "right"], ["up", "left"]].forEach(function (keys) {
+    ["up", "left", "right"].forEach((k) => window.__kq.input(k, keys.includes(k)));
+    frames(keys.length ? 24 : 1);
+    const { L, R } = G.DriveFit.debug();
+    out.fits.push({ ...window.__vf.measure(2), short: Math.max(L, R) });
+  });
+  ["up", "left", "right"].forEach((k) => window.__kq.input(k, false));
+  G.Vehicles.press("vehicle:exit");
+  frames(90);
+  const { root, dims } = G.S.player.rig;
+  out.size = root.scale.x / dims.scale;
+  return out;
+}
+
+/** The most a part of him may sink into the soft seat or the saddle (m); nothing else gives way, his hooks hold. */
+const SEAT = 0.035;
+
+test("in every cabin his head keeps clear of the roof and nothing of him goes through the vehicle", async ({
+  page,
+}) => {
+  await load(page, URL + "&enter=0&hero=block");
+  await start(page);
+  await kq(page, installSeatProbe);
+  await kq(page, installVehicleFitProbe);
+  const models = "car:sedan car:mpv car:buzz lorry:lorry bus:bus moto:moto";
+  for (const model of models.split(" ").map((m) => m.split(":"))) {
+    const r = await kq(page, cabin, model);
+    expect(r.mounted, model[1]).toBe(true);
+    expect(r.size, `${model[1]}: his own size again after it`).toBeCloseTo(1, 6);
+    for (const fit of r.fits) {
+      const deep = Object.entries(fit.parts)
+        .filter(([part]) => !/^hand/.test(part))
+        .filter(([, w]) => w.deep > (w.layer === "trim" ? SEAT : 0.005))
+        .map(([part, w]) => `${part} ${w.deep.toFixed(3)} m into ${w.layer} at ${w.at}`);
+      expect(deep, model[1]).toEqual([]);
+      expect(fit.short, `${model[1]}: hooks to the bar (m)`).toBeLessThan(HOLD);
+      if (model[0] === "moto") expect(fit.headroom, "open sky").toBeNull();
+      else expect(fit.headroom, `${model[1]}: head to roof (m)`).toBeGreaterThan(0.018);
+    }
+  }
 });

@@ -142,9 +142,7 @@ test("AC-2 the run: the knee folds behind and is never straight in front, feet s
   }
 });
 
-test("AC-3 a first visit offers three heroes with Dani chosen; an Iqbal save opens as Dani", async ({
-  page,
-}) => {
+test("AC-3 a first visit opens with Dani chosen; an Iqbal save opens as Dani", async ({ page }) => {
   await bootKq(page, BASE);
   const now = () =>
     page.evaluate(() => {

@@ -1,81 +1,85 @@
-# Feature: <feature name>
+# Feature: Pudina the block hero, the ID. Buzz and the MOBOT e-bike
 
-> **Phase 1 of the workflow.** Define what "done" means _before_ writing code. A QA agent will hold the implementation to these criteria — vague requirements produce vague QA.
-
-**Status:** DRAFT
+**Status:** IN QA
 **Owner:** @BudGitH
-**Ticket:** PLAY-_\_\_
-**Created:** 2026-11-21
-**Feature tier:** Standard _(defaults to the project tier; may be raised for this feature; lowering needs a one-line note in `docs/DECISIONS.md`)\_
+**Ticket:** PLAY-046
+**Created:** 2026-12-30
+**Feature tier:** Standard
 
 ---
 
 ## What & why
 
-- **What:** _One or two sentences. The outcome, not the implementation._
-- **Why:** _The user/business need. Link to `docs/IDEAS.md` or `docs/PROJECT.md` if relevant._
+- **What:** three new models from the owner's two reference sheets: a toy-like hero with a television for a head (**Pudina**, Malay for mint), the Volkswagen ID. Buzz to drive, and the MOBOT folding e-bike to ride.
+- **Why:** the owner's request of 2026-12-30: "a new bike, a new vehicle ... a new playable character that is Lego like, that is special ... in outfits or at the start of the new game ... there will not be any outfit options ... proper rigging ... hard body like type of motion ... realistic in terms of how the parts move". Later the same day: "Green a little colour tone. Give a decent name but in malay".
 
 ## Business requirements & success metrics
 
-> **What the Senior PM verifies in Phase 5A.** State the business outcome in measurable terms — vague business goals produce hand-wavy product validation.
-
-- **Business outcome:** _what must be true for the business once this ships._
-- **Success metric:** _the measurable signal it should move (+ current baseline if known). Link to `docs/PROJECT.md` success criteria._
-- **Must-have business rules:** _the non-negotiable rules the feature must honour._
+- **Business outcome:** a child can play the whole game as Pudina, and finds the van and the e-bike in the town without looking for them.
+- **Success metric:** Pudina does everything the other heroes do; each model is recognised beside its sheet; no frame or start-up budget is exceeded.
+- **Must-have business rules:** Pudina has no clothes to choose and says so by not showing any; nothing about him bends that is hard; vehicles never hurt anyone; the game stays build-free.
 
 ## Target personas & success bar
 
-> **Who this feature is for and what "good" means to them.** Name the **1–3 relevant personas** from `docs/PRODUCT-PANEL.md` — only these are spawned for the Phase 5B panel.
-
-- **Personas served:** _e.g. "Busy Parent", "Macro-counter" (from `docs/PRODUCT-PANEL.md`)._
-- **Baseline (hard gate):** _the primary goal each must be able to complete._
-- **Value (hard gate):** _why this beats their current alternative._
-- **High satisfaction (scored, not gated):** _what would make them love it / keep coming back._
+- **Personas served:** Priya & kid (sofa), Maya (phone).
+- **Baseline (hard gate):** pick Pudina, start, walk, and ride or drive something.
+- **Value (hard gate):** he feels like a special toy, not like another boy in a costume.
+- **High satisfaction (scored, not gated):** the child asks to be Pudina again.
 
 ## Design routing
 
-> Decides whether the design step (Phase 1b) runs. Skip for non-UI features. **UI surface?** (does the user see/interact with anything new) × **reuse-only?** (built entirely from existing `DESIGN-SYSTEM.md` tokens/components) × **tier** → path.
-
-- UI surface? **_yes/no_** · Reuse-only? **_yes/no_** · Tier **_..._** → **Path: _none / lite / full_**
-- **Crosses FE/BE seam?** **_yes/no_** — _if yes: `docs/API-CONTRACT.md` rows updated (link them). If the project has no contract file yet, create it first from the skeleton in `docs/ARCHITECTURE.md` → Boundaries & contracts — the seam gets a contract before it gets acceptance criteria._
+- UI surface? **yes** (a fourth card on two existing pickers) · Reuse-only? **yes** · Tier **Standard** → **Path: lite**
+- **Crosses FE/BE seam?** **no**
 
 ## Design review
 
-> **Lite path:** record the quick check here. **Full path:** see `features/<name>/design-review.md`. **None:** "n/a — no UI surface".
-
-- _Checked against `DESIGN-SYSTEM.md`: … · Human OK: …_
+- The owner's sheets are the design (`reference/sheet-block-hero.png`, `../kampung-quest-vehicle-models/reference/sheet-d-mobot-buzz.png`). The cards are the ones the other heroes have. Looked at on a desktop, a tablet and a phone both ways.
 
 ## User-visible behaviour
 
-_What does the user see/do? Describe the happy path in plain language._
+"Who will you be?" has a fourth card, Pudina, at the start of a new game and in the wardrobe's Character tab. Picked in the wardrobe, the other tabs go away: he is as he is. He walks with stiff legs, swings straight arms from the shoulder, turns his big head, sits with his legs straight out and holds bars with round hooks. The van and the e-bikes stand in their parking places in several colours; the e-bike sets its saddle and handlebar to whoever gets on.
 
 ## Acceptance criteria
 
-> Each criterion must be **testable** — a QA agent should be able to mark it pass/fail with no judgement calls. Use "Given / When / Then" where it helps.
+### The hero
 
-- [ ] AC-1: _..._
-- [ ] AC-2: _..._
-- [ ] AC-3: _..._
+- [x] AC-H1: He matches the sheet: laid over it, the outline overlaps by at least 0.92 (intersection over union) in the front and side views, in the owner's softer green.
+- [x] AC-H2: Hard-surface rig: every piece keeps its shape and turns only about its own joint; in every pose, and while one pose fades into another, no piece goes more than 14 mm into another; his soles are within 4 mm of the ground whenever they carry him.
+- [x] AC-H3: He rides and drives everything the others do (bicycle, e-bike, motorcycle, cars, vans, lorry, bus, camel, horse, pony), with the bar or the wheel's rim inside both hooks, his head clear of every roof and no part of him through the vehicle. In a cabin he sits at 0.87 to 0.9 of his size: a solid toy cannot slouch.
+- [x] AC-H4: He can be picked at the start of a new game and in the wardrobe's Character tab, by touch and by keyboard, on a phone both ways and on a larger screen; he is still there after a reload.
+- [x] AC-H5: He has no outfit options: in the wardrobe only the Character tab is shown for him, and it all comes back for another hero.
+- [x] AC-H6: He sits and lies on every seat and bed of the game without going more than 2 cm into it (the seating rule of all heroes).
+
+### The e-bike
+
+- [x] AC-B1: The MOBOT e-bike stands in the town, one of them by Block 483 where a new game starts, in four different colours of its eight; the one by Block 483 is the sheet's blue.
+- [x] AC-B2: It fits every hero: hands on the grips, feet at the pedals, on the saddle; saddle, bar and cranks are set to the rider and do not add up from one rider to the next.
+- [x] AC-B3: The pedals stay level and go round the bottom bracket; parked, it stands upright on its stand.
+- [x] AC-B4: It stays inside the budget of a two-wheeler: at most 12,600 triangles near and 5,800 far, 10 draws.
+
+### The van
+
+- [x] AC-V1: The ID. Buzz is driven like the other vehicles, in at least 8 two-tone colour sets including the sheet's; body and lower half are painted apart.
+- [x] AC-V2: Its front doors swing and its side doors slide; it is electric: no exhaust.
+- [x] AC-V3: It meets the fit, roof, seat, clearance and weight rules of PLAY-032 for all heroes.
 
 ## Edge cases & error states
 
-> The boundaries QA will probe: empty, zero, one, many, max, null, invalid input, offline, concurrent.
-
-- _..._
+- A save from before Pudina, and a save with Pudina read by code that does not know him: the default hero.
+- Ihram: the two white cloths go on over his solid body and come off again. Helmets, hats, hair and shoes: he wears none.
+- Someone gets off the e-bike as Pudina and on again as Dani.
 
 ## Out of scope
 
-- _What this feature deliberately does NOT do._
+Clothes, hats or colours for Pudina; folding the e-bike; Pudina among the villagers.
 
 ## Non-functional requirements
 
-- **Accuracy:** _correctness rules, rounding, data integrity._
-- **Risk/Security:** _trust boundaries, input validation, sensitive data._
-- **Compliance:** _audit trail needed? PII involved? required docs?_
-- **Quality:** _performance budget, complexity limits beyond the standard._
+- **Accuracy:** poses measured by a probe that does not use the shapes the game steers by (`tests/kq-block-probe.mjs`).
+- **Risk/Security:** the saved hero is checked against the list of heroes when it is read.
+- **Compliance:** no personal data. The maker's marks follow the owner's decision of 2026-12-23 (PLAY-032) and go away with its `decals` switch.
+- **Quality:** start-up budget of `tests/kampung-quest-startup.spec.mjs` unchanged.
 
 ## Tech Lead feasibility
 
-> Phase-1 exit check (advisory by default). **Blocks only if:** the requirement is impossible/contradictory, the approach is one Phase-4 RISK would certainly fail, or it conflicts with `docs/ARCHITECTURE.md`. Prototype tier → a one-line note, never blocks.
-
-- **Verdict:** _PROCEED / PROCEED_WITH_NOTES / FEASIBILITY_BLOCK_ — _notes / effort flag._
+- **Verdict:** PROCEED_WITH_NOTES: the poses of the game are written for bodies with elbows; his own poses and an arm solver without an elbow are needed.

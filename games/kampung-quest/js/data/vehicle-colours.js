@@ -116,11 +116,14 @@
   /** Which model a kind and body style is (as js/figures/vehicle-build.js). */
   const MODEL = { lorry: "dyna", bus: "bus", moto: "vstrom" };
 
+  const own = (table, key) =>
+    Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null;
+
   /** The colour sets of a kind (a car: of its style). */
   function of(kind, style) {
-    if (kind === "car") return SETS[CAR[style] || "seal"];
-    if (kind === "bike") return SETS[style] || [];
-    return SETS[MODEL[kind]] || [];
+    if (kind === "car") return SETS[own(CAR, style) || "seal"];
+    if (kind === "bike") return own(SETS, style) || [];
+    return own(SETS, own(MODEL, kind)) || [];
   }
 
   /**

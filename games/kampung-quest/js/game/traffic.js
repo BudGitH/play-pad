@@ -61,6 +61,7 @@
     const lhd = G.VehicleSpots.region() === "haramain";
     const mesh = KQ.Figures.Vehicles.build("car", look.color, {
       style: look.style,
+      color2: look.color2,
       lhd,
       low: s.quality === "low",
     });

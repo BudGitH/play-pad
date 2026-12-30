@@ -392,14 +392,19 @@
 
   // ------------------------------------------------------------------ the pose
   const sharedPose = F.pose;
-  const found = (name) => (Object.prototype.hasOwnProperty.call(F.POSES, name) ? F.POSES[name] : null); // prettier-ignore
+  /** The way a pose is made, by its name: his own first, then the game's; standing still for a name nobody knows. */
+  function maker(name) {
+    const table = [OWN, F.POSES].find((t) => Object.prototype.hasOwnProperty.call(t, name));
+    const make = table && table[name];
+    return typeof make === "function" ? make : OWN.idle;
+  }
 
   /** Pose him: w = 1 sets the pose, less blends toward it from where the joints are. */
   function pose(rig, name, phase, w) {
     const d = rig.dims;
     if (name === "sujud") sujudBend(rig);
-    const make = Object.prototype.hasOwnProperty.call(OWN, name) ? OWN[name] : found(name);
-    const P = (make || OWN.idle)(phase, d);
+    const make = maker(name);
+    const P = make(phase, d);
     ["hips", "torso", "head"].forEach((k) => turn(rig[k], P[k] || [0, 0, 0], w));
     SIDES.forEach(function ([side, s]) {
       const leg = hinge(P, side, s);

@@ -26,19 +26,23 @@
   /** The steering wheel while he drives and how far (m) it comes up from his laps. */
   const WHEEL = { size: 1.25, up: 0.03 };
   /**
-   * His size in a cabin, by the vehicle's model: a solid toy cannot slouch, and the corners of his square head would go
-   * through the roof's edge. He is his full size again when he gets out.
+   * His size on board, by the vehicle's model: a solid toy cannot slouch, and the corners of his square head would go
+   * through a roof's edge, his body into the motorcycle's tank. He is his full size again when he gets out.
    */
-  const SNUG = { sedan: 0.87, taxi: 0.87, mpv: 0.9, buzz: 0.9, lorry: 0.9, bus: 0.9 };
+  const SNUG = { sedan: 0.87, taxi: 0.87, mpv: 0.9, buzz: 0.9, lorry: 0.9, bus: 0.9, moto: 0.95 };
   /** How quickly he grows back (1/s). */
   const GROW = 9;
   /** How far (m) he may sit in front of the seat's place to reach the wheel, and how much higher than the others. */
   const SCOOT = 0.36;
   const HIGHER = 0.005;
+  /** The same on the motorcycle, where his thighs lie over the tank. */
+  const ASTRIDE = 0.048;
   /** The handlebar begins here on its stem (bicycle units, y). */
   const STEM = 0.64;
   /** The most he leans forward and back (radians). */
   const LEAN = { most: 1.1, least: -0.35 };
+  /** The most he turns at the hips after the handlebar (radians). */
+  const TURN = 0.9;
   const A = {};
   "p q g h hipAt bar".split(" ").forEach((k) => (A[k] = new THREE.Vector3()));
   const hands = [new THREE.Vector3(), new THREE.Vector3()];
@@ -147,16 +151,38 @@
     }
   }
 
+  /** How much further away the left hook's place is than the right one's (figure units). */
+  function uneven(rig) {
+    rig.torso.updateWorldMatrix(true, false);
+    const [l, r] = SIDES.map(([name], i) =>
+      rig.torso.worldToLocal(A.g.copy(hands[i])).distanceTo(rig["arm" + name].position),
+    );
+    return l - r;
+  }
+
+  /** Turn the body at the hips until both stiff arms are as far from their grips: the handlebar swings when it turns. */
+  function squareUp(rig) {
+    let [lo, hi] = [-TURN, TURN]; // turned to the left (+) the left shoulder goes back, away from its grip
+    for (let i = 0; i < 12; i += 1) {
+      const mid = (lo + hi) / 2;
+      rig.torso.rotation.y = mid;
+      if (uneven(rig) > 0) hi = mid;
+      else lo = mid;
+    }
+  }
+
   /** Astride the motorcycle: legs down both sides, bent at the hips to the grips. */
   function astride(rig, m) {
     const [, y, z] = m.spec.hip;
     SIDES.forEach(function ([name, side]) {
-      rig["leg" + name].rotation.set(-0.5, 0, side * 0.58);
+      rig["leg" + name].rotation.set(-0.5, 0, side * 0.64);
       rig["knee" + name].rotation.set(0.35, 0, 0);
     });
     let s = 0;
     do {
-      hipsTo(rig, m.group.localToWorld(A.hipAt.set(m.seatX, y + HIGHER, z + s)));
+      hipsTo(rig, m.group.localToWorld(A.hipAt.set(m.seatX, y + ASTRIDE, z + s)));
+      F().BlockPose.leanTo(rig, hands, 0, LEAN.most);
+      squareUp(rig);
       F().BlockPose.leanTo(rig, hands, 0, LEAN.most);
       s += 0.03;
     } while (away(rig) > 0.004 && s <= SCOOT);

@@ -71,8 +71,8 @@ function rideEbike() {
   const from = rig.hips.getWorldPosition(new T.Vector3());
   const saddle = new T.Raycaster(from, down, 0, 0.4).intersectObjects(m.layers, false)[0];
   out.saddle = saddle ? saddle.distance : Infinity;
-  G.Vehicles.returnAll();
-  G.Loop.frame(1 / 30, true);
+  G.Vehicles.press("vehicle:exit");
+  for (let i = 0; i < 90; i += 1) G.Loop.frame(1 / 30, true);
   out.parked = { stand: m.stand.rotation.x, lean: v.lean };
   return out;
 }

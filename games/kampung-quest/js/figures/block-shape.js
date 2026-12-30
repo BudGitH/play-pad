@@ -415,5 +415,5 @@
     return out;
   }
 
-  F.BlockShape = { SCALE, PX, J, HEAD, SCREEN, COLOURS, pieces };
+  F.BlockShape = { SCALE, PX, J, HEAD, COLOURS, pieces };
 })((window.KQ = window.KQ || {}));

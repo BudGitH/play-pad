@@ -501,5 +501,5 @@
 
   /** How much faster his short legs go round than the other heroes', by pose: so that his soles do not slide. */
   const PACE = { walk: 1.65, run: 1.35 };
-  F.BlockPose = { aim, grip, leanTo, pace: (name) => PACE[name] || 1, lowest };
+  F.BlockPose = { aim, grip, leanTo, pace: (name) => PACE[name] || 1 };
 })((window.KQ = window.KQ || {}));

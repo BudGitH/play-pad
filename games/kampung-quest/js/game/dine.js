@@ -2,7 +2,7 @@
  * FILE: dine.js
  * PURPOSE: A real meal for a figure: the dish on the table (or held in the left hand when standing), a spoon
  *          or a pinch of food or a glass in the right hand, and a bite cycle that brings the right hand from
- *          the plate to the mouth and back, solved from the rig's own arm and head so Lego, chibi and
+ *          the plate to the mouth and back, solved from the rig's own arm and head so toy, chibi and
  *          grown-up bodies all reach. Used by the hero's eating card (a bite per tap) and by neighbours who
  *          sit with food at the hawker (a slow loop with pauses).
  * BUSINESS CONTEXT: "Improve the interactions of sitting, eating ..." (features/kampung-quest-homes/

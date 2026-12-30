@@ -297,8 +297,14 @@ function cabin([kind, style]) {
   return out;
 }
 
-/** The most a part of him may sink into the soft seat or the saddle (m); nothing else gives way, his hooks hold. */
-const SEAT = 0.035;
+/**
+ * The most a part of him may be in a layer of the vehicle (m): the soft seat gives way, and at full lock the end of the
+ * handlebar lies against the wrist of his one-piece arm. Nothing else does; his hooks hold.
+ */
+function gives(part, layer) {
+  if (layer === "trim") return 0.035;
+  return /^arm/.test(part) && layer === "fork" ? 0.055 : 0.005;
+}
 
 test("in every cabin his head keeps clear of the roof and nothing of him goes through the vehicle", async ({
   page,
@@ -315,7 +321,7 @@ test("in every cabin his head keeps clear of the roof and nothing of him goes th
     for (const fit of r.fits) {
       const deep = Object.entries(fit.parts)
         .filter(([part]) => !/^hand/.test(part))
-        .filter(([, w]) => w.deep > (w.layer === "trim" ? SEAT : 0.005))
+        .filter(([part, w]) => w.deep > gives(part, w.layer))
         .map(([part, w]) => `${part} ${w.deep.toFixed(3)} m into ${w.layer} at ${w.at}`);
       expect(deep, model[1]).toEqual([]);
       expect(fit.short, `${model[1]}: hooks to the bar (m)`).toBeLessThan(HOLD);

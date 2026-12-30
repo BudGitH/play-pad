@@ -16,6 +16,13 @@ The side view is the authority for lengths and heights, the front view for width
 
 Published sizes were read from public pages on 2026-12-23 (carexpert.com.au and carsguide.com.au for the Seal, Wikipedia and carsales.com.au for the Alphard, toyota-global.com for the Dyna, bikeswiki.com for the V-Strom, landtransportguru.net for the A24). They check the scale only: the shape is the sheet's.
 
+**ID. Buzz and MOBOT e-bike (PLAY-046, sheet D).**
+
+| Vehicle  | Scaled by           | Model (m)                     | Published (m)                                                                                                                                    | Difference               |
+| -------- | ------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| ID. Buzz | 10.8 mm per px      | 4.62 long, 2.01 high, wb 3.04 | [Volkswagen UK](https://www.volkswagen-vans.co.uk/en/electric-and-hybrid/electric-models/id-buzz/technical-specifications.html), short wheelbase | length -2 %, height +4 % |
+| MOBOT S3 | wheels of the sheet | 1.51 long                     | 1.477 long ([MOBOT](https://mobot.sg/shop/electric-bicycles-ebike/mobot-s3-electric-bicycle/))                                                   | length +2 %              |
+
 ## Conflicts between the views (over 2 %)
 
 | Vehicle | Conflict                                                                                                                | Followed                                                     |
@@ -26,10 +33,15 @@ Published sizes were read from public pages on 2026-12-23 (carexpert.com.au and 
 | Bus     | Rear view up to 8.8 %, front 3.9 %; sheet A has no bellows from above and different details                             | Sheet C, side view                                           |
 | V-Strom | Rear view 5.1 %, front 3.6 %; fairing width 0.56 / 0.48 / 0.32 m in front / rear / top; silencer missing from the front | Front view for widths; silencer from the rear and side views |
 
+- **ID. Buzz:** the front view is lower than the side view for its width (its roof line sits at another height). Heights from the side, widths from the front and rear.
+- **MOBOT:** the handlebar is 6.7 cm higher from the side than from the front, which is drawn in perspective. Side view followed; everything else agrees to 2 cm.
+
 ## Not drawn, so assumed
 
 - **Seal, Alphard, Dyna:** the cabin beyond what the windows show, and the underside.
 - **Bus:** the right side (windows, driver's window), the inside beyond the seats and poles.
+- **ID. Buzz:** the cabin beyond what the windows show, the open side doors and the underside.
+- **MOBOT:** the left side of the frame and the fold; it does not fold in the game.
 - **V-Strom:** the left side (generator cover, chain, side stand).
 
 ## Outline error (`check.py`, mm)
@@ -43,6 +55,8 @@ Published sizes were read from public pages on 2026-12-23 (carexpert.com.au and 
 | V-Strom | 19.0 / 64         | 14.9 / 43 | 14.8 / 46  | 3.1 % (see below)        |
 
 The Dyna's side error is the open space under its deck, where the drawing's outline is lost in shadow; the V-Strom's is the see-through frame, spokes and cables. The rear views of the lorry and bus are drawn in perspective. Laid over each other, both differ only in those gaps, which the cut-out of the drawing filled with shadow; the body lines agree. AC-1's 2 % is therefore not reached on paper by these two.
+
+**PLAY-046.** Measured as overlap (intersection over union) instead: the MOBOT 0.86 from the side with the frame's gaps filled (0.71 with every gap and cable counted), 0.59 front and 0.75 rear, where a bicycle is a few thin tubes in perspective. The ID. Buzz was judged beside its sheet, `../screens/buzz-match.jpg`; the e-bike in `../screens/mobot-match.jpg`.
 
 ## Driver's fit (`fit.py`)
 

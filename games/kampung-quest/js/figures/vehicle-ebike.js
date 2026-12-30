@@ -153,5 +153,5 @@
     return v;
   }
 
-  F.VehicleEbike = { build, RIDERS };
+  F.VehicleEbike = { build };
 })((window.KQ = window.KQ || {}));

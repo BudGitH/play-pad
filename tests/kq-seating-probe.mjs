@@ -447,13 +447,13 @@ export function installSeatProbe() {
   function worldSeats() {
     const list = [];
     const w = S().world;
-    const seats = S().npcs.seats;
+    const all = S().npcs.seats;
     const used = new Set();
     w.colliders.forEach((c) => {
       if (c.kind !== "table" && c.kind !== "bench" && c.kind !== "bus-bench") return;
       const cx = (c.minX + c.maxX) / 2;
       const cz = (c.minZ + c.maxZ) / 2;
-      const mine = seats.filter((s) => !used.has(s) && Math.hypot(s.x - cx, s.z - cz) < 1.3);
+      const mine = all.filter((s) => !used.has(s) && Math.hypot(s.x - cx, s.z - cz) < 1.3);
       mine.forEach((s) => used.add(s));
       list.push({ kind: c.kind, cx, cz, seats: mine });
     });

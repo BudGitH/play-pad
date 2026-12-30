@@ -1,11 +1,11 @@
-# Product Validation: <feature name>
+# Product Validation: Pudina, the ID. Buzz and the MOBOT e-bike
 
 > **Phase 5 output.** Produced _after_ technical QA (`qa-report.md`) is PASS. This is the **product gate**: the feature is not "done" until this is PASS. Built from the Senior PM review (5A), the persona panel (5B), and any round-table sessions (5C). All roles are spawned from `docs/PRODUCT-PANEL.md` — no external skill or tool required.
 
-**Feature:** <feature name>
-**Ticket:** PLAY-\_\_\_
-**Run at:** 2026-11-21 (round 1)
-**Overall product gate:** ☐ PASS ☐ BLOCKED ☐ BLOCKED — ESCALATED
+**Feature:** Pudina the block hero, the ID. Buzz and the MOBOT e-bike
+**Ticket:** PLAY-046
+**Run at:** 2026-12-30 (round 1; Maya again in round 2)
+**Overall product gate:** ☑ PASS ☐ BLOCKED ☐ BLOCKED — ESCALATED
 
 ---
 
@@ -28,51 +28,40 @@
 
 ## 5A — Senior PM review (business requirements)
 
-| Round | Verdict                 | Blocking issues | Notes |
-| ----- | ----------------------- | --------------- | ----- |
-| 1     | _PASS / NEEDS_REVISION_ | _n_             | _..._ |
+| Round | Verdict | Blocking issues | Notes                                             |
+| ----- | ------- | --------------- | ------------------------------------------------- |
+| 1     | PASS    | 0               | From pictures, the requirements and the test plan |
 
-**Issues (latest round):**
+- **[MEDIUM]** The line "nothing to change" was cut off on a phone held sideways → shortened to one line.
+- **[MEDIUM]** In sujud he looks as if he lies flat behind his large head → the forehead of a stiff body reaches the ground only that way; shown to the owner in the pull request.
+- **[MEDIUM]** The picture at the steering wheel is a test view with the windows hidden → noted; not what a player sees.
 
-- **[CRITICAL/HIGH/MEDIUM]** _what's wrong_ → violates _which business requirement_ → _recommended change_.
-
-**Evidence anchor:** _one quote from `requirements.md` / `PROJECT.md` the verdict turns on._
+**Evidence anchor:** "nothing about him bends that is hard".
 
 ---
 
 ## 5B — Persona panel (usability & value)
 
-**Evaluation mode:** ☐ artifacts (requirements + code + screenshots) ☐ live (one driver captured the running app)
-☐ **Unverified — no live run** (no preview/browser available this session)
+**Evaluation mode:** ☑ artifacts (requirements + code + screenshots) ☐ live
 
-> Only the feature's **target personas** (from `requirements.md` → _Target personas_) are spawned — not the whole roster.
+| Persona              | Baseline | Value                            | Satisfaction | Critical? | Key feedback                                                                                                                                            |
+| -------------------- | -------- | -------------------------------- | ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Priya & kid (tablet) | met      | met                              | 4            | no        | Clearly a toy, "he's cute, and the bike is by the start"; plain from behind                                                                             |
+| Maya (phone)         | met      | met, narrowly (round 1: partial) | 3            | no        | Round 1: stills showed no play. Round 2, player's own camera (`screens/phone-play.jpg`): "a town to play in"; still plain from behind, hides the e-bike |
 
-| Persona | Baseline    | Value                   | Satisfaction | Critical? | Key feedback |
-| ------- | ----------- | ----------------------- | ------------ | --------- | ------------ |
-| _name_  | _met / not_ | _met / partial / unmet_ | _1–5_        | _y/n_     | _..._        |
-
-**Non-blocking feedback → `docs/IDEAS.md`:** _list the value/satisfaction improvements parked for later._
+**Non-blocking feedback → `docs/IDEAS.md`:** something on his back, more faces, a sign of where the van stands.
 
 ---
 
 ## 5C — Round-table sessions
 
-> One block per **blocking** critical. Attendees: Senior PM + Senior UX Designer + the persona(s) who raised it.
-
-### RT-1 — <the blocking item>
-
-- **Raised by:** _persona(s)._
-- **Problem:** _the baseline/value miss, concretely._
-- **Plan:** _the agreed change._
-- **Implemented:** _what was done (back through Phase 3)._
-- **Re-validation:** _persona / PM verdict after the fix._
-- **Status:** OPEN / RESOLVED / ESCALATED (after 3 rounds)
+None: no blocking critical. Maya's "partial" was about evidence, so she was shown the player's own view and asked again; the game itself was not changed for it, apart from the shorter line in the wardrobe. The see-through roof she noticed is the game's own fade so that the driver can be seen.
 
 ---
 
 ## Human summary
 
-_2–3 plain sentences: does it meet the business goal, would the target users value it and keep using it, what (if anything) blocks, and what's next. Written so a non-engineer understands the state._
+The feature does what the owner asked, and both players would use it. Nothing blocks. Pudina is plain from behind, which is the first thing to improve. Handling was judged by tests and pictures, not by a person holding a phone.
 
 ---
 

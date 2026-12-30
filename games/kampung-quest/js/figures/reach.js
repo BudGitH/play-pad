@@ -1,4 +1,4 @@
-// Kampung Quest — a small analytic two-bone reach for the figure rigs (toy Lego, chibi Dani and the
+// Kampung Quest — a small analytic two-bone reach for the figure rigs (the toy body, chibi Dani and the
 // grown-up humanoids share the same joints). F.Reach.hand(rig, "R", worldPoint, w) bends the arm so the
 // hand's grip point (rig.holdR) lands on the point; F.Reach.foot does the same for a leg and its ankle.
 // The segment lengths come from the rig's own dims, so one call fits every body. Run it AFTER the animator

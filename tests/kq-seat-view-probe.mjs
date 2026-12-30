@@ -100,7 +100,7 @@ export function seatViews({ carrier, best }) {
     const P = group.localToWorld(new THREE.Vector3(s.x, SEATED, s.z));
     const T = around(P);
     const { side, turn, dist } = G.CamScene.seatView({ x: s.x, index, mirror });
-    const yawOf = (turn) => side * (Math.PI / 2 + turn);
+    const yawOf = (by) => side * (Math.PI / 2 + by);
     const row = { index, x: s.x, z: s.z, turn, dist, seen: seen(T, P, yawOf(turn), dist) };
     row.aside = aside(s.x, yawOf(turn), dist);
     if (!best) return row;

@@ -64,6 +64,12 @@ export default [
     rules: { "no-var": "error", "prefer-const": "error" },
   },
   {
+    // Findings ledger `probe-passes-on-nothing`, 5th: a helper hidden by a variable of the same name let a check of the
+    // block hero's soles compare nothing. No name may hide another in the probes. Do not remove without a DECISIONS.md entry.
+    files: ["tests/kq-*.mjs"],
+    rules: { "no-shadow": "error" },
+  },
+  {
     // CODE_QUALITY.md section 18 #2 (Tier-2 doc block on every function) — do not remove without a DECISIONS.md entry.
     // `jsdoc/require-jsdoc` on FunctionDeclaration (the form every named function in the shipped code takes).
     // Shipped code only: games, the hub page, scripts/. Dev tooling (tests/, tools/, features/) is not "public".

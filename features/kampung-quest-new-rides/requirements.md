@@ -1,6 +1,6 @@
 # Feature: Pudina the block hero, the ID. Buzz and the MOBOT e-bike
 
-**Status:** IN QA
+**Status:** SHIPPED
 **Owner:** @BudGitH
 **Ticket:** PLAY-046
 **Created:** 2026-12-30
@@ -45,7 +45,7 @@
 
 - [x] AC-H1: He matches the sheet: laid over it, the outline overlaps by at least 0.92 (intersection over union) in the front and side views, in the owner's softer green.
 - [x] AC-H2: Hard-surface rig: every piece keeps its shape and turns only about its own joint; in every pose, and while one pose fades into another, no piece goes more than 14 mm into another; his soles are within 4 mm of the ground whenever they carry him.
-- [x] AC-H3: He rides and drives everything the others do (bicycle, e-bike, motorcycle, cars, vans, lorry, bus, camel, horse, pony), with the bar or the wheel's rim inside both hooks, his head clear of every roof and no part of him through the vehicle. In a cabin he sits at 0.87 to 0.9 of his size: a solid toy cannot slouch.
+- [x] AC-H3: He rides and drives everything the others do (bicycle, e-bike, motorcycle, cars, vans, lorry, bus, camel, horse, pony), with the bar or the wheel's rim inside both hooks, his head clear of every roof and no part of him through the vehicle. In a cabin he sits at 0.87 to 0.9 of his size, on the motorcycle at 0.95: a solid toy cannot slouch.
 - [x] AC-H4: He can be picked at the start of a new game and in the wardrobe's Character tab, by touch and by keyboard, on a phone both ways and on a larger screen; he is still there after a reload.
 - [x] AC-H5: He has no outfit options: in the wardrobe only the Character tab is shown for him, and it all comes back for another hero.
 - [x] AC-H6: He sits and lies on every seat and bed of the game without going more than 2 cm into it (the seating rule of all heroes).

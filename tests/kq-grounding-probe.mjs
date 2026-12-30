@@ -426,9 +426,9 @@ export function installGroundingProbe() {
         const a = o + k * 3;
         const b = o + ((k + 1) % 3) * 3;
         const len = Math.hypot(buf[b] - buf[a], buf[b + 1] - buf[a + 1], buf[b + 2] - buf[a + 2]);
-        const n = Math.min(120, Math.max(1, Math.ceil(len / 0.2)));
-        for (let i = 0; i <= n; i += 1) {
-          const f = i / n;
+        const steps = Math.min(120, Math.max(1, Math.ceil(len / 0.2)));
+        for (let i = 0; i <= steps; i += 1) {
+          const f = i / steps;
           const x = buf[a] + (buf[b] - buf[a]) * f;
           const y = buf[a + 1] + (buf[b + 1] - buf[a + 1]) * f;
           const z = buf[a + 2] + (buf[b + 2] - buf[a + 2]) * f;

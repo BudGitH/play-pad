@@ -26,12 +26,12 @@ WORK = os.environ.get("WORK", "/tmp/kq-vehicles")
 SWAP = {"door0": "door1", "door2": "door3", "gate0": "gate1"}
 # Triangles drawn for a whole vehicle, per tier.
 BUDGET = {
-    "seal": {"hi": 16000, "low": 7600}, "alphard": {"hi": 16000, "low": 7600}, "dyna": {"hi": 14000, "low": 7000},
-    "bus": {"hi": 23000, "low": 14000}, "vstrom": {"hi": 13000, "low": 5600},
+    "seal": {"hi": 16000, "low": 7600}, "alphard": {"hi": 16000, "low": 7600}, "buzz": {"hi": 17000, "low": 7800}, "dyna": {"hi": 14000, "low": 7000},
+    "bus": {"hi": 23000, "low": 14000}, "vstrom": {"hi": 13000, "low": 5600}, "mobot": {"hi": 12000, "low": 5200},
 }
 FINE = {"hi": 0.67, "low": 0.42}  # sides of round parts against the traced model
 # The roof panel that fades while driving: half width (0 = as far as the dark panel goes), least height, back, front.
-ROOF = {"seal": (0, 1.24, -0.85, 0.55), "alphard": (0.62, 1.58, -1.9, 0.72), "dyna": (0.62, 1.8, 0.72, 1.86), "bus": (0.86, 2.7, 3.0, 4.95)}
+ROOF = {"seal": (0, 1.24, -0.85, 0.55), "alphard": (0.62, 1.58, -1.9, 0.72), "buzz": (0.56, 1.80, -1.8, 0.62), "dyna": (0.62, 1.8, 0.72, 1.86), "bus": (0.86, 2.7, 3.0, 4.95)}
 # How much a surface counts against the painted body: linings and the cabin are seen through dark glass, tyres
 # and bright rings have to stay round.
 HIDDEN = ("inside", "rearinside", "driver", "steer", "deck")
@@ -86,7 +86,7 @@ def near(have, k):
 
 def driver_side(name, arrays):
     """Triangles that change sides with the driver: in the right-hand-drive car but not in the other."""
-    if name in ("bus", "vstrom"):
+    if name == "bus" or name in rig.TWO:
         return np.zeros(len(arrays[0]), bool)
     other = importlib.import_module(name + "_model").build(drive=1).arrays()
     other = roofed(name, other) if name in ROOF else other
@@ -113,6 +113,9 @@ def sliced(arrays, axis, at):
                 if a * b < 0:
                     t = a / (a - b)
                     ring.append(tuple(q[k, i] * (1 - t) + q[k, j] * t for q in (p, n, u)))
+            # start at the same corner on both halves of the vehicle, so that they stay each other's mirror image
+            low = min(range(len(ring)), key=lambda i: tuple(np.round((ring[i][0][2], ring[i][0][1], abs(ring[i][0][0])), 5))) if ring else 0
+            ring = ring[low:] + ring[:low]
             for i in range(1, len(ring) - 1):
                 for a, c in zip(out[:3], range(3)):
                     a.append(np.array([[ring[0][c], ring[i][c], ring[i + 1][c]]]))
@@ -131,7 +134,7 @@ def roofed(name, arrays):
     p, n, u, m, o = arrays
     c, up = p.mean(1), np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
     flat = np.abs(up[:, 1]) > 0.6 * np.linalg.norm(up, axis=1)
-    k = (o == "body") & (c[:, 1] > y) & (c[:, 2] > z0) & (c[:, 2] < z1) & np.isin(m, ["paint", "black", "trim"]) & flat
+    k = (o == "body") & (c[:, 1] > y) & (c[:, 2] > z0) & (c[:, 2] < z1) & np.isin(m, ["paint", "paint2", "black", "trim"]) & flat
     k &= (np.abs(c[:, 0]) < x) if x else (m != "paint")
     o = o.astype("U12").copy()
     o[k] = "roof"
@@ -157,6 +160,13 @@ def lamps(name, p, slot, owner):
         out[slot == "red"] = "tail"
         out[(slot == "red") & (y > 1.6)] = "brake"
         out[(slot == "red") & (x < 0.745) & (y > 1.07) & (y < 1.28)] = "brake"
+    if name == "buzz":
+        out[(slot == "lens") & (z > 0)] = "head"
+        out[(slot == "lens") & (z < 0)] = "reverse"
+        out[slot == "red"] = "tail"
+        out[(slot == "red") & (y > 1.6)] = "brake"
+        out[slot == "darkred"] = "brakedark"
+        out[(slot == "red") & (y < 0.6)] = "red"
     if name == "dyna":
         out[(slot == "lens") & (z > 0) & (y > 0.55) & (x < 0.65)] = "head"
         out[(slot == "lens") & (z < 0)] = "reverse"
@@ -174,6 +184,10 @@ def lamps(name, p, slot, owner):
         out[slot == "red"] = "tail"
         out[(slot == "red") & (owner == "fork")] = "red"
         out[slot == "darkred"] = "brakedark"
+    if name == "mobot":
+        out[amber] = "amber"  # reflectors
+        out[np.isin(slot, ["lens", "drl"]) & (z > 0.3) & (y < 0.75)] = "head"
+        out[slot == "red"] = "tail"
     return out
 
 
@@ -190,7 +204,7 @@ def split(name, arrays):
     o[drive & (o != "steer")] = "driver"
     hubs = rig.hubs(Loaded(arrays))
     out, wheels = [], {}
-    if name == "vstrom":
+    if name in rig.TWO:
         for own in ("wheelF", "wheelR"):
             k = o == own
             out.append(piece(p[k] - hubs[own], n[k], u[k], slot[k], o[k], "wheel", False, [[*map(float, hubs[own]), 1]]))
@@ -228,7 +242,7 @@ def outward(name, arrays):
     p, n, u, m, o = arrays
     part = np.unique(np.char.add(np.char.add(sheets(p).astype("U8"), m.astype("U12")), o.astype("U12")), return_inverse=True)[1]
     glass = np.isin(m, ["glass", "tint", "clear"]).astype(np.uint8)
-    step = 0.004 if name == "vstrom" else 0.008
+    step = 0.004 if name in rig.TWO else 0.008
     votes = np.zeros((2, part.max() + 1))
     for k, side in enumerate(seen(p, glass, step)):
         votes[k] = np.bincount(part, side, part.max() + 1)

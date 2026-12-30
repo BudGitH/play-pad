@@ -18,10 +18,11 @@ import { loosePieces, townFacts } from "./kq-vehicle-town-probe.mjs";
 const BASE = "/games/kampung-quest/index.html?still=1&autoq=0&q=low";
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
 
-/** The five models as the game lists them: [kind, body style]. */
+/** The traced models as the game lists them: [kind, body style]. */
 const MODELS = [
   ["car", "sedan"],
   ["car", "mpv"],
+  ["car", "buzz"],
   ["lorry", "lorry"],
   ["bus", "bus"],
   ["moto", "moto"],
@@ -382,7 +383,7 @@ test("AC-6 AC-7 AC-8 the kampung: many colours, nobody parked in another, right-
   const t = await kq(page, townFacts);
   checkTown(t);
   expect(new Set(t.rows.map((r) => r.style))).toEqual(
-    new Set(["sedan", "mpv", "taxi", "lorry", "bus", "moto"]),
+    new Set(["sedan", "mpv", "buzz", "taxi", "lorry", "bus", "moto"]),
   );
   t.rows
     .filter((r) => r.kind !== "moto")

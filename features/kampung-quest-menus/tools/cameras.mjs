@@ -176,9 +176,11 @@ export const GROUPS = {
       "stand-dani": stand("dani", -0.4),
       "stand-boy": stand("boy"),
       "stand-girl": stand("girl"),
+      "stand-block": stand("block"),
       "walk-dani": walk("dani"),
       "walk-boy": walk("boy"),
       "walk-girl": walk("girl"),
+      "walk-block": walk("block"),
     },
   },
 };

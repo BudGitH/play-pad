@@ -50,6 +50,7 @@
       if (!g) return;
       const m = new THREE.Mesh(g, o.mats[layer]);
       m.name = o.name + "-" + layer;
+      Object.assign(m.userData, { layer, part: bits });
       m.position.set(-at[0], -at[1], -at[2]);
       m.castShadow = o.solid && layer === "paint";
       pivot.add(m);
@@ -148,6 +149,8 @@
   function occupy(v, on) {
     if (!v.steering || Boolean(on) === v.steering.visible) return;
     v.steering.visible = Boolean(on);
+    v.steering.scale.setScalar(1); // the block hero's was his own size
+    v.steering.position.y = 0;
     v.roof = v.roof || pivotAt(v, [0, 0, 0], "roof");
     v.mask = on ? v.mask | BIT().steer : v.mask & ~BIT().steer;
     if (on) cut(v, BIT().roof, v.roof, [0, 0, 0], { name: "roof", mats: faded(v), solid: false });
@@ -248,7 +251,7 @@
 
   /* ------------------------------ the motorcycle ------------------------------ */
 
-  /** The motorcycle's extras: the side stand swings, a helmet for the rider. */
+  /** The extras of a machine with a side stand (motorcycle, e-bike): the side stand swings, a helmet for the rider. */
   function motorcycle(v, spec, hex) {
     const { rig } = v;
     rig.stand = "down";
@@ -274,5 +277,5 @@
     return rig;
   }
 
-  F.VehicleMoving = { attach, motorcycle, occupy, bend, follow };
+  F.VehicleMoving = { attach, motorcycle, occupy, bend, follow, cut, pivotAt };
 })((window.KQ = window.KQ || {}));

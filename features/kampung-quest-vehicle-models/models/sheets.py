@@ -1,15 +1,16 @@
-"""sheets: where every view sits on the owner's three reference sheets (PLAY-032).
+"""sheets: where every view sits on the owner's reference sheets (A to C PLAY-032, D PLAY-046).
 
 Purpose: cut the views from the untouched originals, always in the same place, so that
          "seal-side px 187, 69" means the same point in every script and note.
 """
 
+import copy
 import os
 
 import cv2
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reference")
-FILES = {"A": "sheet-a-bus-lorry.png", "B": "sheet-b-seal-alphard.png", "C": "sheet-c-bus-motorcycle.png"}
+FILES = {"A": "sheet-a-bus-lorry.png", "B": "sheet-b-seal-alphard.png", "C": "sheet-c-bus-motorcycle.png", "D": "sheet-d-mobot-buzz.png"}
 # view: sheet, x0, y0, x1, y1 on the sheet
 VIEWS = {
     "seal-front": ("B", 40, 45, 318, 245), "seal-side": ("B", 335, 28, 1012, 245),
@@ -27,7 +28,14 @@ VIEWS = {
     "vstrom-front": ("C", 20, 640, 224, 956), "vstrom-side": ("C", 226, 640, 668, 944),
     "vstrom-rear": ("C", 646, 634, 862, 956), "vstrom-top": ("C", 876, 620, 1012, 952),
     "vstrom-q34": ("C", 1028, 644, 1362, 960),
+    "buzz-front": ("D", 14, 584, 234, 778), "buzz-side": ("D", 244, 574, 680, 778),
+    "buzz-rear": ("D", 688, 566, 898, 778), "buzz-top": ("D", 924, 540, 1036, 782),
+    "buzz-q34": ("D", 1056, 590, 1362, 778),
+    "mobot-front": ("D", 32, 60, 228, 334), "mobot-side": ("D", 240, 12, 654, 338),
+    "mobot-rear": ("D", 660, 56, 778, 334), "mobot-right": ("D", 788, 12, 1114, 338),
+    "mobot-q34": ("D", 1130, 12, 1362, 340),
 }
+WHOLE = ("D",)  # scripts for these sheets write their points in the sheet's own px, not in the cut's
 _open = {}
 
 
@@ -37,3 +45,15 @@ def view(name):
     if sheet not in _open:
         _open[sheet] = cv2.imread(os.path.join(HERE, FILES[sheet]))
     return _open[sheet][y0:y1, x0:x1].copy()
+
+
+def framed(name, frame):
+    """A model's View in the px of its cut, so that every tool can lay the two over each other."""
+    sheet, x0, y0, _, _ = VIEWS[name]
+    if sheet not in WHOLE:
+        return frame
+    out = copy.copy(frame)
+    out.cx, out.ground = frame.cx - x0, frame.ground - y0
+    if frame.ymap:
+        out.ymap = ([v - y0 for v in frame.ymap[0]], frame.ymap[1])
+    return out

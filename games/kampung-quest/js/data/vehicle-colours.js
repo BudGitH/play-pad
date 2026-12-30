@@ -3,7 +3,7 @@
  * PURPOSE: Kampung Quest: every colour the vehicles come in (KQ.VehicleColours): [name, body, second colour] per
  *          model; the first of each is the reference sheet's own. `pick(kind, style, n)` gives the nth look of a
  *          vehicle as a spot or a traffic car wants it: {color, color2, paintName}. The second colour is the lorry's
- *          bed and the motorcycle's tank panels.
+ *          bed, the motorcycle's tank panels and the ID. Buzz's upper half.
  * BUSINESS CONTEXT: PLAY-032 AC-6 ("many variations of the vehicles in terms of colours"). The same sets as
  *   features/kampung-quest-vehicle-models/models/colours.json, which the approval pictures were made from.
  * DEPENDENCIES: none (data). HOW TO TEST: npm run test:kq (tests/kampung-quest/vehicle-looks.test.mjs)
@@ -45,6 +45,20 @@
       ["Lavender", 0xa79bcb],
       ["Teal", 0x1d7077],
     ],
+    buzz: [
+      ["Lime and white", 0xc8bc22, 0xeeeeed],
+      ["Beige and white", 0xdcc0a0, 0xeeeeed],
+      ["Blue and white", 0x1f4f96, 0xeeeeed],
+      ["Orange and white", 0xe0662a, 0xeeeeed],
+      ["Green and white", 0x3f6b4c, 0xeeeeed],
+      ["Red and white", 0xb3242a, 0xeeeeed],
+      ["Sky and white", 0x86b9d8, 0xeeeeed],
+      ["Pink and white", 0xe89ab4, 0xeeeeed],
+      ["Teal and cream", 0x1c8487, 0xf1e6cf],
+      ["Lilac and white", 0x9b8dc8, 0xeeeeed],
+      ["Silver and black", 0xaeb4ba, 0x17181b],
+      ["All white", 0xe9e9e6, 0xe9e9e6],
+    ],
     dyna: [
       ["White", 0xe8e8e7, 0xe8e8e7],
       ["Blue cab", 0x1d57a8, 0xdfe2e4],
@@ -79,6 +93,16 @@
       ["Pink and white", 0xe76aa0, 0xeceae8],
       ["Teal and black", 0x12979b, 0x24262a],
     ],
+    mobot: [
+      ["MOBOT blue", 0x0d57a4],
+      ["Orange", 0xe4631b],
+      ["White", 0xeceeee],
+      ["Mint", 0x5fc9a6],
+      ["Red", 0xb8202a],
+      ["Black", 0x17181b],
+      ["Yellow", 0xf0c419],
+      ["Pink", 0xe88aae],
+    ],
     /** Taxis: one plain colour with a roof sign, no operator's name. */
     taxi: [
       ["Taxi teal", 0x1f7a8c],
@@ -87,19 +111,21 @@
       ["Taxi red", 0xc22a2a],
     ],
   };
+  /** Which colour sets a car's body style comes in. */
+  const CAR = { mpv: "alphard", taxi: "taxi", buzz: "buzz" };
   /** Which model a kind and body style is (as js/figures/vehicle-build.js). */
   const MODEL = { lorry: "dyna", bus: "bus", moto: "vstrom" };
 
   /** The colour sets of a kind (a car: of its style). */
   function of(kind, style) {
-    if (kind === "car")
-      return SETS[style === "mpv" ? "alphard" : style === "taxi" ? "taxi" : "seal"];
+    if (kind === "car") return SETS[CAR[style] || "seal"];
+    if (kind === "bike") return SETS[style] || [];
     return SETS[MODEL[kind]] || [];
   }
 
   /**
    * The nth look of a kind of vehicle, going round its colours.
-   * @returns {{color?:number, color2?:number, paintName?:string}} {} for a kind without colour sets (a bicycle)
+   * @returns {{color?:number, color2?:number, paintName?:string}} {} for a kind without colour sets (a city bicycle)
    */
   function pick(kind, style, n) {
     const list = of(kind, style);

@@ -249,6 +249,14 @@ export function installSeatProbe() {
   /** Spec of a probe character: a cast id, or a crowd body ("crowd_adult" / "crowd_kid"). */
   function rigOf(id) {
     if (rigs[id]) return rigs[id];
+    if (id === "block") {
+      // the block hero: solid pieces on the hero's rig
+      const own = F.build(Object.assign({}, F.CAST.hero, { undressed: true }));
+      F.wearBlock(own.userData.rig);
+      own.userData.seatProbe = true;
+      S().scene.add(own);
+      return (rigs[id] = own.userData.rig);
+    }
     const v2 = id === "dani_v2"; // the skinned body, worn on the hero's rig as the game does
     const spec =
       id === "hero_girl"

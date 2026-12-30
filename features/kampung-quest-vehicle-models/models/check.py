@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 
 import stage
-from sheets import view
+from sheets import framed, view
 
 CAMS = {
     "q34": ((5.2, 1.9, 8.2), (0, 0.62, 0.15), 62), "r34": ((5.2, 2.0, -8.2), (0, 0.62, -0.15), 62),
@@ -28,6 +28,7 @@ def outlines(mod, mesh, masks):
         path = os.path.join(masks, f"{mod.NAME}-{axis}.png")
         if not os.path.exists(path):
             continue
+        V = framed(f"{mod.NAME}-{axis}", V)
         ref = cv2.imread(path, 0)  # twice the view's size
         turned = axis == "side" and getattr(mod, "FLIP", 0)  # a side view that faces right
         if turned:

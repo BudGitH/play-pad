@@ -18,13 +18,14 @@ import cv2
 import numpy as np
 
 import stage
-from sheets import view
+from sheets import framed, view
 
 AWAY = 4.5  # how far the planes stand from the middle (m)
 
 
 def place(view_, name):
     """(size in metres, middle, rotation) of one view's plane, from its calibration."""
+    view_ = framed(name, view_)
     h, w = view(name).shape[:2]
     s = view_.scale
     z = (view_.ground - h / 2) * s

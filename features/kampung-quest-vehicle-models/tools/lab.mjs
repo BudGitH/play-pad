@@ -110,10 +110,12 @@ const KIND = {
   seal: ["car", { style: "sedan" }, 4.7],
   taxi: ["car", { style: "taxi" }, 4.7],
   alphard: ["car", { style: "mpv" }, 4.9],
+  buzz: ["car", { style: "buzz" }, 4.7],
   dyna: ["lorry", {}, 4.6],
   bus: ["bus", {}, 11],
   vstrom: ["moto", {}, 1.6],
   bike: ["bike", {}, 1.3],
+  mobot: ["bike", { style: "mobot" }, 1.15],
 };
 const [W, H] = [1400, 1000];
 

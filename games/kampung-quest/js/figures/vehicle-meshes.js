@@ -6,11 +6,12 @@
  *            suspend(v, off)     each tyre stands on its own ground (AC-P11)
  *            setOccupied(v, on)  somebody drives: the wheel turns, the roof fades, the stand goes up
  *            rest(v)             everything straight again (it was put back in its parking place)
- *            repaint(v, colour)  another body colour
+ *            repaint(v, colour, second)  other colours
  *            SEAT[kind]          where the hero sits (local y of the figure's origin, local z)
- *          kind: "car" | "bike" | "moto" | "lorry" | "bus". A car's style is sedan | taxi | mpv; `lhd` puts the driver
+ *          kind: "car" | "bike" | "moto" | "lorry" | "bus". A car's style is sedan | taxi | mpv | buzz, a bike's bike | mobot; `lhd` puts the driver
  *          on the left (Saudi Arabia drives on the right, Singapore on the left). Cars, lorry, bus and motorcycle are
- *          the traced models (vehicle-build.js), the bicycle is drawn in code (vehicle-two-wheel-geo.js).
+ *          the traced models (vehicle-build.js), so is the folding e-bike
+ *          (vehicle-ebike.js); the city bicycle is drawn in code (vehicle-two-wheel-geo.js).
  *          Geometries and materials are cached and shared. Each record also carries `contacts` (where the tyres touch
  *          the ground, {fwd, lat}, for Sim.Vehicle.groundPose: AC-P11) and `foot` (the body's footprint {mid, hl, hw},
  *          the parked collider: AC-P12). Local frame: the vehicle faces +z, its left is +x, the origin is on the
@@ -124,6 +125,7 @@
     const B = Build();
     if (kind === "bike") {
       const color = hex === undefined ? 0x2f8f5b : hex;
+      if (o.style === "mobot") return F.VehicleEbike.build(hex, o);
       return F.VehicleParts.withDetail(o.low, () => bicycle(color, o.low));
     }
     const make = { car: B.car, lorry: B.lorry, bus: B.bus, moto: B.moto }[kind];
@@ -187,7 +189,7 @@
     build,
     animate,
     rest,
-    repaint: (v, color) => Build().repaint(v, color),
+    repaint: (v, color, color2) => Build().repaint(v, color, color2),
     suspend,
     setDoors,
     setOccupied,

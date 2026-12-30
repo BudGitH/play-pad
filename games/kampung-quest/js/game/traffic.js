@@ -391,7 +391,8 @@
       steer: 0,
     });
     c.trip += 1; // another car now, as far as anyone can see: the next colour
-    KQ.Figures.Vehicles.repaint(c.mesh, R().lookOf(c.n, c.trip).color);
+    const look = R().lookOf(c.n, c.trip);
+    KQ.Figures.Vehicles.repaint(c.mesh, look.color, look.color2);
     if (opts.bay) planBay(c, opts.bay);
     G.Occupants.fillCar(c, opts.passengers);
     addCollider(c);

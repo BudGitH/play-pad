@@ -147,12 +147,12 @@ function inventoryTests(region, getPage) {
       // the drivable bus stands in the bus park; the town bus runs its own loop (bus.js) and is not in this list
       expect([n("car"), n("bike"), n("moto"), n("lorry"), n("bus")]).toEqual([20, 20, 8, 1, 1]);
       expect(d.bus.ready).toBe(true);
-      expect([...styles].sort()).toEqual(["mpv", "sedan", "taxi"]);
+      expect([...styles].sort()).toEqual(["buzz", "mpv", "sedan", "taxi"]);
     } else {
       expect(n("car")).toBeGreaterThanOrEqual(50);
       expect(n("bike")).toBeGreaterThanOrEqual(25);
       expect(n("moto")).toBeGreaterThanOrEqual(8);
-      expect([...styles].sort()).toEqual(["mpv", "sedan", "taxi"]);
+      expect([...styles].sort()).toEqual(["buzz", "mpv", "sedan", "taxi"]);
     }
     const decor = await kq(getPage(), staticDecor);
     expect(decor, "no static, undrivable cars or bikes are left in the world").toEqual([]);

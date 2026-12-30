@@ -87,7 +87,8 @@
    * @returns the player object P that the other functions here take.
    */
   function create(scene) {
-    const dani = KQ.Sim.Hero.isHumanoid(G.Hero.choice()); // a body of his own: the boy's would be made for nothing
+    const choice = G.Hero.choice(); // Dani and the block hero have bodies of their own: the boy's would be made for nothing
+    const dani = choice === "block" || KQ.Sim.Hero.isHumanoid(choice);
     const hero = KQ.Figures.CAST.hero;
     const group = KQ.Figures.build(dani ? Object.assign({}, hero, { undressed: true }) : hero);
     group.name = "hero";
@@ -125,6 +126,10 @@
     const w = wardrobe || currentWardrobe();
     const h = hero || currentHero();
     P.gender = KQ.Sim.Hero.GENDERS.indexOf(h.gender) !== -1 ? h.gender : "boy";
+    if (P.gender === "block") {
+      KQ.Figures.wearBlock(P.rig, l.ihram); // a solid toy: no clothes, hair or hats (block-body.js)
+      return KQ.Figures.refreshRig(P.rig);
+    }
     if (P.gender === "girl") return dressGirl(P, l, w, h);
     if (KQ.Sim.Hero.isHumanoid(P.gender)) return dressHumanoid(P, l, w, outfit);
     KQ.Figures.restoreToy(P.rig); // coming back from Dani (a no-op for the toy hero)

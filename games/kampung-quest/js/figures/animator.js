@@ -203,6 +203,9 @@
     return x * x * (3 - 2 * x);
   }
 
+  /** How much faster a cycle runs for this body (the block hero's short legs, block-pose.js). */
+  const paceOf = (rig, name) => (rig.pace ? rig.pace(name) : 1);
+
   /**
    * Crossfading pose player for one rig.
    * @param {object} rig
@@ -241,7 +244,7 @@
        */
       update: function (dt) {
         blink(rig, dt);
-        cur.phase = (cur.phase + dt * cur.rate * rateScale) % 1;
+        cur.phase = (cur.phase + dt * cur.rate * rateScale * paceOf(rig, cur.name)) % 1;
         fade += dt;
         if (from && fade < fadeDur) {
           applySnapshot(rig, from);

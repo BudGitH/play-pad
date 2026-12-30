@@ -26,8 +26,8 @@ from vkit import Mesh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "..", "games", "kampung-quest", "js", "figures")
-SCALE = {"vstrom": rig.RIGS["vstrom"]["scale"]}
-LONG = {"seal": "BYD Seal", "alphard": "Toyota Alphard", "dyna": "Toyota Dyna", "bus": "SG Bus (MAN)", "vstrom": "Suzuki V-Strom 250 SX"}
+SCALE = {name: rig.RIGS[name]["scale"] for name in rig.TWO}
+LONG = {"seal": "BYD Seal", "alphard": "Toyota Alphard", "buzz": "Volkswagen ID. Buzz", "dyna": "Toyota Dyna", "bus": "SG Bus (MAN)", "vstrom": "Suzuki V-Strom 250 SX", "mobot": "MOBOT folding e-bike"}
 LIFT = 0.004  # the marks stand this far off the reduced surface (m), so that no corner of it comes through
 
 

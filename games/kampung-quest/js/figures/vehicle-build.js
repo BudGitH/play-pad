@@ -3,7 +3,7 @@
  * PURPOSE: Kampung Quest: puts a traced vehicle together (F.VehicleBuild): its layers (vehicle-traced.js) in their
  *          materials (vehicle-mats.js), the wheels on their pivots, the steering wheel, the seats, doors, gates,
  *          stand and the bus's joint (numbers: vehicle-traced-specs.js; movement: vehicle-moving.js).
- *            car / taxi  BYD Seal ("sedan", "taxi"), Toyota Alphard ("mpv")      lorry  Toyota Dyna
+ *            car / taxi  BYD Seal ("sedan", "taxi"), Toyota Alphard ("mpv"), VW ID. Buzz ("buzz")      lorry  Toyota Dyna
  *            bus         the articulated SG bus                                moto   Suzuki V-Strom 250 SX
  *          Draw calls of a parked car: paint, trim, glass, marks, two front wheels, the rear axle, the ground blob.
  *          Moving parts are cut out of the merged layers only while they move. Local frame as vehicle-meshes.js.
@@ -20,10 +20,10 @@
   const Traced = () => F.VehicleTraced;
   const rad = THREE.MathUtils.degToRad;
   /** Which model a body style is; an unknown style is a sedan. */
-  const MODEL = { sedan: "seal", taxi: "seal", mpv: "alphard" };
+  const MODEL = { sedan: "seal", taxi: "seal", mpv: "alphard", buzz: "buzz" };
   /** The colour of a vehicle whose spot names none: the reference sheet's own. */
-  const FIRST = { car: 0x6782af, lorry: 0xe8e8e7, bus: 0xa8fc00, moto: 0x0074dc };
-  const SECOND = { lorry: 0xe8e8e7, moto: 0xdadde2 };
+  const FIRST = { car: 0x6782af, buzz: 0xc8bc22, lorry: 0xe8e8e7, bus: 0xa8fc00, moto: 0x0074dc };
+  const SECOND = { buzz: 0xeeeeed, lorry: 0xe8e8e7, moto: 0xdadde2 };
 
   /** A mesh, casting a shadow unless told not to. */
   function mesh(geo, mat, name, shadow) {
@@ -192,7 +192,7 @@
     const side = o.lhd ? 1 : -1;
     const set = Traced().set(name, o);
     const v = record(kind, style);
-    materials(v, color, o.color2 === undefined ? SECOND[kind] : o.color2, o.low);
+    materials(v, color, o.color2 === undefined ? SECOND[name] || SECOND[kind] : o.color2, o.low);
     addLayers(v, set, 0, o);
     addSteering(v, set, spec, side);
     addAxles(v, set);
@@ -203,7 +203,13 @@
   /** Build a car of a body style. */
   function car(color, o) {
     const style = MODEL[o.style] ? o.style : "sedan";
-    const v = fourWheels("car", MODEL[style], style, color === undefined ? FIRST.car : color, o);
+    const v = fourWheels(
+      "car",
+      MODEL[style],
+      style,
+      color === undefined ? FIRST[style] || FIRST.car : color,
+      o,
+    );
     if (style === "taxi") {
       const sign = mesh(F.VehicleTaxiSign.geometry(), v.trimMat, "taxi-sign", false);
       sign.position.set(0, 1.44, -0.3);
@@ -252,7 +258,7 @@
     return finish(v, spec, seats, [door]);
   }
 
-  /** The motorcycle's front end: the fork, bars and front wheel turn about the raked steering head. */
+  /** A two-wheeler's front end: the fork, bars and front wheel turn about the raked steering head. */
   function addFork(v, set, spec) {
     const rake = rad(spec.rake);
     const head = new THREE.Group();
@@ -264,7 +270,7 @@
     front.position
       .set(0, -spec.head[0], -spec.head[1])
       .applyAxisAngle(new THREE.Vector3(1, 0, 0), rake);
-    front.add(mesh(set.part("trim", Traced().BIT.fork), v.trimMat, "fork", false));
+    addPart(v, front, Traced().BIT.fork, "fork");
     head.add(column);
     column.add(front);
     v.group.add(head);
@@ -276,14 +282,26 @@
     v.fork = { z: ground, reach: set.wheels.F.at[0][2] - ground };
   }
 
-  /** Build the motorcycle. */
-  function moto(color, o) {
-    const spec = F.VehicleSpecs.vstrom;
-    const set = Traced().set("vstrom", { low: o.low });
-    const v = record("moto", "moto");
-    const paint = color === undefined ? FIRST.moto : color;
+  /** The triangles of some parts as meshes of their own on a group, one for each layer that has any. */
+  function addPart(v, parent, bits, name) {
+    ["trim", "paint"].forEach(function (layer) {
+      const g = v.geoSet.part(layer, bits);
+      if (!g) return;
+      const m = mesh(g, v.mats[layer], name, false);
+      Object.assign(m.userData, { layer, part: bits });
+      parent.add(m);
+    });
+  }
+
+  /**
+   * Build a two-wheeler: the body, the front end on its raked head, two wheels, the side stand.
+   * @param {object} v its record @param {string} name the model @param {number} color @param {object} o build options
+   */
+  function twoWheels(v, name, color, o) {
+    const spec = F.VehicleSpecs[name];
+    const set = Traced().set(name, { low: o.low });
     const { BIT } = Traced();
-    materials(v, paint, o.color2 === undefined ? SECOND.moto : o.color2, o.low);
+    materials(v, color, o.color2 === undefined ? SECOND[v.kind] : o.color2, o.low);
     addLayers(v, set, BIT.fork | BIT.stand, o);
     addFork(v, set, spec);
     const back = set.wheels.R.at[0];
@@ -295,17 +313,21 @@
     ];
     v.stand = new THREE.Group();
     v.stand.position.fromArray(spec.stand.at);
-    const leg = mesh(set.part("trim", BIT.stand), v.trimMat, "stand", false);
-    leg.position.copy(v.stand.position).negate();
-    v.stand.add(leg);
+    addPart(v, v.stand, BIT.stand, "stand");
+    v.stand.children.forEach((leg) => leg.position.copy(v.stand.position).negate());
     v.group.add(v.stand);
-    finish(v, spec, F.VehicleSpecs.seats("vstrom", -1), []);
-    Moving().motorcycle(v, spec, paint);
+    finish(v, spec, F.VehicleSpecs.seats(name, -1), []);
+    Moving().motorcycle(v, spec, color);
     return v;
   }
 
-  /** Give a built vehicle another body colour (a traffic car on its next trip). */
-  function repaint(v, color) {
+  /** Build the motorcycle. */
+  const moto = (color, o) =>
+    twoWheels(record("moto", "moto"), "vstrom", color === undefined ? FIRST.moto : color, o);
+
+  /** Give a built vehicle another body colour (a traffic car on its next trip), and another second colour if given. */
+  function repaint(v, color, color2) {
+    if (v.layers && color2 !== undefined) v.trimMat.userData.uPaintB.value.set(color2);
     if (!v.layers || color === undefined || color === v.colour) return;
     const old = v.paintMat;
     const marks = v.mats.decal;
@@ -320,5 +342,14 @@
     v.fade = null; // the see-through roof is made again in the new colour
   }
 
-  F.VehicleBuild = { car, lorry, bus, moto, record, repaint, STYLES: Object.keys(MODEL) };
+  F.VehicleBuild = {
+    car,
+    lorry,
+    bus,
+    moto,
+    twoWheels,
+    record,
+    repaint,
+    STYLES: Object.keys(MODEL),
+  };
 })((window.KQ = window.KQ || {}));

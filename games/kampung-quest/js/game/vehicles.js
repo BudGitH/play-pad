@@ -51,6 +51,8 @@
   const IDLE = { x: 0, y: 0, mag: 0, run: false };
   /** A parked bicycle leans on its kickstand by this much (radians, toward its right, where the stand is). */
   const STAND_LEAN = 0.1;
+  /** How a two-wheeler stands: a bicycle leans; the motorcycle and the e-bike have a stand of their own length. */
+  const parkedLean = (v) => (v.kind === "bike" && !v.mesh.stand ? STAND_LEAN : 0);
   const V = {
     list: [],
     mounted: null,
@@ -209,7 +211,7 @@
     if (!sim || !mesh) return null;
     const v = { id: spot.kind + (V.list.length + 1), kind: spot.kind, sim, mesh, y: 0 };
     v.pitch = v.roll = 0;
-    v.lean = spot.kind === "bike" ? STAND_LEAN : 0;
+    v.lean = parkedLean(v);
     placeFree(v);
     offEdge(v);
     v.style = mesh.style;
@@ -535,7 +537,7 @@
     V.leaving = false;
     V.away = null;
     v.sim.speed = 0;
-    v.lean = v.kind === "bike" ? STAND_LEAN : 0;
+    v.lean = parkedLean(v);
     syncMesh(v);
     KQ.Figures.Vehicles.setOccupied(v.mesh, false);
     if (placeHero) {
@@ -744,7 +746,7 @@
     v.sim.steer = 0;
     v.sim.bend = 0;
     KQ.Figures.Vehicles.rest(v.mesh);
-    v.lean = v.kind === "bike" ? STAND_LEAN : 0;
+    v.lean = parkedLean(v);
     ground(v);
     syncMesh(v);
     park(v);
@@ -771,7 +773,7 @@
     v.lent = false;
     v.sim.speed = v.sim.steer = 0;
     KQ.Figures.Vehicles.rest(v.mesh);
-    v.lean = v.kind === "bike" ? STAND_LEAN : 0;
+    v.lean = parkedLean(v);
     ground(v);
     syncMesh(v);
     park(v);

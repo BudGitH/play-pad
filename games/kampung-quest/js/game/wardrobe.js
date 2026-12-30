@@ -19,6 +19,7 @@
   const U = G.U;
   const S = () => G.S;
   const Hero = () => KQ.Sim.Hero;
+  const HERO_TAB = "character";
   /** The open sheet: handle, the choice being tried on (clothes and hero), the tab, the live elements. */
   const W = {
     handle: null,
@@ -50,7 +51,7 @@
   /** Try the draft choice on the hero (the barber's hair / hat and the ritual look stay as they are). */
   function preview() {
     wear(S().player, W.draft, W.hero);
-    if (Hero().isHumanoid(W.hero.gender)) G.Expr.flash("wink", 1.6);
+    if (Hero().isHumanoid(W.hero.gender) || S().player.rig.block) G.Expr.flash("wink", 1.6);
   }
 
   /** "Rose pink plain hijab, Teal Baju kurung" for the girl, "Teal Baju Melayu" for the boy. */
@@ -74,6 +75,9 @@
   /** Rebuild the open tab's panel, keeping keyboard focus on the same tile. */
   function renderPanel() {
     const ui = W.ui;
+    const plain = !Hero().dresses(W.hero.gender); // the block hero has only his hero card to pick
+    if (plain) W.tab = HERO_TAB;
+    ui.looks.hidden = plain;
     const key = document.activeElement && document.activeElement.getAttribute("data-key");
     const at = ui.shown === W.tab ? ui.panel.parentNode.scrollTop : 0; // a tap must not throw the list back to the top
     ui.shown = W.tab;
@@ -83,6 +87,7 @@
     ui.panel.setAttribute("aria-labelledby", "kqWdTab-" + W.tab);
     ui.tabs.forEach((t) => {
       const on = t.def.id === W.tab;
+      t.el.hidden = plain && !on;
       t.el.setAttribute("aria-selected", String(on));
       t.el.tabIndex = on ? 0 : -1;
       t.el.classList.toggle("is-on", on);
@@ -180,7 +185,7 @@
   function tabKey(e, id) {
     const ids = G.WardrobeTabs.TABS.map((t) => t.id);
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
+    if (!step || !Hero().dresses(W.hero.gender)) return;
     e.preventDefault();
     const next = ids[(ids.indexOf(id) + step + ids.length) % ids.length];
     showTab(next);
@@ -258,6 +263,7 @@
     row.appendChild(store);
     W.ui.slots = slots;
     W.ui.store = store;
+    W.ui.looks = row;
     return row;
   }
 
@@ -477,6 +483,7 @@
 
   /** The colour of the hero's torso as painted now (a pixel of the atlas), for tests. */
   function torsoColour(rig) {
+    if (rig.block) return KQ.Figures.BlockShape.COLOURS.mint;
     if (rig.villagerBody) return topColour(rig.villagerBody.material.map.image);
     const mat = rig.humanId ? rig.bodyMat : rig.dressId ? rig.dressMat : rig.material;
     const ctx = mat.map.image.getContext("2d");

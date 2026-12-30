@@ -175,6 +175,7 @@
    */
   function barber() {
     if (G.Hero.isGirl()) return girlAtBarber();
+    if (!KQ.Sim.Hero.dresses(G.Hero.current().gender)) return blockAtBarber();
     G.Menus.barber({
       onClose: inTheChair(),
       price: KQ.Sim.SERVICES.barber.price,
@@ -227,6 +228,18 @@
       paragraphs: [
         "Assalamualaikum! My chair is for short boys' haircuts.",
         "For a ponytail, braids, a bun, a bob or a pretty hijab, visit the tailor's Butik by the park. It's free!",
+      ],
+      buttons: [{ label: "OK", primary: true, icon: "check" }],
+    });
+  }
+
+  /** The block hero has no hair at all: a friendly word and no charge. */
+  function blockAtBarber() {
+    G.Menus.card({
+      title: "Barber",
+      paragraphs: [
+        "Assalamualaikum! What a fine screen you have, and not one hair to cut.",
+        "Come and sit with us any time. It costs you nothing.",
       ],
       buttons: [{ label: "OK", primary: true, icon: "check" }],
     });

@@ -17,13 +17,17 @@ RIGS = {
         doors={"door0": ((0.88, 0, 0.88), -62), "door2": ((0.90, 0, -0.29), -58)}, steer=34, tilt=14),
     "alphard": dict(
         doors={"door0": ((0.90, 0, 1.03), -60)}, slides={"door2": (0.085, -1.02)}, steer=34, tilt=16),
+    "buzz": dict(
+        doors={"door0": ((0.93, 0, 1.03), -60)}, slides={"door2": (0.085, -0.98)}, steer=34, tilt=18),
     "dyna": dict(
         doors={"door0": ((0.80, 0, 2.02), -62)}, steer=36, tilt=16,
         gates={"gate0": ((0.83, 0.885, 0), "z", -172), "gate1": ((-0.83, 0.885, 0), "z", 172), "gate2": ((0, 0.885, -2.19), "x", -172)}),
     "bus": dict(
         doors={"door0": ((1.20, 0, 5.02), 86), "door2": ((1.20, 0, 3.92), -86)}, steer=38, tilt=18, joint=(-1.18, -2.08), bend=34),
-    "vstrom": dict(doors={}, steer=30, stand=((0.13, 0.245, -0.10), -78), rake=27.0, scale=0.75),
+    "vstrom": dict(doors={}, steer=30, stand=((0.13, 0.245, -0.10), -78), rake=27.0, head=(1.05, 0.30), scale=0.75),
+    "mobot": dict(doors={}, steer=32, stand=((0.07, 0.248, -0.344), 105), rake=15.0, head=(0.5624, 0.3978), scale=0.75),
 }
+TWO = ("vstrom", "mobot")  # one track: a raked fork, a side stand, no doors
 MIRROR = {"door0": "door1", "door2": "door3"}
 
 
@@ -59,8 +63,8 @@ def pose(mesh, name, hip=None, side=-1, doors=None, steer=0.0, roll=0.0, bend=0.
     lock = math.radians(rig["steer"]) * steer
     rake = math.radians(rig.get("rake", 0))
     column = None
-    if name == "vstrom":  # the steering axis leans back by the rake and passes through the head
-        head = np.array([0.0, 1.05, 0.30])
+    if name in TWO:  # the steering axis leans back by the rake and passes through the head
+        head = np.array([0.0, *rig["head"]])
         column = move(*head) @ move(rx=-rake) @ move(ry=lock) @ move(rx=rake) @ move(*-head)
     for own, hub in middle.items():
         k = o == own

@@ -102,6 +102,18 @@
       });
   }
 
+  /** The block hero sits with straight legs: his shins lie on the seat like the thighs, only his feet hang past its edge. */
+  function blockLegs(rig, own) {
+    return [rig.kneeL, rig.kneeR].flatMap(function (knee) {
+      const { position } = knee.geometry.attributes;
+      const isFoot = (_, i) => position.getY(i * 2) < rig.dims.footH - rig.dims.shin;
+      const leg = own(knee, { low: true, thigh: true, front: true });
+      const foot = { low: true, front: true, shin: true, pts: leg.pts.filter(isFoot) };
+      leg.pts = leg.pts.filter((p, i) => !isFoot(p, i));
+      return [leg, foot];
+    });
+  }
+
   /** Vertex lists of a posed cast rig, in the group's own space, tagged by what they are used for. */
   function castParts(rig) {
     const g = rig.group;
@@ -124,12 +136,17 @@
       front: true,
       shin: Boolean(drawn),
     }));
+    if (rig.block) footParts.push(...blockLegs(rig, own));
     return footParts.concat([
       own(rig.hips, { low: true, thigh: true, rear: true, pelvis: true }),
       own(rig.legL, { low: true, thigh: true, front: true }),
       own(rig.legR, { low: true, thigh: true, front: true }),
-      own(rig.kneeL, { low: true, front: true, shin: true }),
-      own(rig.kneeR, { low: true, front: true, shin: true }),
+      ...(rig.block
+        ? []
+        : [
+            own(rig.kneeL, { low: true, front: true, shin: true }),
+            own(rig.kneeR, { low: true, front: true, shin: true }),
+          ]),
       own(rig.torso, { rear: true, band: true }),
       own(rig.armL, { band: true }),
       own(rig.armR, { band: true }),
@@ -311,6 +328,9 @@
     pts.reduce((a, v) => (min ? Math.min(a, v[k]) : Math.max(a, v[k])), min ? Infinity : -Infinity);
   const centreOf = (pts, k) => (extent(pts, k, true) + extent(pts, k, false)) / 2;
 
+  /** From the pillow's middle to the headboard (m), for the block hero's big head. */
+  const HEAD_ROOM = 0.19;
+
   /**
    * Lie a body on the bed: back on the mattress top, the head on the pillow (the chest tilts up a little if the
    * head would sink into it), the head's centre over the pillow's centre so the feet stay inside the bed.
@@ -327,7 +347,10 @@
       const pts = bedPoints(rig);
       const low = extent(pts.body, 1, true);
       const headLow = extent(pts.head, 1, true) - low + bed.top;
-      best = { low, tilt, headZ: centreOf(pts.head, 2) };
+      // a head longer than the pillow lies with its top edge where the others' ends, clear of the headboard
+      const long = (extent(pts.head, 2, false) - extent(pts.head, 2, true)) / 2;
+      const over = F.isBlock(rig) ? Math.max(0, long - HEAD_ROOM) : 0;
+      best = { low, tilt, headZ: centreOf(pts.head, 2) - over };
       return headLow >= bed.pillowTop;
     });
     restore(rig, keep.s);
@@ -362,6 +385,7 @@
       e[2] * v[0] + e[6] * v[1] + e[10] * v[2] + e[14],
     ]);
     const mp = mesh.position;
+    const gap = F.isBlock(rig) ? DUVET_GAP + 0.02 : DUVET_GAP; // square corners lift the cloth more
     for (let i = 0; i < pos.count; i += 1) {
       const x = pos.getX(i) + mp.x;
       const z = pos.getZ(i) + mp.z;
@@ -369,7 +393,7 @@
       for (let k = 0; k < world.length; k += 1) {
         const w = world[k];
         const d = Math.hypot(w[0] - x, w[2] - z);
-        if (d < 0.5) top = Math.max(top, w[1] + DUVET_GAP - DUVET_FALL * d);
+        if (d < 0.5) top = Math.max(top, w[1] + gap - DUVET_FALL * d);
       }
       pos.setY(i, top - mp.y);
     }

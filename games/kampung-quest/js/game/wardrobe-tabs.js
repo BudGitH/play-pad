@@ -175,11 +175,13 @@
             on: { click: () => api.pickGender(gender) },
           },
           U.svgFrom(G.Hero.PICTURES[gender], "kq-hero-pic"),
-          U.el("b", { text: gender.charAt(0).toUpperCase() + gender.slice(1) }),
+          U.el("b", { text: G.Hero.LABELS[gender] }),
         ),
       );
     });
-    return [row];
+    if (KQ.Sim.Hero.dresses(api.hero().gender)) return [row];
+    const text = "Pudina is a solid block toy: his body is his outfit.";
+    return [row, U.el("p", { cls: "kq-note", text })];
   }
 
   /** The outfit grid, shelf by shelf: a garment picture in the colour the outfit would have now. */

@@ -156,7 +156,7 @@
   /** Fit a helmet to a cast figure's head (its head piece's box) and hide the hair / cap piece. */
   function wear(figure, mesh) {
     const rig = figure && figure.userData && figure.userData.rig;
-    if (!rig || !rig.head) return false;
+    if (!rig || !rig.head || F.isBlock(rig)) return false; // the block hero's TV case is his helmet
     if (F.villagerCapOff && rig.villager) return wearVillager(rig, mesh);
     const acc = rig.accessory;
     // Dani's eyes are high and wide on his face: his helmet sits further up and back, clear of them

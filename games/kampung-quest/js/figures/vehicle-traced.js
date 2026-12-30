@@ -9,6 +9,7 @@
  *          bits) only those that are, so a door, the roof or the bus's rear is split out without copying a vertex.
  *            F.VehicleTraced.set(name, {lhd, low}) -> { variant(layer, mask), part(layer, bits), wheel(axle, side),
  *              axle(axle), solo(layer, bits), layers }
+ *              bent(key, move): the same set with its points moved (a saddle post pushed in), move(point, part's bit)
  *          Doors are numbered as everywhere in the game: 0 front right, 1 front left, 2 rear right, 3 rear left.
  * BUSINESS CONTEXT: PLAY-032, features/kampung-quest-vehicle-models/ (AC-1 to AC-3, AC-10). The models are made by
  *   models/*_model.py there, reduced by game.py and packed by pack.py (which describes the format).
@@ -36,6 +37,9 @@
     gate2: 1024,
     fork: 2048,
     stand: 4096,
+    crank: 8192,
+    pedalL: 16384,
+    pedalR: 32768,
   };
   /** The data numbers a door from the left (its drawn half); the game numbers them from the right. */
   const RENAME = { door0: "door1", door1: "door0", door2: "door3", door3: "door2" };
@@ -299,14 +303,7 @@
     const layers = {};
     LAYERS.forEach((k) => (layers[k] = gather(chunks, k)));
     const wheels = wheelsOf(data, tier);
-    const set = { name, layers, wheels, made: {} };
-    set.variant = (layer, mask) =>
-      kept(set, layer + "-" + (mask || 0), () =>
-        pick(layers[layer], (r) => !(r.bit & (mask || 0))),
-      );
-    set.part = (layer, bits) =>
-      kept(set, layer + "+" + bits, () => pick(layers[layer], (r) => (r.bit & bits) !== 0));
-    set.solo = (layer, bits) => alone(layers[layer], bits);
+    const set = views({ name, layers, wheels, made: {} });
     set.wheel = (axle, side) =>
       kept(set, "w" + axle + side, () => wheelGeo(wheelChunks(data, wheels[axle].raw, side, 0)));
     set.axle = (axle) =>
@@ -316,9 +313,47 @@
     return set;
   }
 
+  /** A layer with every point moved by `move(point, bit of its part)`; all else is shared with the old one. */
+  function moved(layer, move) {
+    const array = layer.at.position.array.slice();
+    const done = new Set();
+    layer.runs.forEach(function (run) {
+      for (let i = run.from; i < run.to; i += 1) {
+        const k = layer.index[i] * 3;
+        if (done.has(k)) continue;
+        done.add(k);
+        array.set(move([array[k], array[k + 1], array[k + 2]], run.bit), k);
+      }
+    });
+    const position = new THREE.BufferAttribute(array, 3);
+    return Object.assign({}, layer, {
+      at: Object.assign({}, layer.at, { position }),
+      sphere: null,
+    });
+  }
+
+  /** The ways to take geometries out of a set's layers. */
+  function views(set) {
+    const { layers } = set;
+    set.variant = (layer, mask) =>
+      kept(set, layer + "-" + (mask || 0), () =>
+        pick(layers[layer], (r) => !(r.bit & (mask || 0))),
+      );
+    set.part = (layer, bits) =>
+      kept(set, layer + "+" + bits, () => pick(layers[layer], (r) => (r.bit & bits) !== 0));
+    set.solo = (layer, bits) => alone(layers[layer], bits);
+    set.bent = (key, move) =>
+      kept(set, "bent-" + key, function () {
+        const own = {};
+        LAYERS.forEach((k) => (own[k] = layers[k] && moved(layers[k], move)));
+        return views(Object.assign({}, set, { layers: own, made: {} }));
+      });
+    return set;
+  }
+
   /**
    * The meshes of a traced vehicle, unpacked once and shared by every copy in the game.
-   * @param {"seal"|"alphard"|"dyna"|"bus"|"vstrom"} name
+   * @param {"seal"|"alphard"|"dyna"|"bus"|"buzz"|"vstrom"|"mobot"} name
    * @param {{lhd?:boolean, low?:boolean}} [opts] the driver's side (left in Makkah and Madinah), the light tier
    */
   function set(name, opts) {

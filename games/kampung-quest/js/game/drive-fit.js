@@ -90,8 +90,9 @@
   function onRim(m, side, steer, out) {
     const { hands, wheel } = m.spec;
     const a = -U.clamp(steer, -1, 1) * HANDS_TURN;
-    const [r, toward] = [hands[0] * side, wheel.hub[1] - hands[2]];
-    out.set(r * Math.cos(a), r * Math.sin(a), toward);
+    const { scale, position } = m.steering; // bigger and higher for the block hero (block-ride.js)
+    const [r, toward] = [hands[0] * side * scale.x, wheel.hub[1] - hands[2]];
+    out.set(r * Math.cos(a), r * Math.sin(a) + position.y, toward);
     return m.steering.parent.localToWorld(out);
   }
 
@@ -121,6 +122,16 @@
     return G.RideFit.daniHand(rig, side, grip, m.front3);
   }
 
+  /** The block hero: the same places for the hands, reached with his body. */
+  function fitBlock(rig, v) {
+    const m = v.mesh;
+    const hub = m.steering && m.steering.parent.localToWorld(A.q.set(0, 0, 0)).clone();
+    const place = (mesh, side, out) =>
+      mesh.steering ? onRim(mesh, side, v.sim.steer, out) : onGrip(mesh, side, out);
+    const back = THREE.MathUtils.degToRad(m.spec.lean);
+    [A.short.L, A.short.R] = G.BlockRide.drive(rig, v, { place, hub, back, settled: A.k });
+  }
+
   /**
    * Fit a seated hero to the vehicle he drives (the rig's after-pose hook).
    * @param {object} rig the hero's rig @param {object} v the vehicle's record ({kind, sim, mesh, life})
@@ -134,6 +145,7 @@
     m.group.updateMatrixWorld(true);
     tilt(rig, m);
     lean(rig, v, dt);
+    if (KQ.Figures.isBlock(rig)) return fitBlock(rig, v); // stiff arms and legs: his own way (block-ride.js)
     hipsOver(rig, m, k);
     R.knees(rig, m.spec.knees || 0);
     SIDES.forEach(([name, side]) => R.foot(rig, name, ankle(m, side, A.p), k));

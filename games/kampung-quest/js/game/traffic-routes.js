@@ -29,7 +29,10 @@
   /** Minimum clear distance from every Haramain no-drive zone for a lane to be used (m). */
   const ZONE_CLEAR = 6;
   /** The body styles of the pool's cars; each trip a car comes in the next of its colours (KQ.VehicleColours). */
-  const STYLES = { kampung: ["sedan", "mpv", "taxi", "sedan"], haramain: ["taxi", "mpv", "sedan"] };
+  const STYLES = {
+    kampung: ["sedan", "mpv", "taxi", "buzz"],
+    haramain: ["taxi", "mpv", "sedan", "buzz"],
+  };
   /** Makkah's outer streets (centre z, stretch in x, half width): the ones the Haram's zones never touch. */
   const HOLY_STREETS = [
     { at: 85, from: -125, to: 120, half: 7, name: "Makkah south street" },

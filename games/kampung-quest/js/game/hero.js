@@ -1,12 +1,12 @@
 /* ============================================================================
  * FILE: hero.js
- * PURPOSE: Who the hero is, for the game layer: the current choice (Dani, boy or girl) and its
- *          wardrobe rules, plus the "Who are you?" picker on the start screen (three figures on the platform). The picker shows on a first run and, with a save, after New game is pressed.
+ * PURPOSE: Who the hero is, for the game layer: the current choice (Dani, boy, girl or Pudina) and its
+ *          wardrobe rules, plus the "Who are you?" picker on the start screen (four figures on the platform). The picker shows on a first run and, with a save, after New game is pressed.
  * BUSINESS CONTEXT: AC-P8 (features/kampung-quest-playability/requirements.md): on New game the
- *   player picks a hero among three figures, by touch or keyboard (arrow keys move the
+ *   player picks a hero among four figures, by touch or keyboard (arrow keys move the
  *   choice, Tab stays inside the title card's focus trap); the choice is saved (KQ.Sim.Save cleans
  *   it) and can be changed later at the tailor. Dani is pre-selected (features/kampung-quest-dani-default/,
- *   AC-3), so pressing Start straight away starts the game with him. `?hero=girl` or `?hero=boy`
+ *   AC-3), so pressing Start straight away starts the game with him. `?hero=girl`, `boy` or `block`
  *   pre-selects another card (tests, screenshots).
  * DEPENDENCIES: KQ.Sim.Hero (rules), util.js (U.el), boot-ui.js (askNew), ui-core.js (announce, optional).
  * ========================================================================== */
@@ -46,8 +46,15 @@
     '<path fill="none" stroke="#2c58b8" stroke-width=".8" d="M9.600 15.600q2.400 2.200 4.800 0"/>' +
     '<path fill="#5b3a24" d="M7 24v-2.400h10V24z"/>' +
     FACE_FEATURES;
-  const LABELS = { boy: "Boy", girl: "Girl", dani: "Dani" };
-  const CHOICES = ["dani", "boy", "girl"];
+  PICTURES.block =
+    '<path fill="#5ad2a4" d="M8 17h8l.8 7H7.200z"/><path fill="#3fb589" d="M4.200 18h4v2.400h-4zM15.800 18h4v2.400h-4z"/>' +
+    '<rect x="3.400" y="3" width="17.200" height="13.600" rx="2.600" fill="#5ad2a4"/>' +
+    '<rect x="5.200" y="4.800" width="13.600" height="10" rx="1.400" fill="#ffeac6"/>' +
+    '<ellipse cx="8.600" cy="9.200" rx="1.250" ry="1.400" fill="#3a2c2a"/><ellipse cx="15.400" cy="9.200" rx="1.250" ry="1.400" fill="#3a2c2a"/>' +
+    '<circle cx="7.300" cy="11.700" r=".8" fill="#fb9d82"/><circle cx="16.700" cy="11.700" r=".8" fill="#fb9d82"/>' +
+    '<path fill="#8a2d18" d="M10.400 10.900h3.200a1.600 1.800 0 0 1-3.200 0z"/>';
+  const LABELS = { boy: "Boy", girl: "Girl", dani: "Dani", block: "Pudina" };
+  const CHOICES = ["dani", "boy", "girl", "block"];
   const P = { choice: "dani", host: null, me: null, cards: {} };
 
   /** The hero choice now (the live game's, else a boy). */
@@ -129,7 +136,7 @@
     if (G.UI && G.UI.announce) G.UI.announce(LABELS[P.choice] + " chosen");
   }
 
-  /** The card picked by the URL (?hero=girl / boy / dani), or null. */
+  /** The card picked by the URL (?hero=girl / boy / dani / block), or null. */
   function fromUrl() {
     const v = new URLSearchParams(location.search).get("hero");
     return CHOICES.indexOf(v) !== -1 ? v : null;
@@ -185,6 +192,7 @@
     isGirl,
     isHumanoid,
     CHOICES,
+    LABELS,
     rules,
     initPicker,
     reveal,

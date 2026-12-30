@@ -1,4 +1,4 @@
-// Kampung Quest — every neighbour is humanoid. Only the Lego boy and girl heroes keep the toy body; the
+// Kampung Quest — every neighbour is humanoid. Only the toy boy and girl heroes keep the toy body; the
 // 16 cast neighbours, the two Haramain guides and the world-event actors are built from the humanoid
 // kit (humanoid-parts.js) in the same rounded cartoon style as Dani, with natural
 // proportions for grown-ups and the "kid" proportion for children. The two default heroes (the boy

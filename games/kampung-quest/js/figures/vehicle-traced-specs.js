@@ -75,6 +75,25 @@
       exhaust: [-0.55, 0.26, -2.4],
       foot: { mid: -0.039, hl: 2.472, hw: 0.94 },
     },
+    buzz: {
+      hip: [0.43, 0.8, 0.36],
+      lean: 12,
+      feet: [0.12, -0.03, 0.35],
+      hands: [0.155, 0.32, 0.2],
+      wheel: { r: 0.18, tilt: 18, hub: HUB },
+      lock: 34,
+      doors: { front: { hinge: [0.93, 1.03], angle: 60 }, rear: { slide: [0.085, 0.98] } },
+      rows: [
+        [0.42, 0.84, -0.59, "rear"],
+        [-0.42, 0.84, -0.59, "rear"],
+        [0.42, 0.86, -1.54, "rear"],
+        [-0.42, 0.86, -1.54, "rear"],
+      ],
+      roof: 1.95,
+      fuel: "electric",
+      exhaust: null,
+      foot: { mid: -0.009, hl: 2.32, hw: 1.0 },
+    },
     dyna: {
       hip: [0.41, 0.985, 1.3],
       lean: 10,
@@ -126,6 +145,21 @@
       exhaust: [-0.17, 0.42, -0.72],
       foot: { mid: -0.004, hl: 0.773, hw: 0.26 },
     },
+    // the folding e-bike: its rider sits as on the bicycle, on a saddle and at a bar set for him (vehicle-ebike.js)
+    mobot: {
+      hip: [0, 0.72, -0.236],
+      lock: 30,
+      head: [0.4218, 0.2983],
+      rake: 15,
+      stand: { at: [0.0525, 0.186, -0.258], angle: 105 },
+      rows: [],
+      exhaust: null,
+      foot: { mid: 0, hl: 0.58, hw: 0.2 },
+      grip: [0.189, 0.834, 0.226],
+      saddle: [0.708, -0.236],
+      bb: [0.1943, -0.0472],
+      pedal: { x: 0.101, r: 0.1388 },
+    },
   };
 
   /** How far below the cushion's top a seated figure's origin is in every seat list of the game (game/vehicle-rig.js). */
@@ -139,7 +173,7 @@
     const [x, y, z] = spec.hip;
     const at = (px, top, pz, kind) => ({ pos: [px, top - DROP, pz], kind });
     const list = [at(x * s, y - CUSHION, z, "driver")];
-    if (name === "vstrom") return list;
+    if (spec.rake) return list; // two-wheelers
     if (name !== "bus") list.push(at(-x * s, y - CUSHION, z, "front"));
     return list.concat(spec.rows.map((r) => at(r[0], r[1], r[2], r[3])));
   }

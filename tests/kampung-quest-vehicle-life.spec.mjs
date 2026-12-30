@@ -134,6 +134,8 @@ async function checkExhaust(page) {
   expect(diesel.puffs, "a diesel lorry: " + JSON.stringify(diesel)).toBeGreaterThan(petrol.puffs);
   const electric = await kq(page, D.exhaustDrive, [await styled(page, "sedan"), null]);
   expect(electric.puffs, "an electric car never puffs: " + JSON.stringify(electric)).toBe(0);
+  const van = await kq(page, D.exhaustDrive, [await styled(page, "buzz"), null]);
+  expect(van.puffs, "nor does the electric van: " + JSON.stringify(van)).toBe(0);
   expect(electric.silent, "it was seen with its engine on").toBeGreaterThan(0);
   expect(await kq(page, D.pointsCount), "one Points for all puffs").toBe(1);
 }
@@ -222,7 +224,7 @@ async function checkHeads(page) {
     const F = window.KQ.Figures;
     const O = window.KQ.Game.Occupants;
     const out = [];
-    ["seal", "alphard"].forEach(function (name) {
+    ["seal", "alphard", "buzz"].forEach(function (name) {
       const spec = F.VehicleSpecs[name];
       const seats = F.VehicleSpecs.seats(name, -1).filter((s) => s.kind !== "front");
       seats.forEach(function ({ kind, pos }) {

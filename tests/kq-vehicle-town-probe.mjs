@@ -143,6 +143,7 @@ export function loosePieces() {
   [
     ["car", "sedan"],
     ["car", "mpv"],
+    ["car", "buzz"],
     ["car", "taxi"],
     ["lorry", "lorry"],
     ["bus", "bus"],

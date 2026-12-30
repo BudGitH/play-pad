@@ -303,7 +303,7 @@ test("the sheet has eight tabs with picture tiles, and the arrow keys walk the t
   await inTab(page, "pattern");
   expect(await page.locator(".kq-wd-panel .kq-wd-tile").count()).toBeGreaterThanOrEqual(2);
   await inTab(page, "character");
-  await expect(page.locator(".kq-wd-gender")).toHaveCount(3);
+  await expect(page.locator(".kq-wd-gender")).toHaveCount(4);
   await tabBtn(page, "character").focus();
   await page.keyboard.press("ArrowRight");
   await expect(tabBtn(page, "outfit")).toHaveAttribute("aria-selected", "true");

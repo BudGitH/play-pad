@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 
 import stage
-from sheets import view
+from sheets import framed, view
 
 
 def main():
@@ -28,6 +28,7 @@ def main():
     top, low = [], []
     high = 330
     for axis, V in (("side", mod.VSIDE), ("front", mod.VFRONT), ("rear", mod.VREAR)):
+        V, side = framed(f"{name}-{axis}", V), framed(f"{name}-side", mod.VSIDE)
         ref = view(f"{name}-{axis}")
         h, w = ref.shape[:2]
         metre_h = mod.VSIDE.scale * view(f"{name}-side").shape[0]  # every view is shown at the side view's true scale
@@ -35,11 +36,11 @@ def main():
         size = (int(w * V.scale * k), high)
         tall = int(h * V.scale * k)  # uniform scale only: the picture keeps its own shape, ground lines level
         ref = cv2.resize(ref, (size[0], tall), interpolation=cv2.INTER_AREA if size[0] < w else cv2.INTER_CUBIC)
-        drop = int(round((h - V.ground) * V.scale * k - (view(f"{name}-side").shape[0] - mod.VSIDE.ground) * mod.VSIDE.scale * k))
+        drop = int(round((h - V.ground) * V.scale * k - (view(f"{name}-side").shape[0] - side.ground) * mod.VSIDE.scale * k))
         ref = ref[: tall - drop] if drop > 0 else cv2.copyMakeBorder(ref, 0, -drop, 0, 0, cv2.BORDER_REPLICATE)
         ref = ref[-high:] if len(ref) >= high else cv2.copyMakeBorder(ref, high - len(ref), 0, 0, 0, cv2.BORDER_REPLICATE)
         cx = (w / 2 - V.cx) * V.scale  # metres from the centre line to the picture's middle
-        ground = (view(f"{name}-side").shape[0] - mod.VSIDE.ground) * mod.VSIDE.scale
+        ground = (view(f"{name}-side").shape[0] - side.ground) * mod.VSIDE.scale
         cy = metre_h / 2 - ground
         sign = -1 if axis == "side" and flip else 1
         eye = {"side": (30 * sign, cy, -cx), "front": (cx, cy, 30), "rear": (-cx, cy, -30)}[axis]

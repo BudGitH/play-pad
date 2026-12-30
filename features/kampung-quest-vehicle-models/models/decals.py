@@ -178,6 +178,49 @@ def sx(size):
     return out
 
 
+def roundel(size, back):
+    """The two stacked letters in a ring, on a dark disc or on none."""
+    w, h = size[0] * UP, size[1] * UP
+    out = Image.new("RGBA", (w, h), CLEAR)
+    pen, t = ImageDraw.Draw(out), int(w * 0.062)
+    pen.ellipse((2, 2, w - 3, h - 3), fill=back)
+    pen.ellipse((w * 0.06, h * 0.06, w * 0.94, h * 0.94), outline=WHITE, width=t)
+    for run in ([(0.335, 0.13), (0.50, 0.475), (0.665, 0.13)], [(0.135, 0.30), (0.345, 0.83), (0.50, 0.545), (0.655, 0.83), (0.865, 0.30)]):
+        pen.line([(x * w, y * h) for x, y in run], fill=WHITE, width=int(t * 1.25), joint="curve")
+    return out
+
+
+def honeycomb(size):
+    """The van's lower grille: rows of dark leaf-shaped openings; the paint shows between them."""
+    w, h = size[0] * UP, size[1] * UP
+    out = Image.new("RGBA", (w, h), CLEAR)
+    pen, cols, rows = ImageDraw.Draw(out), 17, 6
+    for r in range(rows):
+        for c in range(cols + 1):
+            x, y = (c + (r % 2) / 2) / cols, (r + 0.5) / rows
+            off = abs(x - 0.5) * 2
+            lift = 0.42 * max(0, off - 0.30) ** 2.0  # the outer cells climb towards the lamps
+            y = y * (1 - 0.30 * off) - lift + 0.30 * off
+            grow = 1 - 0.42 * max(0, off - 0.55) / 0.45
+            a, b = 0.45 * w / cols * grow, 0.44 * h / rows * grow
+            if off > 0.985 or not 0.02 < y < 0.98:
+                continue
+            cx, cy = x * w, y * h
+            pen.polygon([(cx - a, cy), (cx - a * 0.45, cy - b), (cx + a * 0.45, cy - b), (cx + a, cy), (cx + a * 0.45, cy + b), (cx - a * 0.45, cy + b)], fill=(9, 9, 10, 255))
+    return out
+
+
+def mobot(size):
+    """The frame's name: a small folded mark and wide white letters."""
+    w, h = size[0] * UP, size[1] * UP
+    out = Image.new("RGBA", (w, h), CLEAR)
+    out.alpha_composite(text((size[0] * 0.80, size[1]), "MOBOT", "bold", WHITE, stretch=1.15, fit=0.98), (int(w * 0.20), 0))
+    pen, t = ImageDraw.Draw(out), int(h * 0.20)
+    pen.line([(w * 0.02, h * 0.18), (w * 0.09, h * 0.50), (w * 0.16, h * 0.18)], fill=WHITE, width=t, joint="curve")
+    pen.line([(w * 0.02, h * 0.82), (w * 0.09, h * 0.50), (w * 0.16, h * 0.82)], fill=WHITE, width=t, joint="curve")
+    return out
+
+
 def triangle(size):
     """The small yellow warning mark on the bus mirrors."""
     w, h = size[0] * UP, size[1] * UP
@@ -205,6 +248,11 @@ ENTRIES = {
     "suzuki": ((220, 44), lambda s: text(s, "SUZUKI", "bold", WHITE, stretch=1.2, fit=0.96)),
     "sx": ((280, 80), sx),
     "warn": ((32, 32), triangle),
+    "roundel": ((160, 160), lambda s: roundel(s, (10, 10, 11, 255))),
+    "honeycomb": ((640, 140), honeycomb),
+    "buzzplate": ((256, 52), lambda s: text(s, "ID. Buzz", "bold", INK, (240, 240, 238, 255), stretch=1.15, fit=0.66)),
+    "buzz": ((160, 36), lambda s: text(s, "ID. Buzz", "semi", (232, 233, 236, 255), stretch=1.1, fit=0.94)),
+    "mobot": ((256, 48), mobot),
 }
 
 

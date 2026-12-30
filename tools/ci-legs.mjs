@@ -122,7 +122,7 @@ export const LEGS = [
   {
     id: "wardrobe",
     name: "KQ wardrobe, missions, phone quality, seating",
-    steps: [kq({ wardrobe: 299, missions: 129, "quality-phone": 66, seating: 35 })],
+    steps: [kq({ wardrobe: 299, missions: 129, "quality-phone": 66, seating: 45 })],
   },
   {
     id: "tawaf",
@@ -247,6 +247,12 @@ export const LEGS = [
     id: "camera-scenes",
     name: "KQ camera in scenes, mosque, night",
     steps: [kq({ "camera-scenes": 350, mosque: 125, "night-life": 110 })], // 366 s in CI with one retry (2026-12-25)
+  },
+  {
+    id: "block-hero",
+    name: "KQ Pudina the block hero, the e-bike and the van",
+    // local seconds x 1.5 (2026-12-30), not measured in CI yet
+    steps: [kq({ "block-hero": 330, "new-rides": 200 })],
   },
   {
     id: "signs",

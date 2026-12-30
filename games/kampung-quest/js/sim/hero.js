@@ -19,8 +19,8 @@
   const W = KQ.Sim.Wardrobe;
   const sw = W.sw;
 
-  /** The hero choices: the boy, the girl and Dani (a boy with a body, a face and a first outfit of his own). */
-  const GENDERS = Object.freeze(["boy", "girl", "dani"]);
+  /** The hero choices: the boy, the girl, Dani (a boy with a body, a face and a first outfit of his own) and the block hero. */
+  const GENDERS = Object.freeze(["boy", "girl", "dani", "block"]);
   /** The heroes with a body of their own (their ihram, prayer pictures and cuts are the boy's). */
   const HUMANOIDS = Object.freeze(["dani"]);
   /** Heroes who left the game, and who an old save plays as instead. */
@@ -370,6 +370,27 @@
   }
   const DANI = daniRules();
 
+  /** The block hero is one solid toy: his body is his only outfit (the wardrobe shows only the hero cards for him). */
+  const BLOCK_OWN = Object.freeze({
+    id: "block",
+    group: "daily",
+    patterns: ["solid"],
+    name: "block suit",
+    blurb: "Pudina is a toy: his body is his outfit.",
+    palette: [sw("mint", "Mint green", "#5ad2a4", "#ffeac6")],
+    dress: (c) => ({ ownClothes: true, torso: c.hex, legs: c.hex, sleeves: "bare" }),
+    head: () => ({ type: "hair_short", colour: "#1c1410" }),
+  });
+  const BLOCK_WARDROBE = Object.freeze({ wear: "block", tone: "mint" });
+  const BLOCK = blockRules();
+
+  /** Whatever a save or a look asks for, he comes as he is. */
+  function blockRules() {
+    const rules = W.make(Object.freeze([BLOCK_OWN]), BLOCK_WARDROBE);
+    const asHeIs = () => rules.sanitize(BLOCK_WARDROBE);
+    return Object.assign({}, rules, { sanitize: asHeIs });
+  }
+
   /** A new game: a boy, and the girl's style / scarf ready for when she is chosen. */
   const DEFAULT = Object.freeze({ gender: "boy", style: "hijab", scarf: "rose" });
 
@@ -398,6 +419,7 @@
   /** The wardrobe rule set of a hero (the boy's is KQ.Sim.Wardrobe). */
   function wardrobeFor(gender) {
     if (gender === "girl") return GIRL;
+    if (gender === "block") return BLOCK;
     return HUMANOIDS.indexOf(gender) !== -1 || RETIRED[gender] ? DANI : W;
   }
 
@@ -480,12 +502,15 @@
   KQ.Sim.Hero = {
     GENDERS,
     HUMANOIDS,
+    /** Does this hero have clothes, hair and hats to choose? */
+    dresses: (g) => g !== "block",
     isHumanoid: (g) => HUMANOIDS.indexOf(g) !== -1,
     STYLES,
     SCARVES,
     GIRL_OUTFITS,
     GIRL,
     DANI,
+    BLOCK,
     DEFAULT,
     sanitize,
     wardrobeFor,

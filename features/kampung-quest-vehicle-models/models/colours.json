@@ -33,6 +33,20 @@
     "Lavender": { "paint": "#a79bcb" },
     "Teal": { "paint": "#1d7077" }
   },
+  "buzz": {
+    "Lime and white": { "paint": "#c8bc22", "paint2": "#eeeeed" },
+    "Beige and white": { "paint": "#dcc0a0", "paint2": "#eeeeed" },
+    "Blue and white": { "paint": "#1f4f96", "paint2": "#eeeeed" },
+    "Orange and white": { "paint": "#e0662a", "paint2": "#eeeeed" },
+    "Green and white": { "paint": "#3f6b4c", "paint2": "#eeeeed" },
+    "Red and white": { "paint": "#b3242a", "paint2": "#eeeeed" },
+    "Sky and white": { "paint": "#86b9d8", "paint2": "#eeeeed" },
+    "Pink and white": { "paint": "#e89ab4", "paint2": "#eeeeed" },
+    "Teal and cream": { "paint": "#1c8487", "paint2": "#f1e6cf" },
+    "Lilac and white": { "paint": "#9b8dc8", "paint2": "#eeeeed" },
+    "Silver and black": { "paint": "#aeb4ba", "paint2": "#17181b" },
+    "All white": { "paint": "#e9e9e6", "paint2": "#e9e9e6" }
+  },
   "dyna": {
     "White": { "paint": "#e8e8e7", "paint2": "#e8e8e7" },
     "Blue cab": { "paint": "#1d57a8", "paint2": "#dfe2e4" },
@@ -66,5 +80,15 @@
     "Purple and silver": { "paint": "#6b3fa6", "paint2": "#c9ccd2" },
     "Pink and white": { "paint": "#e76aa0", "paint2": "#eceae8" },
     "Teal and black": { "paint": "#12979b", "paint2": "#24262a" }
+  },
+  "mobot": {
+    "MOBOT blue": { "paint": "#0d57a4" },
+    "Orange": { "paint": "#e4631b" },
+    "White": { "paint": "#eceeee" },
+    "Mint": { "paint": "#5fc9a6" },
+    "Red": { "paint": "#b8202a" },
+    "Black": { "paint": "#17181b" },
+    "Yellow": { "paint": "#f0c419" },
+    "Pink": { "paint": "#e88aae" }
   }
 }

@@ -12,7 +12,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const JS = path.join(ROOT, "games/kampung-quest/js");
 const MODELS = path.join(ROOT, "features/kampung-quest-vehicle-models/models");
 /** The sheet's own colour is the first of each set. */
-const LEAST = { seal: 8, alphard: 8, dyna: 8, vstrom: 8, bus: 6, taxi: 4 };
+const LEAST = { seal: 8, alphard: 8, dyna: 8, vstrom: 8, buzz: 8, mobot: 6, bus: 6, taxi: 4 };
 
 /** The colour data, and the parking spots of a region, as the browser would load them. */
 function load(region) {
@@ -71,6 +71,7 @@ test("pick goes round a set for ever, and a kind without a set has no look", () 
     "the lorry's bed has a colour of its own",
   );
   assert.ok(!("color2" in pick("car", "mpv", 1)), "a car has one colour");
+  assert.ok(Number.isFinite(pick("car", "buzz", 0).color2), "the van has two");
   assert.deepEqual(Object.keys(pick("bike", "bike", 0)), []);
 });
 

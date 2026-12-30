@@ -17,7 +17,7 @@
   const MASJID = "Let's walk inside the masjid";
   /**
    * The look of each parked car, in the order of the spots: [body style, which of its colours] (KQ.VehicleColours:
-   * "sedan" the BYD Seal, "mpv" the Toyota Alphard, "taxi" a Seal in a taxi colour with a roof sign). The kampung
+   * "sedan" the BYD Seal, "mpv" the Toyota Alphard, "buzz" the VW ID. Buzz, "taxi" a Seal in a taxi colour with a roof sign). The kampung
    * is bright, no two parked cars the same; Makkah and Madinah keep the white, silver and black their streets are
    * known for between the colours.
    */
@@ -31,14 +31,14 @@
     ["sedan", 10], // orange
     ["mpv", 12], // lavender
     ["taxi", 1], // yellow
-    ["sedan", 6], // jade
+    ["buzz", 2], // blue and white
     ["mpv", 4], // wine
     ["sedan", 14], // pink
-    ["sedan", 8],
+    ["buzz", 0], // lime and white: by Block 483
     ["mpv", 2],
     ["sedan", 3],
     ["mpv", 6],
-    ["sedan", 1],
+    ["buzz", 3], // orange and white
     ["taxi", 2],
     ["mpv", 10],
     ["sedan", 7],
@@ -50,7 +50,7 @@
     ["mpv", 1], // black
     ["sedan", 4], // silver
     ["taxi", 1], // yellow
-    ["mpv", 2], // silver
+    ["buzz", 11], // white
     ["sedan", 9], // sand
     ["mpv", 5], // midnight blue
     ["sedan", 5], // red
@@ -59,7 +59,7 @@
     ["sedan", 2], // black
     ["mpv", 13], // teal
     ["sedan", 11], // mint
-    ["mpv", 11], // rose gold
+    ["buzz", 1], // beige and white
     ["sedan", 12], // coral
   ];
   /** Bicycle colours (the kampung's, which the Haramain streets share). */
@@ -155,9 +155,18 @@
     return b ? [[b.x, b.z, b.heading]] : [];
   }
 
+  /** Where the e-bikes stand among the bicycles: [number in the list, colour]; the first of Block 483's rack. */
+  const EBIKES = { 1: 1, 6: 3, 10: 0, 15: 6 };
+
+  /** The nth bicycle: an e-bike here and there, city bicycles in their colours otherwise. */
+  function bikeLook(n) {
+    if (!(n in EBIKES)) return { color: BIKE_COLOURS[n % BIKE_COLOURS.length] };
+    return Object.assign({ style: "mobot" }, KQ.VehicleColours.pick("bike", "mobot", EBIKES[n]));
+  }
+
   /** The nth look of a kind of vehicle: its style and its paint (KQ.VehicleColours). */
   function lookOf(kind, looks, n) {
-    if (kind === "bike") return { color: BIKE_COLOURS[n % BIKE_COLOURS.length] };
+    if (kind === "bike") return bikeLook(n);
     if (kind === "bus") return KQ.VehicleColours.pick(kind, kind, n + 1); // the town's own bus has the first livery
     if (kind !== "car") return KQ.VehicleColours.pick(kind, kind, n);
     const [style, colour] = looks[n % looks.length];

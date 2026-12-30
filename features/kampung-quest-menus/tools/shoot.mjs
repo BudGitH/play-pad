@@ -8,6 +8,7 @@
  *           line-kampung | line-haramain
  *           start                     keys: kampung-wide kampung-tall haramain-wide haramain-tall
  *           figures                   keys: stand-dani stand-boy stand-girl walk-dani walk-boy walk-girl
+ *                                     stand-block walk-block
  *   e.g.  node features/kampung-quest-menus/tools/shoot.mjs kampung prata
  * A picture taken alone replaces only its own cell. KQ_PORT names the port of a running
  * `node tools/serve.mjs` (default 5599); when nothing answers there, one is started. PW_CHROMIUM_PATH

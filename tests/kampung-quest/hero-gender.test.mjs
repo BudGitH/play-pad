@@ -13,7 +13,7 @@ const LOOK_KEY = "kampung-quest:look";
 test("the fallback hero is a boy; the girl's style and scarf are ready (a hijab in a friendly colour)", () => {
   assert.deepEqual(plain(Hero.DEFAULT), { gender: "boy", style: "hijab", scarf: "rose" });
   assert.deepEqual(plain(Save.defaultState().hero), plain(Hero.DEFAULT));
-  assert.deepEqual(plain(Hero.GENDERS), ["boy", "girl", "dani"]);
+  assert.deepEqual(plain(Hero.GENDERS), ["boy", "girl", "dani", "block"]);
   const girl = Hero.start("girl");
   assert.deepEqual(plain(girl.hero), { gender: "girl", style: "hijab", scarf: "rose" });
   assert.deepEqual(plain(girl.wardrobe), { wear: "kurung", tone: "teal" });
@@ -234,4 +234,21 @@ test("an Iqbal save in his own (default) clothes opens in Dani's own clothes", (
   state.wardrobe = { wear: "classic", tone: "royal" };
   Save.save(storage, state);
   assert.equal(Save.load(storage).state.wardrobe.wear, "own");
+});
+
+test("Pudina, the block hero, has one look and no outfits; another hero's clothes come back after him", () => {
+  assert.equal(Hero.dresses("block"), false);
+  for (const g of ["boy", "girl", "dani"]) assert.equal(Hero.dresses(g), true, g);
+  const him = Hero.start("block", { gender: "girl", style: "braids", scarf: "mint" });
+  assert.equal(him.hero.gender, "block");
+  const rules = Hero.wardrobeFor("block");
+  assert.equal(rules.OUTFITS.length, 1, "nothing to choose from");
+  assert.equal(rules.OUTFITS[0].head().type, "hair_short", "no hat");
+  // whatever clothes a save names, he wears his own body
+  assert.deepEqual(plain(rules.sanitize({ wear: "tracksuit", tone: "teal" })), plain(him.wardrobe));
+  assert.deepEqual(plain(rules.sanitize(null)), plain(him.wardrobe));
+  // saved and read back
+  assert.equal(Hero.sanitize({ gender: "block" }).gender, "block");
+  const girl = Hero.start("girl", him.hero);
+  assert.deepEqual(plain(girl.hero), { gender: "girl", style: "braids", scarf: "mint" });
 });

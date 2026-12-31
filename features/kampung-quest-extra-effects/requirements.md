@@ -1,6 +1,6 @@
 # Feature: Kampung Quest extra effects (PLAY-047)
 
-**Status:** DONE (switched off; owner check on real devices open)
+**Status:** DONE (switched on by the owner on 2026-12-31)
 **Owner:** @BudGitH
 **Ticket:** PLAY-047
 **Created:** 2026-12-31
@@ -35,7 +35,7 @@
 
 ## Behaviour
 
-- `enabled: false` as shipped: nobody sees a change. `?fx=1&q=high&autoq=0` in the address shows the effects on one device, however slow; `?fx=0` hides them.
+- Shipped with `enabled: false`; the owner had it set to `true` on 2026-12-31, so everyone on High sees the effects. `?fx=1&q=high&autoq=0` in the address shows the effects on one device, however slow; `?fx=0` hides them.
 - `enabled: true`: everyone on High sees them. Phones and tablets start on Low, so there a player must choose High first.
 - A number changed in `base` or `rows` changes the look at that place and hour for everyone.
 
@@ -57,7 +57,7 @@ Two rows copy a neighbour, because the owner judged no frame there: `bay.dusk` =
 
 ## Acceptance criteria
 
-- [x] AC-1: as shipped the effects are off for everyone; `?fx=1` turns them on, `?fx=0` off, anything else in `fx` is ignored; no menu mentions them.
+- [x] AC-1: the owner's switch decides for everyone (off as first shipped, on since 2026-12-31); `?fx=1` turns them on, `?fx=0` off, anything else in `fx` is ignored; no menu mentions them.
 - [x] AC-2: with the effects off, or on Low or Medium, a frame is drawn exactly as before: straight to the canvas, no extra pass, no extra target.
 - [x] AC-3: with every slider at its `off` value the picture is the one of the game without effects, within 3 of 255 on average (fog, skyline haze, lamp pools and Makkah's exposure included).
 - [x] AC-4: at each of the seven places and times the settings are the owner's row.

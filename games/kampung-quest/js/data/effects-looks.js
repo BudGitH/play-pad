@@ -4,7 +4,7 @@
  *          how strong is every effect at each place and time of day. The look is the same for every player.
  * BUSINESS CONTEXT: PLAY-047. The effects are drawn from these numbers only, so the look can be changed here without
  *          touching any drawing code. The rows are the ones the owner chose on seven real game frames (2026-12-31).
- * TO TURN THEM ON FOR EVERYONE: `enabled: true`. Players on High then see them; phones and tablets start on Low.
+ * TO TURN THEM OFF FOR EVERYONE: `enabled: false`. Now players on High see them; phones and tablets start on Low.
  * TO CHANGE THE LOOK: change a number in one of the `rows` (one place and part of the day) or in `base` (wherever no row
  *          has its own number). "Evening" is two rows: dusk, and night after it.
  * TO TRY IT ON ONE DEVICE: open the game with ?fx=1&q=high&autoq=0 (on, whatever `enabled` says; autoq=0 keeps them on
@@ -18,8 +18,8 @@
 (function (KQ) {
   "use strict";
   KQ.EFFECTS_LOOKS = {
-    /** The main switch, for everybody. Off until the owner has tried them on a real laptop and iPad. */
-    enabled: false,
+    /** The main switch, for everybody. On since 2026-12-31, by the owner's word. */
+    enabled: true,
     /** The picture qualities that show them. */
     qualities: ["high"],
     /** The most screen pixels per CSS pixel while they are on: every effect is paid per pixel. */

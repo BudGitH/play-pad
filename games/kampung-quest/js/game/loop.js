@@ -327,7 +327,7 @@
     restHidden(s.scene);
     G.DrawList.trim(s);
     try {
-      s.renderer.render(s.scene, s.camera);
+      G.Effects.render();
     } finally {
       G.DrawList.restore();
     }
@@ -431,7 +431,8 @@
     const w = Math.max(2, box.clientWidth);
     const h = Math.max(2, box.clientHeight);
     const hints = s.world ? s.world.qualityHints(s.quality) : { pixelRatio: 1 };
-    const cap = Math.min(hints.pixelRatio, touchCap(s.quality)) * (s.started ? 1 : TITLE_SCALE);
+    const sharp = Math.min(hints.pixelRatio, touchCap(s.quality), G.Effects.sharpness());
+    const cap = sharp * (s.started ? 1 : TITLE_SCALE);
     s.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
     s.renderer.setSize(w, h, false);
     s.size = { w, h };
@@ -449,6 +450,7 @@
     if (!auto) s.sim.settings.quality = s.quality;
     s.graceT = 2;
     if (s.shadowRigs) figureShadows(s);
+    G.Effects.fit();
     resize();
   }
 
@@ -460,7 +462,7 @@
   }
 
   /**
-   * Drop one tier when the real frame rate stays under 40 fps for SLOW_SECONDS of wall time.
+   * Drop the extra effects, then one tier at a time, when the real frame rate stays under 40 fps for SLOW_SECONDS of wall time.
    * A lone stall (tab switch, a shader compile; not STALLS of them in a row) and the 2 s after a tier change are ignored.
    */
   function monitor(real) {
@@ -477,6 +479,7 @@
     s.slowT = s.avgDt > 1 / 40 ? s.slowT + real : 0;
     if (s.slowT < SLOW_SECONDS) return;
     s.slowT = 0;
+    if (G.Effects.stepBack()) return; // the extra effects go first, a quality tier only after that
     const i = TIERS.indexOf(s.quality);
     if (i > 0) {
       setQuality(TIERS[i - 1], true);

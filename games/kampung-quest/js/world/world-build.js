@@ -24,6 +24,7 @@
       blending: THREE.AdditiveBlending,
       fog: false,
     });
+    P.Lighting.paintedLight(mat);
     const geo = new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2);
     const list = spots.map((p) => ({
       x: p.x,
@@ -78,6 +79,7 @@
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
+    P.Lighting.paintedLight(mat);
     const halos = new THREE.Points(g, mat);
     halos.name = "lampHalos";
     halos.renderOrder = 3;

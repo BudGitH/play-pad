@@ -190,6 +190,12 @@ export const LEGS = [
     ],
   },
   {
+    id: "effects",
+    name: "KQ extra effects",
+    // local seconds x 1.5 (2026-12-31), not measured in CI yet; the leg with the most room for new specs
+    steps: [kq({ "extra-effects": 450 })],
+  },
+  {
     id: "actions",
     name: "KQ actions, Haramain, interiors",
     steps: [kq({ actions: 384, "haramain-world": 130, "quality-interiors": 10 })],

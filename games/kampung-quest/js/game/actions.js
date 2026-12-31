@@ -56,6 +56,7 @@
     G.Settings.prefs.autoQuality = choice === "auto";
     S().autoQ = choice === "auto";
     G.Settings.save(S().storage);
+    G.Effects.retry();
     G.Loop.setQuality(choice === "auto" ? S().quality : choice);
   }
 

@@ -1,5 +1,5 @@
 // kq-files.mjs — writes games/kampung-quest/js/data/file-tables.js: what Kampung Quest must know about its big generated
-// data files (models, crowd bodies, vehicles) before it has downloaded them.
+// data files (models, crowd bodies, vehicles), and the code of the extra effects, before it has downloaded them.
 //   KQ.FileHash  file -> content hash, used as `?v=` so the browser may keep the file for good (_headers)
 //   KQ.EnvData   set -> { t }: the small table of every modelled asset (sizes, materials), without the big blob, so the
 //                town can be laid out first and its models fetched nearest first (js/world/stream.js)
@@ -13,13 +13,13 @@ const JS = resolve(import.meta.dirname, "../games/kampung-quest/js");
 const OUT = join(JS, "data/file-tables.js");
 /** The files that js/data/files.js loads by itself (they have no script tag in index.html). */
 const LATE =
-  /^(world\/env-data-\w+|figures\/(vehicle-data-\w+|vehicle-atlas-data|crowd-body-data|villager-kit-data|dani-body-data|helmet-data))\.js$/;
+  /^(world\/env-data-\w+|figures\/(vehicle-data-\w+|vehicle-atlas-data|crowd-body-data|villager-kit-data|dani-body-data|helmet-data)|game\/effects-(passes|shaders))\.js$/;
 /** Loaded by its own code when the first visit to a shop starts (js/game/visit-show.js): no table needed at the start. */
 const NO_TABLE = new Set(["try"]);
 
 /** Every late file as { name, text }, in a fixed order. */
 function lateFiles() {
-  return ["world", "figures"]
+  return ["world", "figures", "game"]
     .flatMap((dir) => readdirSync(join(JS, dir)).map((f) => `${dir}/${f}`))
     .filter((f) => LATE.test(f))
     .sort()

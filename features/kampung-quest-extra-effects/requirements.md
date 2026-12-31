@@ -35,8 +35,8 @@
 
 ## Behaviour
 
-- `enabled: false` as shipped: nobody sees a change. `?fx=1&q=high` in the address shows the effects on one device; `?fx=0` hides them.
-- `enabled: true`: everyone on High sees them.
+- `enabled: false` as shipped: nobody sees a change. `?fx=1&q=high&autoq=0` in the address shows the effects on one device, however slow; `?fx=0` hides them.
+- `enabled: true`: everyone on High sees them. Phones and tablets start on Low, so there a player must choose High first.
 - A number changed in `base` or `rows` changes the look at that place and hour for everyone.
 
 ## Chosen settings (the owner's, 2026-12-31)

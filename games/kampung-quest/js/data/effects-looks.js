@@ -4,9 +4,13 @@
  *          how strong is every effect at each place and time of day. The look is the same for every player.
  * BUSINESS CONTEXT: PLAY-047. The effects are drawn from these numbers only, so the look can be changed here without
  *          touching any drawing code. The rows are the ones the owner chose on seven real game frames (2026-12-31).
- * TO CHANGE THE LOOK: change a number in `base` (everywhere) or in one of the `rows` (one place and part of the day).
- * TO TRY IT: open the game with ?fx=1&q=high (on, whatever `enabled` says) or ?fx=0 (off).
- * TO ADD: a place = one line in `places` (its boxes are names in KQ.WorldParts.LAYOUT) and its rows; a slider = one line in
+ * TO TURN THEM ON FOR EVERYONE: `enabled: true`. Players on High then see them; phones and tablets start on Low.
+ * TO CHANGE THE LOOK: change a number in one of the `rows` (one place and part of the day) or in `base` (wherever no row
+ *          has its own number). "Evening" is two rows: dusk, and night after it.
+ * TO TRY IT ON ONE DEVICE: open the game with ?fx=1&q=high&autoq=0 (on, whatever `enabled` says; autoq=0 keeps them on
+ *          even when the device is slow). ?fx=0 is off.
+ * TO ADD: a place = one line in `places` (its boxes are names in KQ.WorldParts.LAYOUT) and its rows; a
+ *          new row starts from `base`, not from the street's row. A slider = one line in
  *          `controls`, a value in `base`, and new drawing code (js/game/effects-passes.js, effects-shaders.js).
  * DEPENDENCIES: none. Read by js/sim/effects-mood.js and js/game/effects.js.
  * HOW TO TEST: npm run test:kq (every value within its range, every row at a real place and time, every box known).

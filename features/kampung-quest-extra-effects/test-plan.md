@@ -17,6 +17,6 @@ Unit: `tests/kampung-quest/effects-mood.test.mjs`. Browser: `tests/kampung-quest
 | AC-11 | browser: WebGL 2 taken away; also: the drawing code does not come, or fails                                                                                |
 | AC-12 | unit: ranges, names and boxes; a changed, a new and a removed row, place and hour                                                                          |
 
-The tests use marks of their own instead of the owner's numbers, so changing the look never breaks them.
+The tests use marks of their own instead of the owner's numbers, so the owner may change anything in the data file; only a value outside its slider, an unknown name or a jump in the course of the day (AC-5) is refused.
 
 Not testable here: frame rate on a real graphics card (owner check, see requirements).

@@ -88,14 +88,15 @@
       s.renderer.render(s.scene, s.camera);
       return;
     }
-    if (!E.passes) {
-      E.passes = G.EffectsPasses.create(s.renderer);
-      s.graceT = 2; // the first frames compile the passes: not the device's own pace
-    }
     try {
+      if (!E.passes) {
+        E.passes = G.EffectsPasses.create(s.renderer);
+        s.graceT = 2; // the first frames compile the passes: not the device's own pace
+      }
       E.passes.draw(s.scene, s.camera, s.world.lights.sun, mood());
     } catch (err) {
       console.warn("[KQ] extra effects switched off:", err);
+      if (E.passes) E.passes.free();
       giveUp();
       s.renderer.render(s.scene, s.camera);
     }

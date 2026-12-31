@@ -248,6 +248,7 @@
     greetings: () => G.Greetings.debug(),
     map: () => G.BigMap.debug(),
     nav: () => (started() ? G.NavGuide.debug() : null), // the way to the go-here place and the mission
+    effects: () => (started() ? G.Effects.debug() : null), // the extra effects: on, their strengths, their size
     vehicles: () => G.Vehicles.debug(),
     mounts: () => G.Mounts.debug(),
     mountAct: (id) => G.Mounts.press(id),

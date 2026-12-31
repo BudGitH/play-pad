@@ -44,6 +44,7 @@
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
+    P.Lighting.paintedLight(mat);
     const pts = new THREE.Points(g, mat);
     pts.name = "holyHalos";
     pts.renderOrder = 3;

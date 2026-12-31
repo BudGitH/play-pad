@@ -202,5 +202,36 @@
     rig.hemi.intensity = 0.42;
   }
 
-  P.Lighting = { create, apply, indoor, maybeBakeEnv, placeSun, applyShadowTier, TIERS };
+  /** Materials of lamp light that is painted on the finished picture (pools on the ground, halos round the lamps). */
+  const painted = [];
+
+  /** Register such a material. It is drawn with THREE.AdditiveBlending; see `markPainted`. */
+  function paintedLight(material) {
+    material.blendSrc = THREE.SrcAlphaFactor;
+    material.blendDst = THREE.OneFactor;
+    material.blendSrcAlpha = THREE.ZeroFactor;
+    material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+    painted.push(material);
+  }
+
+  /**
+   * While `on`, painted light also lowers the picture's alpha where it lies, so that the extra effects can tell it from
+   * bright things (it has its own glow). Only for a picture that goes to a texture: on the canvas the page would show through.
+   */
+  function markPainted(on) {
+    painted.forEach((m) => (m.blending = on ? THREE.CustomBlending : THREE.AdditiveBlending));
+  }
+
+  P.Lighting = {
+    GRADE,
+    paintedLight,
+    markPainted,
+    create,
+    apply,
+    indoor,
+    maybeBakeEnv,
+    placeSun,
+    applyShadowTier,
+    TIERS,
+  };
 })((window.KQ = window.KQ || {}));

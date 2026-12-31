@@ -549,12 +549,14 @@ test("desktop: a click on the scene lets the mouse look round; a menu gives the 
 }) => {
   const { ctx, page, errors } = await boot(browser, { viewport: { width: 1280, height: 720 } });
   const locked = () => page.evaluate(() => window.KQ.Game.MouseLook.locked());
+  // one picture of this size, drawn without a graphics card, may keep the page busy for 10 s: it answers after that
+  const polled = () => expect.poll(locked, { timeout: 40_000 });
   const before = await face(page);
   await page.mouse.move(640, 300);
   await run(page, 2);
   expect(turn((await face(page)).yaw, before.yaw)).toBeLessThan(0.01); // not before the click
   await page.mouse.click(640, 300);
-  await expect.poll(locked).toBe(true);
+  await polled().toBe(true);
   await page.mouse.move(760, 300, { steps: 6 });
   await page.mouse.click(760, 300); // a second click is the big button, without an error
   await run(page, 2);
@@ -562,19 +564,19 @@ test("desktop: a click on the scene lets the mouse look round; a menu gives the 
   await page.evaluate(() => window.__kq.forcePrayer("zohor"));
   await run(page, 5);
   await expect(page.locator("#kqAzan .kq-azan-go")).toBeVisible(); // a button to press
-  await expect.poll(locked).toBe(false);
+  await polled().toBe(false);
   await page.locator("#kqAzan .kq-azan-hide").click();
   await run(page, 2);
-  await expect.poll(locked).toBe(true); // the card is folded: looking round goes on
+  await polled().toBe(true); // the card is folded: looking round goes on
   await page.evaluate(() => window.__kq.action("pause"));
   await run(page, 2);
-  await expect.poll(locked).toBe(false);
+  await polled().toBe(false);
   await page.keyboard.press("Escape");
   await page.evaluate(() => window.KQ.Game.Loop.setPaused(false));
   await run(page, 2);
-  await expect.poll(locked).toBe(true); // and it goes on by itself
+  await polled().toBe(true); // and it goes on by itself
   await page.evaluate(() => document.exitPointerLock());
-  await expect.poll(locked).toBe(false);
+  await polled().toBe(false);
   await run(page, 5);
   expect(await locked()).toBe(false); // Esc means Esc
   expect(errors).toEqual([]);

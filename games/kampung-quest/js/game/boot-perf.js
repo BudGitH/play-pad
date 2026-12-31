@@ -116,6 +116,7 @@
     s.stage.addEventListener("webglcontextlost", function (e) {
       e.preventDefault(); // allows the browser to restore it
       s.contextLost = true;
+      G.Effects.contextLost();
       if (s.started) {
         G.Loop.save();
         s.lostPaused = !s.paused;

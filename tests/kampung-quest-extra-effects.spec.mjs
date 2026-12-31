@@ -179,6 +179,12 @@ test("each effect does its part and no more, and all of them together stay withi
   expect(seen.contact.darker).toBeGreaterThan(0.01);
   expect(seen.contact.brighter).toBeLessThan(0.001);
   expect(seen.full).toBeGreaterThan(3);
+  expect(page.errors).toEqual([]);
+  await page.close();
+});
+
+test("switched on and off ten times, they give all their memory back", async ({ browser }) => {
+  const page = await boot(browser, STILL, { viewport: { width: 240, height: 150 } });
   const memory = await page.evaluate(function () {
     window.shot(true);
     const before = window.shot(false).textures;
@@ -269,17 +275,19 @@ test("a slow game loses the effects first, and picture quality only after that",
 }) => {
   const page = await boot(browser, GAME + "?q=high&fx=1", {
     ratio: 2,
+    viewport: { width: 240, height: 150 },
   });
   await page.evaluate(function () {
     const s = window.KQ.Game.S;
     window.KQ.Game.Settings.prefs.autoQuality = true;
+    window.KQ.Game.BootStream.making = () => false; // the monitor waits for the town to be built: not what is asked here
     window.KQ.EFFECTS_LOOKS.sharpness = 1.25;
     window.KQ.Game.Loop.resize();
     window.log = [[window.__kq.effects().on, s.quality, s.renderer.getPixelRatio()]];
     // a device of 20 frames a second, whatever this machine can do
     setInterval(function () {
       s.avgDt = 0.05;
-      s.stalls = 0;
+      s.stalls = 9; // on a slow machine every frame is a long one: they count, as several in a row do
       const now = [window.__kq.effects().on, s.quality, s.renderer.getPixelRatio()];
       if (String(now) !== String(window.log[window.log.length - 1])) window.log.push(now);
     }, 5);

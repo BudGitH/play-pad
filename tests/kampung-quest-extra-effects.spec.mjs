@@ -273,13 +273,14 @@ test("the look follows the hero to the hawker centre, the bay and home; the pict
 test("a slow game loses the effects first, and picture quality only after that", async ({
   browser,
 }) => {
-  const page = await boot(browser, GAME + "?q=high&fx=1", {
+  const page = await boot(browser, GAME + "?q=high&fx=1&autoq=0", {
     ratio: 2,
     viewport: { width: 240, height: 150 },
   });
   await page.evaluate(function () {
     const s = window.KQ.Game.S;
     window.KQ.Game.Settings.prefs.autoQuality = true;
+    s.autoQ = true; // only now: a slow machine would step back before the log begins
     window.KQ.Game.BootStream.making = () => false; // the monitor waits for the town to be built: not what is asked here
     window.KQ.EFFECTS_LOOKS.sharpness = 1.25;
     window.KQ.Game.Loop.resize();

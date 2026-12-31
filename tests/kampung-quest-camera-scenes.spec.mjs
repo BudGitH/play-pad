@@ -77,7 +77,10 @@ test.afterAll(async () => {
   await phone.ctx.close();
 });
 
-/** A finger dragged over the free part of the scene. */
+/**
+ * A finger dragged over the free part of the scene. It rests before it lifts: after a flick the browser coasts for up
+ * to a second or so and takes the next tap as "stop", so the button gets the touch but no click.
+ */
 async function swipe(page, dx, dy) {
   const cdp = await page.context().newCDPSession(page);
   const { width, height } = page.viewportSize();
@@ -85,6 +88,7 @@ async function swipe(page, dx, dy) {
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
   for (let k = 1; k <= 5; k += 1)
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(k / 5) });
+  await page.waitForTimeout(150);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -317,7 +321,6 @@ test("scenic view of the bus: one tap goes outside, the angle changes, a drag tu
   expect(turn((await face(page)).yaw, before.yaw)).toBeGreaterThan(0.5);
   await run(page, 30 * 8);
   expect(await page.evaluate(() => window.KQ.Game.Scenic.debug().angle)).not.toBe("hand");
-  await page.waitForTimeout(600); // the browser takes a tap right after a fast swipe as "stop the fling", not as a click
   await page.getByRole("button", { name: /^Back inside/ }).tap();
   await run(page, 5);
   expect(await page.evaluate(() => window.KQ.Game.Scenic.on())).toBe(false);
@@ -336,7 +339,6 @@ test("in his seat a finger looks out of the window, and it stays there for a whi
   await page.evaluate(() => window.KQ.Game.Actions.handle("camLeft")); // the comma key
   await run(page, 2);
   expect(turn((await face(page)).yaw, seat.yaw), "by keyboard").toBeGreaterThan(0.25);
-  await page.waitForTimeout(600);
   await page.getByRole("button", { name: /Ring the bell/ }).tap();
   const left = await page.evaluate(() => {
     for (let i = 0; i < 9000 && window.__kq.busRide().phase !== "idle"; i += 1) window.__cam.run(1);
@@ -544,12 +546,25 @@ test("with reduced motion a scripted view cuts, and a touch never takes the poin
   expect(await page.evaluate(() => window.KQ.Game.MouseLook.locked())).toBe(false);
 });
 
+/**
+ * Page side: the taken mouse moves 120 px to the right; the view before and after. The events are made here because
+ * the test browser reports each simulated move of a taken mouse forth and back (+660, -660), which adds up to nothing.
+ */
+function mouseTurns() {
+  window.__cam.run(2);
+  const from = window.__cam.face();
+  for (let i = 0; i < 6; i += 1)
+    document.dispatchEvent(new MouseEvent("mousemove", { movementX: 20, movementY: 0 }));
+  window.__cam.run(2);
+  return [from, window.__cam.face()];
+}
+
 test("desktop: a click on the scene lets the mouse look round; a menu gives the pointer back", async ({
   browser,
 }) => {
   const { ctx, page, errors } = await boot(browser, { viewport: { width: 1280, height: 720 } });
   const locked = () => page.evaluate(() => window.KQ.Game.MouseLook.locked());
-  // one picture of this size, drawn without a graphics card, may keep the page busy for 10 s: it answers after that
+  // the first pause prepares the other quality tiers (boot.js compileRest): up to 8 s without an answer in CI
   const polled = () => expect.poll(locked, { timeout: 40_000 });
   const before = await face(page);
   await page.mouse.move(640, 300);
@@ -557,10 +572,10 @@ test("desktop: a click on the scene lets the mouse look round; a menu gives the 
   expect(turn((await face(page)).yaw, before.yaw)).toBeLessThan(0.01); // not before the click
   await page.mouse.click(640, 300);
   await polled().toBe(true);
-  await page.mouse.move(760, 300, { steps: 6 });
+  const [from, to] = await page.evaluate(mouseTurns);
+  expect(turn(to.yaw, from.yaw)).toBeGreaterThan(0.3);
   await page.mouse.click(760, 300); // a second click is the big button, without an error
   await run(page, 2);
-  expect(turn((await face(page)).yaw, before.yaw)).toBeGreaterThan(0.3);
   await page.evaluate(() => window.__kq.forcePrayer("zohor"));
   await run(page, 5);
   await expect(page.locator("#kqAzan .kq-azan-go")).toBeVisible(); // a button to press

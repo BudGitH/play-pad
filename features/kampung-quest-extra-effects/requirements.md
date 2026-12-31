@@ -1,6 +1,6 @@
 # Feature: Kampung Quest extra effects (PLAY-047)
 
-**Status:** IN PROGRESS
+**Status:** DONE (switched off; owner check on real devices open)
 **Owner:** @BudGitH
 **Ticket:** PLAY-047
 **Created:** 2026-12-31
@@ -57,18 +57,18 @@ Two rows copy a neighbour, because the owner judged no frame there: `bay.dusk` =
 
 ## Acceptance criteria
 
-- [ ] AC-1: as shipped the effects are off for everyone; `?fx=1` turns them on, `?fx=0` off, anything else in `fx` is ignored; no menu mentions them.
-- [ ] AC-2: with the effects off, or on Low or Medium, a frame is drawn exactly as before: straight to the canvas, no extra pass, no extra target.
-- [ ] AC-3: with every slider at its `off` value the picture is the one of the game without effects, within 3 of 255 on average (fog, skyline haze, lamp pools and Makkah's exposure included).
-- [ ] AC-4: at each of the seven places and times the settings are the owner's row.
-- [ ] AC-5: settings move smoothly: no value jumps by more than 5 % of its range in one game minute or 0.5 m of the hero's way (a door is a jump and may be one).
-- [ ] AC-6: each effect does its part: contact shading only darkens, glow only brightens, haze brightens (what lies behind it may fade by a tenth, as in the look the owner chose).
-- [ ] AC-7: on Auto, a game that stays slow loses the effects first and a quality tier only after that.
-- [ ] AC-8: turning the effects on compiles only their own five small shaders, none of the town's; sharpness is held at `sharpness` (1.5) while they are on.
-- [ ] AC-9: at most 11 extra draw calls a frame.
-- [ ] AC-10: they work in Makkah, at home, after a resize, and after switching on and off ten times without growing the number of textures.
-- [ ] AC-11: a browser without WebGL 2 keeps playing as before.
-- [ ] AC-12: the look is data: changing, adding or removing a row, a place or a part's time in `effects-looks.js` changes the picture with no change to other files; a value outside its slider's range, or a row for a place or part that does not exist, fails `npm run test:kq`.
+- [x] AC-1: as shipped the effects are off for everyone; `?fx=1` turns them on, `?fx=0` off, anything else in `fx` is ignored; no menu mentions them.
+- [x] AC-2: with the effects off, or on Low or Medium, a frame is drawn exactly as before: straight to the canvas, no extra pass, no extra target.
+- [x] AC-3: with every slider at its `off` value the picture is the one of the game without effects, within 3 of 255 on average (fog, skyline haze, lamp pools and Makkah's exposure included).
+- [x] AC-4: at each of the seven places and times the settings are the owner's row.
+- [x] AC-5: settings move smoothly: no value jumps by more than 5 % of its range in one game minute or 0.5 m of the hero's way (a door is a jump and may be one).
+- [x] AC-6: each effect does its part: contact shading only darkens, glow only brightens, haze brightens (what lies behind it may fade by a tenth, as in the look the owner chose).
+- [x] AC-7: on Auto, a game that stays slow loses the effects first and a quality tier only after that.
+- [x] AC-8: turning the effects on compiles only their own five small shaders, none of the town's; sharpness is held at `sharpness` (1.5) while they are on.
+- [x] AC-9: at most 11 extra draw calls a frame.
+- [x] AC-10: they work in Makkah, at home, after a resize, and after switching on and off ten times without growing the number of textures.
+- [x] AC-11: a browser without WebGL 2 keeps playing as before.
+- [x] AC-12: the look is data: changing, adding or removing a row, a place or a part's time in `effects-looks.js` changes the picture with no change to other files; a value outside its slider's range, or a row for a place or part that does not exist, fails `npm run test:kq`.
 
 ## Edge cases & error states
 

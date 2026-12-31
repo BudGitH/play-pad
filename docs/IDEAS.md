@@ -13,7 +13,7 @@
 
 ## ⏭️ Next (ready, not started)
 
-- **Kampung Quest extra effects (PLAY-047):** owner check on a real laptop and iPad with `?fx=1&q=high&autoq=0` (hawker centre, evening main road; 50 fps or better), then `enabled: true` in `js/data/effects-looks.js`. Later: a menu for players; reflections on the bay; finer cloth and skin; sharper shadows further away.
+- **Kampung Quest extra effects (PLAY-047):** owner check on a real laptop and iPad with `?fx=1&q=high&autoq=0` (hawker centre, evening main road; 50 fps or better), then `enabled: true` in `js/data/effects-looks.js`. Phones and tablets start on Low, so a cheaper set for them needs a decision. Later: a menu for players; reflections on the bay; finer cloth and skin; sharper shadows further away.
 - **Kampung Quest, Pudina and the new rides (PLAY-046, panel feedback):** something to see on his back and more faces; a camera that shows the bike under him; a sign of where the van and the e-bike stand; a walk or a sound only he has; the barber offers him a trim that shows nothing, and people greet him as a boy; keep `rig.post` from being taken over while he grows back to full size after a drive; `no-shadow` for all specs.
 - **Kampung Quest MRT (PLAY-040, panel feedback):** something for the child to do on the ride (offer a seat, hold a strap, press nothing but look); four doors a side as on the real train; "Next" stands on the prayer card and on the train sign at once (with PLAY-038).
 - **Kampung Quest camera (PLAY-043, panel feedback):** ride buttons lie over the legs of the seated hero on a phone held sideways: smaller, or in one row at the edge; trees in front of the train in the scenic view.

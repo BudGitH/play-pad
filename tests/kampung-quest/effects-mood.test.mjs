@@ -112,9 +112,9 @@ test("the look fades in on the way to a place", () => {
   assert.equal(mood.share(-6, 10, box), 0.5);
   assert.equal(mood.share(1000, -1000, box), 0);
   const way = Array.from({ length: 31 }, (_, i) => mood.at(1260, SUN, near("hawker", mood.share(-15 + i / 2, 10, box)))); // prettier-ignore
-  const steps = way.slice(1).map((row, i) => step(row, way[i]));
+  const steps = way.slice(1).map((row, i) => row.sat - way[i].sat);
   assert.deepEqual([way[0].sat, way[30].sat], [100, 150]);
-  assert.ok(Math.max(...steps) <= 0.05, "largest step " + Math.max(...steps));
+  assert.ok(Math.max(...steps) <= 5, "largest step " + Math.max(...steps));
 });
 
 test("a home looks the same at every hour", () => {

@@ -45,6 +45,8 @@ function installDesk() {
     enabled: true,
     qualities: ["high"],
     sharpness: 1.5,
+    margin: 12,
+    places: { street: {}, bay: { boxes: ["gelam.zone"] }, hawker: { boxes: ["hawker"] }, haramain: {}, home: { always: true } }, // prettier-ignore
     base: { ao: 100, reach: 50, haze: 0, bloom: 60, start: 55, exp: 100, con: 20, warm: 8, sat: 100, edge: 15 }, // prettier-ignore
     rows: {
       "street.dawn": { haze: 42, sat: 110 },

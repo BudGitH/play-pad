@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: files.js
- * PURPOSE: Loads the big generated data files (models, crowd bodies, vehicles) by script tag, while the game already
+ * PURPOSE: Loads the big generated data files (models, crowd bodies, vehicles) and other late code by script tag, while the game already
  *          starts (KQ.Files). The ones the start needs are asked for at once; the rest come when the stream wants them.
  * BUSINESS CONTEXT: PLAY-039: the game may not wait for 8 MB before the first picture. Script tags, not fetch, so it
  *   works from file:// too. The address carries the file's hash, so a browser keeps it until it really changes.

@@ -53,7 +53,7 @@ Everywhere unless listed: contact shading 100 (reach 0.7 m), haze 0, bloom 60 st
 | 21:00 bus stop         | 60   | 130   | 35        | 0      | contrast 10    |
 | 21:00 hawker centre    | 0    | 60    | 70        | 4      |                |
 
-Between these the game blends, by the sun of the region and by where the hero stands. A home has its own quiet row (the 10:00 one): its light does not follow the hour.
+Two rows copy a neighbour, because the owner judged no frame there: `bay.dusk` = `bay.dawn`, `haramain.night` = `haramain.dusk`. Between these the game blends, by the sun of the region and by where the hero stands. A home has its own quiet row (the 10:00 one): its light does not follow the hour.
 
 ## Acceptance criteria
 
@@ -62,7 +62,7 @@ Between these the game blends, by the sun of the region and by where the hero st
 - [ ] AC-3: with every slider at its `off` value the picture is the one of the game without effects, within 3 of 255 on average (fog, skyline haze, lamp pools and Makkah's exposure included).
 - [ ] AC-4: at each of the seven places and times the settings are the owner's row.
 - [ ] AC-5: settings move smoothly: no value jumps by more than 5 % of its range in one game minute or 0.5 m of the hero's way (a door is a jump and may be one).
-- [ ] AC-6: each effect does its part: contact shading only darkens, haze and glow only brighten.
+- [ ] AC-6: each effect does its part: contact shading only darkens, glow only brightens, haze brightens (what lies behind it may fade by a tenth, as in the look the owner chose).
 - [ ] AC-7: on Auto, a game that stays slow loses the effects first and a quality tier only after that.
 - [ ] AC-8: turning the effects on compiles only their own five small shaders, none of the town's; sharpness is held at `sharpness` (1.5) while they are on.
 - [ ] AC-9: at most 11 extra draw calls a frame.

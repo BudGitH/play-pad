@@ -223,6 +223,7 @@
   }
 
   P.Lighting = {
+    GRADE,
     paintedLight,
     markPainted,
     create,

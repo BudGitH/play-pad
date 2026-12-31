@@ -1,6 +1,6 @@
 /* ============================================================================
  * FILE: effects-shaders.js
- * PURPOSE: The shaders of the extra effects (KQ.Game.EffectsShaders): four small full-picture programs.
+ * PURPOSE: The shaders of the extra effects (KQ.Game.EffectsShaders): five small full-picture programs.
  * BUSINESS CONTEXT: PLAY-047. The look and its constants are the ones the owner tuned (requirements.md there).
  * HOW: the town is drawn as always, finished colours and all, into a texture (effects-passes.js). So fog, the skyline's
  *   haze and the lamp pools, which the game mixes in after its tone curve, are right without doing anything here.
@@ -9,7 +9,7 @@
  *   touches stays exactly what it was, also where the curve cannot be undone.
  * PASSES: AIR (half size: R = contact shading, G = lit haze), SMOOTH (its blur, keeps edges), BRIGHT (what glows),
  *   GLOW (blur of that), FINAL (to the screen).
- * DEPENDENCIES: three.js r147's ACES curve and the 1.22 colour lift of world/lighting.js (GRADE): keep them the same.
+ * DEPENDENCIES: three.js r147's ACES curve (copied here: keep it the same) and the colour lift of world/lighting.js (GRADE).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -35,7 +35,7 @@
   /** The game's tone curve (ACES in three.js r147, after the colour lift), forwards and backwards. */
   const TONE = `
     const vec3 LUMA = vec3( 0.2126, 0.7152, 0.0722 );
-    const float GRADE = 1.22;
+    const float GRADE = ${KQ.WorldParts.Lighting.GRADE.toFixed(4)};
     const mat3 ACES_IN = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 );
     const mat3 ACES_OUT = mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 );
     vec3 colourful( vec3 c, float s ) { return mix( vec3( dot( c, LUMA ) ), c, s ); }

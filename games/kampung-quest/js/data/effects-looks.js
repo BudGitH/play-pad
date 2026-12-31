@@ -7,9 +7,9 @@
  * TO CHANGE THE LOOK: change a number in `base` (everywhere) or in one of the `rows` (one place and part of the day).
  * TO TRY IT: open the game with ?fx=1&q=high (on, whatever `enabled` says) or ?fx=0 (off).
  * TO ADD: a place = one line in `places` (its boxes are names in KQ.WorldParts.LAYOUT) and its rows; a slider = one line in
- *          `controls`, a value in `base`, and its use in js/game/effects-passes.js.
+ *          `controls`, a value in `base`, and new drawing code (js/game/effects-passes.js, effects-shaders.js).
  * DEPENDENCIES: none. Read by js/sim/effects-mood.js and js/game/effects.js.
- * HOW TO TEST: npm run test:kq (every value within its range, every row at a real place and time).
+ * HOW TO TEST: npm run test:kq (every value within its range, every row at a real place and time, every box known).
  * ========================================================================== */
 (function (KQ) {
   "use strict";

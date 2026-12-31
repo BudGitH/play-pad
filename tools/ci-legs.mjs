@@ -192,7 +192,7 @@ export const LEGS = [
   {
     id: "effects",
     name: "KQ extra effects",
-    // local seconds x 1.5 (2026-12-31), not measured in CI yet; the leg with the most room for new specs
+    // local seconds x 1.5 (2026-12-31), not measured in CI yet
     steps: [kq({ "extra-effects": 450 })],
   },
   {

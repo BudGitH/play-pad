@@ -20,7 +20,8 @@
 
   /** The complete row of a place at a part of the day; without one of its own a place looks like the street. */
   function row(place, part) {
-    const own = T().rows[place + "." + (T().places[place].always ? "always" : part)];
+    const { always } = T().places[place] || {};
+    const own = T().rows[place + "." + (always ? "always" : part)];
     return Object.assign({}, T().base, own || T().rows["street." + part]);
   }
 

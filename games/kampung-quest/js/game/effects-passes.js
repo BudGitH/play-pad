@@ -181,21 +181,36 @@
     });
   }
 
-  /** One frame: the town, then the passes, then the canvas. The canvas is the target again afterwards, whatever happens. */
-  function draw(x, scene, camera, sun, mood) {
-    fit(x);
+  /**
+   * Draw the town into its texture as it would be on the canvas. Two things differ there by themselves: three.js writes
+   * the fog's and the background's colour as light values into any texture, so they are handed over as finished colours.
+   */
+  function drawTown(x, scene, camera) {
     const { markPainted } = KQ.WorldParts.Lighting;
+    const plain = [scene.fog && scene.fog.color, scene.background].filter((c) => c && c.isColor);
+    const kept = plain.map((color) => color.clone());
     try {
+      plain.forEach((color) => color.convertLinearToSRGB());
       markPainted(true);
       x.renderer.setRenderTarget(x.targets.town);
       x.renderer.render(scene, camera);
+    } finally {
+      markPainted(false);
+      plain.forEach((color, i) => color.copy(kept[i]));
+    }
+  }
+
+  /** One frame: the town, then the passes, then the canvas. The canvas is the target again afterwards, whatever happens. */
+  function draw(x, scene, camera, sun, mood) {
+    fit(x);
+    try {
+      drawTown(x, scene, camera);
       look(x, scene, camera, sun);
       grade(x, mood);
       airPasses(x);
       glowPasses(x);
       pass(x, "final", x.targets.town, null);
     } finally {
-      markPainted(false);
       x.renderer.setRenderTarget(null);
     }
   }

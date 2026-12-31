@@ -1,5 +1,5 @@
 // Kampung Quest, PLAY-047 (extra effects): contact shading, haze, glow and colour grade on High picture quality.
-//   - as shipped nothing changes: off, no extra drawing, the very same picture;
+//   - switched off nothing changes: no download, no extra drawing, the very same picture;
 //   - with every slider at its off value the picture is the game's own; each effect alone does only its part;
 //   - they cost at most 11 draw calls and 5 shaders, give their memory back, and go first when the game is slow.
 // Feature record: features/kampung-quest-extra-effects/. The numbers of the look: tests/kampung-quest/effects-mood.test.mjs.
@@ -18,6 +18,7 @@ async function boot(browser, url, options = {}) {
   await page.addInitScript(() => performance.setResourceTimingBufferSize(3000));
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
+  if (options.block) await page.route(options.block, (route) => route.abort());
   if (options.before) await page.addInitScript(options.before);
   await page.goto(url);
   await expect
@@ -37,7 +38,7 @@ async function boot(browser, url, options = {}) {
 const loadEffects = () =>
   window.KQ.Files.loadAll(["game/effects-shaders", "game/effects-passes"]).then(() => true);
 
-/** Page side: window.stand(place, minute, sunward) and window.shot(on, row), which draws the moment and reads it back. */
+/** Page side: window.stand(place, minute, sunward) and window.shot(on, row, draw), which draws the moment and reads it back. */
 function installShot() {
   const G = window.KQ.Game;
   const s = G.S;
@@ -56,11 +57,11 @@ function installShot() {
     s.camera.lookAt(x + way.x * 10, 4.5, z + way.z * 10);
     s.camera.updateMatrixWorld();
   };
-  window.shot = function (on, row) {
+  window.shot = function (on, row, draw = G.Effects.render) {
     G.Effects.force(on, row && { ...window.KQ.Sim.EffectsMood.neutral(), ...row });
     s.renderer.info.autoReset = false;
     s.renderer.info.reset();
-    G.Effects.render();
+    draw();
     const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
     const px = new Uint8Array(w * h * 4);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -85,33 +86,30 @@ function installDiffer() {
   };
 }
 
-test("as shipped they are off, and the picture is drawn as it always was", async ({ browser }) => {
-  const page = await boot(browser, STILL);
-  expect(page.early, "nobody downloads the drawing code while the effects are off").toEqual([]);
+test("switched off, the picture is drawn as it always was, and nothing of them is downloaded", async ({
+  browser,
+}) => {
+  const page = await boot(browser, STILL + "&fx=0");
+  expect(page.early, "the drawing code").toEqual([]);
   const seen = await page.evaluate(function () {
     const s = window.KQ.Game.S;
     window.stand("bus_stop", 1260);
-    const game = window.shot(undefined);
+    const plain = window.shot(false, undefined, () => s.renderer.render(s.scene, s.camera));
+    const game = window.shot(false);
     const { on, size, supported } = window.__kq.effects();
-    s.renderer.info.reset();
-    s.renderer.render(s.scene, s.camera);
-    const calls = s.renderer.info.render.calls;
-    const bare = window.shot(false);
     window.KQ.Game.Effects.force(true);
     window.KQ.Game.Loop.setQuality("med", true);
     const med = window.__kq.effects().on;
-    return {
-      on,
-      size,
-      supported,
-      med,
-      calls,
-      game: game.calls,
-      same: window.differ(game, bare).mean,
-    };
+    window.KQ.Game.Loop.setQuality("high", true);
+    window.KQ.Game.EffectsPasses.create = () => ({ draw: () => window.noSuchThing(), free() {} });
+    const broken = window.shot(true).calls;
+    const { tired } = window.__kq.effects();
+    const extra = game.calls - plain.calls;
+    return { on, size, supported, med, extra, same: window.differ(plain, game).mean, broken, tired }; // prettier-ignore
   });
-  expect(seen).toEqual({ on: false, size: null, supported: true, med: false, calls: seen.game, game: seen.game, same: 0 }); // prettier-ignore
-  expect(seen.game).toBeGreaterThan(50);
+  expect(seen).toMatchObject({ on: false, size: null, supported: true, med: false, extra: 0, same: 0 }); // prettier-ignore
+  expect(seen.broken, "drawing them fails: the frame is drawn without them").toBeGreaterThan(50);
+  expect(seen.tired).toBe(true);
   expect(page.errors).toEqual([]);
   await page.close();
 });
@@ -167,6 +165,7 @@ test("each effect does its part and no more, and all of them together stay withi
 test("Makkah keeps its own light, and has its own look", async ({ browser }) => {
   const page = await boot(browser, STILL + "&region=haramain");
   const seen = await page.evaluate(function () {
+    window.KQ.EFFECTS_LOOKS.rows["haramain.dusk"] = { sat: 130 }; // whatever the owner's numbers are
     window.stand("mataf", 1070);
     const off = window.shot(false);
     const neutral = window.differ(off, window.shot(true, {})).mean;
@@ -175,7 +174,7 @@ test("Makkah keeps its own light, and has its own look", async ({ browser }) => 
   });
   expect(seen.neutral).toBeLessThan(3);
   expect(seen.full).toBeGreaterThan(1);
-  expect(seen.mood).toMatchObject({ haze: 45, bloom: 90, warm: 10, exp: 108 });
+  expect(seen.mood.sat).toBe(130);
   expect(page.errors).toEqual([]);
   await page.close();
 });
@@ -193,38 +192,48 @@ async function loseGraphics(page) {
   expect((await page.evaluate(() => window.shot(true))).error).toBe(0);
 }
 
+/** Page side: a mark in the row of each place, then the mark the hero meets there; at home also the picture itself. */
+function walkPlaces() {
+  const sat = () => window.__kq.effects().mood.sat;
+  const at = (place, minute) => {
+    window.stand(place, minute);
+    return sat();
+  };
+  window.KQ.EFFECTS_LOOKS.rows = { "street.dawn": {}, "street.day": {}, "street.dusk": {}, "street.night": { sat: 60 }, "hawker.night": { sat: 70 }, "bay.dawn": { sat: 80 }, "home.always": { sat: 90 } }; // prettier-ignore
+  const out = { hawker: at("hawker", 1260), bay: at("bay_jetty", 480), street: at("bus_stop", 1260) }; // prettier-ignore
+  window.KQ.Game.S.frozen = false;
+  window.__kq.goHome({ instant: true });
+  window.__kq.step(300, true);
+  window.KQ.Game.S.frozen = true;
+  out.home = sat();
+  const desk = window.KQ.EFFECTS_LOOKS;
+  const { sharpness } = desk;
+  desk.sharpness = Infinity; // both pictures of one size
+  const off = window.shot(false);
+  out.homeNeutral = window.differ(off, window.shot(true, {})).mean;
+  out.homeFull = window.differ(off, window.shot(true)).mean;
+  desk.sharpness = sharpness;
+  return out;
+}
+
 test("the look follows the hero to the hawker centre, the bay and home; the picture follows the window", async ({
   browser,
 }) => {
   const page = await boot(browser, STILL + "&fx=1", { ratio: 2 });
-  const moods = await page.evaluate(function () {
-    const { Home } = window.KQ.Game;
-    const at = (place, minute) => {
-      window.stand(place, minute);
-      return window.__kq.effects().mood;
-    };
-    const out = {
-      hawker: at("hawker", 1260),
-      bay: at("bay_jetty", 480),
-      street: at("bus_stop", 1260),
-    };
-    Home.state.inside = true;
-    out.home = window.__kq.effects().mood;
-    Home.state.inside = false;
-    return out;
-  });
-  expect(moods.hawker).toMatchObject({ haze: 0, bloom: 60, start: 70 });
-  expect(moods.bay).toMatchObject({ haze: 18, bloom: 50 });
-  expect(moods.street).toMatchObject({ haze: 60, bloom: 130 });
-  expect(moods.home).toMatchObject({ haze: 0, bloom: 40, start: 65 });
+  await expect.poll(() => page.evaluate(() => window.KQ.Game.Home.home().ready()), { timeout: 60_000 }).toBe(true); // prettier-ignore
+  const seen = await page.evaluate(walkPlaces);
+  expect(seen).toMatchObject({ hawker: 70, bay: 80, street: 60, home: 90 });
+  expect(seen.homeNeutral, "at home without any strength: the game's own picture").toBeLessThan(1);
+  expect(seen.homeFull).toBeGreaterThan(1);
+  const sharp = await page.evaluate(() => Math.min(2, window.KQ.EFFECTS_LOOKS.sharpness));
   const size = () =>
     page.evaluate(function () {
       window.shot(true);
       return window.__kq.effects().size;
     });
-  expect(await size()).toEqual({ w: 720, h: 450 }); // 1.5 pixels per CSS pixel, not the screen's 2
+  expect(await size()).toEqual({ w: 480 * sharp, h: 300 * sharp });
   await page.setViewportSize({ width: 300, height: 480 });
-  await expect.poll(size).toEqual({ w: 450, h: 720 });
+  await expect.poll(size).toEqual({ w: 300 * sharp, h: 480 * sharp });
   await loseGraphics(page);
   expect(page.errors).toEqual([]);
   await page.close();
@@ -239,6 +248,8 @@ test("a slow game loses the effects first, and picture quality only after that",
   await page.evaluate(function () {
     const s = window.KQ.Game.S;
     window.KQ.Game.Settings.prefs.autoQuality = true;
+    window.KQ.EFFECTS_LOOKS.sharpness = 1.25;
+    window.KQ.Game.Loop.resize();
     window.log = [[window.__kq.effects().on, s.quality, s.renderer.getPixelRatio()]];
     // a device of 20 frames a second, whatever this machine can do
     setInterval(function () {
@@ -250,9 +261,9 @@ test("a slow game loses the effects first, and picture quality only after that",
   });
   await expect.poll(() => page.evaluate(() => window.log.length), { timeout: 90_000 }).toBeGreaterThan(2); // prettier-ignore
   expect(await page.evaluate(() => window.log.slice(0, 3))).toEqual([
-    [true, "high", 1.5],
-    [false, "high", 1.5], // no more pixels than before, although the screen has 2
-    [false, "med", 1.5],
+    [true, "high", 1.25],
+    [false, "high", 1.25], // no more pixels than before, although the screen has 2
+    [false, "med", 1.25],
   ]);
   expect(page.errors).toEqual([]);
   await page.close();
@@ -276,7 +287,24 @@ test("without WebGL 2 the game plays on as before; only 0 and 1 count in the add
   expect(seen.calls).toBeGreaterThan(50);
   expect(old.errors).toEqual([]);
   await old.close();
-  const odd = await boot(browser, STILL + "&fx=yes");
-  expect(await odd.evaluate(() => window.__kq.effects().on)).toBe(false);
+  // a name every object knows is no answer: the owner's switch decides
+  const odd = await boot(browser, STILL + "&fx=constructor");
+  expect(await odd.evaluate(() => window.__kq.effects().on === window.KQ.EFFECTS_LOOKS.enabled)).toBe(true); // prettier-ignore
   await odd.close();
+});
+
+test("the drawing code does not come: the game goes on without the effects", async ({
+  browser,
+}) => {
+  const page = await boot(browser, STILL + "&fx=1", {
+    before: () => window.addEventListener("error", (e) => e.target.src && (window.blocked = true), true), // prettier-ignore
+    block: "**/effects-passes.js*",
+  });
+  const seen = await page.evaluate(function () {
+    const { calls } = window.shot(true);
+    return [window.blocked, calls > 50, window.__kq.effects().tired];
+  });
+  expect(seen).toEqual([true, true, true]);
+  expect(page.errors).toEqual([]);
+  await page.close();
 });

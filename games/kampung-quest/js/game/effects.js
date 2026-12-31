@@ -19,7 +19,12 @@
   // TRUST_BOUNDARY: the address (?fx=) -> on or off; anything but 0 or 1 is ignored
   const ASKED = new URLSearchParams(location.search).get("fx");
   /** `tired`: switched off by the frame-rate monitor. `mood`: fixed strengths (tests). */
-  const E = { passes: null, tired: false, mood: null, asked: { 0: false, 1: true }[ASKED] };
+  const E = {
+    passes: null,
+    tired: false,
+    mood: null,
+    asked: ASKED === "1" || (ASKED === "0" ? false : undefined),
+  };
 
   /** Can this browser draw them at all? */
   const supported = () => Boolean(S().renderer && S().renderer.capabilities.isWebGL2);
@@ -58,21 +63,42 @@
   /** The strengths here and now. */
   const mood = () => E.mood || MOOD().at(S().sim.clock.minute, KQ.WorldParts.Sky.sun, where());
 
+  /**
+   * Go on without the effects: the browser took the graphics memory away (they need the most of it), or they cannot be
+   * drawn here.
+   */
+  function giveUp() {
+    if (!on()) return;
+    E.tired = true;
+    E.passes = null; // its targets are gone, or of no use
+  }
+
   /** Is the drawing code there? It is asked for only when the effects are on: nobody else downloads it. */
   function haveCode() {
     CODE.forEach(KQ.Files.load);
+    const missing = CODE.some((name) => KQ.Files.settled(name) && !KQ.Files.has(name));
+    if (missing) giveUp(); // no line: the game goes on as without effects
     return CODE.every(KQ.Files.has);
   }
 
   /** Draw one frame of the town, with the effects when they are on. */
   function render() {
     const s = S();
-    if (!on() || !haveCode()) return s.renderer.render(s.scene, s.camera);
+    if (!on() || !haveCode()) {
+      s.renderer.render(s.scene, s.camera);
+      return;
+    }
     if (!E.passes) {
       E.passes = G.EffectsPasses.create(s.renderer);
       s.graceT = 2; // the first frames compile the passes: not the device's own pace
     }
-    return E.passes.draw(s.scene, s.camera, s.world.lights.sun, mood());
+    try {
+      E.passes.draw(s.scene, s.camera, s.world.lights.sun, mood());
+    } catch (err) {
+      console.warn("[KQ] extra effects switched off:", err);
+      giveUp();
+      s.renderer.render(s.scene, s.camera);
+    }
   }
 
   /** The picture quality or the monitor changed something: give their memory back when they are off. */
@@ -90,13 +116,6 @@
     return true;
   }
 
-  /** The browser took the graphics memory away: go on without the effects, which need the most of it. */
-  function contextLost() {
-    if (!on()) return;
-    E.tired = true;
-    E.passes = null; // its targets are gone with the context
-  }
-
   /** For tests: what is on, how strong, and how big. */
   function debug() {
     return {
@@ -112,7 +131,7 @@
     render,
     fit,
     stepBack,
-    contextLost,
+    contextLost: giveUp,
     debug,
     /** The player chose a picture quality: a slow moment before that no longer counts. */
     retry: () => (E.tired = false),

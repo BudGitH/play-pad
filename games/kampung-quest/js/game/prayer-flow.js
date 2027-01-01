@@ -9,7 +9,7 @@
  *   card after the menu closes; reloading mid-flow resumes at the start of the step; Maghrib ->
  *   Isyak are tracked separately by KQ.Sim.Prayer.
  * DEPENDENCIES: KQ.Sim.Prayer (the logic), prayer-ui.js, prayer-text.js, audio.js, player.js,
- *   camera.js, markers.js, pathing.js. Reads shared state from KQ.Game.S.
+ *   camera.js, markers.js, pathing.js, prayer-place.js (the free floor and the camera angle). Reads shared state from KQ.Game.S.
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -370,27 +370,43 @@
     if (!F.shotSpot) return;
     if (G.Home.state.inside) return G.RitualUI.fitShift(); // the dollhouse camera already cuts the walls away
     const list = G.Shots.views(F.shotKind, Boolean(F.tap));
-    F.viewName = list[F.viewShift % list.length];
-    G.Camera.shot(atTap(G.Shots.frame(F.viewName, F.shotSpot, F.shotKind)));
+    const from = F.viewShift % list.length;
+    const order = list.slice(from).concat(list.slice(0, from), F.tap ? [] : ["above"]);
+    const best = G.PrayerPlace.filmed(
+      order.map((view) => ({
+        view,
+        frame: atTap(G.Shots.frame(view, F.shotSpot, F.shotKind)),
+      })),
+      F.shotSpot.heading,
+    );
+    F.viewName = best.view;
+    G.Camera.shot(best.frame);
     G.RitualUI.fitShift();
   }
 
+  /** At a tap: metres to the camera (upright phone, other screens), and the height it aims at (feet, the rest). */
+  const TAP_DIST = { tall: 2.9, wide: 2.3 };
+  const TAP_LIFT = { feet: 0.55, rest: 0.78 };
+
   /**
-   * At a tap the camera stands a bit further back and aims a little higher than for a prayer, so the
-   * hands, the stream and the tap are all in frame (the aim stays on the hero: the tap's wall is
-   * solid and would pull the camera's arm in).
+   * At a tap the camera stands further back than for a prayer, so that the head, the hands under the stream and the feet
+   * are all in frame (the aim stays on the hero: the tap's wall is solid and would pull the camera's arm in).
    */
   function atTap(frame) {
     if (!F.tap) return frame;
-    frame.dist = Math.max(frame.dist, 2.1);
-    frame.lift = 0.95;
+    frame.dist = window.innerHeight > window.innerWidth ? TAP_DIST.tall : TAP_DIST.wide;
+    frame.lift = F.shotKind === "wudu_feet" ? TAP_LIFT.feet : TAP_LIFT.rest;
     return frame;
   }
 
   /** "Change view": the next of the three angles (close-up / front / side / behind), kept for the next steps too. */
   function changeView() {
-    F.viewShift += 1;
-    shot();
+    const was = F.viewName;
+    // an angle that is blocked here falls back to another one: go on until the picture really changes
+    for (let i = 0; i < 4 && F.viewName === was; i += 1) {
+      F.viewShift += 1;
+      shot();
+    }
     G.UI.announce("View: " + G.Shots.NAMES[F.viewName], "caption");
     G.UI.toast("View: " + G.Shots.NAMES[F.viewName], "hint", 1400, "view");
   }
@@ -733,7 +749,7 @@
     return HALL_SPOT.heading;
   }
 
-  /** The spot the hero prays on when they start "right here": where they stand, facing the qibla. */
+  /** Where the hero stands, facing the qibla: the prayer is here, or on the nearest free floor (prayer-place.js). */
   function heroHere() {
     const p = S().player.pos;
     return { x: p.x, z: p.z, y: S().world.heightAt(p.x, p.z), heading: qiblaHeading(p.x, p.z) };
@@ -827,7 +843,7 @@
     clearGuide();
     quietCard();
     const here = spot && Number.isFinite(spot.x) ? spot : heroHere();
-    if (res.phase !== "wudu") return openPray(here);
+    if (res.phase !== "wudu") return openPray(G.PrayerPlace.near(here));
     const water = at || W().check();
     if (!water.ok) {
       S().sim.prayer.cancelFlow();
@@ -900,7 +916,7 @@
       openWudu(tap);
     } else {
       G.Player.place(S().player, HALL_SPOT.x, HALL_SPOT.z, HALL_SPOT.heading, world.heightAt);
-      openPray();
+      openPray(G.PrayerPlace.near(heroHere()));
     }
     G.UI.toast(
       "Let's finish your " +

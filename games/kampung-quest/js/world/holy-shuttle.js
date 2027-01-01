@@ -55,6 +55,7 @@
     B.aabb("whitePlaster", x - 1.4, 0, z - 3.3, x + 1.4, 0.12, z + 3.3, 0xf4efe2);
     P.Env.put(B, "shuttle_stop", x, 0.12, z, -Math.PI / 2);
     P.HolyKit.bench(B, x + 0.7, z - 2.2, x + 1.3, z + 2.2, 0.55, 0.12);
+    P.HolyKit.solid(c.colliders, x + 0.7, z - 3.3, x + 1.3, z + 3.3, "bench"); // and the shelter's back
   }
 
   /** Build the shelters that are not part of another site (the Haram stop and Muzdalifah's). */

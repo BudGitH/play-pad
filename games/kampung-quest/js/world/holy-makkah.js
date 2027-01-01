@@ -62,7 +62,8 @@
     ].forEach((f) =>
       B.geo("clock", dial, P.compose(t.x + f[0], 113, t.z + f[1], f[2], 1, 1, 1), 0xffffff),
     );
-    K().solid(c.colliders, t.x - 17, t.z - 15, t.x + 17, t.z + 15, "tower");
+    const base = { x0: t.x - 17, z0: t.z - 15, x1: t.x + 17, z1: t.z + 15 };
+    P.HolyCity.solidWalls(c, base, [0]);
     P.HolyFronts.along(c, { x0: t.x - 17, x1: t.x + 17, z: t.z + 15, rot: 0, seed: 3 });
   }
 
@@ -180,7 +181,7 @@
     B.aabb("glass", m.x - 5.3, 1.9, m.z - 5.4, m.x - 2.1, 3, m.z + 4.8, 0xffffff);
     [-3.5, 3.5].forEach((dz) => B.cyl("dark", m.x - 3.7, 0.4, m.z + dz, 0.5, 0.8, 10, 0x222226));
     K().solid(c.colliders, m.x - 5.4, m.z - 5.9, m.x - 2, m.z + 5.3, "bus");
-    K().solid(c.colliders, m.x + 2.5, m.z + 0.8, m.x + 3.1, m.z + 1.2, "post");
+    K().solid(c.colliders, m.x - 1.9, m.z + 0.4, m.x + 4.9, m.z + 1.2, "bench"); // and the shelter's back
   }
 
   /** The hair salon kiosk on the plaza (tahallul: shave or trim after Umrah), now hollow with two chairs (souq.js). */
@@ -232,6 +233,14 @@
     wall: ["whitePlaster", 0xf1e8d4],
   };
 
+  /** The two gold posts at the door of the home's lobby. */
+  function lobbyPosts(c, cx) {
+    [-3.2, 3.2].forEach((dx) => {
+      c.B.cyl("gold", cx + dx, 0.5, 98.6, 0.18, 1, 8, 0xd9b04a);
+      P.HolyKit.solid(c.colliders, cx + dx - 0.2, 98.4, cx + dx + 0.2, 98.8, "post");
+    });
+  }
+
   /**
    * The hero's home: Al-Noor Residence, a mid-rise apartment block south-west of the Haram strip,
    * off every street and plaza. A lobby alcove opens north onto the footway; its lift core stands at the
@@ -256,8 +265,8 @@
     );
     B.aabb("cladding", cx - 4.2, 3.6, 97.8, cx + 4.2, 3.9, z1, 0xdcccaa);
     B.aabb("gold", cx - 4.2, 3.9, 97.8, cx + 4.2, 4.0, z1, 0xd9b04a);
-    [-3.2, 3.2].forEach((dx) => B.cyl("gold", cx + dx, 0.5, 98.6, 0.18, 1, 8, 0xd9b04a));
     const K = P.HolyKit;
+    lobbyPosts(c, cx);
     K.solid(c.colliders, cx - 1.9, z0, cx + 1.9, z1, "shop-wall");
     K.solid(c.colliders, cx - 4.2, 97.8, cx - 4.0, z0, "shop-wall");
     K.solid(c.colliders, cx + 4.0, 97.8, cx + 4.2, z0, "shop-wall");
@@ -270,7 +279,11 @@
       style: "apartment",
       seed: 777,
       solid: true,
+      flush: [2], // the lobby stands against the north face; the arcade either side of it has its own boxes
     });
+    [-9, 1.9].forEach((dx) =>
+      K.solid(c.colliders, cx + dx, z1 - 0.6, cx + dx + 7.1, z1, "shop-wall"),
+    );
     free.addBuilt(cx - 12, 96, cx + 12, z1 + 17);
   }
 
@@ -312,6 +325,14 @@
     return { inner, back };
   }
 
+  /** The camel and horse rides (AC-P5, AC-P6), and boxes for the stable's stall dividers (drawn by stables.js). */
+  function stables(c, free) {
+    if (!P.Stables) return;
+    P.Stables.makkah.build(c, free);
+    for (let x = -191; x <= -174; x += 4.25)
+      K().solid(c.colliders, x - 0.06, -157.7, x + 0.06, -154.1, "stable");
+  }
+
   /** Build all of Makkah outside the Haram, in steps. Returns what the world needs (palms, hills, lot test). */
   function* build(c) {
     const hills = [];
@@ -341,7 +362,7 @@
     P.HolyWater.basins(c);
     P.HolyCamels.yard(c);
     P.HolyCamels.AREAS.forEach((a) => free.addBuilt(a[0], a[1], a[2], a[3]));
-    if (P.Stables) P.Stables.makkah.build(c, free); // camel & horse rides (AC-P5, AC-P6)
+    stables(c, free);
     yield;
     cityFill(c, free);
     for (let x = -100; x <= 110; x += 30) K().lamp(c.B, c, x, -96, 8);

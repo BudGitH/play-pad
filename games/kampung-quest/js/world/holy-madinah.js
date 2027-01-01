@@ -160,7 +160,7 @@
   function hillsList() {
     const u = KQ.HOLY.madinah.uhud;
     const out = [
-      { x: u.x, z: u.z - 38, w: 90, h: 58, seed: 3 },
+      { x: u.x, z: u.z - 44, w: 90, h: 58, seed: 3 }, // its foot stops short of the viewpoint
       { x: u.x - 75, z: u.z - 45, w: 60, h: 36, seed: 1 },
       { x: u.x + 92, z: u.z - 96, w: 66, h: 40, seed: 2 }, // clear of the railway station
       { x: 771, z: P.RAIL.madinah.track, w: 48, h: 46, seed: 2 }, // the railway's tunnel
@@ -223,7 +223,10 @@
     P.Tailor.build(c.B, c, { x: tl.x, z: tl.z, face: 1 }, sign, "madinah");
     souq(c);
     const bs = KQ.HOLY.madinah.busStop;
-    P.Env.put(c.B, "shuttle_stop", bs.x, 0.1, bs.z, Math.PI);
+    const sx = bs.x + 4.5; // the shelter stands beside the walkway at x = bs.x
+    P.Env.put(c.B, "shuttle_stop", sx, 0.1, bs.z, Math.PI);
+    K().solid(c.colliders, sx - 3.3, bs.z + 0.9, sx + 3.3, bs.z + 1.2, "bench"); // its back
+    K().solid(c.colliders, 611.4, -102.6, 612.2, -102.1, "prop"); // the tailor's bolt of cloth
     railway(c);
     for (let x = 500; x <= 700; x += 40) K().lamp(c.B, c, x, -96, 8);
     yield;

@@ -109,7 +109,9 @@
     P.HolyPalms.build(group, palms, colliders);
     // Madinah's west hill ring would sit on Makkah's east ground (x ~ 300): the hills between the cities are Makkah's.
     const madHills = out.mad.hills.filter((h) => h.x > 470);
-    P.HolyRocks.mountains(group, mats, out.hills.concat(madHills, out.taif.hills));
+    const areas = P.HolyHajj.AREAS.concat(P.HolyMadinah.BOUNDS, P.HolyTaif.BOUNDS);
+    const hills = out.hills.concat(madHills, out.taif.hills);
+    P.HolyRocks.mountains(group, mats, hills, { colliders, areas });
     P.Stream.whenSet("madinah", group, () => P.HolyMina.tentMesh(group, mats, out.tents));
     P.HolyArafah.pebbleMesh(group, mats, out.pebbles);
     const ctx = { colliders };

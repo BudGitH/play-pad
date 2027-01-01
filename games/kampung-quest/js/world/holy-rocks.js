@@ -87,20 +87,88 @@
     });
   }
 
-  /** Instanced mountains: list of { x, z, w, h, seed 1..3 }; one InstancedMesh per shape. */
-  function mountains(group, mats, list) {
+  /** Where the rock of a hill or boulder is met: the height of the slice (m) and the depth of one hill box. */
+  const SLICE = 0.5;
+  const STRIP = 2;
+
+  /** The outline of hill `h` at SLICE metres, as segments [x0, z0, x1, z1] in the world. */
+  function footOf(h, ry) {
+    const g = mountainGeo(h.seed);
+    const pos = g.attributes.position;
+    const ix = g.index.array;
+    const y = (SLICE + 1.5) / h.h; // the hills are sunk 1.5 m
+    const c = Math.cos(ry) * h.w;
+    const s = Math.sin(ry) * h.w;
+    const segs = [];
+    for (let t = 0; t < ix.length; t += 3) {
+      const cut = [];
+      for (let e = 0; e < 3; e += 1) {
+        const a = ix[t + e];
+        const b = ix[t + ((e + 1) % 3)];
+        const [ya, yb] = [pos.getY(a), pos.getY(b)];
+        if (ya < y === yb < y) continue;
+        const k = (y - ya) / (yb - ya);
+        const px = pos.getX(a) + (pos.getX(b) - pos.getX(a)) * k;
+        const pz = pos.getZ(a) + (pos.getZ(b) - pos.getZ(a)) * k;
+        cut.push(h.x + px * c + pz * s, h.z - px * s + pz * c);
+      }
+      if (cut.length === 4) segs.push(cut);
+    }
+    return segs;
+  }
+
+  /** The x span of the outline within each STRIP metres of z, rows of near-equal span joined. */
+  function strips(segs) {
+    const rows = new Map();
+    segs.forEach(([ax, az, bx, bz]) => {
+      const [lo, hi] = [Math.min(az, bz), Math.max(az, bz)];
+      for (let j = Math.floor(lo / STRIP); j * STRIP <= hi; j += 1) {
+        const q = rows.get(j) || { x0: Infinity, x1: -Infinity };
+        // where the segment enters and leaves the strip
+        [Math.max(lo, j * STRIP), Math.min(hi, (j + 1) * STRIP)].forEach((z) => {
+          const x = hi - lo < 1e-6 ? bx : ax + ((bx - ax) * (z - az)) / (bz - az);
+          q.x0 = Math.min(q.x0, x);
+          q.x1 = Math.max(q.x1, x);
+        });
+        rows.set(j, q);
+      }
+    });
+    const out = [];
+    [...rows.keys()]
+      .sort((a, b) => a - b)
+      .forEach((j) => {
+        const q = rows.get(j);
+        const last = out[out.length - 1];
+        const near = last && Math.abs(last.x0 - q.x0) < 1.2 && Math.abs(last.x1 - q.x1) < 1.2;
+        if (!near) return out.push({ x0: q.x0, x1: q.x1, z0: j * STRIP, z1: (j + 1) * STRIP });
+        Object.assign(last, { x0: Math.min(last.x0, q.x0), x1: Math.max(last.x1, q.x1) });
+        last.z1 = (j + 1) * STRIP;
+        return undefined;
+      });
+    return out;
+  }
+
+  /** Boxes that follow the visible foot of one hill, where it reaches into a play area. */
+  function footColliders(colliders, h, ry, areas) {
+    strips(footOf(h, ry)).forEach(function (b) {
+      if (areas.some((a) => b.x1 > a.x0 && b.x0 < a.x1 && b.z1 > a.z0 && b.z0 < a.z1))
+        P.HolyKit.solid(colliders, b.x0, b.z0, b.x1, b.z1, "rock");
+    });
+  }
+
+  /**
+   * Instanced mountains: list of { x, z, w, h, seed 1..3 }; one InstancedMesh per shape. `solid` = { colliders,
+   * areas } makes their feet solid where they reach into the play areas.
+   */
+  function mountains(group, mats, list, solid) {
     [1, 2, 3].forEach((seed) => {
       const mine = list.filter((h) => h.seed === seed);
       if (!mine.length) return;
-      const items = mine.map((h) => ({
-        x: h.x,
-        y: -1.5,
-        z: h.z,
-        ry: h.ry !== undefined ? h.ry : seed * 1.7 + h.x * 0.013,
-        sx: h.w,
-        sy: h.h,
-        sz: h.w,
-      }));
+      const items = mine.map((h) => {
+        const ry = h.ry !== undefined ? h.ry : seed * 1.7 + h.x * 0.013;
+        if (solid) footColliders(solid.colliders, h, ry, solid.areas);
+        return { x: h.x, y: -1.5, z: h.z, ry, sx: h.w, sy: h.h, sz: h.w };
+      });
       const im = P.instanced(mountainGeo(seed), mats.rock, items, { cast: false });
       im.name = "holyHills" + seed;
       group.add(im);
@@ -126,8 +194,30 @@
     });
   }
 
-  /** Boulders: list of { x, z, s, ry }. Returns the InstancedMesh. */
-  function boulders(group, mats, list) {
+  /** One box round a boulder as drawn (turned and squashed), if it stands more than knee high. */
+  function boulderCollider(colliders, b) {
+    const pos = boulderGeo().attributes.position;
+    const c = Math.cos(b.ry || 0);
+    const s = Math.sin(b.ry || 0);
+    const q = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, top: 0 };
+    for (let i = 0; i < pos.count; i += 1) {
+      const y = 0.05 + pos.getY(i) * b.s;
+      if (y < 0.3) continue;
+      const [u, v] = [pos.getX(i) * b.s * 1.3, pos.getZ(i) * b.s];
+      const x = b.x + u * c + v * s;
+      const z = b.z - u * s + v * c;
+      q.x0 = Math.min(q.x0, x);
+      q.x1 = Math.max(q.x1, x);
+      q.z0 = Math.min(q.z0, z);
+      q.z1 = Math.max(q.z1, z);
+      q.top = Math.max(q.top, y);
+    }
+    if (q.top > 0.4) P.HolyKit.solid(colliders, q.x0, q.z0, q.x1, q.z1, "rock");
+  }
+
+  /** Boulders: list of { x, z, s, ry }, solid when `colliders` is given. Returns the InstancedMesh. */
+  function boulders(group, mats, list, colliders) {
+    if (colliders) list.forEach((b) => boulderCollider(colliders, b));
     const items = list.map((b) => ({
       x: b.x,
       y: 0.05,

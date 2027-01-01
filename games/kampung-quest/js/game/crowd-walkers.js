@@ -314,6 +314,11 @@
     return list;
   }
 
+  /** A point of the way counts as reached this near (m) when somebody stands within AT_GOAL of it, or after NO_NEARER seconds without getting nearer. */
+  const NEARLY = 1.1;
+  const AT_GOAL = 0.7;
+  const NO_NEARER = 1;
+
   /** Held up this long (s), a stroller looks for a way round. */
   const ROUND_AFTER = 0.5;
 
@@ -361,6 +366,29 @@
     if (m.stuck > 1 && (!C.visibleNear(m.x, m.z) || m.stuck > STUCK_GIVE_UP)) m.leaving = true;
   }
 
+  /**
+   * Can this point of the way not be reached because the hero or a neighbour stands on it? They are stepped round
+   * (sidestep), so whoever keeps aiming for it would walk round them in circles for good.
+   */
+  function taken(C, m, goal, dt) {
+    const d = U.dist(m.x, m.z, goal.x, goal.z);
+    if (m.aim !== goal || d < m.best - 0.05) Object.assign(m, { aim: goal, best: d, idle: 0 });
+    else m.idle += dt;
+    if (d > NEARLY) return false;
+    if (m.idle > NO_NEARER) return true;
+    const last = m.wp === m.path.length - 1; // where they want to be: somebody who only walks by is waited for
+    if (last || !C.others.some((o) => U.dist(o.x, o.z, goal.x, goal.z) < AT_GOAL)) return false;
+    const next = m.path[m.wp + 1]; // a corner is cut only where nothing solid stands in it
+    return G.CrowdZones.segmentClear(C.world, m.x, m.z, next.x, next.z, 0.25);
+  }
+
+  /** Leave out a point somebody stands on: on to the next one, or, at the end of the way, this is near enough. */
+  function passBy(C, m) {
+    const last = m.wp === m.path.length - 1;
+    if (last && m.place) return void G.CrowdMosque.elsewhere(C, m);
+    m.wp += 1;
+  }
+
   /** Step a stroller along its path by dt; make way for the hero as it passes. */
   function update(C, m, dt) {
     if (m.linger > 0) lingering(C, m, dt);
@@ -368,6 +396,7 @@
       const goal = m.path[m.wp];
       const from = { x: m.x, z: m.z };
       if (G.CrowdMembers.stepToward(m, goal.x, goal.z, m.speed, dt)) m.wp += 1;
+      else if (taken(C, m, goal, dt)) passBy(C, m);
       holdIfBlocked(C, m, from, dt);
       if (m.wp >= m.path.length) {
         m.path = [];

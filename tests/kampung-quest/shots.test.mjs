@@ -66,13 +66,18 @@ test("frames: behind looks along the hero's heading, front looks back at the her
     close.dist >= 2.2,
     "the close-up never comes inside 2.2 m (the head stays out of the frame)",
   );
+  for (const f of [behind, front, close]) assert.deepEqual({ ...f.target }, { x: 3, y: 0, z: -4 });
   for (const f of [behind, front, side, close]) {
-    assert.deepEqual({ ...f.target }, { x: 3, y: 0, z: -4 });
     assert.ok(f.rate > 0 && f.dist > 1 && f.pitch >= 0);
   }
 });
 
-test("low postures look at the middle of the hero, not their head", () => {
+test("low postures look at the middle of the hero, not their head, and as far ahead as they reach", () => {
   const spot = { x: 0, y: 0, z: 0, heading: 0 };
+  for (const kind of ["sujud", "ruku"]) {
+    const { x, y, z } = Shots.frame("side", spot, kind).target;
+    assert.deepEqual([x, y], [0, 0]);
+    assert.ok(z > 0.2 && z < 0.5, `${kind} looks ${z} m ahead, toward the qibla`);
+  }
   assert.ok(Shots.frame("side", spot, "sujud").lift < Shots.frame("front", spot, "qiyam").lift);
 });

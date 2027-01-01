@@ -101,8 +101,8 @@
   function buildInstanced(group, kit, ctx) {
     const trees = P.Trees.build(group, kit.mats, P.Town.treeList(), ctx.colliders);
     const potPlants = ctx.potSpots.map((p) => ({ x: p.x, z: p.z, y: 1.0, s: 0.75 }));
-    const shrubs = P.Trees.shrubs(group, kit.mats, potPlants.concat(P.Town.shrubSpots()));
-    ctx.vehicleColliders = P.Town.shrubBoxes(); // solid to wheels only (the rows are decoration for walkers)
+    const spots = potPlants.concat(P.Town.shrubSpots());
+    const shrubs = P.Trees.shrubs(group, kit.mats, spots, ctx.colliders);
     ctx.plays.forEach((play) => P.Playground.movers(group, null, play));
     P.Stream.whenSet("pasir", group, () => P.PasirEast.movers(group));
     ctx.hens = P.KampungCorner.hens(group);

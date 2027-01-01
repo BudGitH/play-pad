@@ -265,6 +265,8 @@
   /** A street lamp with two lanterns, `h` metres high (its halo joins ctx.lamps). `rot` turns the arms. */
   function lamp(B, ctx, x, z, h, rot) {
     P.Env.put(B, "holy_lamp", x, 0, z, rot || 0, { s: h / 8 });
+    const r = (0.3 * h) / 8; // its concrete foot
+    solid(ctx.colliders, x - r, z - r, x + r, z + r, "post");
     ctx.lamps.push({ x, y: h * 0.86, z });
   }
 

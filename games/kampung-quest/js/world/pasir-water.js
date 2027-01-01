@@ -104,13 +104,22 @@
     put(B, "pr_splash_bucket", 676, 0.05, -152.4, 0);
     [-1.25, 1.25].forEach((d) => K().col(ctx, 676 + d - 0.2, 676 + d + 0.2, -153.4, -151.4, "post")); // prettier-ignore
     [
-      [668, -154.6, 1],
-      [680.4, -155.6, 0.8],
-      [672, -156.6, 0.7],
-    ].forEach(([x, z, s]) => {
+      [668, -154.6, 1, 0.9],
+      [680.4, -155.6, 0.8, 0.72],
+      [672, -156.6, 0.7, 1.08], // this one's water falls in strands, wider than its cap
+    ].forEach(([x, z, s, r]) => {
       put(B, "pr_mushroom", x, 0.05, z, 0, { s });
-      K().col(ctx, x - 0.4 * s, x + 0.4 * s, z - 0.4 * s, z + 0.4 * s, "post");
+      K().col(ctx, x - r, x + r, z - r, z + r, "post");
     });
+  }
+
+  /** The four wooden seats of an umbrella table, turned with it. */
+  function tableSeats(ctx, x, z, rot) {
+    for (let k = 0; k < 4; k += 1) {
+      const a = rot + (k * Math.PI) / 2;
+      const [sx, sz] = [x + Math.sin(a) * 0.97, z + Math.cos(a) * 0.97];
+      K().col(ctx, sx - 0.19, sx + 0.19, sz - 0.19, sz + 0.19, "stool");
+    }
   }
 
   /** Rings and rafts to take up, sunshades, palms. */
@@ -122,6 +131,7 @@
     [694, 700, 706, 712].forEach((x, i) => {
       put(B, "umbrella_table", x, 0, -168.2, i, { c: { a: [0xe8554a, 0xf2b431, 0x2f9fb5, 0x8fc04a][i] } }); // prettier-ignore
       K().col(ctx, x - 0.6, x + 0.6, -168.8, -167.6, "table");
+      tableSeats(ctx, x, -168.2, i);
     });
     [
       [663.6, -170.4],
@@ -139,7 +149,7 @@
   function solids(ctx) {
     const c = (x0, x1, z0, z1) => K().col(ctx, x0, x1, z0, z1, "slide");
     c(692.8, 706, -155.4, -151.6); // the last run of the raft slide
-    c(698.4, 702.4, -163.6, -155.4); // its bend
+    c(697.7, 702.4, -163.6, -155.4); // its bend
     c(692.6, 694, -163.6, -162.2);
     c(673.2, 683.6, -164.3, -161.5); // the racing lanes
   }
@@ -177,5 +187,5 @@
     fence(B, ctx, W);
   }
 
-  P.PasirWater = { build, pool, TOWER };
+  P.PasirWater = { build, pool, TOWER, tableSeats };
 })((window.KQ = window.KQ || {}));

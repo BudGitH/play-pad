@@ -18,6 +18,8 @@
   /** From the counter's edge to a customer's feet, and between two people in a queue (m). */
   const REACH = 0.6;
   const GAP = 0.78;
+  /** From a stool to the place behind it where its guest stands up: clear of the stool, which is solid (m). */
+  const OFF_STOOL = 0.74;
 
   /** The way a counter faces: its own `rot`, or south / north by its `s`. */
   const rotOf = (c) => (c.rot === undefined ? (c.s > 0 ? 0 : PI) : c.rot);
@@ -77,7 +79,8 @@
     near.forEach(({ s }) => {
       if (out.length >= n || out.some((o) => o.seat.table === s.table)) return;
       const len = Math.hypot(s.x - s.table.x, s.z - s.table.z) || 1;
-      const step = { x: s.x + ((s.x - s.table.x) / len) * 0.52, z: s.z + ((s.z - s.table.z) / len) * 0.52 }; // prettier-ignore
+      const off = OFF_STOOL / len;
+      const step = { x: s.x + (s.x - s.table.x) * off, z: s.z + (s.z - s.table.z) * off };
       const t = free(world, step) && trip(world, from, exit, step, tail);
       if (t) out.push({ ...step, heading: s.heading, act: "seat", seat: s, ...t });
     });

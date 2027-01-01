@@ -211,7 +211,6 @@
       group: s.group,
       pois: W.helpers.finishPois(st.nav.pois, st.nav.graph),
       colliders: s.ctx.colliders,
-      vehicleColliders: s.ctx.vehicleColliders,
       walkGraph: s.nav.graph,
       interactables: W.parts.interactables(s.areas),
       lights: lightsOf(s),

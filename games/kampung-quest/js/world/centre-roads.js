@@ -25,11 +25,11 @@
   }
 
   /** A zebra crossing over Jalan Pasar at z = c.at: stripes, two Belisha beacons. */
-  function zebraNS(B, L, c) {
+  function zebraNS(B, L, c, colliders) {
     const r = L.road.half;
     for (let s = -r + 0.35; s < r - 0.3; s += 1.0)
       B.box("marking", c.cx + s + 0.25, 0.022, c.at, 0.5, 0.01, 3.2, 0xf6f6f2);
-    [-1, 1].forEach((side) => P.Roads.beacon(B, c.cx + side * (r + 0.9), c.at - 2.2));
+    [-1, 1].forEach((side) => P.Roads.beacon(B, c.cx + side * (r + 0.75), c.at - 2.2, colliders));
   }
 
   /** Street lamps along Jalan Pasar's pavements (heads over the road) and along the E-W road east of the kampung. */
@@ -53,8 +53,8 @@
     const L = ctx.L;
     carriageway(B, L);
     L.centre.crossings.forEach((c) => {
-      if (c.cx) zebraNS(B, L, c);
-      else P.Roads.crossing(B, L, c);
+      if (c.cx) zebraNS(B, L, c, ctx.colliders);
+      else P.Roads.crossing(B, L, c, ctx.colliders);
     });
     lamps(B, L, ctx);
   }

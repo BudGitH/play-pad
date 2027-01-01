@@ -91,6 +91,18 @@
     return [at(k, 1 - k, o.n, 0), at(0, k, a, 0.9), at(1 - k, 1, b, 0.9)];
   }
 
+  /** How far the piers and sills of a street wall stand out of the block's face. */
+  const PROUD = 0.55;
+
+  /**
+   * One collider for a block, out to its drawn walls. `flush` lists the sides (0 south, 1 east, 2 north, 3 west)
+   * with no proud piers: those with modelled fronts (holy-fronts.js brings its own colliders) or a lobby.
+   */
+  function solidWalls(c, o, flush) {
+    const out = (side) => (flush && flush.includes(side) ? 0 : PROUD);
+    K().solid(c.colliders, o.x0 - out(3), o.z0 - out(2), o.x1 + out(1), o.z1 + out(0), "tower");
+  }
+
   /** A forecourt block: podium at the street, the tower's masses over it, roofs and what stands on them. */
   function block(c, o) {
     const { B } = c;
@@ -116,7 +128,7 @@
     else rooftop(B, foot, pod, r);
     F.commit(B, s, coloursOf(o), foot);
     if (o.h > 70 && r() < 0.5) crown(B, o, o.h);
-    if (o.solid) K().solid(c.colliders, o.x0, o.z0, o.x1, o.z1, "tower");
+    if (o.solid) solidWalls(c, o, o.fronts || o.flush);
   }
 
   /** Limestone forecourt around a block (a walkable pad, so the blocks do not stand straight in sand). */
@@ -173,5 +185,5 @@
     return n;
   }
 
-  P.HolyCity = { block, fill, pad, floors, FLOOR_H, I };
+  P.HolyCity = { block, solidWalls, fill, pad, floors, FLOOR_H, I };
 })((window.KQ = window.KQ || {}));

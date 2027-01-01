@@ -10,16 +10,16 @@
       new THREE.CylinderGeometry(0.12, 0.12, 0.9, 20, 1, true),
       barberMat(),
     );
-    pole.position.set(u.x0 + 0.5, 2.1, S.z1 - 0.2);
+    pole.position.set(u.x0 + 0.5, 2.2, S.z1 - 0.2);
     pole.name = "barberPole";
     group.add(pole);
     B.geo(
       "glass",
       P.cached("polecap", () => new THREE.SphereGeometry(0.14, 12, 8)),
-      P.compose(pole.position.x, 2.62, pole.position.z, 0, 1, 1, 1),
+      P.compose(pole.position.x, 2.72, pole.position.z, 0, 1, 1, 1),
     );
-    B.cyl("chrome", pole.position.x, 1.6, pole.position.z, 0.15, 0.1, 12, 0xffffff);
-    B.cyl("chrome", pole.position.x, 2.58, pole.position.z, 0.15, 0.06, 12, 0xffffff);
+    B.cyl("chrome", pole.position.x, 1.7, pole.position.z, 0.15, 0.1, 12, 0xffffff);
+    B.cyl("chrome", pole.position.x, 2.68, pole.position.z, 0.15, 0.06, 12, 0xffffff);
     return pole;
   }
   /** The barber pole's material: the striped texture, a little emissive so it glows. */
@@ -44,8 +44,12 @@
     B.aabb("concrete", x1 - 0.3, 0.14, z0, x1, h, z1, 0xd8d4cc);
     if (Lb.csign) B.aabb("concrete", x0 - 1, h, z0 - 1, x1 + 1, h + 0.6, z1 + 2.5, 0xe8e4dc);
     else P.TownFronts.library(B, Lb, ctx);
-    for (let x = x0; x <= x1; x += 4) B.box("concrete", x, h / 2, z1 + 2.3, 0.4, h, 0.4, 0xd8d4cc);
     const door = (x0 + x1) / 2;
+    for (let x = x0; x <= x1; x += 4) {
+      if (Math.abs(x - door) < 1) continue; // no pier in the way in
+      B.box("concrete", x, h / 2, z1 + 2.3, 0.4, h, 0.4, 0xd8d4cc);
+      P.collide(ctx.colliders, x - 0.2, x + 0.2, z1 + 2.1, z1 + 2.5, "column");
+    }
     libFront(B, Lb, door, ctx);
     const sub = Lb.sub || "Kampung Library · Read & Play";
     const uv = (Lb.csign ? ctx.atlas2 : ctx.atlas).sign({

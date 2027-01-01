@@ -89,6 +89,7 @@
         c,
       ),
     );
+    [[-0.9, -0.4], [0.8, -0.7], [0.1, 0.9]].forEach(([dx, dz]) => K().col(ctx, x + dx - 0.4, x + dx + 0.4, z + dz - 0.4, z + dz + 0.4, "stool")); // prettier-ignore
     B.aabb("wood", x - 1.0, 0.14, z - 2.6, x + 1.0, 0.55, z - 2.1, 0xb98a55);
     B.aabb("books", x - 0.95, 0.5, z - 2.55, x + 0.95, 0.85, z - 2.15, 0xffffff);
     K().col(ctx, x - 1.1, x + 1.1, z - 2.7, z + 0.0 - 2.0, "shelf");

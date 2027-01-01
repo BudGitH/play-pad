@@ -82,15 +82,15 @@
   }
 
   /** A zebra crossing over street r at `at` along it, with its two beacons. */
-  function zebra(B, L, r, at) {
+  function zebra(B, L, r, at, colliders) {
     const h = L.road.half;
     for (let s = -h + 0.35; s < h - 0.3; s += 1) {
       const q = strip(r, at - 1.6, at + 1.6, s, s + 0.5);
       B.aabb("marking", q.x0, 0.013, q.z0, q.x1, 0.024, q.z1, 0xf6f6f2);
     }
     [-1, 1].forEach((s) => {
-      const q = strip(r, at - 2.2, at - 2.2, s * (h + 0.9), s * (h + 0.9));
-      P.Roads.beacon(B, q.x0, q.z0);
+      const q = strip(r, at - 2.2, at - 2.2, s * (h + 0.75), s * (h + 0.75));
+      P.Roads.beacon(B, q.x0, q.z0, colliders);
     });
   }
 
@@ -176,7 +176,7 @@
     const L = ctx.L;
     surfaces(B, L);
     lines(B, L);
-    L.pasir.zebras.forEach(([id, at]) => zebra(B, L, L.pasir.roads.find((r) => r.id === id), at)); // prettier-ignore
+    L.pasir.zebras.forEach(([id, at]) => zebra(B, L, L.pasir.roads.find((r) => r.id === id), at, ctx.colliders)); // prettier-ignore
     lamps(B, L, ctx);
     PLATES.forEach((p) => plate(B, ctx, p));
     bridges(B, ctx, L);

@@ -28,7 +28,15 @@
   };
   /** Low postures look at the hero's middle, not their head. */
   const LOW = { sujud: 0.32, julus: 0.42, tasyahud_awal: 0.45, tasyahud_akhir: 0.45, ruku: 0.55 };
-  const NAMES = { close: "Close-up", front: "Front", side: "Side", behind: "Behind" };
+  /** Bent down, the hero reaches this far ahead of where he stands (m): the middle of the picture goes with him. */
+  const REACHES = { sujud: 0.4, ruku: 0.3 };
+  const NAMES = {
+    close: "Close-up",
+    front: "Front",
+    side: "Side",
+    behind: "Behind",
+    above: "Above",
+  };
 
   /** Is this a wudu pose name (the wudu cards pass the pose, the prayer cards the posture type)? */
   const isWudu = (kind) => String(kind).indexOf("wudu_") === 0;
@@ -51,14 +59,19 @@
    */
   function frame(view, spot, kind) {
     const lift = LOW[kind] || (isWudu(kind) ? 0.62 : 0.68);
-    const base = { target: { x: spot.x, y: spot.y, z: spot.z }, lift, rate: 2.8 };
     const h = spot.heading;
+    const on = REACHES[kind] || 0;
+    const target = { x: spot.x + Math.sin(h) * on, y: spot.y, z: spot.z + Math.cos(h) * on };
+    const base = { target, lift, rate: 2.8 };
     // the close-up keeps the head to the waist in shot: at 1.35 m it filled the phone with the face (Camera.shot clamps to 2.2 m too)
     if (view === "close")
       return Object.assign(base, { yaw: h + Math.PI - 0.4, pitch: 0.1, dist: 2.2 });
     if (view === "side")
       return Object.assign(base, { yaw: h + Math.PI / 2, pitch: 0.07, dist: 2.5 });
     if (view === "behind") return Object.assign(base, { yaw: h + 0.5, pitch: 0.2, dist: 2.6 });
+    // over the heads of a full row, when nothing lower sees the hero
+    if (view === "above")
+      return Object.assign(base, { yaw: h + Math.PI - 0.5, pitch: 0.85, dist: 2.9 });
     return Object.assign(base, { yaw: h + Math.PI - 0.15, pitch: 0.08, dist: 2.2 });
   }
 

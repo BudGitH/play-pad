@@ -2,7 +2,7 @@
  * FILE: estate.js
  * PURPOSE: Estate furniture (KQ.WorldParts.Estate): a fitness corner on rubber flooring by block C, a railed monsoon
  *          drain along the west edge of the town (broken by the road culvert) and the bicycle rack in front of
- *          block A (the parked bicycles are vehicles; the rack is decor without a collider so it never moves
+ *          block A (the parked bicycles are vehicles; the rack's loops are solid, thin enough to stand between
  *          them). Batched with existing materials.
  * BUSINESS CONTEXT: the playability round's Singapore realism pass (features/kampung-quest-playability/requirements.md, AC-P20 and the cross-cutting Singapore dressing in test-plan.md; reference sheet
  *   features/kampung-quest-playability/sg-reference.md).
@@ -55,11 +55,12 @@
     });
   }
 
-  /** Inverted-U loops beside the parked bicycles in front of block A (no collider). */
-  function bikeRack(B) {
+  /** Inverted-U loops between the parked bicycles in front of block A. */
+  function bikeRack(B, ctx) {
     [-31.6, -30.4, -29.2, -28.0].forEach((x) => {
       [11.0, 11.7].forEach((z) => B.box("metal", x, 0.425, z, 0.05, 0.85, 0.05, 0xb8bec4));
       B.box("metal", x, 0.85, 11.35, 0.05, 0.05, 0.75, 0xb8bec4);
+      P.collide(ctx.colliders, x - 0.03, x + 0.03, 10.97, 11.73, "rail");
     });
   }
 
@@ -67,7 +68,7 @@
   function build(B, ctx) {
     fitness(B, ctx);
     drain(B, ctx);
-    bikeRack(B);
+    bikeRack(B, ctx);
   }
 
   P.Estate = { build, FIT, DRAIN };

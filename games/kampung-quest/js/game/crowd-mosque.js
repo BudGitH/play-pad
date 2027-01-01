@@ -105,10 +105,14 @@
   /** How many of a row's places this tier uses. */
   const roomOf = (C, s) => Math.min(s.n, s.female ? 8 : tierOf(C, ROOM));
 
+  /** Is there room at a place: neither the hero nor a neighbour of the cast within an arm's length? */
+  const vacant = (C, s) => C.others.every((o) => U.dist(o.x, o.z, s.x, s.z) >= ROWS.side - 0.1);
+
   /** Is somebody at this place now? */
   function active(C, s, minute) {
     if (!s.row) return DAY().readerHere(s.reader, minute);
     if (s.kept || s.rank >= roomOf(C, s)) return false; // kept: somebody is on the way to it
+    if (!C.byId.has(s.id) && !vacant(C, s)) return false;
     return DAY().placeTaken(s.id, s.rank, roomOf(C, s), minute);
   }
 
@@ -123,6 +127,7 @@
     m.prop = reads ? "quran" : null;
     m.rate = 0.12;
     m.heading = U.dampAngle(m.heading, s.heading, 6, dt);
+    if (!praying) G.CrowdMembers.makeWay(m, dt, C.others.slice(0, 1), C.world); // the hero comes by
   }
 
   /** The way from the door of the hall to a place, along the aisle and the gap behind its row. */
@@ -135,7 +140,13 @@
   /** The next free place for somebody who comes in: the front-most of the tier's places. */
   function nextPlace(C, female) {
     return C.slots.find(
-      (s) => s.row && s.female === female && s.rank < roomOf(C, s) && !C.byId.has(s.id) && !s.kept,
+      (s) =>
+        s.row &&
+        s.female === female &&
+        s.rank < roomOf(C, s) &&
+        !s.kept &&
+        !C.byId.has(s.id) &&
+        vacant(C, s),
     );
   }
 
@@ -163,6 +174,23 @@
     G.CrowdWalkers.goOn(w, wayIn(s), (m) => settle(C, m, s));
   }
 
+  /** Somebody (the hero) stands on the place this walker was on the way to: another one, from here, or home. */
+  function elsewhere(C, w) {
+    const from = w.place;
+    from.kept = false;
+    w.place = null;
+    const s = nextPlace(C, Boolean(w.outfit.female));
+    if (!s) {
+      // home; with the streets full they fade where they are, and never take the place they were on the way to
+      if (!walkOut(C, w, from)) Object.assign(w, { leaving: true, path: [], onArrive: null });
+      return;
+    }
+    const back = wayIn(from).slice(1, 3).reverse(); // the gap behind the row, then along the aisle as everybody
+    s.kept = true;
+    w.place = s;
+    G.CrowdWalkers.goOn(w, [...back, ...wayIn(s).slice(1)], (m) => settle(C, m, s));
+  }
+
   /** Go in at the door of a closed hall: out of sight behind it. */
   function goIn(w) {
     w.gone = true;
@@ -179,9 +207,8 @@
   }
 
   /** Cut a route at the hall's door: the last points lead across the rows. */
-  function toDoor(path, female) {
-    const inside = (p) => (female ? p.z < -19.5 && p.z > -46 && p.x < -34 : p.x < -32.6);
-    const k = path.findIndex(inside);
+  function toDoor(path) {
+    const k = path.findIndex(G.Shoes.inHall);
     return k > 0 ? path.slice(0, k) : path;
   }
 
@@ -197,7 +224,7 @@
       return C.world.pois[poi].node;
     };
     return G.CrowdWalkers.spawnTo(C, hero, { type: "worshipper", far, make, room }).map((w) => {
-      if (q.hall) w.path = toDoor(w.path, w.outfit.female);
+      if (q.hall) w.path = toDoor(w.path);
       else w.path = w.path.concat([q.door]);
       w.onArrive = q.hall ? (m) => enterHall(C, m) : goIn;
       return w;
@@ -225,19 +252,24 @@
     return send(C, q, hero, room);
   }
 
-  /** The prayer is over for this person: up, out through the door and home. False when they stay for now. */
-  function getUp(C, m, hero) {
-    const s = m.slot;
-    if (!s.row || U.dist(m.x, m.z, hero.x, hero.z) > NEAR) return false;
+  /** From a place (or the way to it) out through the door and home. False with no room on the streets just now. */
+  function walkOut(C, m, s) {
     const door = s.female ? AISLE.women : AISLE.men;
     const out = wayIn(s).reverse().slice(1);
     const w = G.CrowdWalkers.adopt(C, m.outfit, door.x, door.z);
-    if (!w) return false; // no room on the streets just now: they stay seated
+    if (!w) return false;
+    m.gone = true;
     C.byId.delete(m.id);
     C.members.splice(C.members.indexOf(m), 1);
     Object.assign(w, { x: m.x, z: m.z, y: m.y, heading: m.heading, path: out.concat(w.path) });
     Object.assign(w, { fromMosque: true, rising: true });
     return true;
+  }
+
+  /** The prayer is over for this person: up and home. False when they stay (seated) for now. */
+  function getUp(C, m, hero) {
+    const far = U.dist(m.x, m.z, hero.x, hero.z) > NEAR;
+    return Boolean(m.slot.row) && !far && walkOut(C, m, m.slot);
   }
 
   /** Free the places kept for people who never arrived. */
@@ -246,5 +278,5 @@
     C.slots.forEach((s) => s.kept && !on.has(s) && (s.kept = false));
   }
 
-  G.CrowdMosque = { slots, active, outfit, step, stream, getUp, tidy, MOSQUES };
+  G.CrowdMosque = { slots, active, outfit, step, stream, getUp, tidy, elsewhere, MOSQUES };
 })((window.KQ = window.KQ || {}));

@@ -1,12 +1,13 @@
 /* Kampung Quest — the edge of the world (KQ.WorldParts.Edge, PLAY-018). The invisible box is gone: round the whole
    playable land runs a low wall with a clipped hedge and a belt of trees, up to the bay with the quay's own railing (gelam-bay.js); Pasir Ris
    beyond it is closed by the sea (pasir-shore.js) and by a hedge in the south and the west. Where a road leaves town there is a road barrier (red and white bar, cones, a "Road
-   works" board) instead of a wall. The solid edge colliders themselves are made in world-build.js boundary(). */
+   works" board) instead of a wall. The solid edge itself is made in world-build.js
+   boundary(), on the inner face of the wall; the barriers bring their own boxes. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const K = () => P.CentreKit;
-  const OUT = 0.9; // the wall's thickness, just inside the edge collider
+  const OUT = 0.9; // the wall's thickness, the solid edge is its inner face (WALL_IN in world-build.js)
   const ROAD = 5.5; // half-width left open at a road
 
   /** Where the wall and hedge stop on the north and south sides: at the quay (the bay has its own railing). */
@@ -78,6 +79,9 @@
     const bz = alongX ? e.z + inward * 1.2 : e.z;
     barStripes(B, { alongX, bx, bz });
     barCones(B, { alongX, bx, bz, inward });
+    // solid where it is drawn: the world's edge collider stands further out
+    const [hx, hz] = alongX ? [3.9, 0.12] : [0.12, 3.9];
+    K().col(ctx, bx - hx, bx + hx, bz - hz, bz + hz, "rail");
     const sx = alongX ? bx : bx - inward * 0.3;
     const sz = alongX ? bz - inward * 0.3 : bz;
     const yaw = alongX ? (inward > 0 ? 0 : Math.PI) : inward > 0 ? Math.PI / 2 : -Math.PI / 2;

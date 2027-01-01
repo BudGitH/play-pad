@@ -43,11 +43,19 @@
     return up;
   }
 
+  /** Where the kerb itself is taken (the post of a crossing), they walk this far in from it (m). */
+  const INSIDE = 0.9;
+
   /** The way of a waiting person to the door: straight, or to the kerb first and along it. Null: something is in the way. */
   function wayTo(p, to) {
-    if (free(p, to)) return [{ x: to.x, z: to.z }];
-    const kerb = { x: p.x, z: to.z };
-    return free(p, kerb) && free(kerb, to) ? [kerb, { x: to.x, z: to.z }] : null;
+    const door = { x: to.x, z: to.z };
+    const along = (z) => [{ x: p.x, z }, { x: to.x, z }, door];
+    const ways = [
+      [door],
+      [{ x: p.x, z: to.z }, door],
+      along(to.z + Math.sign(p.z - to.z) * INSIDE),
+    ];
+    return ways.find((way) => way.every((at, i) => free(i ? way[i - 1] : p, at))) || null;
   }
 
   /** Crowd people waiting at the stop, close enough to walk to the door in time and with a free way there. */

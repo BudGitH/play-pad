@@ -377,7 +377,9 @@
     if (d > NEARLY) return false;
     if (m.idle > NO_NEARER) return true;
     const last = m.wp === m.path.length - 1; // where they want to be: somebody who only walks by is waited for
-    return !last && C.others.some((o) => U.dist(o.x, o.z, goal.x, goal.z) < AT_GOAL);
+    if (last || !C.others.some((o) => U.dist(o.x, o.z, goal.x, goal.z) < AT_GOAL)) return false;
+    const next = m.path[m.wp + 1]; // a corner is cut only where nothing solid stands in it
+    return G.CrowdZones.segmentClear(C.world, m.x, m.z, next.x, next.z, 0.25);
   }
 
   /** Leave out a point somebody stands on: on to the next one, or, at the end of the way, this is near enough. */

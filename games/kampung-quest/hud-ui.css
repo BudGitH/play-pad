@@ -712,8 +712,8 @@
     flex-wrap: nowrap;
     align-items: center;
     gap: 4px 6px;
-    min-height: 48px;
-    padding: 4px 6px;
+    min-height: 56px;
+    padding: 4px 54px 4px 6px; /* on the right: the chevron */
   }
   #kq .kq-status.is-expanded {
     flex-wrap: wrap;
@@ -721,8 +721,8 @@
   /* the next prayer sits under the clock, so "Praying Maghrib" is whole beside the coins and the bars */
   #kq .kq-clockrow {
     display: grid;
-    flex: 1 1 auto; /* the chevron ends up beside the bars, so a tap in the middle of the card is still Pray */
-    grid-template-columns: minmax(0, auto) auto 1fr;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     min-width: 0;
     min-height: 40px;
@@ -752,10 +752,10 @@
     display: none;
   }
   #kq .kq-prayers-toggle {
+    position: absolute; /* at the end of the card, whatever its width: a tap in the middle is always Pray */
+    top: 4px;
+    right: 4px;
     display: grid;
-    grid-area: 1 / 3 / 3 / 4;
-    justify-self: end;
-    flex: none;
     place-items: center;
     width: 48px;
     height: 48px;
@@ -801,8 +801,8 @@
   #kq .kq-status > .kq-prayers {
     display: none;
     order: 9;
-    flex: 0 0 100%;
-    margin: 0;
+    flex: 0 0 calc(100% + 48px); /* under the chevron too */
+    margin: 0 -48px 0 0;
   }
   #kq .kq-status.is-expanded > .kq-prayers {
     display: flex;
@@ -1036,6 +1036,29 @@
   }
 }
 
+/* ---------- the status card on a narrow phone: shorter bars, a closer coin; the smallest one leaves the clock's icon out ---------- */
+@media (orientation: portrait) and (max-width: 380px) {
+  #kq .kq-status > .kq-needs {
+    gap: 5px;
+  }
+  #kq .kq-status > .kq-needs .kq-need {
+    gap: 2px;
+  }
+  #kq .kq-status > .kq-needs .kq-need-bar {
+    width: 22px;
+    min-width: 0;
+  }
+  #kq .kq-clockrow .kq-coins {
+    gap: 3px;
+    padding: 0 6px;
+  }
+}
+@media (orientation: portrait) and (max-width: 340px) {
+  #kq .kq-clock .kq-ic {
+    display: none;
+  }
+}
+
 /* ---------- wudu and prayer, upright: the instruction is shown whole ----------
    It wraps to as many lines as it needs, and the strip is that much taller, so the words
    and what they mean stay above the buttons. A tall phone keeps the 29 % strip, which already has the room. */
@@ -1063,22 +1086,38 @@
   }
 }
 /* ---------- the stepper beside the hero on a phone held sideways ----------
-   The same short head and one-row footer as upright: the height goes to the words, and no button is cut off. */
+   Wudu and prayer get the same short head and one-row footer as upright: the height goes to the words, and no button
+   is cut off. The rites (umrah, hajj) have longer button names, which need rows of their own. */
 @media (max-height: 520px) {
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) {
+  #kq .kq-sheet-side :is([aria-label="Wudu steps"], [aria-label="Prayer steps"]) .kq-stepper {
     gap: 4px;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) > .kq-sheet-head .kq-stepbar-host {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    > .kq-sheet-head
+    .kq-stepbar-host {
     display: none;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) > .kq-sheet-head .kq-btn {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    > .kq-sheet-head
+    .kq-btn {
     justify-content: center;
     width: 48px;
     min-width: 48px;
     min-height: 48px;
     padding: 0;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) :is(.kq-sheet-head .kq-btn, .kq-view-btn) > span {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    :is(.kq-sheet-head .kq-btn, .kq-view-btn)
+    > span {
     position: absolute !important;
     width: 1px !important;
     height: 1px !important;
@@ -1086,20 +1125,38 @@
     clip: rect(0 0 0 0) !important;
     white-space: nowrap !important;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) .kq-step-foot {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 6px;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) .kq-step-foot > :is(.kq-step-counter, .kq-note) {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-foot
+    > :is(.kq-step-counter, .kq-note) {
     grid-column: 1 / -1;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) .kq-step-sub {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-sub {
     flex-wrap: nowrap;
     gap: 6px;
   }
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) .kq-step-sub .kq-view-btn {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-sub
+    .kq-view-btn {
     width: 48px;
     min-width: 48px;
     padding: 0;
@@ -1107,19 +1164,116 @@
 }
 /* a narrow panel with three small buttons (the prayer mat's): the big button takes a row of its own */
 @media (max-height: 520px) and (max-width: 779px) {
-  #kq .kq-sheet-side .kq-stepper .kq-step-foot:has(.kq-step-sub > :nth-child(3)) {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-foot:has(.kq-step-sub > :nth-child(3)) {
     grid-template-columns: minmax(0, 1fr);
   }
-  #kq .kq-sheet-side .kq-stepper .kq-step-foot:has(.kq-step-sub > :nth-child(3)) > * {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-foot:has(.kq-step-sub > :nth-child(3))
+    > * {
     grid-column: 1;
     width: 100%;
   }
   /* and the advice is one line there (a tap opens it), so the words are not pushed out of view */
-  #kq .kq-sheet-side .kq-stepper:not(.kq-visit) .kq-step-how:not(.kq-how-open) {
+  #kq
+    .kq-sheet-side
+    :is([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    .kq-stepper
+    .kq-step-how:not(.kq-how-open) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
     overflow: hidden;
+  }
+}
+
+/* ---------- the rites (umrah, hajj) on a phone: up to three buttons with longer names beside the big one ----------
+   They share its row where they fit; else the big button has a row of its own, and they share the next one whole. */
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-foot {
+    display: flex;
+    flex-flow: row wrap;
+  }
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-foot
+    > :is(.kq-step-counter, .kq-note) {
+    flex: 1 0 100%;
+  }
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-foot
+    > .kq-step-next {
+    flex: 1000 0 96px;
+    width: auto;
+  }
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-sub {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* the second row of buttons is not taken from the words */
+  #kq
+    .kq-sheet-bottom
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"]):has(
+      > .kq-stepper:not(.kq-visit) .kq-step-sub > :nth-child(3)
+    ) {
+    max-height: 312px;
+  }
+}
+@media (orientation: portrait) and (max-width: 700px), (max-height: 520px) {
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-sub {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-sub
+    > .kq-btn:not(.kq-view-btn) {
+    flex: 1 1 auto;
+    gap: 4px;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  /* four of them (the tawaf): names on two lines, without the icons */
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-sub:has(> :nth-child(4))
+    > .kq-btn:not(.kq-view-btn) {
+    flex: 1 1 0;
+    padding-inline: 4px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  #kq
+    .kq-sheet-box:not([aria-label="Wudu steps"], [aria-label="Prayer steps"])
+    > .kq-stepper:not(.kq-visit)
+    .kq-step-sub:has(> :nth-child(4))
+    > .kq-btn:not(.kq-view-btn)
+    > .kq-ic {
+    display: none;
   }
 }
 

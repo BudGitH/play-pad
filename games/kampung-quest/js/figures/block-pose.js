@@ -188,12 +188,13 @@
     // the hooks meet in front of his body, the right one on top: as far across as his stiff arms go
     qiyam: () => ({ aimL: [-0.5, -0.42, 0.76], aimR: [-0.64, -0.12, 0.76], twist: 0.5, head: [0.18, 0, 0] }), // prettier-ignore
     itidal: () => ({ aimL: [0.18, -1, 0.02], aimR: [0.18, -1, 0.02], head: [0.1, 0, 0] }),
+    // his head is as big as his body: with a level back he looked as if he lay down, so he bows less than the others
     ruku: () => ({
-      rootZ: -0.03,
-      torso: [1.42, 0, 0],
-      head: [-0.12, 0, 0],
-      aimL: [0.05, -0.45, 0.9], // from a level back: down to the knees
-      aimR: [0.05, -0.45, 0.9],
+      rootZ: -0.05,
+      torso: [1.1, 0, 0],
+      aimL: [0.25, -0.95, 0.25], // down the front of the body: the hooks on the knees
+      aimR: [0.25, -0.95, 0.25],
+      twist: PI / 2,
     }),
     sujud: (p, d) =>
       kneel(

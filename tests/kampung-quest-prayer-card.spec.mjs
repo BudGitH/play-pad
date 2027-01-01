@@ -196,3 +196,48 @@ for (const [width, height] of [
     }
   });
 }
+
+/** The buttons under a rite's card that are cut off, under 48 px, or covered by another one. */
+function riteButtons(page) {
+  return kq(page, () => {
+    const box = document.querySelector(".kq-sheet-box").getBoundingClientRect();
+    return [...document.querySelectorAll(".kq-step-foot button")]
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        const inside = r.left >= box.left && r.right <= box.right + 0.5 && r.bottom <= innerHeight;
+        const ends = [r.left + 6, (r.left + r.right) / 2, r.right - 6];
+        const free = ends.every((x) =>
+          b.contains(document.elementFromPoint(x, (r.top + r.bottom) / 2)),
+        );
+        return !inside || !free || r.width < 47.5 || r.height < 47.5;
+      })
+      .map((b) => b.textContent);
+  });
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [412, 840],
+  [750, 342],
+]) {
+  test(`umrah at ${width}x${height}: no button of the card covers another or is cut off`, async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width, height });
+    await page.goto(GAME + "&region=haramain");
+    await expect.poll(() => kq(page, () => window.__kq?.loaded), { timeout: 90_000 }).toBe(true);
+    await page.locator("#kq button.primary").first().click();
+    await kq(page, () => {
+      window.__kq.place(0, -95, 0);
+      window.__kq.openRite("umrah");
+    });
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 500))); // the sheet has slid in
+    for (let i = 0; i < 4; i += 1) {
+      const step = await page.locator(".kq-stepper .kq-sheet-title").textContent();
+      expect(await riteButtons(page), step).toEqual([]);
+      if (i < 3) await page.locator(".kq-step-next").click();
+    }
+    await expect(page.locator(".kq-step-sub > button"), "the tawaf has four").toHaveCount(4);
+  });
+}

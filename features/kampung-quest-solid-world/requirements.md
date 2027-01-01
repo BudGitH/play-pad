@@ -35,7 +35,7 @@ Press Pray by a wall: the hero steps to the nearest free floor, lays the mat the
 
 - [x] AC-1: a prayer started against a wall, or where somebody stands or sits, takes place on the nearest free floor (from the step onto the mat to the forehead), at most 6 m away, in a straight clear line, same floor, same qibla. On free floor it stays exactly where the hero stands. With no free floor (a small bedroom) it stays where it is.
 - [x] AC-2: the prayer's and the wudu's camera keeps at least three quarters of its distance and nobody stands in front of it; "Change view" still goes through the views.
-- [x] AC-3: Pudina's forehead is on the floor in sujud (3 cm); in wudu his hands go to the mouth, nose, face, head and ears; at the tap his whole figure is in the picture on an upright phone. No piece goes through another (block hero spec).
+- [x] AC-3: Pudina's forehead is on the floor in sujud (3 cm); in ruku he bows on straight legs with his hands at the knees and does not look as if he lay down; in wudu his hands go to the mouth, nose, face, head and ears; at the tap his whole figure is in the picture on an upright phone. No piece goes through another (block hero spec).
 - [x] AC-4: in the hall before, at and after a prayer nobody walks round the hero in circles and nobody stands in them, wherever they stand.
 - [x] AC-5: no reachable thing higher than about 0.4 m can be walked or driven through, in the kampung, the town, Pasir Ris, Makkah, Madinah and Ta'if (grass, hens, desert scrub and moving animals aside).
 - [x] AC-6: nobody can leave the map: the gap at the end of the long bridge, where one could walk off into the sea, is closed.

@@ -25,6 +25,8 @@
 - **Found by the older specs:** hills that had become solid lay across the Madinah ride (the hills are narrower now); guests of the hawker centre found no stool any more once stools were solid (they step further back from it).
 - **Code before Start:** 16 KB over its budget; the budget went up by 20 KB (0.4 %), since solid boxes are needed from the first step.
 
+- **Found by CI and the owner after the panel (2027-01-01):** Pudina's ruku looked as if he lay down (he bows less now, on straight legs, hooks at the knees); a crossing post closed the kerb to the bus door (people walk one step further in); five parked vehicles stood inside a hotel and a mountain (moved to the open street); the fold button lay in the middle of the prayer-time card on narrow phones (now at its end); the buttons of the umrah card covered each other on phones (they wrap). Each has a test.
+
 ## Left as it is
 
 - The game's files have no OWNER / CHANGELOG lines in their headers: so in all of its files, a decision for the owner.

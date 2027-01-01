@@ -147,6 +147,26 @@ test("fades between poses are clean too: walk, stop, wave, pray, sit", async ({ 
   expect(bad).toEqual([]);
 });
 
+test("in ruku he bows on straight legs, hands at the knees, and does not look as if he lay down", async ({
+  page,
+}) => {
+  await load(page);
+  await kq(page, installBlockProbe);
+  const r = await kq(page, () => {
+    const { rig } = window.__bp.build();
+    window.KQ.Figures.pose(rig, "ruku", 0, 1);
+    rig.root.updateMatrixWorld(true);
+    const at = (k) => rig[k].getWorldPosition(new window.THREE.Vector3());
+    const [hips, head, hand, knee] = ["torso", "head", "handR", "kneeR"].map(at);
+    const rise = Math.atan2(head.y - hips.y, head.z - hips.z) * (180 / Math.PI);
+    return { rise, knee: rig.kneeR.rotation.x, hand: (hand.y - knee.y) / rig.dims.scale };
+  });
+  expect(r.rise, "the back slopes up to the head (degrees)").toBeGreaterThan(18);
+  expect(r.rise, "and it is a bow, not a nod").toBeLessThan(40);
+  expect(r.knee, "straight legs").toBeCloseTo(0, 2);
+  expect(Math.abs(r.hand), "the hooks are at the knees").toBeLessThan(0.15);
+});
+
 test("he rides and drives everything: both hooks round the bars", async ({ page }) => {
   const errors = watch(page);
   await load(page, URL + "&enter=0&hero=block");

@@ -32,8 +32,8 @@
     [-1, 1].forEach((k) => {
       const a = k * 2.15;
       const b = k * 6;
-      if (alongX) K().solid(c.colliders, x + a, z - 0.12, x + b, z + 0.12, "shop-wall");
-      else K().solid(c.colliders, x - 0.12, z + a, x + 0.12, z + b, "shop-wall");
+      if (alongX) K().solid(c.colliders, x + a, z - 0.25, x + b, z + 0.25, "shop-wall");
+      else K().solid(c.colliders, x - 0.25, z + a, x + 0.25, z + b, "shop-wall");
     });
   }
 

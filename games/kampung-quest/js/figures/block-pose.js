@@ -108,7 +108,27 @@
   /** The end of the prayer: the head turned to one side. */
   const salam = (dir) => () => Object.assign(julus(), { head: [0.04, dir * 1.1, 0] });
 
+  /** A wash: both stiff arms (or one, the other hand under it), the head and how far the body bows over the basin. */
+  const wash = (aimL, aimR, head, bow, more) =>
+    Object.assign({ aimL, aimR, twist: 1.2, head: [head, 0, 0], torso: [bow, 0, 0] }, more);
+  /** A small rub to and fro, twice a round. */
+  const rub = (p, by) => by * Math.sin(p * TAU * 2);
+
+  /** The wudu with arms that do not bend: the face comes to the hands as much as the hands to the face. */
+  const WUDU = {
+    wudu_hands: (p) =>
+      wash([-0.42, -0.34 + rub(p, 0.07), 0.84], [-0.42, -0.34 - rub(p, 0.07), 0.84], 0.2, 0.14),
+    wudu_mouth: (p) => wash([0.2, -1, 0.3], [-0.42, 0.34 + rub(p, 0.05), 0.84], 0.34, 0.12),
+    wudu_nose: (p) => wash([0.2, -1, 0.3], [-0.36, 0.48 + rub(p, 0.05), 0.8], 0.34, 0.12),
+    wudu_face: (p) =>
+      wash([-0.3, 0.44 + rub(p, 0.12), 0.85], [-0.3, 0.44 + rub(p, 0.12), 0.85], 0.3, 0.1),
+    wudu_head: (p) => wash([0.66, 0.76, rub(p, 0.3)], [0.66, 0.76, rub(p, 0.3)], 0.24, 0.06),
+    wudu_ears: (p) =>
+      wash([0.72, 0.5 + rub(p, 0.06), 0.16], [0.72, 0.5 + rub(p, 0.06), 0.16], 0.1, 0.02),
+  };
+
   const OWN = {
+    ...WUDU,
     idle: function (p) {
       const b = Math.sin(p * TAU);
       return {
@@ -165,7 +185,8 @@
     },
     carry: () => ({ aimL: [-0.12, -0.12, 1], aimR: [-0.12, -0.12, 1], torso: [-0.04, 0, 0] }),
     takbir: () => ({ aimL: [0.7, 0.5, 0.5], aimR: [0.7, 0.5, 0.5], twist: PI / 2, head: [0.08, 0, 0] }), // prettier-ignore
-    qiyam: () => ({ aimL: [-0.4, -0.62, 0.7], aimR: [-0.4, -0.5, 0.8], twist: 0.5, head: [0.18, 0, 0] }), // prettier-ignore
+    // the hooks meet in front of his body, the right one on top: as far across as his stiff arms go
+    qiyam: () => ({ aimL: [-0.5, -0.42, 0.76], aimR: [-0.64, -0.12, 0.76], twist: 0.5, head: [0.18, 0, 0] }), // prettier-ignore
     itidal: () => ({ aimL: [0.18, -1, 0.02], aimR: [0.18, -1, 0.02], head: [0.1, 0, 0] }),
     ruku: () => ({
       rootZ: -0.03,
@@ -176,8 +197,8 @@
     }),
     sujud: (p, d) =>
       kneel(
-        { torso: [d.sujud || 1.5, 0, 0], head: [-0.1, 0, 0], aimL: [0.5, 0.35, 0.8], aimR: [0.5, 0.35, 0.8], rootZ: -0.06 }, // prettier-ignore
-        0.12,
+        { torso: [d.sujud || 1.5, 0, 0], head: [-0.1, 0, 0], aimL: [0.5, 0.72, 0.36], aimR: [0.5, 0.72, 0.36], rootZ: -0.06 }, // prettier-ignore
+        HIP_MOST - 0.02 - (d.sujud || 1.5), // the thighs lean along, or the body would stop at the laps with the head in the air
       ),
     julus,
     salam_r: salam(-1),
@@ -378,7 +399,7 @@
   function sujudBend(rig) {
     const d = rig.dims;
     if (d.sujud) return;
-    let [lo, hi] = [1.1, 1.75];
+    let [lo, hi] = [1.1, 2.1];
     for (let i = 0; i < 18; i += 1) {
       d.sujud = (lo + hi) / 2;
       const P = OWN.sujud(0, d);

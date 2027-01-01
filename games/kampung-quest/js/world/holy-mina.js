@@ -86,10 +86,11 @@
       [226, -201, 298, -119],
     ].forEach((f) => B.aabb("dirt", f[0], 0.02, f[1], f[2], 0.07, f[3], 0xe6d6b4));
     [251.5, 273.5, 295].forEach((x) => {
-      for (let z = -88; z < 66; z += 38) K().lamp(B, c, x, z, 7);
-      for (let z = -125; z > -200; z -= 38) K().lamp(B, c, x, z, 7);
+      // a metre aside: the aisle's walkway runs along x
+      for (let z = -88; z < 66; z += 38) K().lamp(B, c, x + 1, z, 7);
+      for (let z = -125; z > -200; z -= 38) K().lamp(B, c, x + 1, z, 7);
     });
-    busStop(c, 252, -96);
+    busStop(c, 255.7, -96); // east of the aisle walkway at x = 251.5
     signs(c);
   }
 
@@ -115,6 +116,7 @@
     B.aabb("whitePlaster", x - 3.3, 0, z - 1, x + 3.3, 0.12, z + 1.4, 0xf4efe2);
     P.Env.put(B, "shuttle_stop", x, 0.12, z, Math.PI);
     K().bench(B, x - 2.2, z + 0.5, x + 2.2, z + 1.1, 0.55, 0.12);
+    K().solid(c.colliders, x - 3.3, z + 0.5, x + 3.3, z + 1.2, "bench"); // and the shelter's back
   }
 
   /** A squashed cylinder (an oval in plan): centre, height, half-widths along x and z. */

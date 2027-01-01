@@ -24,7 +24,7 @@
   /** The two-deck tower of the Hijaz garden: up the rope net, over the bridge, down the slide towards +z. */
   const TOWER = {
     model: "play_tower",
-    boxes: [[-2.6, -1, 2.5, 1], [1.2, 1, 2, 3.6]],
+    boxes: [[-2.6, -1, 2.5, 1], [1.2, 1, 2, 3.6], [-2.4, 1, -0.8, 1.6]],
     up: [pt(-1.6, 0, 2.5), pt(-1.6, 0.05, 2.0), pt(-1.6, 1.3, 0.62)],
     climb: "climb",
     over: [pt(-1.6, 1.3, 0.62), pt(-1.4, 1.3, 0.1), pt(-0.8, 1.29, 0), pt(0.8, 1.29, 0), pt(1.6, 1.3, 0.1), pt(1.6, 1.32, 0.55)],

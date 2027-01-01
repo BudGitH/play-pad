@@ -1,7 +1,7 @@
 /* Kampung Quest — trees, shrubs and table sets as instanced meshes (KQ.WorldParts.Trees).
    Rain trees (wide umbrella canopy on a branching trunk) fill the park and mosque grounds;
    smaller street trees line the grass verges. Canopies are clusters of noise-displaced blobs
-   with a leaf texture and per-instance tints. Shrubs are the density-scaled decoration. */
+   with a leaf texture and per-instance tints. Shrubs are solid and drawn on every tier. */
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
@@ -176,8 +176,8 @@
     return { trunk: trunks[0] };
   }
 
-  /** Shrub blobs (decoration, density-scaled on lower tiers, no colliders). */
-  function shrubs(group, mats, spots) {
+  /** Shrub blobs. Every one is solid, so every one is drawn on every tier (no `userData.density`). */
+  function shrubs(group, mats, spots, colliders) {
     const list = spots.map((p, i) => {
       const r = P.rng(i * 7 + 1);
       const k = p.s || 1;
@@ -192,9 +192,12 @@
         color: r() < 0.5 ? 0xd8eac0 : 0xffffff,
       };
     });
+    list.forEach((q) => {
+      const h = q.sx;
+      P.collide(colliders, q.x - h, q.x + h, q.z - h, q.z + h, "shrub");
+    });
     const im = P.instanced(blobGeo(), mats.hedge || mats.leaf, list);
     im.name = "shrubs";
-    im.userData.density = true;
     group.add(im);
     return im;
   }
@@ -223,9 +226,14 @@
       const top = t.stone ? 0x9da3a6 : 0xf3f1ec;
       tops.push({ x: t.x, y: 0.86, z: t.z, sx: 1, sy: 1, sz: 1, color: top });
       legs.push({ x: t.x, y: 0.5, z: t.z, color: t.stone ? 0x8d9396 : 0x6f757a });
-      for (let k = 0; k < 4; k++) stools.push(stool(t, k));
+      const round = t.stone ? 0.2 : 0.23; // how far its round seats reach (game/seats.js)
       P.collide(colliders, t.x - 0.75, t.x + 0.75, t.z - 0.75, t.z + 0.75, "table");
-      colliders[colliders.length - 1].stool = t.stone ? 0.2 : 0.23; // how far its round seats reach (game/seats.js)
+      colliders[colliders.length - 1].stool = round;
+      for (let k = 0; k < 4; k++) {
+        const s = stool(t, k);
+        stools.push(s);
+        P.collide(colliders, s.x - round, s.x + round, s.z - round, s.z + round, "stool");
+      }
     });
     const mat = mats.paint;
     const g1 = P.cached("ttop", () => new THREE.CylinderGeometry(0.62, 0.62, 0.07, 24));

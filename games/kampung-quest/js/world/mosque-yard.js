@@ -217,8 +217,10 @@
     trough(B, w.x0 + 0.2, w.x1 - 0.2, w.z0 + 0.25, 0.45, fy);
     B.aabb("dark", w.x0 + 0.2, fy, w.z0 + 0.74, w.x1 - 0.2, fy + 0.03, w.z0 + 1.0, 0x8a969a); // drain grate
     B.aabb("terrazzo", w.x0 - 0.3, 3.0, w.z0 - 0.3, w.x1 + 0.3, 3.25, w.z1 + 0.8, 0xe9e4d8); // casts no shadow: the floor below stays bright
-    for (let x = w.x0; x <= w.x1 + 0.01; x += (w.x1 - w.x0) / 4)
+    for (let x = w.x0; x <= w.x1 + 0.01; x += (w.x1 - w.x0) / 4) {
       B.box("plaster", x, fy + 1.43, w.z1 + 0.4, 0.3, 2.86, 0.3, S().WALL);
+      P.collide(ctx.colliders, x - 0.15, x + 0.15, w.z1 + 0.25, w.z1 + 0.55, "column");
+    }
     P.collide(ctx.colliders, w.x0, w.x1, w.z0 - 0.3, w.z0 + 0.72, "wudu-wall");
     const spots = tapSpots(TAPS, w.x0, w.x1, w.z0, "men");
     drawTaps(B, spots, w.z0 + 0.25);

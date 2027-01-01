@@ -86,6 +86,7 @@
     c.B.box("marble", a.x, 12.5, a.z, 1.6, 5, 1.6, 0xf6f2e6);
     c.B.box("marble", a.x, 15.3, a.z, 1.0, 0.6, 1.0, 0xe2bd62);
     K().solid(c.colliders, a.x - 7, a.z - 7, a.x + 7, a.z + 7, "rock");
+    K().solid(c.colliders, a.x - 1.4, a.z - 12.9, a.x + 1.4, a.z - 7, "rock"); // the stair is to look at, not to climb
     c.B.aabb("tiles", a.x - 4, 0.02, a.z - 20, a.x + 4, 0.08, a.z - 12.5, 0xcfc6ae);
   }
 

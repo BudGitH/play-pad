@@ -221,6 +221,20 @@
     return w > 1.4 && w < 1.6 && d > 1.4 && d < 1.6;
   }
 
+  /** How far behind a stool one steps up to it, a body's radius, and how far from the table's middle a sitter comes in by the side (m). */
+  const STEP_UP = 0.7;
+  const BODY_R = 0.28;
+  const SIDE_R = 1.25;
+
+  /** A stool with something behind it (the back rail of a stone table) is sat on from its side. */
+  function sideEntry(world, s) {
+    const bx = s.x - Math.sin(s.heading) * STEP_UP;
+    const bz = s.z - Math.cos(s.heading) * STEP_UP;
+    if (!G.Collide || !G.Collide.blockedAt(world.colliders, bx, bz, BODY_R)) return;
+    const a = Math.atan2(s.z - s.table.z, s.x - s.table.x) + Math.PI / 4; // between two stools
+    s.approach = { x: s.table.x + Math.cos(a) * SIDE_R, z: s.table.z + Math.sin(a) * SIDE_R };
+  }
+
   /** All seats in the world: [{ x, z, y, heading, taken }]. */
   function build(world) {
     const seats = [];
@@ -237,7 +251,10 @@
     G.Seats.rejected.length = 0;
     // while the town streams most of its hedges are still to come: `recheck` looks when all of them stand
     const real = KQ.WorldParts && KQ.WorldParts.Stream.pending() ? seats : validated(world, seats);
-    real.forEach((s) => (s.taken = null));
+    real.forEach(function (s) {
+      s.taken = null;
+      if (s.kind === "stool") sideEntry(world, s);
+    });
     return real;
   }
 

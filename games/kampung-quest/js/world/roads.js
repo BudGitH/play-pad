@@ -93,7 +93,7 @@
   }
 
   /** Zebra stripes, zig-zag approach lines and a Belisha beacon each side. */
-  function crossing(B, L, c) {
+  function crossing(B, L, c, colliders) {
     const r = L.road.half;
     const along = (a, b) => (c.axis === "x" ? [c.at + a, b] : [b, c.at + a]);
     for (let s = -r + 0.35; s < r - 0.3; s += 1.0) {
@@ -103,8 +103,8 @@
     }
     zigzags(B, c, r);
     [-1, 1].forEach((side) => {
-      const p = along(-2.2, side * (r + 0.9));
-      beacon(B, p[0], p[1]);
+      const p = along(-2.2, side * (r + 0.75));
+      beacon(B, p[0], p[1], colliders);
     });
   }
   /** Paint the zig-zag no-parking marks either side of a zebra crossing. */
@@ -123,7 +123,8 @@
     });
   }
   /** Singapore-style Belisha beacon: black/white striped pole, amber globe. */
-  function beacon(B, x, z) {
+  function beacon(B, x, z, colliders) {
+    P.collide(colliders, x - 0.07, x + 0.07, z - 0.07, z + 0.07, "post");
     for (let i = 0; i < 6; i++)
       B.cyl("paint", x, 0.3 + i * 0.4, z, 0.06, 0.4, 10, i % 2 ? 0x1b1b1b : 0xf4f4f0);
     B.geo(
@@ -166,7 +167,7 @@
     carriageways(B, L);
     sidewalks(B, L);
     laneLines(B, L);
-    L.crossings.forEach((c) => crossing(B, L, c));
+    L.crossings.forEach((c) => crossing(B, L, c, ctx.colliders));
     lamps(B, L, ctx.lamps, ctx.colliders);
   }
 

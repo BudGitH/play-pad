@@ -125,7 +125,9 @@
       out.push(hill(x, z, w0 + r() * 30, h0 + r() * 26, 1 + (out.length % 3)));
     r(); // (the draws of the hill that stood where the Hijaz quarter is now: the others keep their shapes)
     for (let x = 140; x < 420; x += 58) add(jit(x, 14), -285 - r() * 20, 70, 36); // north of the strip
-    for (let z = -230; z < 500; z += 62) add(jit(468, 12), z, 66, 40); // east of strip and leg
+    // east of strip and leg; beside Madinah (x from 520) they are narrower: a foot would lie across its west road
+    const beside = (z) => z > -110 && z < 80;
+    for (let z = -230; z < 500; z += 62) add(jit(468, 12), z, beside(z) ? 40 : 66, 40);
     for (let x = 400; x > 180; x -= 60) add(jit(x, 14), 515 + r() * 20, 76, 40); // beyond Arafah
     for (let z = 352; z < 480; z += 60) add(jit(126, 12), z, 66, 38); // west of the leg
     out.push(hill(173, 277, 46, 48, 2), hill(158, 205, 34, 26, 1)); // the railway's tunnel, and north of it

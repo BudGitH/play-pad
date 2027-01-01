@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: holy-desert.js
  * PURPOSE: Desert dressing for the Haramain cities (KQ.WorldParts.HolyDesert): scattered dry scrub
- *          (instanced), boulders (instanced, with a collider when big enough to block), and a
+ *          (instanced), boulders (instanced, solid when big enough to block), and a
  *          sample helper that keeps all of it off roads, plazas, buildings and the paths.
  * BUSINESS CONTEXT: owner feedback "Makkah outside the Haram: desert ground, rocky hills, date
  *   palms": bare sand reads as a flat sheet; scrub and stones give it scale and life.
@@ -10,7 +10,6 @@
 (function (KQ) {
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
-  const K = () => P.HolyKit;
   const TAU_HALF = Math.PI;
 
   /** A dry shrub: three flattened lumps in olive / khaki, vertex coloured. */
@@ -82,7 +81,7 @@
 
   /**
    * Scatter shrubs and boulders over a city's play bounds `b` and the desert ring outside it.
-   * `free` is the city's lot test (holy-lots.js). Boulders in the play area get colliders.
+   * `free` is the city's lot test (holy-lots.js). The boulders are solid (holy-rocks.js).
    */
   function dress(c, group, mats, free, b, seed) {
     const inBounds = (x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
@@ -100,11 +99,8 @@
       group,
       mats,
       bo.map((p) => Object.assign(p, { s: 0.5 + p.s * 0.9 })),
+      c.colliders,
     );
-    bo.forEach((p) => {
-      if (inBounds(p.x, p.z) && p.s > 0.7)
-        K().solid(c.colliders, p.x - p.s, p.z - p.s, p.x + p.s, p.z + p.s, "rock");
-    });
     return { scrub: sc.length, boulders: bo.length };
   }
 

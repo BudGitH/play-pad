@@ -67,6 +67,10 @@
     const z = KQ.HOLY.makkah.zamzam;
     put(c, "zamzam_station", z.x, 0.1, z.z);
     K().solid(c.colliders, z.x - 3.4, z.z - 1.6, z.x + 3.4, z.z - 0.4, "counter");
+    // the canopy's front posts, trimmed on the east where the walkway passes
+    [-3.5, 3.25].forEach((d) =>
+      K().solid(c.colliders, z.x + d - 0.17, z.z + 0.4, z.x + d + 0.17, z.z + 1, "post"),
+    );
     [-33, -11, 11, 33].forEach((at) => {
       put(c, "zamzam_coolers", -58.7, 0.1, at, Math.PI / 2);
       K().solid(c.colliders, -59.2, at - 1.1, -58.3, at + 1.1, "counter");
@@ -158,7 +162,15 @@
   /** Outer walls with the gate opening on the north side (x -8..8), faced with modelled panels. */
   function outer(c) {
     const wl = (x0, z0, x1, z1) =>
-      K().wall(c.B, c, { x0, z0, x1, z1, y1: 14.6, t: 1.6, key: "whitePlaster" });
+      K().wall(c.B, c, { x0, z0, x1, z1, y1: 14.6, t: 1.6, key: "whitePlaster", free: true });
+    // one collider a run, out to the face of the panels
+    [
+      [-61.2, -59.2, -8, -57.2],
+      [8, -59.2, 61.2, -57.2],
+      [-61.2, 57.2, 61.2, 59.2],
+      [-61.2, -58, -59.2, 58],
+      [59.2, -58, 61.2, 58],
+    ].forEach(([x0, z0, x1, z1]) => K().solid(c.colliders, x0, z0, x1, z1, "mosque-wall"));
     wl(-60, -58, -8, -58);
     wl(8, -58, 60, -58);
     wl(-60, 58, 60, 58);
@@ -174,7 +186,7 @@
   /** The great gate: a tall arch of two-coloured stone in a carved front, seen from the plaza and from the court. */
   function gate(c) {
     put(c, "haram_gate", 0, 0.02, -58, Math.PI);
-    [-1, 1].forEach((s) => K().solid(c.colliders, s * 4.6, -59.8, s * 8, -56.2, "mosque-wall"));
+    [-1, 1].forEach((s) => K().solid(c.colliders, s * 4.6, -60.2, s * 8, -55.8, "mosque-wall"));
   }
 
   /** Safa and Marwa: rocky marble-clad mounds at the two ends of the lane, with arched windows. */
@@ -184,6 +196,7 @@
       const z = s * 42;
       B.aabb("marble", 39, 0.1, z - 2.4, 46, 0.6, z + 2.4, 0xd8d0c0);
       B.aabb("marble", 40, 0.6, z - 1.8, 45, 1.2, z + 1.8, 0xc9c0ae);
+      K().solid(c.colliders, 39, z - 2.4, 46, z + 2.4, "rock"); // clear of the sa'i turn at z = ±39.2
       put(c, "safa_rock", 42.5, 1.15, z + s * 1.0, s > 0 ? Math.PI : 0, { s: [0.85, 1, 0.75] });
       put(c, "haram_bay", 42.7, 0, s * 43.9, 0, { s: [1.27, 1, 0.6] });
       B.cyl("greenLight", 42.7, 3.7, s * 43.45, 0.2, 0.2, 8, 0xffffff);
@@ -239,8 +252,9 @@
     for (let i = 0; i < 10; i += 1) {
       const a = (i / 10) * Math.PI * 2 + 0.3;
       const x = Math.cos(a) * 33;
-      const z = Math.sin(a) * 36;
+      const z = Math.sin(a) * 36 - (i === 7 ? 0.9 : 0); // that one stands clear of the walk along z = -36
       put(c, "haram_lamp", x, 0.02, z, a);
+      K().solid(c.colliders, x - 0.45, z - 0.45, x + 0.45, z + 0.45, "post");
       c.lamps.push({ x, y: 9.8, z });
     }
   }

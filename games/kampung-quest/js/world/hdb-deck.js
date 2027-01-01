@@ -57,15 +57,18 @@
     stones.forEach((t) => {
       B.plane("decal", t.x, 0.141, t.z, 3.4, 3.4, [-Math.PI / 2, 0, 0], tiles);
       B.plane("decal", t.x, 0.9, t.z, 0.82, 0.82, [-Math.PI / 2, 0, 0], chess);
-      [0, 2].forEach((k) => backRail(B, t, (k / 4) * Math.PI * 2 + Math.PI / 4));
+      [0, 2].forEach((k) => backRail(B, ctx, t, (k / 4) * Math.PI * 2 + Math.PI / 4));
     });
   }
   /** The steel back rail behind one stool (angle a around the table): two posts on the floor, two rails, clear of the seat. */
-  function backRail(B, t, a) {
+  function backRail(B, ctx, t, a) {
     const r = P.STOOL_R + 0.32;
     const x = t.x + Math.cos(a) * r;
     const z = t.z + Math.sin(a) * r;
     const ry = -a - Math.PI / 2;
+    const hx = Math.abs(Math.sin(a)) * 0.25 + 0.02; // the rail runs across the line to the table
+    const hz = Math.abs(Math.cos(a)) * 0.25 + 0.02;
+    P.collide(ctx.colliders, x - hx, x + hx, z - hz, z + hz, "rail");
     [0.72, 0.95].forEach((y) => B.box("metal", x, y, z, 0.5, 0.04, 0.03, 0xc9ced3, ry));
     [-0.23, 0.23].forEach((d) => {
       const px = x - Math.sin(a) * d;
@@ -121,12 +124,13 @@
   }
 
   /** Downpipes at the two corridor-side corners, ground to roof. */
-  function downpipes(B, f) {
+  function downpipes(B, f, ctx) {
     const b = f.b;
     const z = f.zc - f.s * 0.12;
-    [b.x0 + 0.1, b.x1 - 0.1].forEach((x) =>
-      B.cyl("paint", x, (f.top + 1) / 2, z, 0.075, f.top + 1, 8, 0xf2efe8),
-    );
+    [b.x0 + 0.1, b.x1 - 0.1].forEach((x) => {
+      B.cyl("paint", x, (f.top + 1) / 2, z, 0.075, f.top + 1, 8, 0xf2efe8);
+      P.collide(ctx.colliders, x - 0.08, x + 0.08, z - 0.08, z + 0.08, "post");
+    });
   }
 
   /** A community unit (RC centre / kindergarten) closing one end of the deck. */
@@ -212,7 +216,7 @@
     tableSets(B, stones, ctx);
     drains(B, f, ctx);
     coreFittings(B, f, ctx);
-    downpipes(B, f);
+    downpipes(B, f, ctx);
     planters(B, f, ctx);
     if (f.b.id !== "block_c") bikeRack(B, f, ctx);
     const c = CENTRES[f.b.id];

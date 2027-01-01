@@ -204,9 +204,10 @@ for (const [what, lost] of Object.entries(LOST))
  * (docs: features/kampung-quest-startup/requirements.md); raise it only with a measured reason.
  */
 const BUDGET = {
+  // PLAY-048: +20 KB of code (0.4 %): solid boxes and the place to pray are needed from the first step on
   // PLAY-042: 350 KB went from code to models (Dani's body and the helmets are fetched beside them), fewer corners
-  kampung: { codeKB: 5550, modelKB: 4350, photoKB: 1000, titleKB: 220, corners: 640000 },
-  haramain: { codeKB: 5550, modelKB: 3850, photoKB: 1200, titleKB: 220, corners: 285000 },
+  kampung: { codeKB: 5570, modelKB: 4350, photoKB: 1000, titleKB: 220, corners: 640000 },
+  haramain: { codeKB: 5570, modelKB: 3850, photoKB: 1200, titleKB: 220, corners: 285000 },
 };
 
 /** What was fetched and what stands when Start is there. */

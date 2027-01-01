@@ -107,6 +107,11 @@
     put(B, "masjid_gelam", m.x, 0.1, m.z, PI / 2);
     P.MosqueYard.openDoor(B, { x: m.x1 + 0.12, y: 0.58, z: m.z, w: 2.6, h: 3.4, rot: PI / 2 });
     K().col(ctx, m.x0, m.x1 + 0.4, m.z0, m.z1, "mosque-wall");
+    // the porch is stepped up on to, and the two open leaves of the door stand on it
+    B.floors.push({ minX: m.x1 + 0.4, maxX: m.porch.x - 0.7, minZ: m.z - 3.4, maxZ: m.z + 3.4, y: 0.55 }); // prettier-ignore
+    [-1.27, 1.27].forEach((o) =>
+      K().col(ctx, m.x1 + 0.4, m.x1 + 1.4, m.z + o - 0.07, m.z + o + 0.07, "rail"),
+    );
     [-2.7, 2.7].forEach((o) =>
       [m.x1 + 0.7, m.x1 + 3.2].forEach((x) =>
         K().col(ctx, x - 0.3, x + 0.3, m.z + o - 0.3, m.z + o + 0.3, "column"),
@@ -148,7 +153,9 @@
       festoon(B, ctx, x, S.z0 + 0.1, S.z1 - 0.1);
     }
     put(B, "street_gate", S.x1 - 0.6, 0.1, (S.z0 + S.z1) / 2, PI / 2);
-    [-4, 4].forEach((o) => K().col(ctx, S.x1 - 1.2, S.x1, 30 + o - 0.5, 30 + o + 0.5, "column"));
+    [-3.7, 3.7].forEach((o) =>
+      K().col(ctx, S.x1 - 1.2, S.x1, 30 + o - 0.8, 30 + o + 0.8, "column"),
+    );
   }
 
   /** A string of lanterns from house to house across the street. */
@@ -198,8 +205,11 @@
     const h = G.heritage;
     put(B, "heritage_house", h.x, 0.06, h.z, 0);
     K().col(ctx, h.x - 9.4, h.x + 9.4, h.z - 6.2, h.z + 6.2, "shop-wall");
+    B.floors.push({ minX: h.x - 3.4, maxX: h.x + 3.4, minZ: h.z + 6.2, maxZ: h.z + 9.7, y: 0.26 }); // the porch
     [-3.2, 3.2].forEach((o) =>
-      K().col(ctx, h.x + o - 0.4, h.x + o + 0.4, h.z + 8.6, h.z + 9.4, "column"),
+      [7.3, 9].forEach((d) =>
+        K().col(ctx, h.x + o - 0.4, h.x + o + 0.4, h.z + d - 0.4, h.z + d + 0.4, "column"),
+      ),
     );
     [-1, 1].forEach((s) => {
       palm(B, ctx, h.x + s * 7.5, h.z + 11, s + 2);

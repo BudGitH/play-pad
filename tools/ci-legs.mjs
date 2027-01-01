@@ -261,6 +261,12 @@ export const LEGS = [
     steps: [kq({ "block-hero": 330, "new-rides": 200 })],
   },
   {
+    id: "solid-world",
+    name: "KQ solid things, where one prays, the prayer card",
+    // local seconds x 1.5 (2027-01-01), not measured in CI yet
+    steps: [kq({ "solid-world": 180, "prayer-place": 130, "prayer-card": 225 })],
+  },
+  {
     id: "signs",
     name: "KQ menus as signs, MRT, road help, shop hours",
     // local seconds x 1.5 (2026-12-25), not measured in CI yet

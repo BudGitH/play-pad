@@ -5,6 +5,8 @@
   "use strict";
   const P = (KQ.WorldParts = KQ.WorldParts || {});
   const TREES = [];
+  /** A sign whose lower edge is this high is walked under (between its posts). */
+  const HEAD = 1.7;
 
   /** Add a collider box. */
   const col = (ctx, x0, x1, z0, z1, kind) => P.collide(ctx.colliders, x0, x1, z0, z1, kind);
@@ -22,18 +24,24 @@
       fg: o.fg,
     });
     B.plane("csign", o.x, o.y, o.z, o.w, o.h, o.rot || 0, uv);
-    if (o.posts) signPosts(B, o);
+    if (o.posts) signPosts(B, ctx, o);
   }
 
   /** Two thin posts from the ground to a free-standing sign's lower edge, just behind its two ends. */
-  function signPosts(B, o) {
+  function signPosts(B, ctx, o) {
     const rot = o.rot || 0;
     const top = o.y - o.h / 2 + 0.05;
     [-1, 1].forEach((s) => {
       const x = o.x + s * (o.w / 2 - 0.1) * Math.cos(rot) - 0.05 * Math.sin(rot);
       const z = o.z - s * (o.w / 2 - 0.1) * Math.sin(rot) - 0.05 * Math.cos(rot);
       B.box("metal", x, top / 2, z, 0.07, top, 0.07, 0x5a6168, rot);
+      if (top >= HEAD) col(ctx, x - 0.05, x + 0.05, z - 0.05, z + 0.05, "post");
     });
+    if (top >= HEAD) return;
+    // a low board cannot be walked under: solid from post to post
+    const hx = (Math.abs(Math.cos(rot)) * o.w) / 2 + 0.05;
+    const hz = (Math.abs(Math.sin(rot)) * o.w) / 2 + 0.05;
+    col(ctx, o.x - hx, o.x + hx, o.z - hz, o.z + hz, "sign");
   }
 
   /** An emissive strip with a soft light pool (and a night halo) at ground (x, z), `y` up. */

@@ -71,7 +71,7 @@
     P.Cook.tent(B, ctx, { ...at, x: o.cx, z: o.front, s: o.s, floor: 0.1, uniform: o.bg });
   }
 
-  /** The solid bits of a stall: one side post line, the counter and the back panel. */
+  /** The solid bits of a stall: its two side post lines, the counter and the back panel. */
   function stallColliders(ctx, o, zc) {
     const { cx, front, back } = o;
     K().col(
@@ -82,6 +82,8 @@
       Math.max(back, front) + 0.1,
       "stalls",
     );
+    const [z0, z1] = [Math.min(back, front) - 0.1, Math.max(back, front) + 0.1];
+    K().col(ctx, cx + W / 2 - 0.1, cx + W / 2, z0, z1, "stalls");
     K().col(ctx, cx - W / 2, cx + W / 2, zc - 0.55, zc + 0.55, "stalls");
     K().col(ctx, cx - W / 2, cx + W / 2, back - 0.15, back + 0.15, "stalls");
   }

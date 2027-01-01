@@ -5,7 +5,7 @@
  *          against a block's face. The modules are Blender models (hotel_shop, hotel_lobby).
  * BUSINESS CONTEXT: PLAY-033 (a street you walk along should have doors and windows). Signs are generic trades,
  *   never a brand.
- * DEPENDENCIES: env-kit.js (models, boards), holy-city.js (the blocks behind).
+ * DEPENDENCIES: env-kit.js (models, boards), holy-kit.js (solid), holy-city.js (the blocks behind).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -37,6 +37,16 @@
     );
   }
 
+  /** A collider from `t0` to `t1` along a face, from just inside it to `deep` metres out. */
+  function front(c, o, t0, t1, deep) {
+    const onX = o.x0 !== undefined;
+    const face = onX ? o.z : o.x;
+    const out = face + deep * Math.round(onX ? Math.cos(o.rot) : Math.sin(o.rot));
+    const K = P.HolyKit;
+    if (onX) K.solid(c.colliders, t0, face, t1, out, "shop-wall");
+    else K.solid(c.colliders, face, t0, out, t1, "shop-wall");
+  }
+
   /**
    * Fronts along one face of a block: { x0, x1, z, rot } or { z0, z1, x, rot }, `seed` picks the shops. The middle module is
    * the hotel's entrance.
@@ -51,9 +61,12 @@
       const t = a + step * (i + 0.5);
       const x = onX ? t : o.x;
       const z = onX ? o.z : t;
-      if (i === Math.floor(n / 2)) P.Env.put(c.B, "hotel_lobby", x, 0, z, o.rot);
-      else shop(c, x, z, o.rot, o.seed + i);
+      if (i === Math.floor(n / 2)) {
+        P.Env.put(c.B, "hotel_lobby", x, 0, z, o.rot);
+        [-1, 1].forEach((s) => front(c, o, t + s * 2.1, t + s * 3, 0.8)); // the entrance's columns, short of the walkway
+      } else shop(c, x, z, o.rot, o.seed + i);
     }
+    front(c, o, a - 0.55, a + len + 0.55, 0.5); // out to the corner piers
   }
 
   P.HolyFronts = { along, shop, SIGNS };

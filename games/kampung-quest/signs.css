@@ -1110,6 +1110,18 @@
 #kq .kq-stepper > .kq-sheet-head .kq-sheet-title {
   font-size: 17px;
 }
+@media (orientation: portrait) and (max-width: 700px) {
+  #kq .kq-sheet-bottom .kq-stepper > .kq-sheet-head {
+    padding-top: 2px;
+    padding-bottom: 0;
+  }
+}
+/* a 360 px phone: "Wudu at the tap · step 12 of 12" stays whole */
+@media (orientation: portrait) and (max-width: 380px) {
+  #kq .kq-sheet-bottom .kq-stepper > .kq-sheet-head .kq-sheet-title {
+    font-size: 14px;
+  }
+}
 #kq .kq-stepper > .kq-sheet-head .kq-btn {
   background: transparent;
 }

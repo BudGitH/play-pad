@@ -28,7 +28,7 @@
     ["heliconia", 13.4, 52.8, 0, 1], ["heliconia", 23.8, 54.4, 1.4, 1.05], ["heliconia", 63.9, 32.3, 0.6, 0.95], ["heliconia", 51.9, 28.6, 2.2, 0.9],
     ["heliconia", 41.6, 32.4, 0.9, 1], ["heliconia", 35.2, 33, 2.4, 0.95], ["fern_nest", 51.6, 33.2, 0, 1], ["fern_nest", 63.6, 26.4, 1, 1.1],
     ["fern_nest", 35.4, 28, 2, 1], ["fern_nest", 10.4, 45.4, 0.7, 1], ["bougainvillea", 13.3, 50.2, 0.2, 0.9], ["bougainvillea", 23.7, 50.2, 1.8, 0.9],
-    ["bougainvillea", 55.2, 17.2, 0.8, 0.8], ["bougainvillea", 64.8, 17.2, 2.6, 0.8], ["bougainvillea", -22, 30, 1.1, 0.9], ["bougainvillea", -22, 41.4, 2.9, 0.9],
+    ["bougainvillea", 55.2, 17.2, 0.8, 0.8], ["bougainvillea", 64.8, 17.2, 2.6, 0.8], ["bougainvillea", -22.1, 30, 1.1, 0.9], ["bougainvillea", -22.1, 41.4, 2.9, 0.9],
     ["heliconia", 11.4, -34.6, 0.4, 1], ["heliconia", 40.6, -34.2, 1.7, 1], ["fern_nest", 43.8, -42.6, 0.3, 1], ["fern_nest", 67.4, -39.4, 1.3, 1],
   ]; // prettier-ignore
   /** Trunk radius of the plants that stop a walker. */

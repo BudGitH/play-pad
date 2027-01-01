@@ -145,9 +145,15 @@
   function teleport(poiId) {
     const poi = S().world.pois[poiId];
     if (!poi) return false;
-    const x = poi.pos.x - Math.sin(poi.facing) * 1.2;
-    const z = poi.pos.z - Math.cos(poi.facing) * 1.2;
-    const free = G.Collide.freeSpot(S().world.colliders, x, z, G.Player.RADIUS);
+    const back = (d) => ({
+      x: poi.pos.x - Math.sin(poi.facing) * d,
+      z: poi.pos.z - Math.cos(poi.facing) * d,
+    });
+    const { colliders } = S().world;
+    const open = (p) => !G.Collide.blockedAt(colliders, p.x, p.z, G.Player.RADIUS);
+    // a step back from the place, or as far as the nearest stool lets one
+    const at = [1.2, 0.9, 0.6, 0.3, 0].map(back).find(open) || back(1.2);
+    const free = G.Collide.freeSpot(colliders, at.x, at.z, G.Player.RADIUS);
     G.Player.place(S().player, free.x, free.z, poi.facing, S().world.heightAt);
     G.Camera.snapBehind(poi.facing);
     G.Loop.step(100);

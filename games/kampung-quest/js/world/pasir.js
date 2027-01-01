@@ -171,6 +171,7 @@
     wall(-9, -15, 9, -3.6);
     [-2, 2].forEach((d) => wall(d - 0.5, -0.8, d + 0.5, 0.05));
     [-5.65, 5.65].forEach((d) => wall(d - 0.35, -3.6, d + 0.35, 0.05));
+    [-0.97, 0.97].forEach((d) => wall(d - 0.05, -3.6, d + 0.05, -2.6)); // the open leaves of the door
     wall(-9.7, -3.9, -6.3, -0.5);
     [-8.6, 8.6].forEach((d) => {
       K().planter(B, ctx, x + d - 1.9, -9.6, x + d + 1.9, -8.4, 0xffffff);

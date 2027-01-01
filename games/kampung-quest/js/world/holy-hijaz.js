@@ -43,6 +43,9 @@
   ];
   /** Where a model's shops stand, across its front (the board hangs on the sign panel). */
   const SHOP_AT = { a: [-1.58, 1.58], b: [], c: [-1.95] };
+  /** Where the folded shutters of those shops stand out of the front (u), and how far they reach (m). */
+  const LEAVES_AT = { a: [-3.08, 0, 3.08], b: [], c: [-3.45, -0.45] };
+  const LEAF_OUT = 0.7;
   const GOODS = ["spice_sacks", "pottery_row", "rug_stack"];
 
   /** Local (across, out of the front) of a house to world x, z. */
@@ -101,6 +104,14 @@
     });
   }
 
+  /** The folded shutters beside the shops of a house are solid. */
+  function shutters(c, h) {
+    LEAVES_AT[h.kind].forEach(function (u) {
+      const [a, b] = [at(h, u - 0.2, 0), at(h, u + 0.2, LEAF_OUT)];
+      K().solid(c.colliders, a.x, a.z, b.x, b.z, "shop-wall");
+    });
+  }
+
   /** Every row of houses, one collider a row, wares under the window of the houses without a shop. */
   function houses(c) {
     let n = 0;
@@ -109,6 +120,7 @@
       const list = housesOf(row);
       list.forEach((h) => {
         house(c, h, n, shop, row.shops);
+        shutters(c, h);
         if (row.shops) shop += SHOP_AT[h.kind].length; // the ones to visit: all sixteen trades among them
         if (h.kind === "b") wares(c, h, n);
         n += 1;
@@ -232,7 +244,7 @@
     }
     put(B, "dallah", o.x, 0.24, o.z, 0);
     const k = o.island;
-    [[1, 0.42], [0.42, 1], [0.75, 0.75]].forEach(([a, b]) => K().solid(c.colliders, o.x - k * a, o.z - k * b, o.x + k * a, o.z + k * b, "fountain")); // prettier-ignore
+    [[1, 0.42], [0.42, 1], [0.75, 0.75], [0.88, 0.58], [0.58, 0.88]].forEach(([a, b]) => K().solid(c.colliders, o.x - k * a, o.z - k * b, o.x + k * a, o.z + k * b, "fountain")); // prettier-ignore
   }
 
   /* ---------------------------------------------------------------- the souq and the square ---------------------------------------------------------------- */

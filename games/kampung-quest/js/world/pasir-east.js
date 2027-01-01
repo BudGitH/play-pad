@@ -64,7 +64,7 @@
   function front(B, ctx, E) {
     put(B, "pr_east_gate", E.gate, 0, -117.5, 0);
     [-8.4, -3.2, 3.2, 8.4].forEach((d) =>
-      K().col(ctx, E.gate + d - 0.35, E.gate + d + 0.35, -119.9, -115.1, "gate"),
+      K().col(ctx, E.gate + d - 0.5, E.gate + d + 0.5, -119.9, -115.1, "gate"),
     );
     K().sign(B, ctx, { x: E.gate, y: 4.775, z: -115.1, w: 8.4, h: 1.05, text: "DOWNTOWN EAST", bg: "#e8554a" }); // prettier-ignore
     [668, 676, 706, 712].forEach((x, i) => {
@@ -147,6 +147,7 @@
     [667, 674, 706, 713].forEach((x, i) => {
       put(B, "umbrella_table", x, 0.06, -183.4, i, { c: { a: HUES[i] } });
       K().col(ctx, x - 0.6, x + 0.6, -184, -182.8, "table");
+      P.PasirWater.tableSeats(ctx, x, -183.4, i);
     });
     [663.6, 677.4, 703, 716.6].forEach((x, i) => {
       put(B, "pr_palm", x, 0, -188.4, i * 1.4, { s: 0.85 });

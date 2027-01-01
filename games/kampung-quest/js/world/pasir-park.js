@@ -124,6 +124,7 @@
         if (!open.has(c + "," + r + ",E")) wall(x0 + (c + 1) * CELL, z0 + (r + 0.5) * CELL, false);
     const flag = { x: x0 + 2.5 * CELL, z: z0 + 0.5 * CELL };
     B.cyl("paint", flag.x, 1.5, flag.z - 0.8, 0.05, 3, 8, 0xf6f3ec);
+    K().col(ctx, flag.x - 0.06, flag.x + 0.06, flag.z - 0.86, flag.z - 0.74, "post");
     B.box("paint", flag.x + 0.5, 2.65, flag.z - 0.8, 0.95, 0.6, 0.03, 0xe8432f);
     ctx.pasirMaze = { flag, open: { x: x0 + 2.5 * CELL, z: z0 + ROWS * CELL } };
     K().sign(B, ctx, { x: x0 + 1.4, y: 1.5, z: R.z1 + 0.6, w: 2.8, h: 0.66, text: "THE MAZE", sub: "Find the red flag", bg: "#8a5a34", posts: true }); // prettier-ignore
@@ -157,7 +158,7 @@
     B.floors.push({ minX: x1, maxX: x1 + 4, minZ: z - 2, maxZ: z + 2, y: 0.9 });
     const c = (a, b, p, q) => K().col(ctx, a, b, p, q, "rail");
     [-1, 1].forEach((s) => {
-      c(x0 + 0.4, x1, z + s * 1.02 - 0.09, z + s * 1.02 + 0.09);
+      c(x0 - 0.1, x1, z + s * 1.02 - 0.09, z + s * 1.02 + 0.09);
       c(x1, x1 + 4, z + s * 1.94 - 0.09, z + s * 1.94 + 0.09);
       c(x1, x1 + 0.12, z + Math.min(s * 1.06, s * 1.9), z + Math.max(s * 1.06, s * 1.9));
     });
@@ -212,7 +213,15 @@
     [[562.4, -243.6], [562.4, -198], [562.4, -147.6], [656.8, -243.6], [656.8, -202], [656.8, -142], [727.4, -243.6], [727.4, -190]].forEach(([x, z]) => P.Gelam.lampPost(B, ctx, x, z)); // prettier-ignore
     put(B, "pr_bike_stand", 565.6, 0, -196, PI);
     K().col(ctx, 564.1, 567.1, -196.6, -195.4, "bikes");
-    [[556, -238], [648.4, -190], [664, -236], [732, -212]].forEach(([x, z], i) => put(B, "heliconia", x, 0, z, i)); // prettier-ignore
+    [
+      [556, -238],
+      [648.4, -190],
+      [664, -236],
+      [732, -212],
+    ].forEach(([x, z], i) => {
+      put(B, "heliconia", x, 0, z, i);
+      K().col(ctx, x - 0.9, x + 0.9, z - 0.9, z + 0.9, "plant");
+    });
   }
 
   /** Build the park. */

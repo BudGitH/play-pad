@@ -86,6 +86,9 @@
     return halos;
   }
 
+  /** How far the low wall round the map (edge.js) stands inside the bounds, in metres. */
+  const WALL_IN = 1;
+
   /** Invisible map-edge walls just outside the dressed edge (none inside: the town joins the kampung). */
   function boundary(L, colliders) {
     const b = L.bounds;
@@ -93,11 +96,13 @@
     const w = L.road.walk;
     const add = (minX, maxX, minZ, maxZ) =>
       colliders.push({ minX, maxX, minZ, maxZ, kind: "edge" });
-    add(b.x0 - 2, b.x1, b.z0 - 2, b.z0);
-    add(b.x0 - 2, b.x1, b.z1, b.z1 + 2);
-    add(b.x0 - 2, b.x0, b.z0, b.z1);
-    add(Z.x0 - 2, Z.x0, Z.z0, -w); // Pasir Ris: its quay north and south of the bridge, its hedges
-    add(Z.x0 - 2, Z.x0, w, Z.z1);
+    // the kampung and the town: on the inner face of the low wall, so nobody stands in it
+    add(b.x0 - 2, b.x1, b.z0 - 2, b.z0 + WALL_IN);
+    add(b.x0 - 2, b.x1, b.z1 - WALL_IN, b.z1 + 2);
+    add(b.x0 - 2, b.x0 + WALL_IN, b.z0, b.z1);
+    // Pasir Ris: its quay north and south of the bridge (from the end of the bridge's rails), its hedges.
+    add(b.x1 - 4.2, Z.x0, Z.z0, -w);
+    add(b.x1 - 4.2, Z.x0, w, Z.z1);
     add(Z.x0 - 2, Z.x1 + 2, Z.z1 - 0.9, Z.z1 + 2);
     add(Z.x1 - 0.9, Z.x1 + 2, Z.z0, Z.z1);
   }

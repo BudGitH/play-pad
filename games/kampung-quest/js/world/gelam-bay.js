@@ -171,12 +171,15 @@
   }
 
   /** The far shore south of Pasir Ris (its ground is pasir-shore.js): the stone edge, the hotel, the museum, the wheel, garden trees. */
-  function farShore(B, L) {
+  function farShore(B, ctx, L) {
     const F = L.gelam.far;
     const { zone: Z, edge: E } = L.pasir;
     B.aabb("concrete", F.x0 - 1.5, -2, E.north, F.x0, 0.15, 480, 0xcfc9bd);
     B.aabb("paving", F.x0, 0, Z.z1 + 1, F.x0 + 10, 0.1, 180, 0xefe6d6);
     put(B, "bay_hotel", F.x0 + 30, 0, 62, -PI / 2);
+    // the feet of two of its towers reach north of the hedge, where people can walk up to them
+    K().col(ctx, 491.9, 497.5, 25.7, 28.9, "tower");
+    K().col(ctx, 505.5, 510.8, 25.7, 28.9, "tower");
     put(B, "bay_museum", F.x0 + 20, 0, 104, 0.4);
     put(B, "bay_wheel", F.x0 + 16, 0, 148, -PI / 2);
     [176, 186, 195, 206, 218].forEach((z, i) =>
@@ -243,7 +246,7 @@
     boats(B, ctx, L);
     bridge(B, ctx, L);
     footings(B, L);
-    farShore(B, L);
+    farShore(B, ctx, L);
     const sea = water(L);
     const boat = ferry(kit, L);
     const group = new THREE.Group();

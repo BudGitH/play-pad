@@ -31,6 +31,7 @@
       t: 1.2,
       color: STONE,
       key: "whitePlaster",
+      free: true,
     });
     const alongX = o.z0 === o.z1;
     const len = alongX ? o.x1 - o.x0 : o.z1 - o.z0;
@@ -41,6 +42,10 @@
       const z = alongX ? o.z0 + o.side * 0.6 : o.z0 + t;
       P.Env.put(c.B, "nabawi_wall", x, 0, z, o.rot, { s: [len / n / 7, 1, 1] });
     }
+    // one collider, from the inner face to the front of the panels
+    const [a, b] = [-0.6 * o.side, o.side];
+    if (alongX) K().solid(c.colliders, o.x0 - 1, o.z0 + a, o.x1 + 1, o.z0 + b, "mosque-wall");
+    else K().solid(c.colliders, o.x0 + a, o.z0, o.x0 + b, o.z1, "mosque-wall");
   }
 
   /** The north portico: an arcade of two-coloured arches (the entrances), with piers as colliders. */
@@ -106,7 +111,7 @@
         K().solid(c.colliders, x - 0.6, z - 0.6, x + 0.6, z + 0.6, "post");
       });
     }
-    for (let x = 556; x <= 644; x += 22) K().lamp(B, c, x, -90, 7);
+    for (let x = 557.5; x <= 646; x += 22) K().lamp(B, c, x, -90, 7); // off the walk line at x = 600
   }
 
   /** Build the outside of the Prophet's Mosque. */

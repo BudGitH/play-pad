@@ -291,6 +291,13 @@
     return free / len;
   }
 
+  /** How much of the arm of a shot not yet taken would be free (1 = all of it), in the world of the last frame. */
+  function share(frame) {
+    if (!C.seen) return 1;
+    const o = Object.assign({}, C.seen, { groundY: frame.target.y });
+    return freeShare(clampFrame(frame), frame.yaw, o);
+  }
+
   /**
    * The direction nearest to the shot's own from which nothing stands between the camera and the hero; where no
    * direction is quite free (a small bedroom) the one with the most room.
@@ -352,6 +359,7 @@
    */
   function update(dt, o, snap) {
     const free = !C.frame;
+    C.seen = o;
     seekOpen(o);
     if (free) seekRoom(o.pos, o);
     const taken = G.Input.takeLook();
@@ -379,6 +387,7 @@
   G.Camera = {
     init,
     update,
+    share,
     state: C,
     DRAG,
     /** The figure scale a scripted shot's `dist` and `lift` are multiplied by (they are written for a 1 m figure). */

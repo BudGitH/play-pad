@@ -133,6 +133,10 @@
     const m = a.mosque.hallSpot;
     add("prayer_spot", "mosque_hall", m.x, m.z, "Pray");
     add("prayer_spot_women", "mosque_hall", -38, -22.5, "Pray");
+    P.PorchWudu.list(P.LAYOUT).forEach((s) => {
+      add(s.id, s.poi, s.x, s.z, s.water ? "Take wudu" : "Pray");
+      if (s.water) list[list.length - 1].water = s.water;
+    });
     add("minimart_till", "minimart", a.mart.till.x, a.mart.till.z - 0.4, "Pay at the till");
     add("barber_chair", "barber", a.barber.chair.x, a.barber.chair.z - 0.7, "Sit for a haircut");
     add("clinic_desk", "clinic", a.clinic.desk.x, a.clinic.desk.z - 0.5, "Clinic check-up");

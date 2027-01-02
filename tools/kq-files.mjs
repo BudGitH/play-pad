@@ -13,7 +13,7 @@ const JS = resolve(import.meta.dirname, "../games/kampung-quest/js");
 const OUT = join(JS, "data/file-tables.js");
 /** The files that js/data/files.js loads by itself (they have no script tag in index.html). */
 const LATE =
-  /^(world\/env-data-\w+|figures\/(vehicle-data-\w+|vehicle-atlas-data|crowd-body-data|villager-kit-data|dani-body-data|helmet-data)|game\/effects-(passes|shaders))\.js$/;
+  /^(world\/env-data-\w+|figures\/(vehicle-data-\w+|vehicle-atlas-data|crowd-body-data|villager-kit-data|dani-body-data|helmet-data|flock-(data|pose|body))|sim\/flock(-move|-fits)?|game\/(effects-(passes|shaders)|flock(-sound)?))\.js$/;
 /** Loaded by its own code when the first visit to a shop starts (js/game/visit-show.js): no table needed at the start. */
 const NO_TABLE = new Set(["try"]);
 

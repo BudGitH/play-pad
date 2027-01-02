@@ -228,20 +228,24 @@ async function rideFrom(gate, station) {
   expect(await kq(page, (g) => window.KQ.Game.Mrt.ride(g), gate)).toBe(true);
   const seen = [];
   for (let i = 0; i < 160; i += 1) {
-    const now = await kq(page, () => {
-      for (let k = 0; k < 9; k += 1) window.__kq.step(50, true);
-      window.__kq.step(50);
-      const m = window.__kq.mrt();
-      const H = window.__kq.heroScreen();
-      return {
-        riding: m.riding,
-        phase: m.phase,
-        aboard: m.aboard,
-        chest: H.chest,
-        says: window.KQ.Game.S.world.train.screens.text(),
-        calls: window.__kq.stats().calls,
-      };
-    });
+    const now = await kq(
+      page,
+      (quiet) => {
+        for (let k = 0; k < 9; k += 1) window.__kq.step(50, true);
+        window.__kq.step(50, quiet); // every second look is drawn: 160 pictures took a slow runner over 5 minutes
+        const m = window.__kq.mrt();
+        const H = window.__kq.heroScreen();
+        return {
+          riding: m.riding,
+          phase: m.phase,
+          aboard: m.aboard,
+          chest: H.chest,
+          says: window.KQ.Game.S.world.train.screens.text(),
+          calls: window.__kq.stats().calls,
+        };
+      },
+      i % 2 === 1,
+    );
     seen.push(now);
     if (!now.riding) return seen;
   }

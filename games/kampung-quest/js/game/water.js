@@ -12,6 +12,8 @@
 (function (KQ) {
   "use strict";
   const G = (KQ.Game = KQ.Game || {});
+  /** Taps this near (m) to the big mosque's own place are its taps. */
+  const SAME_MOSQUE_M = 30;
   const S = () => G.S;
   const SIM = () => KQ.Sim.Water;
   /** The one stream mesh (built on first use) and its scroll. */
@@ -57,7 +59,11 @@
         x: target.x,
         z: target.z,
         reach: 3,
-        node: spot ? spot.node : undefined,
+        // the walking graph knows the big mosque's taps; a porch is led to by its own place
+        node:
+          spot && Math.hypot(spot.x - target.x, spot.z - target.z) < SAME_MOSQUE_M
+            ? spot.node
+            : undefined,
       },
       SIM().HINT + ". Follow the blue line!",
     );

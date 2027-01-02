@@ -762,3 +762,23 @@ test("the azan card title keeps its single full stop (the spoken sentence is bui
   const text = loadPrayerText();
   assert.equal(text.title("zohor"), "It's Zohor time! Let's go and pray.");
 });
+
+test("PLAY-049 the prayer whose own time is running: from its call until it is prayed or its time is over", () => {
+  const prayer = started();
+  assert.equal(prayer.current(), null, "subuh is behind the new game");
+  goTo(prayer, FIXTURE_TIMES.zohor);
+  const now = plain(prayer.current());
+  assert.equal(now.key, "1:zohor");
+  assert.equal(now.name, "zohor");
+  assert.ok(now.share >= 0 && now.share < 0.05);
+  prayer.startFlow("zohor");
+  assert.equal(prayer.current().key, "1:zohor", "begun is not prayed yet");
+  prayer.cancelFlow();
+  goTo(prayer, FIXTURE_TIMES.asar);
+  assert.equal(prayer.current().name, "asar", "the missed zohor is not the one of now");
+  prayer.startFlow("asar");
+  doWudu(prayer);
+  doPrayer(prayer, "asar");
+  assert.equal(prayer.current(), null);
+  assert.equal(statusOf(prayer, "zohor"), "qada");
+});

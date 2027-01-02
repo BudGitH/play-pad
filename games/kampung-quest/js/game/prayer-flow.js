@@ -65,6 +65,7 @@
     guideT: 0,
     later: false, // Pray was pressed while a scene has the hero: it starts as soon as he is free
     wayTo: null,
+    toHome: false, // the lift home counts as a place to pray as well
     strayT: 0,
     card: null,
     wui: null,
@@ -289,8 +290,9 @@
    */
   function destination() {
     const ps = S().sim.prayer.state();
-    if (ps.flow) return ps.flow.phase === "pray" ? "mosque_hall" : "mosque_wudu";
-    if (ps.due || ps.qada.length) return "mosque_wudu";
+    const near = G.PrayerPlaces.goTo;
+    if (ps.flow) return near(ps.flow.phase === "pray" ? "hall" : "wudu", F.toHome);
+    if (ps.due || ps.qada.length) return near("wudu", F.toHome);
     return F.wayTo;
   }
 
@@ -329,6 +331,7 @@
    */
   function showWay() {
     F.guide = true;
+    F.toHome = false;
     F.guideT = 0;
     collapse();
     keepFocus();
@@ -349,9 +352,23 @@
     if (pray) pray.focus({ preventScroll: true });
   }
 
+  /** The roosters are after the hero (flock.js): footprints to the nearest mosque or lift home, whichever is nearer. */
+  function lead() {
+    F.guide = true;
+    F.toHome = true;
+    F.guideT = 0;
+    computeGuide();
+  }
+
+  /** They are off: the footprints they brought go too; those the player asked for stay. */
+  function unlead() {
+    if (F.toHome) clearGuide();
+  }
+
   /** Turn the guidance trail off and remove its footprints. */
   function clearGuide() {
     F.guide = false;
+    F.toHome = false;
     F.guideDest = null;
     F.wayTo = null;
     if (S().markers) G.Markers.showTrail(S().markers, null, S().world.heightAt);
@@ -761,6 +778,8 @@
   const HARAM_M = 150;
   /** Standing this close to the hall's prayer spot (m) prays on the spot itself, in the rows. */
   const AT_SPOT_M = 3;
+  /** Taps this near (m) belong to where the hero stands. */
+  const TAPS_NEAR_M = 12;
 
   /** Metres from the hero to a place of the world (Infinity when this world has no such place). */
   function distTo(poi) {
@@ -774,6 +793,7 @@
     const hero = S().player.pos;
     const hall = menHall();
     if (KQ.region === "haramain") return U.dist(hero.x, hero.z, hall.x, hall.z) <= HARAM_M;
+    if (G.PrayerPlaces.atPorch(hero)) return true;
     return Math.min(distTo("mosque_wudu"), distTo("mosque_hall")) <= COMPOUND_M;
   }
 
@@ -911,11 +931,14 @@
       const taps = W()
         .points()
         .filter((p) => KQ.Sim.Water.usable(p, W().side()));
-      const tap = taps.find((p) => p.id.indexOf("wudu_tap_") === 0) || taps[0];
+      const far = (p) => U.dist(p.x, p.z, S().player.pos.x, S().player.pos.z);
+      const near = taps.filter((p) => far(p) < TAPS_NEAR_M).sort((a, b) => far(a) - far(b))[0]; // on a porch, say
+      const tap = near || taps.find((p) => p.id.indexOf("wudu_tap_") === 0) || taps[0];
       G.Player.place(S().player, tap.x, tap.z, tap.heading, world.heightAt);
       openWudu(tap);
     } else {
-      G.Player.place(S().player, HALL_SPOT.x, HALL_SPOT.z, HALL_SPOT.heading, world.heightAt);
+      if (!G.PrayerPlaces.atPorch(S().player.pos))
+        G.Player.place(S().player, HALL_SPOT.x, HALL_SPOT.z, HALL_SPOT.heading, world.heightAt);
       openPray(G.PrayerPlace.near(heroHere()));
     }
     G.UI.toast(
@@ -1030,6 +1053,8 @@
     inCompound,
     openDayCard,
     showWay,
+    lead,
+    unlead,
     collapse,
     resume,
     refit,

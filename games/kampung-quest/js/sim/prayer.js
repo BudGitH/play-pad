@@ -635,6 +635,18 @@
     });
   }
 
+  /**
+   * The prayer whose own time is running and that is not prayed yet: { key (day and name), name, share (0..1 of its time
+   * that is over) }, or null. A missed prayer is never it, nor one that was begun and left until its time was over.
+   */
+  function current(S) {
+    const open = (e) => e.status === "due" || e.status === "in-progress";
+    const e = S.entries.find((it) => open(it) && S.now >= it.startAbs && S.now < it.endAbs);
+    if (!e) return null;
+    const share = (S.now - e.startAbs) / (e.endAbs - e.startAbs);
+    return { key: e.day + ":" + e.name, name: e.name, share };
+  }
+
   /** The full public tracker state for the HUD and tests: strip, qada, due, current / next, flow. */
   function stateOf(S) {
     const day = Math.floor(S.now / DAY) + 1;
@@ -791,6 +803,7 @@
       nextWuduStep: () => nextStep(S, "wudu"),
       nextPrayStep: () => nextStep(S, "pray"),
       due: () => dueName(S),
+      current: () => current(S),
       isBlockingMissions: () => isBlocking(S),
       snapshot: () => snapshot(S),
       restore: (raw) => restore(S, raw),

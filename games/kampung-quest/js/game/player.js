@@ -223,6 +223,7 @@
    * rate to the speed.
    */
   function animate(P, dt, move) {
+    const as = (name) => (P.panic ? KQ.Figures.PANIC[name] : name); // the roosters are after the hero (flock.js)
     if (P.forcedPose) {
       P.anim.play(P.forcedPose, 0.35);
       P.anim.setRate(1);
@@ -230,13 +231,13 @@
       P.anim.play("jump", 0.08);
       P.anim.setRate(1);
     } else if (P.speed < 0.15) {
-      P.anim.play("idle", 0.2);
+      P.anim.play(as("idle"), 0.2);
       P.anim.setRate(1);
     } else if (move.run && P.speed > 3.2) {
-      P.anim.play("run", 0.15);
+      P.anim.play(as("run"), 0.15);
       P.anim.setRate(U.clamp(P.speed / RUN_STEP, 0.6, 1.3));
     } else {
-      P.anim.play("walk", 0.15);
+      P.anim.play(as("walk"), 0.15);
       P.anim.setRate(U.clamp(P.speed / WALK, 0.5, 1.4));
     }
     P.anim.update(dt);

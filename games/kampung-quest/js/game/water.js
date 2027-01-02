@@ -57,7 +57,8 @@
         x: target.x,
         z: target.z,
         reach: 3,
-        node: spot ? spot.node : undefined,
+        // the walking graph knows the big mosque's taps; a porch is led to by its own place
+        node: spot && Math.hypot(spot.x - target.x, spot.z - target.z) < 30 ? spot.node : undefined,
       },
       SIM().HINT + ". Follow the blue line!",
     );

@@ -14,6 +14,7 @@ playwright-report/
 **/dani-body-data.js
 **/villager-kit-data.js
 **/crowd-body-data.js
+**/flock-data.js
 **/env-data-*.js
 **/kampung-quest/js/data/file-tables.js
 crowd-pieces.json

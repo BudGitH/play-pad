@@ -169,6 +169,7 @@
     P.MosqueYard.openDoor(B, { x, y: 0.3, z: z - 3.5, w: 1.9, h: 2.6, rot: 0 });
     P.Env.board(B, { x, y: 5.18, z: z + 0.02, w: 3.4, h: 0.5, rot: 0, text: "MASJID PASIR RIS", bg: "#1f5f4a", fg: "#fbe9c0" }); // prettier-ignore
     wall(-9, -15, 9, -3.6);
+    P.PorchWudu.build(B, ctx, P.PorchWudu.pasir(ctx.L.pasir));
     [-2, 2].forEach((d) => wall(d - 0.5, -0.8, d + 0.5, 0.05));
     [-5.65, 5.65].forEach((d) => wall(d - 0.35, -3.6, d + 0.35, 0.05));
     [-0.97, 0.97].forEach((d) => wall(d - 0.05, -3.6, d + 0.05, -2.6)); // the open leaves of the door

@@ -115,6 +115,7 @@
       occluders: occluderRoot(s, out),
     });
     if (out) streetLife(s, dt, P);
+    G.Flock.update(dt); // also at home: they wait downstairs at the lift
     G.Voice.update(dt);
     return move;
   }
@@ -174,7 +175,8 @@
   function refreshMarkers() {
     const s = S();
     const pf = G.PrayerFlow.state;
-    const mosque = pf.guide && pf.guideDest ? s.world.pois[pf.guideDest].pos : null;
+    const there = G.PrayerPlaces.atPorch(s.player.pos); // no beacon right before the camera
+    const mosque = pf.guide && pf.guideDest && !there ? s.world.pois[pf.guideDest].pos : null;
     s.markerView = {
       mission: G.MissionFlow.targetPos(),
       mosque: mosque && { x: mosque.x, z: mosque.z },

@@ -65,6 +65,7 @@
     guideT: 0,
     later: false, // Pray was pressed while a scene has the hero: it starts as soon as he is free
     wayTo: null,
+    toHome: false, // the lift home counts as a place to pray as well
     strayT: 0,
     card: null,
     wui: null,
@@ -289,8 +290,9 @@
    */
   function destination() {
     const ps = S().sim.prayer.state();
-    if (ps.flow) return ps.flow.phase === "pray" ? "mosque_hall" : "mosque_wudu";
-    if (ps.due || ps.qada.length) return "mosque_wudu";
+    const near = G.PrayerPlaces.goTo;
+    if (ps.flow) return near(ps.flow.phase === "pray" ? "hall" : "wudu", F.toHome);
+    if (ps.due || ps.qada.length) return near("wudu", F.toHome);
     return F.wayTo;
   }
 
@@ -349,9 +351,18 @@
     if (pray) pray.focus({ preventScroll: true });
   }
 
+  /** The roosters are after the hero (flock.js): footprints to the nearest mosque or lift home, whichever is nearer. */
+  function lead() {
+    F.guide = true;
+    F.toHome = true;
+    F.guideT = 0;
+    computeGuide();
+  }
+
   /** Turn the guidance trail off and remove its footprints. */
   function clearGuide() {
     F.guide = false;
+    F.toHome = false;
     F.guideDest = null;
     F.wayTo = null;
     if (S().markers) G.Markers.showTrail(S().markers, null, S().world.heightAt);
@@ -774,6 +785,7 @@
     const hero = S().player.pos;
     const hall = menHall();
     if (KQ.region === "haramain") return U.dist(hero.x, hero.z, hall.x, hall.z) <= HARAM_M;
+    if (G.PrayerPlaces.atPorch(hero)) return true;
     return Math.min(distTo("mosque_wudu"), distTo("mosque_hall")) <= COMPOUND_M;
   }
 
@@ -1030,6 +1042,7 @@
     inCompound,
     openDayCard,
     showWay,
+    lead,
     collapse,
     resume,
     refit,

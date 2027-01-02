@@ -78,6 +78,18 @@
     });
   }
 
+  /** Hysterical: the stiff arms up in the air, flung about one after the other, and the big head with them. */
+  function panic(p, P) {
+    const up = (q) => [0.62 + 0.3 * Math.sin(q * TAU), 1, 0.34 * Math.cos(q * TAU)];
+    const head = [-0.1, 0.28 * Math.sin(p * TAU), 0.06 * Math.cos(p * TAU)];
+    return Object.assign(P, {
+      aimL: up(p),
+      aimR: up(p + 0.42),
+      twist: 0.6 * Math.sin(p * TAU * 2),
+      head,
+    });
+  }
+
   const look = (p, by) => by * Math.sin(p * TAU + 1) * Math.max(0, Math.sin(p * PI + 0.3));
 
   /** Sitting: straight legs, the hands beside the legs, a look round. */
@@ -140,6 +152,12 @@
     },
     walk: (p) => stride(p, { leg: 0.66, knee: 0.42, arm: 0.62, lean: 0.02, rock: 1, hop: 0 }),
     run: (p) => stride(p, { leg: 0.95, knee: 1.05, arm: 1.35, lean: 0.16, rock: 0.7, hop: 0.03 }),
+    panic_run: (p) =>
+      panic(p, stride(p, { leg: 0.95, knee: 1.05, arm: 0, lean: 0.06, rock: 0.9, hop: 0.03 })),
+    panic_walk: (p) =>
+      panic(p, stride(p, { leg: 0.66, knee: 0.42, arm: 0, lean: 0, rock: 1.2, hop: 0 })),
+    panic_idle: (p) =>
+      panic(p, stride(p, { leg: 0.16, knee: 0.75, arm: 0, lean: 0, rock: 1.6, hop: 0.012 })),
     jump: (p) => ({
       rootY: 0.02,
       legL: [-0.6, 0, 0.06],
@@ -532,6 +550,6 @@
   };
 
   /** How much faster his short legs go round than the other heroes', by pose: so that his soles do not slide. */
-  const PACE = { walk: 1.65, run: 1.35 };
+  const PACE = { walk: 1.65, run: 1.35, panic_walk: 1.65, panic_run: 1.35 };
   F.BlockPose = { aim, grip, leanTo, pace: (name) => PACE[name] || 1 };
 })((window.KQ = window.KQ || {}));

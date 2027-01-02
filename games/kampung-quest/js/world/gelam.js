@@ -107,6 +107,7 @@
     put(B, "masjid_gelam", m.x, 0.1, m.z, PI / 2);
     P.MosqueYard.openDoor(B, { x: m.x1 + 0.12, y: 0.58, z: m.z, w: 2.6, h: 3.4, rot: PI / 2 });
     K().col(ctx, m.x0, m.x1 + 0.4, m.z0, m.z1, "mosque-wall");
+    P.PorchWudu.build(B, ctx, P.PorchWudu.gelam(G));
     // the porch is stepped up on to, and the two open leaves of the door stand on it
     B.floors.push({ minX: m.x1 + 0.4, maxX: m.porch.x - 0.7, minZ: m.z - 3.4, maxZ: m.z + 3.4, y: 0.55 }); // prettier-ignore
     [-1.27, 1.27].forEach((o) =>

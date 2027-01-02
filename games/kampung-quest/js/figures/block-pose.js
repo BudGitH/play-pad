@@ -157,7 +157,7 @@
     panic_walk: (p) =>
       panic(p, stride(p, { leg: 0.66, knee: 0.42, arm: 0, lean: 0, rock: 1.2, hop: 0 })),
     panic_idle: (p) =>
-      panic(p, stride(p, { leg: 0.16, knee: 0.75, arm: 0, lean: 0, rock: 1.6, hop: 0.012 })),
+      panic(p, stride(p, { leg: 0.16, knee: 0.75, arm: 0, lean: 0, rock: 1.6, hop: 0 })),
     jump: (p) => ({
       rootY: 0.02,
       legL: [-0.6, 0, 0.06],

@@ -16,9 +16,9 @@ const CLIP = 14;
 const SOLE = 0.004;
 /** How far the middle of a hook may be from the bar it holds (m): the bar then still lies in the hook, 9 cm across. */
 const HOLD = 0.042;
-/** Poses in which something else than his feet or shins carries him. */
+/** Poses in which something else than his feet or shins carries him, or he flies between two steps (the runs). */
 const CARRIED =
-  /^(run|jump|lie|drive|pedal|ride\w*|sit|sit_doa|sittalk|sitphone|eat|sew|swing|seesaw|spin_sit|slide|climb|spring)$/;
+  /^(run|panic_run|jump|lie|drive|pedal|ride\w*|sit|sit_doa|sittalk|sitphone|eat|sew|swing|seesaw|spin_sit|slide|climb|spring)$/;
 
 const kq = (page, fn, arg) => page.evaluate(fn, arg);
 const card = (page, g) => page.locator(`#kqHeroPick .kq-hero-card[data-hero="${g}"]`);

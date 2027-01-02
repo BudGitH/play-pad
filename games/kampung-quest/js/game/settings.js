@@ -1,7 +1,7 @@
 /* ============================================================================
  * FILE: settings.js
  * PURPOSE: Player preferences that are not part of the save schema (caption size,
- *          read-to-me, less motion, auto quality) plus environment probes.
+ *          read-to-me, less motion, auto quality, keep phone cool) plus environment probes.
  * BUSINESS CONTEXT: AC-15 (accessibility, prefers-reduced-motion), AC-13 edge case
  *   "localStorage blocked -> play without saving, with a small notice".
  * DEPENDENCIES: util.js. Storage key "kampung-quest:prefs" (separate from the save so the
@@ -17,6 +17,7 @@
     voices: true,
     lessMotion: "follow",
     autoQuality: true,
+    coolPhone: true,
     ambience: true,
     seen: {},
   };
@@ -67,6 +68,7 @@
     });
     if (typeof raw.readToMe === "boolean") out.readToMe = raw.readToMe;
     if (typeof raw.autoQuality === "boolean") out.autoQuality = raw.autoQuality;
+    if (typeof raw.coolPhone === "boolean") out.coolPhone = raw.coolPhone;
     if (typeof raw.ambience === "boolean") out.ambience = raw.ambience;
     if (typeof raw.voices === "boolean") out.voices = raw.voices;
     out.seen = cleanSeen(raw.seen);

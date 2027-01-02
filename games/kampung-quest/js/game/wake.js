@@ -103,5 +103,8 @@
     return { held: Boolean(W.sentinel), requests: W.requests, releases: W.releases };
   }
 
-  G.Wake = { init, sync, info, IDLE_MS };
+  /** Seconds since the last touch, key or mouse move. */
+  const quiet = () => (Date.now() - W.lastInput) / 1000;
+
+  G.Wake = { init, sync, info, quiet, IDLE_MS };
 })((window.KQ = window.KQ || {}));

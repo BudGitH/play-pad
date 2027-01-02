@@ -151,20 +151,13 @@
     return list;
   }
 
-  /** All canopy cards: rain trees use atlas cell 0, street trees cell 1 (2 draw calls). */
-  function canopies(group, mats, trees) {
-    const atlas = !!mats.leafCard.userData.atlas;
-    const rain = trees.filter((t) => t.kind === "rain");
-    const street = trees.filter((t) => t.kind !== "rain");
-    const a = cardMesh(cardGeo(0, atlas), mats.leafCard, shuffle(cardList(rain)), "treeLeafCards");
-    const b = cardMesh(
-      cardGeo(1, atlas),
-      mats.leafCard,
-      shuffle(cardList(street)),
-      "treeLeafCardsStreet",
-    );
-    group.add(a, b);
-    return [a, b];
+  /** The canopy cards of one kind among `trees`: rain trees use atlas cell 0, street trees cell 1 (a draw call each). */
+  function canopy(group, mats, trees, rain) {
+    const geo = cardGeo(rain ? 0 : 1, !!mats.leafCard.userData.atlas);
+    const cards = shuffle(cardList(trees.filter((t) => (t.kind === "rain") === rain)));
+    const im = cardMesh(geo, mats.leafCard, cards, rain ? "treeLeafCards" : "treeLeafCardsStreet");
+    group.add(im);
+    return im;
   }
 
   /** Crossed-card grass tuft geometry (two vertical planes, base at y = 0). */
@@ -233,5 +226,5 @@
     return out;
   }
 
-  P.Foliage = { trunkGeo, canopies, tufts, tuftSpots, limb };
+  P.Foliage = { trunkGeo, canopy, tufts, tuftSpots, limb };
 })((window.KQ = window.KQ || {}));

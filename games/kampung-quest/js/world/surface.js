@@ -156,17 +156,19 @@
   /**
    * Patch every opaque standard material under `root` and bind the shared textures. These come first thing after Start
    * when the town streams (stream.js); until then: open sky, no contact shade, no roofs, even plaster.
-   * @param field a function that works out the occlusion field (AOField.build).
+   * @param field a generator function that works out the occlusion field (AOField.build).
    */
   function apply(root, field) {
     SHARED.kqAo.value = plain(255, 255, 0, 0);
     SHARED.kqGrunge.value = plain(128, 0, 128, 0);
-    P.Stream.after(function () {
-      const f = field();
+    P.Stream.after(function* () {
+      const f = yield* field();
       SHARED.kqAo.value = f.texture;
       SHARED.kqAoO.value.copy(f.origin);
     });
-    P.Stream.after(() => (SHARED.kqGrunge.value = P.Grunge.texture()));
+    P.Stream.after(function* () {
+      SHARED.kqGrunge.value = yield* P.Grunge.texture();
+    });
     const seen = new Set();
     root.traverse((o) => {
       const list = Array.isArray(o.material) ? o.material : [o.material];

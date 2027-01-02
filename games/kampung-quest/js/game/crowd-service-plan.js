@@ -157,13 +157,18 @@
     return { id: c.id, c, n, ...stops, staff: staff(c), y: c.floor };
   }
 
-  /** Every counter's plan of this region. `seats` is the shared seat list (stools it uses are taken off it). */
-  function build(world, seats) {
+  /**
+   * Every counter's plan of this region, one a step (a generator that returns the list). `seats` is the shared seat
+   * list (stools it uses are taken off it).
+   */
+  function* build(world, seats) {
     const used = [];
-    const region = KQ.region === "haramain" ? "haramain" : "kampung";
-    return KQ.Counters.list(region)
-      .map((c) => plan(world, c, seats, used))
-      .filter(Boolean);
+    const plans = [];
+    for (const c of KQ.Counters.list(KQ.region === "haramain" ? "haramain" : "kampung")) {
+      plans.push(plan(world, c, seats, used));
+      yield;
+    }
+    return plans.filter(Boolean);
   }
 
   G.ServicePlan = { build, staff, at, facing };

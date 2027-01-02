@@ -36,9 +36,13 @@
   /** Is the straight walk from a to b clear (sampled every 0.4 m)? */
   function segmentClear(world, ax, az, bx, bz, r) {
     const n = Math.max(1, Math.ceil(U.dist(ax, az, bx, bz) / 0.4));
+    // the walls along the way, looked up once: each of the many samples would go through the whole town's (PLAY-050)
+    const reach =
+      Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / 2 + (r === undefined ? BODY : r) + 0.01;
+    const near = G.Collide.around(world.colliders, (ax + bx) / 2, (az + bz) / 2, reach);
     for (let i = 0; i <= n; i += 1) {
       const t = i / n;
-      if (!clear(world, ax + (bx - ax) * t, az + (bz - az) * t, r)) return false;
+      if (!clear(world, ax + (bx - ax) * t, az + (bz - az) * t, r, near)) return false;
     }
     return true;
   }
@@ -315,31 +319,36 @@
   }
 
   /**
-   * Every fixed spot in the world.
+   * Every fixed spot in the world, worked out in steps (a generator; it returns the list): a phone that is played on
+   * already cannot spare the time for all of them in one frame.
    * @param {object} world the built neighbourhood
    * @param {Array} seats the shared seat list (G.Seats.build)
    * @param {object} [pathP] the walk graph (loners stand beside its nodes)
    * @returns {Array<object>} slots: { id, kind, x, z, heading, y?, sit?, seat?, group?, index?, ... }
    */
-  function build(world, seats, pathP) {
-    const service = G.CrowdService.build(world, seats); // first: it picks the stools its customers eat at
-    if (KQ.region === "haramain") return service.concat(G.CrowdHoly.build(world, pathP));
-    const all = [].concat(
-      service,
-      seatSlots(world, seats),
-      liftSlots(world),
-      busSlots(world),
-      chatSlots(world),
-      exerciseSlots(world),
-      playSlots(world),
-      sweepSlots(world),
-      G.CrowdZonesMore.build(world, pathP),
-      G.CrowdStores.build(world),
-      G.CrowdZonesCentre ? G.CrowdZonesCentre.build(world) : [],
-      G.CrowdZonesGelam ? G.CrowdZonesGelam.build(world) : [],
-      G.CrowdZonesPasir ? G.CrowdZonesPasir.build(world) : [],
-      G.CrowdPlay.slots(world),
-    );
+  function* build(world, seats, pathP) {
+    const all = yield* G.CrowdService.build(world, seats); // first: it picks the stools its customers eat at
+    yield;
+    if (KQ.region === "haramain") return all.concat(G.CrowdHoly.build(world, pathP));
+    const parts = [
+      () => seatSlots(world, seats),
+      () => liftSlots(world),
+      () => busSlots(world),
+      () => chatSlots(world),
+      () => exerciseSlots(world),
+      () => playSlots(world),
+      () => sweepSlots(world),
+      () => G.CrowdZonesMore.build(world, pathP),
+      () => G.CrowdStores.build(world),
+      () => (G.CrowdZonesCentre ? G.CrowdZonesCentre.build(world) : []),
+      () => (G.CrowdZonesGelam ? G.CrowdZonesGelam.build(world) : []),
+      () => (G.CrowdZonesPasir ? G.CrowdZonesPasir.build(world) : []),
+      () => G.CrowdPlay.slots(world),
+    ];
+    for (const part of parts) {
+      all.push(...part());
+      yield;
+    }
     all.forEach(function (s) {
       if (s.y === undefined) s.y = world.heightAt(s.x, s.z);
     });
@@ -353,12 +362,20 @@
     return clear(world, s.x, s.z, 0.25);
   }
 
+  /** So many slots are tried in one step. */
+  const A_STEP = 60;
+
   /**
    * Drop the slots that something built after the world has since taken (parked cars, bicycles and
-   * scooters are placed on the first frame, after the crowd is laid out).
+   * scooters are placed on the first frame, after the crowd is laid out). In steps (a generator).
    */
-  function prune(world, slots) {
-    return slots.filter((s) => usable(world, s));
+  function* prune(world, slots) {
+    const kept = [];
+    for (let i = 0; i < slots.length; i += A_STEP) {
+      kept.push(...slots.slice(i, i + A_STEP).filter((s) => usable(world, s)));
+      yield;
+    }
+    return kept;
   }
 
   G.CrowdZones = { build, clear, segmentClear, openPoints, prune };

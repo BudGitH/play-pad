@@ -91,16 +91,22 @@
     return a;
   }
 
-  /** The animals of the current region, built once the world exists (from the first update). */
-  function ensure() {
+  /**
+   * The animals of the current region, built once the world exists: from the first update, or, while the town is still
+   * being built (boot-stream.js), one after the other with `add(fn)`, so that they do not hold up the tap on Start.
+   */
+  function prepare(add) {
     const s = S();
     if (M.ready || !s || !s.world || !s.scene || !KQ.WorldParts.Stables) return;
     M.ready = true;
     const st = KQ.WorldParts.Stables;
     const defs = G.VehicleSpots.region() === "haramain" ? st.makkah.MOUNTS.concat(st.taif.MOUNTS) : st.kampung.MOUNTS; // prettier-ignore
-    defs.forEach(spawn);
-    setTier(s.quality);
+    defs.forEach((def) => add(() => void spawn(def)));
+    add(() => setTier(M.tier || s.quality));
   }
+
+  /** Nobody has made them yet and nobody will: do it now. */
+  const ensure = () => G.BootStream.busy() || prepare((fn) => fn());
 
   /** Shadows only above the low tier (one shadow draw call per near animal otherwise). */
   function setTier(tier) {
@@ -303,6 +309,7 @@
   }
 
   G.Mounts = {
+    prepare,
     update,
     target,
     hiTarget,

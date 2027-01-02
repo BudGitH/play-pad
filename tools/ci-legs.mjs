@@ -212,8 +212,9 @@ export const LEGS = [
   },
   {
     id: "camera",
-    name: "KQ camera, map, HUD move",
-    steps: [kq({ camera: 245, map: 159, "hud-move": 119 })],
+    name: "KQ camera, map, HUD move, cool phone",
+    // cool-phone: local seconds x 1.5 (2027-01-02), not measured in CI yet
+    steps: [kq({ camera: 245, map: 159, "hud-move": 119, "cool-phone": 75 })],
   },
   {
     id: "ac-shared",

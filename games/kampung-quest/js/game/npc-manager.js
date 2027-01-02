@@ -83,9 +83,10 @@
     return A;
   }
 
-  /** Make the next member of the cast; false when everybody is here. */
+  /** Make the next member of the cast, the body and then the figure in two goes; false when everybody is here. */
   function grow(M) {
-    if (M.todo.length) arrive(M, M.todo[0]);
+    const [id] = M.todo;
+    if (id && !KQ.Figures.prepareLook(id)) arrive(M, id);
     return M.todo.length > 0;
   }
 
@@ -459,9 +460,10 @@
     return best;
   }
 
-  /** Drop the seats that turn out to stand in plants, now that the whole town is there; who sat there moves on. */
-  function recheckSeats(M) {
-    G.Seats.recheck(M.world, M.seats).forEach(function (s) {
+  /** Drop the seats that turn out to stand in plants, now that the whole town is there; who sat there moves on. In steps. */
+  function* recheckSeats(M) {
+    const gone = yield* G.Seats.recheck(M.world, M.seats);
+    gone.forEach(function (s) {
       M.agents.forEach((A) => A.id === s.taken && (A.routineKey = ""));
       M.dirty = true;
     });

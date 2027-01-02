@@ -77,7 +77,7 @@
     const renderer = new THREE.WebGLRenderer({
       canvas: s.stage,
       antialias: tier !== "low",
-      powerPreference: "high-performance",
+      powerPreference: G.Env.coarse ? "default" : "high-performance", // a phone must stay cool (PLAY-050)
     });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

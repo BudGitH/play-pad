@@ -133,7 +133,12 @@
       });
     };
     fill();
-    return U.el("div", { cls: "kq-setting" }, U.el("span", { text: label }), row);
+    return U.el(
+      "div",
+      { cls: "kq-setting" + (options.length > 2 ? " is-wide" : "") },
+      U.el("span", { text: label }),
+      row,
+    );
   }
 
   const YES_NO = [
@@ -160,6 +165,15 @@
     ["normal", "Normal"],
   ];
 
+  /** The switch for fewer pictures a second (frame-pace.js). Only a phone or tablet has it: a computer has a fan. */
+  const coolRow = (ctx) =>
+    choice(
+      G.Env.tablet ? "Keep tablet cool" : "Keep phone cool",
+      ON_OFF,
+      () => G.Settings.prefs.coolPhone,
+      ctx.setCool,
+    );
+
   /**
    * Build the Pause screen's setting rows (sound, fixed always-on azan captions, caption size, read
    * to me, quality, ...).
@@ -176,10 +190,11 @@
       choice("Sound", YES_NO, ctx.getMuted, ctx.setMuted),
       fixed,
       choice("Caption size", CAPTION, () => prefs.captionSize, ctx.setCaption),
+      choice("Picture quality", QUALITY, ctx.getQuality, ctx.setQuality),
+      ...(G.Env.coarse ? [coolRow(ctx)] : []),
       choice("Read to me", ON_OFF, () => prefs.readToMe, ctx.setRead),
       choice("Character voices", ON_OFF, () => prefs.voices, ctx.setVoices),
       choice("Ambient sounds", ON_OFF, () => prefs.ambience, ctx.setAmbience),
-      choice("Picture quality", QUALITY, ctx.getQuality, ctx.setQuality),
       choice("Less motion", MOTION, () => prefs.lessMotion, ctx.setMotion),
     ];
   }

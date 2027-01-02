@@ -171,8 +171,10 @@
     group.add(trunks[0], trunks[1]);
     // 13 000 leaf cards, each worked out by itself: before Start only those of the trees near it
     const numbered = trees.map((t, i) => Object.assign({ seed: byKindIndex(trees, i) }, t));
-    const leaves = (some) => F.canopies(group, mats, some).map(P.FarInstances.span);
-    P.FarInstances.sides(numbered).forEach((side) => P.Stream.place(side, group, leaves));
+    const leaves = (rain) => (some) => [P.FarInstances.span(F.canopy(group, mats, some, rain))];
+    P.FarInstances.sides(numbered).forEach(function (side) {
+      [true, false].forEach((rain) => P.Stream.place(side, group, leaves(rain)));
+    });
     return { trunk: trunks[0] };
   }
 

@@ -254,6 +254,7 @@
     greetings: () => G.Greetings.debug(),
     map: () => G.BigMap.debug(),
     nav: () => (started() ? G.NavGuide.debug() : null), // the way to the go-here place and the mission
+    pace: () => (started() ? G.Pace.debug() : null), // pictures a second asked for now, and the switch (PLAY-050)
     effects: () => (started() ? G.Effects.debug() : null), // the extra effects: on, their strengths, their size
     vehicles: () => G.Vehicles.debug(),
     mounts: () => G.Mounts.debug(),

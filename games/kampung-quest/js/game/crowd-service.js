@@ -40,11 +40,12 @@
     else p.host = { t, clock: clock - p.lost };
   }
 
-  /** Every person of every counter as crowd slots: "service:<counter>:<who>:<number>". */
-  function build(world, seats) {
+  /** Every person of every counter as crowd slots: "service:<counter>:<who>:<number>". In steps. */
+  function* build(world, seats) {
     plans.clear();
     const out = [];
-    G.ServicePlan.build(world, seats).forEach((p) => {
+    const counters = yield* G.ServicePlan.build(world, seats);
+    counters.forEach((p) => {
       plans.set(p.id, Object.assign(p, { lost: 0, host: null }));
       const base = (who, i) => ({ id: "service:" + p.id + ":" + who + ":" + i, plan: p, serve: who, index: i, group: "service:" + p.id }); // prettier-ignore
       const work = { uniform: p.c.uniform || "#d9392b", cap: true, y: p.y };

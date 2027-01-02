@@ -438,6 +438,7 @@
     s.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
     s.renderer.setSize(w, h, false);
     s.size = { w, h };
+    G.Pace.now(); // a new size empties the canvas
     G.Camera.resize(w, h, w / h);
   }
 
@@ -459,12 +460,13 @@
   /** Smoothed real frame time (always on: the `stats().fps` hook reads it). */
   function trackFps(real) {
     const s = S();
-    if (!s.started || s.paused || s.hidden) return;
+    if (!s.started || s.paused || s.hidden || !G.Pace.telling()) return;
     s.avgDt = U.lerp(s.avgDt, Math.min(real, 2), 0.05);
   }
 
   /**
-   * Drop the extra effects, then one tier at a time, when the real frame rate stays under 40 fps for SLOW_SECONDS of wall time.
+   * Drop the extra effects, then one tier at a time, when the real frame rate stays under 40 fps (25 where a
+   * phone draws 30, sim/pace.js) for SLOW_SECONDS of wall time.
    * A lone stall (tab switch, a shader compile; not STALLS of them in a row) and the 2 s after a tier change are ignored.
    */
   function monitor(real) {
@@ -478,7 +480,7 @@
       s.slowT = 0;
       return;
     }
-    s.slowT = s.avgDt > 1 / 40 ? s.slowT + real : 0;
+    s.slowT = G.Pace.telling() && G.Pace.slow(s.avgDt) ? s.slowT + real : 0;
     if (s.slowT < SLOW_SECONDS) return;
     s.slowT = 0;
     if (G.Effects.stepBack()) return; // the extra effects go first, a quality tier only after that
@@ -543,13 +545,14 @@
     s.last = performance.now();
   }
 
-  /** The requestAnimationFrame callback: measure real time and run one frame (sub-stepped when slow). */
+  /** The requestAnimationFrame callback: when a picture is due, measure real time and run one frame (sub-stepped when slow). */
   function raf(ts) {
     const s = S();
     requestAnimationFrame(raf);
+    if (s.frozen) return void (s.last = ts);
+    if (!G.Pace.due(ts)) return; // the phone rests until the next picture (frame-pace.js)
     const real = Math.max(0, (ts - s.last) / 1000);
     s.last = ts;
-    if (s.frozen) return;
     trackFps(real);
     monitor(real);
     advance(real);
@@ -587,6 +590,7 @@
   }
 
   G.Loop = {
+    scripted,
     studioShine,
     addFigure,
     start,

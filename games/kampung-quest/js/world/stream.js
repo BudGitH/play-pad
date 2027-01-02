@@ -19,7 +19,7 @@
   const LIGHT = 9000;
   /** Small parts and shop interiors are shown only from close by: they come after everything else at the same distance. */
   const DETAIL_LATER = 40;
-  const S = { on: false, focus: { x: 0, z: 0 }, tasks: [], added: null, rest: 0 };
+  const S = { on: false, focus: { x: 0, z: 0 }, tasks: [], going: null, added: null, rest: 0 };
 
   /** Is a prim's model there? (Plain boxes and planes need none.) */
   const setOf = (pr) => (pr.part ? pr.part.set : null);
@@ -218,10 +218,19 @@
     return { mesh, prims };
   }
 
-  /** A piece of work that nothing near the start needs (a texture of far places): at once, or first thing after Start. */
-  function after(fn) {
-    if (S.on) S.tasks.push({ box: null, sets: [], run: fn });
-    else fn();
+  /**
+   * A piece of work that nothing near the start needs (a texture of far places): at once, or first thing after Start.
+   * @param steps a generator function: it yields where the game may draw a picture in between.
+   */
+  function after(steps) {
+    if (S.on) S.tasks.push({ box: null, sets: [], run: steps });
+    else for (const step of steps()) void step;
+  }
+
+  /** Go on with the task that is done in steps. Returns: is there one? */
+  function goOn() {
+    if (S.going && S.going.next().done) S.going = null;
+    return Boolean(S.going);
   }
 
   /**
@@ -232,13 +241,15 @@
     const near = S.on ? spots.filter((p) => reach({ cx: p.x, cz: p.z }) < NEAR) : spots;
     const parts = make(near);
     if (near.length === spots.length) return;
+    const next = (run) => S.tasks.push({ box: null, sets: [], run });
     const swap = () =>
       make(spots).forEach(function (mesh, i) {
         mesh.updateMatrixWorld(true);
         mesh.matrixAutoUpdate = false;
-        join(group, mesh, parts[i]);
+        group.remove(mesh); // until its turn, or it would be drawn together with its near part
+        next(() => join(group, mesh, parts[i])); // one after the other: each is a piece of work of its own
       });
-    S.tasks.push({ box: null, sets: [], run: swap });
+    next(swap);
   }
 
   /** Run `fn`; what it adds to `group` is made to stand and joins the town. */
@@ -274,6 +285,7 @@
 
   /** Do the nearest task whose models are there. Returns "done", "more", or "wait" (models are still on their way). */
   function step() {
+    if (S.going) return goOn() || S.tasks.length ? "more" : "done";
     if (!S.tasks.length) return "done";
     let best = null;
     let bestD = Infinity;
@@ -283,8 +295,9 @@
     });
     if (!best) return "wait";
     S.tasks.splice(S.tasks.indexOf(best), 1);
-    best.run();
-    return S.tasks.length ? "more" : "done";
+    const steps = best.run();
+    S.going = steps && steps.next ? steps : null;
+    return goOn() || S.tasks.length ? "more" : "done";
   }
 
   /** A build on the loading screen gives the page a frame once it has worked this long (ms); each costs up to 16 ms. */
@@ -319,7 +332,7 @@
     step,
     missing,
     run,
-    pending: () => S.tasks.length,
+    pending: () => S.tasks.length + (S.going ? 1 : 0),
     /** Are there shapes still to be worked out? (Then `missing` and `wanted` do not know all yet.) */
     unlaid: () => S.rest > 0,
     /** The hero has moved: what is near is near him now. */

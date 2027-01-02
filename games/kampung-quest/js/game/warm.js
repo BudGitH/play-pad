@@ -202,13 +202,23 @@
   const LATER = 9;
   const waiting = new Map(); // material -> the objects that wait for it
 
-  /** Keep the objects of a material out of the picture until `show`. */
+  /** How large a thing is (m): the sky and the ground come before a stool. */
+  function size(o) {
+    if (!o.geometry) return 0;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    return o.geometry.boundingSphere.radius;
+  }
+
+  /** Keep the objects of a material out of the picture until `show`, which begins with the largest. */
   function hold(objects) {
-    objects.forEach(function (o) {
-      if (!waiting.has(o.material)) waiting.set(o.material, []);
-      waiting.get(o.material).push(o);
-      o.layers.set(LATER);
-    });
+    const large = new Map(objects.map((o) => [o, size(o)]));
+    [...objects]
+      .sort((a, b) => large.get(b) - large.get(a))
+      .forEach(function (o) {
+        if (!waiting.has(o.material)) waiting.set(o.material, []);
+        waiting.get(o.material).push(o);
+        o.layers.set(LATER);
+      });
   }
 
   /** Bring back what waits for the next material; false when nothing waits. */

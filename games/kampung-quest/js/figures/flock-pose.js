@@ -119,7 +119,7 @@
 
   /** The number of a bone by its name. */
   function bone(name) {
-    if (!INDEX.body && INDEX.body !== 0) F.FlockData.bones.forEach((k, i) => (INDEX[k] = i));
+    if (INDEX.body === undefined) F.FlockData.bones.forEach((k, i) => (INDEX[k] = i));
     return INDEX[name];
   }
 
@@ -188,7 +188,7 @@
     M[foot].compose(
       at.set(A.x, end.y, end.z),
       quat.setFromEuler(euler.set(path.pitch * go, 0, 0)),
-      size,
+      size.set(1, 1, 1),
     );
   }
 
@@ -269,5 +269,5 @@
     });
   }
 
-  F.FlockPose = { animate, pose, WAYS, BONES: 16 };
+  F.FlockPose = { animate, pose };
 })((window.KQ = window.KQ || {}));

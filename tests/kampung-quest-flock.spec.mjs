@@ -107,24 +107,24 @@ test("AC-F4, F5, F6, F12: they come near but never touch, the hero throws the ar
     G.Camera.state.yaw = 0;
     k.step(6000, true);
     const ring = k.flock();
-    const pose = P.anim.name || P.anim.state || "";
+    const pose = P.anim.current();
     let least = Infinity;
     const z0 = P.pos.z;
-    k.input("run", true);
-    k.input("up", true);
+    ["run", "up"].forEach((key) => k.input(key, true));
     for (let i = 0; i < 30; i += 1) {
       k.step(100, true);
       least = Math.min(least, k.flock().near);
     }
     const ran = Math.abs(P.pos.z - z0);
+    const running = P.anim.current();
     const after = k.flock();
-    k.input("run", false);
-    k.input("up", false);
+    ["run", "up"].forEach((key) => k.input(key, false));
     k.step(300, true);
-    const text = document.body.innerText;
-    return { ring, pose, least, ran, after, text, guide: G.PrayerFlow.state.guideDest };
+    const told = { text: document.body.innerText, guide: G.PrayerFlow.state.guideDest };
+    return { ring, pose, running, least, ran, after, ...told };
   });
   expect(r.ring.panic).toBe(true);
+  expect([r.pose, r.running], "the hero really plays them").toEqual(["panic_idle", "panic_run"]);
   expect(r.ring.near).toBeLessThan(3);
   expect(r.least, "nobody runs into the hero").toBeGreaterThan(0.55);
   expect(r.ran, "nothing slows the hero down").toBeGreaterThan(9);
@@ -136,6 +136,38 @@ test("AC-F4, F5, F6, F12: they come near but never touch, the hero throws the ar
   const s = r.after.sound;
   expect(s.honk + s.cluck + s.crow).toBeGreaterThan(3);
   expect(s.yelp).toBeGreaterThan(0);
+});
+
+test("AC-F12: silent under the azan, during a prayer and when muted; the hero softer than the animals", async () => {
+  const r = await kq(page, () => {
+    const k = window.__kq;
+    const { Game: G } = window.KQ;
+    const { prayer } = G.S.sim;
+    /** Calls made in six seconds. */
+    const calls = () => {
+      const sum = () =>
+        ["crow", "cluck", "honk", "yelp"].reduce((n, s) => n + k.flock().sound[s], 0);
+      const was = sum();
+      k.step(6000, true);
+      return sum() - was;
+    };
+    const loud = calls();
+    G.PrayerFlow.state.azanLive = true;
+    const azan = calls();
+    G.PrayerFlow.state.azanLive = false;
+    prayer.startFlow("zohor");
+    const praying = calls();
+    prayer.cancelFlow();
+    G.Audio.setMuted(true);
+    const muted = calls();
+    G.Audio.setMuted(false);
+    return { loud, azan, praying, muted, again: calls(), loudness: G.FlockSound.LOUD };
+  });
+  expect(r.loud).toBeGreaterThan(3);
+  expect(r).toMatchObject({ azan: 0, praying: 0, muted: 0 });
+  expect(r.again).toBeGreaterThan(3);
+  const { yelp, ...animals } = r.loudness;
+  expect(yelp).toBeLessThan(Math.min(...Object.values(animals)) / 2);
 });
 
 for (const id of Object.keys(MOSQUES))
@@ -230,6 +262,40 @@ test("AC-F10: both porches have taps for men and women and a place to pray that 
   });
 });
 
+/** Browser-side: a prayer resumed on a porch, as after a reload: how far (m) from it wudu and the prayer are, and are they open. */
+function prayOn(m) {
+  const k = window.__kq;
+  const { Game: G } = window.KQ;
+  const { prayer } = G.S.sim;
+  const p = G.S.player.pos;
+  const far = () => Math.hypot(p.x - m.in[0], p.z - m.in[1]);
+  prayer.cancelFlow();
+  k.place(...m.in, m.h, true);
+  k.step(300, true);
+  prayer.startFlow(prayer.state().due);
+  G.PrayerFlow.resume();
+  k.step(600, true);
+  const wudu = { far: far(), open: Boolean(G.PrayerFlow.screenOpen()) };
+  for (let s = prayer.nextWuduStep(); s; s = prayer.nextWuduStep()) prayer.wuduStep(s.id);
+  G.UI.closeSheet("done");
+  G.PrayerFlow.next();
+  k.step(600, true);
+  const pray = { far: far(), open: Boolean(G.PrayerFlow.state.pui) };
+  G.UI.closeSheet();
+  prayer.cancelFlow();
+  k.step(600, true);
+  return [wudu, pray];
+}
+
+for (const id of ["gelam", "pasir"])
+  test(`AC-F10: wudu and the prayer stay on the porch of ${id}, also after a reload in the middle`, async () => {
+    const r = await kq(page, prayOn, MOSQUES[id]);
+    r.forEach((o) => {
+      expect(o.open).toBe(true);
+      expect(o.far).toBeLessThan(6);
+    });
+  });
+
 test("AC-F11: after the prayer they go off, each its own way, and the hero is normal", async () => {
   const r = await kq(page, () => {
     const k = window.__kq;
@@ -290,7 +356,7 @@ function gait({ kind, v }) {
     );
   const b = { kind, size: 1, seed: 0.3, v, turn: 0, acc: 0, look: 0, z: 0 };
   const nod = [];
-  let [slide, low, last] = [0, Infinity, null];
+  let [slide, low, last, stood] = [0, Infinity, null, 0];
   for (let i = 0; i < 400; i += 1) {
     b.z += v / 60;
     Pose.animate(b, 1 / 60);
@@ -301,10 +367,11 @@ function gait({ kind, v }) {
     const on = y < J[foot][1] + 0.002;
     if (on && last !== null) slide = Math.max(slide, Math.abs(z + b.z - last));
     last = on ? z + b.z : null;
+    stood += on ? 1 / 280 : 0;
     const [nose, back] = [at(head, [J[head][0], J[head][1], J[head][2] + 0.1]), at(head, J[head])];
     nod.push(Math.atan2(nose[1] - back[1], nose[2] - back[2]));
   }
-  return { kind, v, slide, low, nod: Math.max(...nod) - Math.min(...nod) };
+  return { kind, v, slide, low, stood, nod: Math.max(...nod) - Math.min(...nod) };
 }
 
 test("AC-F14: a foot on the ground stays where it is, and the head stays level", async () => {
@@ -313,6 +380,7 @@ test("AC-F14: a foot on the ground stays where it is, and the head stays level",
     for (const v of [1, 2.5, 5.5]) r.push(await kq(page, gait, { kind, v }));
   r.forEach((o) => {
     expect(o.slide, JSON.stringify(o)).toBeLessThan(0.012); // m a frame, of a bird 1 m high
+    expect(o.stood, JSON.stringify(o)).toBeGreaterThan(0.15); // the share of the time it is down
     expect(o.low, JSON.stringify(o)).toBeGreaterThan(-0.02);
     expect(o.nod, JSON.stringify(o)).toBeLessThan(0.25);
   });

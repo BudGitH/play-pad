@@ -18,7 +18,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 WHAT = sys.argv[2] if len(sys.argv) > 2 else "all"
 # each view on the sheet: box, where x = 0 (or z = 0) is, top and foot line, in sheet pixels
 VIEWS = {
-    "rooster": {"front": ((20, 48, 340, 306), 176.0, 51, 296.5), "side": ((388, 20, 620, 306), 466.8 - 0.0, 27.5, 301.5), "back": ((636, 22, 934, 306), 785.5, 28.5, 300.5)},
+    "rooster": {"front": ((20, 48, 340, 306), 176.0, 51, 296.5), "side": ((388, 20, 620, 306), 466.8, 27.5, 301.5), "back": ((636, 22, 934, 306), 785.5, 28.5, 300.5)},
     "goose": {"front": ((16, 569, 362, 800), 186.5, 571, 791.5), "side": ((432, 547, 638, 800), 515.5, 549.5, 793.5), "back": ((660, 547, 966, 800), 812.0, 551, 790.5)},
 }
 
@@ -143,8 +143,7 @@ def reference(kind, view, size=620, span=1.5):
     im = Image.open(SHEET).convert("RGB").crop(box)
     im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     out = Image.new("RGB", (size, size), (225, 230, 241))
-    shift = 0
-    out.paste(im, (round(size / 2 - (mid - box[0]) * k + shift), round(size / 2 + 0.5 * px - (foot - box[1]) * k)))
+    out.paste(im, (round(size / 2 - (mid - box[0]) * k), round(size / 2 + 0.5 * px - (foot - box[1]) * k)))
     return out
 
 

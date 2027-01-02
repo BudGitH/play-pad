@@ -1,0 +1,38 @@
+# QA Report (Post-Run Findings): Kampung Quest, the flock
+
+**Feature:** `features/kampung-quest-flock/`
+**Ticket:** PLAY-049
+**Run at:** 2027-01-02
+**Overall result:** ☑ PASS ☐ FAIL
+
+## Gate summary
+
+| Lens       | Round 1 | Findings           | After the fixes                                        |
+| ---------- | ------- | ------------------ | ------------------------------------------------------ |
+| ACCURACY   | FAIL    | 1 HIGH, 4 MED, 2 L | PASS: HIGH and MED fixed, each with a test or a re-run |
+| QUALITY    | PASS    | 5 MED, 8 LOW       | PASS: see "left as it is"                              |
+| COMPLIANCE | PASS    | 1 MED, 4 LOW       | PASS: the MED fixed                                    |
+| RISK       | PASS    | 5 LOW              | PASS                                                   |
+
+## Findings that changed something
+
+- **HIGH, accuracy:** the new unit test of `prayer.current()` failed (a prayer step without wudu before it). The test was wrong, not the rule.
+- **MED, accuracy:** a game reloaded in the middle of wudu or a prayer on a porch went on in the kampung's mosque, up to 900 m away. It goes on where it was now. Test: AC-F10 on both porches.
+- **MED, accuracy:** after the chase the footprints stayed, perhaps to the lift home for a prayer already missed. They go with the animals; those the player asked for stay and lead to a mosque.
+- **MED, accuracy:** "You haven't prayed yet!" could stand over a prayer begun where the hero stood. Silent during a prayer now, and the animals keep more distance.
+- **MED, quality, accuracy:** the pose the game really plays was read from a name that does not exist and never compared (family `probe-passes-on-nothing`, eighth time). Compared now.
+- **MED, quality, accuracy:** nothing tested the silence. New test: azan, prayer, sound off.
+- **MED, compliance:** with "less motion" the hero no longer throws the arms about; the face still shows the fright and fewer animals come.
+- **MED, quality:** with a prayer due and no animal there, their rules still ran in every picture. They stop early now.
+- **LOW:** the chip said "Quick, into the lift!" on the way down; comments, unused exports and a bare number.
+
+## Left as it is
+
+- The pose of a bird makes small objects for every bone. At most eight birds are drawn; the frame-time check in CI (AC-14) is the judge.
+- A bird that is blocked looks along the hero's trail for a way, at most three times a second.
+- If the file of the model cannot be fetched after four tries, no animals come until the next start. Nothing else is affected.
+- OWNER / CHANGELOG lines: missing in all files of the game, a decision for the owner (as in PLAY-048).
+
+## Human summary
+
+Four reviewers looked at the change. The most useful finds: a prayer interrupted on a porch moved the player across town, and two of the new tests proved less than they said. Nothing blocking is open.

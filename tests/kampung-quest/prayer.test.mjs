@@ -776,6 +776,8 @@ test("PLAY-049 the prayer whose own time is running: from its call until it is p
   prayer.cancelFlow();
   goTo(prayer, FIXTURE_TIMES.asar);
   assert.equal(prayer.current().name, "asar", "the missed zohor is not the one of now");
+  prayer.startFlow("asar");
+  doWudu(prayer);
   doPrayer(prayer, "asar");
   assert.equal(prayer.current(), null);
   assert.equal(statusOf(prayer, "zohor"), "qada");

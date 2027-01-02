@@ -76,7 +76,7 @@
   /** The place on the ring round a hero who stands; now and then one darts in. `hold`: they keep off and wait. */
   function circling(W, b, i, n, hero, hold) {
     const way = b.kind === "goose" ? -1 : 1;
-    const ring = (b.kind === "goose" ? 2.05 : 1.5) + 0.3 * b.seed + (hold ? 1.6 : 0);
+    const ring = (b.kind === "goose" ? 2.05 : 1.5) + 0.3 * b.seed + (hold ? 2.4 : 0);
     const spin = hold ? 0 : 0.42;
     const a = (i / n) * TAU + way * W.t * spin + 0.5 * Math.sin(W.t * 0.7 + b.seed * 9);
     const dart = hold ? 0 : Math.max(0, Math.sin(W.t * 1.3 + b.seed * 40) - 0.8) * 2.4;

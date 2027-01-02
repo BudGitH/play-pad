@@ -331,6 +331,7 @@
    */
   function showWay() {
     F.guide = true;
+    F.toHome = false;
     F.guideT = 0;
     collapse();
     keepFocus();
@@ -357,6 +358,11 @@
     F.toHome = true;
     F.guideT = 0;
     computeGuide();
+  }
+
+  /** They are off: the footprints they brought go too; those the player asked for stay. */
+  function unlead() {
+    if (F.toHome) clearGuide();
   }
 
   /** Turn the guidance trail off and remove its footprints. */
@@ -772,6 +778,8 @@
   const HARAM_M = 150;
   /** Standing this close to the hall's prayer spot (m) prays on the spot itself, in the rows. */
   const AT_SPOT_M = 3;
+  /** Taps this near (m) belong to where the hero stands. */
+  const TAPS_NEAR_M = 12;
 
   /** Metres from the hero to a place of the world (Infinity when this world has no such place). */
   function distTo(poi) {
@@ -923,11 +931,14 @@
       const taps = W()
         .points()
         .filter((p) => KQ.Sim.Water.usable(p, W().side()));
-      const tap = taps.find((p) => p.id.indexOf("wudu_tap_") === 0) || taps[0];
+      const far = (p) => U.dist(p.x, p.z, S().player.pos.x, S().player.pos.z);
+      const near = taps.filter((p) => far(p) < TAPS_NEAR_M).sort((a, b) => far(a) - far(b))[0]; // on a porch, say
+      const tap = near || taps.find((p) => p.id.indexOf("wudu_tap_") === 0) || taps[0];
       G.Player.place(S().player, tap.x, tap.z, tap.heading, world.heightAt);
       openWudu(tap);
     } else {
-      G.Player.place(S().player, HALL_SPOT.x, HALL_SPOT.z, HALL_SPOT.heading, world.heightAt);
+      if (!G.PrayerPlaces.atPorch(S().player.pos))
+        G.Player.place(S().player, HALL_SPOT.x, HALL_SPOT.z, HALL_SPOT.heading, world.heightAt);
       openPray(G.PrayerPlace.near(heroHere()));
     }
     G.UI.toast(
@@ -1043,6 +1054,7 @@
     openDayCard,
     showWay,
     lead,
+    unlead,
     collapse,
     resume,
     refit,

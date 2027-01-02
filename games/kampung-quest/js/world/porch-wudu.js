@@ -87,7 +87,7 @@
     );
   }
 
-  /** Both taps of a porch. Men to the left as one comes in at the kampung's own side: green; women: purple. */
+  /** Both taps of a porch: the men's under a green border, the women's under a purple one. */
   function build(B, ctx, q) {
     basin(B, ctx, q, -q.off, 0x1f6f4a);
     basin(B, ctx, q, q.off, 0x7a3f74);

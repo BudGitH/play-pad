@@ -124,7 +124,7 @@
     },
   };
 
-  /** Sound one call at a distance and side; false when nothing may sound now. */
+  /** Sound one call at a distance and side; returns how long the beak is open, 0 when nothing may sound now or the browser refuses. */
   function call(what, at) {
     if (G.MountSound.quietReason()) {
       E.refused += 1;
@@ -184,5 +184,5 @@
     }
   }
 
-  G.FlockSound = { update, debug: () => Object.assign({}, E) };
+  G.FlockSound = { LOUD, update, debug: () => Object.assign({}, E) };
 })((window.KQ = window.KQ || {}));

@@ -53,7 +53,7 @@
     told: "",
   };
 
-  /** Start from nothing (a new game or another save). */
+  /** Start from nothing. */
   function reset() {
     Object.assign(K, {
       st: KQ.Sim.Flock.create(),
@@ -233,18 +233,19 @@
     );
     K.near = near;
     K.panic = now.mode === "chase" && !now.hold && !mounted() && near < (K.panic ? CALM : SCARED);
-    s.player.panic = K.panic;
+    s.player.panic = K.panic && !G.Settings.reduced(); // with less motion only the face shows it
     if (K.panic) G.Expr.flash("surprised", 0.25);
   }
 
   /** The line on the screen for this moment ("" = none). */
   function line(mode, name, home) {
-    if (!name) return "";
+    if (!name || G.PrayerFlow.screenOpen()) return ""; // praying already
     if (mode === "warn") return "Somebody is staring at you... " + name + " is waiting!";
     if (mode === "chase")
       return "You haven't prayed " + name + " yet! Go to the mosque or go home to pray.";
     if (mode !== "wait" || !home) return "";
-    if (home.id === "home" && !G.Home.state.inside) return "Quick, into the lift!";
+    if (home.id === "home" && !G.Home.state.inside)
+      return /^up/.test(G.HomeSeq.name() || "") ? "Quick, into the lift!" : "";
     if (home.id === "home")
       return "Safe at home. They wait at the lift! Pray " + name + " and they will go.";
     return "Safe at the mosque. Pray " + name + " and they will go.";
@@ -259,8 +260,9 @@
       else G.LifeChip.clear("flock");
     }
     if (went === "chase") G.PrayerFlow.lead();
-    if (went === "leave")
-      G.UI.toast("Off they go! The roosters and geese wander home.", "good", 3600);
+    if (went !== "leave") return;
+    G.PrayerFlow.unlead();
+    G.UI.toast("Off they go! The roosters and geese wander home.", "good", 3600);
   }
 
   /** Draw them (not while the hero is in the flat: the street is not in the picture). */
@@ -283,6 +285,10 @@
     const home = G.PrayerPlaces.shelter();
     K.sheltered = home && home.id;
     const went = KQ.Sim.Flock.step(K.st, dt, moment(s, due, home));
+    if (K.st.mode === "off" && !K.W.birds.length) {
+      K.last = null; // nobody is here: no more work
+      return tell(due, home, went);
+    }
     const now = scene(s, dt, home);
     gather(s, dt, now.hidden && now.gate ? now.gate : now.hero);
     gangUp(now, dt);
@@ -345,5 +351,5 @@
     K.st.had = KQ.Sim.Flock.AFTER;
   }
 
-  G.Flock = { update, debug, hurry, birds: () => (K.W ? K.W.birds : []) };
+  G.Flock = { update, debug, hurry };
 })((window.KQ = window.KQ || {}));

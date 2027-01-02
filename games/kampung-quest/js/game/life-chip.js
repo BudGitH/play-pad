@@ -14,7 +14,7 @@
   const CSS =
     "position:absolute;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));" +
     "transform:translateX(-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;" +
-    "gap:6px;align-items:center;max-width:min(86vw,420px);";
+    "gap:6px;align-items:center;width:max-content;max-width:min(86vw,376px);";
   const ROW_CSS =
     "padding:6px 14px;border-radius:16px;background:rgba(255,253,247,0.92);color:#15151c;" +
     "font:700 14px/1.25 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.25);" +

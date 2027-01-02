@@ -17,7 +17,9 @@
   const BUDGET = { play: 8, title: 24 };
   /** On a slow device a frame is long already: the work may take this share of it. */
   const SHARE = 0.3;
-  const MOST = 120;
+  const MOST = 400;
+  /** Where a picture takes longer than this (ms) anyway, nothing looks smooth: photos and building go into the same one. */
+  const CRAWL = 400;
   /** How long (ms) to leave it when a file is still on its way. */
   const WAIT = 60;
   /** Files fetched at the same time: the nearest first, without crowding out the photos. */
@@ -301,7 +303,8 @@
     St.last = now;
     settleFresh();
     let r = "more";
-    if (!s.contextLost && !reveal(ms, frameMs) && !sendPhotos(ms)) {
+    const sent = !s.contextLost && (reveal(ms, frameMs) || sendPhotos(ms));
+    if (!s.contextLost && (!sent || frameMs > CRAWL)) {
       warm(frameMs);
       r = spend(ms);
     }

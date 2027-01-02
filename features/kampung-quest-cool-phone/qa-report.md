@@ -34,6 +34,7 @@ A phone-like page on the build machine, old against new. Pictures were counted, 
 - **MED, spec:** the glows end now, so `tests/kq-hud-probe.mjs`, which waited for every animation that ends, waited for them too. It waits for those that run once.
 - **MED, accuracy:** the new spec had no lower bound for pictures in play, did not try a full menu while the game goes on, and did not notice if a long build became one piece again. All three are tested now.
 - **HIGH, CI:** the "slow device" test found a shader built during play. A street event that comes by chance brought it (a butterfly); the old version has the same gap, later in the game. The things of the events, and the shadow shaders of the tier in play, are prepared after Start now; the new spec calls every event.
+- **HIGH, CI:** where a picture takes about a second (no graphics card), the far town needed longer than before, 107 s against 82 s here, and the "slow device" test gave up at 100 s. Above 0.4 s a picture, photos and building share one picture now and may take more of it: 54 s against 77 s. Phones are faster than that and keep the small steps.
 - **LOW:** the arrow over a near target bobbed without end; near and whole leaves of a tree were drawn together for some pictures; a comment line too long.
 
 ## Changed expectations of older tests

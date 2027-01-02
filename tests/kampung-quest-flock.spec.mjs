@@ -98,32 +98,39 @@ test("AC-F1, F2, F3, F15: no model before a prayer is due, nobody under the azan
   expect(new Set(seen.all.birds.map((b) => b.kind)).size).toBe(2);
 });
 
+/** Browser-side: the hero stands among them, then runs: the ring, the poses, how near they come, how far the hero gets. */
+function crowded() {
+  const k = window.__kq;
+  const { Game: G } = window.KQ;
+  const P = G.S.player;
+  k.place(-3, -24, 0, true);
+  G.Camera.state.yaw = 0;
+  k.step(6000, true);
+  const ring = k.flock();
+  const pose = P.anim.current();
+  let least = Infinity;
+  const z0 = P.pos.z;
+  ["run", "up"].forEach((key) => k.input(key, true));
+  for (let i = 0; i < 30; i += 1) {
+    k.step(100, true);
+    least = Math.min(least, k.flock().near);
+  }
+  const ran = Math.abs(P.pos.z - z0);
+  const running = P.anim.current();
+  const after = k.flock();
+  ["run", "up"].forEach((key) => k.input(key, false));
+  k.step(300, true);
+  return { ring, pose, running, least, ran, after };
+}
+
 test("AC-F4, F5, F6, F12: they come near but never touch, the hero throws the arms up and can run, the player is told", async () => {
-  const r = await kq(page, () => {
-    const k = window.__kq;
-    const { Game: G } = window.KQ;
-    const P = G.S.player;
-    k.place(-3, -24, 0, true);
-    G.Camera.state.yaw = 0;
-    k.step(6000, true);
-    const ring = k.flock();
-    const pose = P.anim.current();
-    let least = Infinity;
-    const z0 = P.pos.z;
-    ["run", "up"].forEach((key) => k.input(key, true));
-    for (let i = 0; i < 30; i += 1) {
-      k.step(100, true);
-      least = Math.min(least, k.flock().near);
-    }
-    const ran = Math.abs(P.pos.z - z0);
-    const running = P.anim.current();
-    const after = k.flock();
-    ["run", "up"].forEach((key) => k.input(key, false));
-    k.step(300, true);
-    const told = { text: document.body.innerText, guide: G.PrayerFlow.state.guideDest };
-    return { ring, pose, running, least, ran, after, ...told };
-  });
+  const r = await kq(page, crowded);
   expect(r.ring.panic).toBe(true);
+  const told = await kq(page, () => ({
+    icons: document.querySelectorAll('.kq-life-row[data-key="flock"] svg').length,
+    text: document.body.innerText,
+    guide: window.KQ.Game.PrayerFlow.state.guideDest,
+  }));
   expect([r.pose, r.running], "the hero really plays them").toEqual(["panic_idle", "panic_run"]);
   expect(r.ring.near).toBeLessThan(3);
   expect(r.least, "nobody runs into the hero").toBeGreaterThan(0.55);
@@ -131,8 +138,9 @@ test("AC-F4, F5, F6, F12: they come near but never touch, the hero throws the ar
   expect(r.after.birds.filter((b) => b.v > 2.5).length, "they run after the hero").toBeGreaterThan(
     2,
   );
-  expect(r.text).toContain("You haven't prayed Zohor yet! Go to the mosque or go home to pray.");
-  expect(["mosque_wudu", "home_kampung", "home"]).toContain(r.guide);
+  expect(told.text).toContain("You haven't prayed Zohor yet! Go to the mosque or go home to pray.");
+  expect(told.icons, "a mosque and a home, for who does not read yet").toBe(2);
+  expect(["mosque_wudu", "home_kampung", "home"]).toContain(told.guide);
   const s = r.after.sound;
   expect(s.honk + s.cluck + s.crow).toBeGreaterThan(3);
   expect(s.yelp).toBeGreaterThan(0);

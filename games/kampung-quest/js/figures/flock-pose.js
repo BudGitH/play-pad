@@ -230,10 +230,10 @@
     const e = clamp(a.x.open, 0, 1.1);
     const shut = 1 - Math.min(1, e);
     const up = (lag) => Math.sin(a.beat * TAU - lag);
-    const arm = e * (0.25 + 0.62 * up(0)) - 0.34 * shut;
-    const tip = e * (0.12 + 0.5 * up(1.1)) - 0.16 * shut;
+    const arm = e * (0.14 + 0.52 * up(0)) - 0.34 * shut;
+    const tip = e * (0.06 + 0.36 * up(1.1)) - 0.16 * shut;
     const fold = s * (1.42 * shut + 0.25 * e);
-    const twist = e * 0.28 * up(1.7);
+    const twist = e * (0.34 + 0.26 * up(1.7)); // tilted: a flat wing seen along its edge would be a line
     const k = lerp(0.98, 0.78, shut);
     hang(J, "wing" + side, "body", [twist, fold, s * arm], {
       off: [s * 0.012 * shut, 0.01 * shut, 0],

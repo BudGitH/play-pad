@@ -251,12 +251,18 @@
     return "Safe at the mosque. Pray " + name + " and they will go.";
   }
 
+  /** The places that line speaks of, as pictures. */
+  function picturesOf(mode, home) {
+    if (mode === "chase") return ["mosque", "home"];
+    return [home && home.id === "home" ? "home" : "mosque"];
+  }
+
   /** Say it in the chip, and lead the way with the footprints when a chase begins. */
   function tell(due, home, went) {
     const text = line(K.st.mode, due && KQ.Sim.Prayer.DISPLAY[due.name], home);
     if (text !== K.told) {
       K.told = text;
-      if (text) G.LifeChip.set("flock", text);
+      if (text) G.LifeChip.set("flock", text, picturesOf(K.st.mode, home));
       else G.LifeChip.clear("flock");
     }
     if (went === "chase") G.PrayerFlow.lead();

@@ -19,6 +19,7 @@
     "padding:6px 14px;border-radius:16px;background:rgba(255,253,247,0.92);color:#15151c;" +
     "font:700 14px/1.25 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.25);" +
     "text-align:center;";
+  const ICON_CSS = "flex:none;width:28px;height:28px;fill:#0b6b4f;";
   const L = { box: null, live: null, rows: {} };
 
   /**
@@ -41,15 +42,27 @@
     return key === "bubble" || key === "run" ? L.box : L.live;
   }
 
-  /** Show (or change) a row of text under a key (e.g. "event", "bubble"). */
-  function set(key, text) {
+  /** The places a row speaks of, drawn beside its words (for who does not read yet). */
+  function pictures(row, icons) {
+    const svgs = icons.map((name) => G.Pictures.icon(name));
+    svgs.forEach((svg) => (svg.style.cssText = ICON_CSS));
+    row.style.cssText = ROW_CSS + "display:flex;align-items:center;gap:8px;";
+    row.replaceChildren(...svgs, U.el("span", { text: row.textContent }));
+  }
+
+  /** Show (or change) a row of text under a key (e.g. "event", "bubble"), with pictures (icon names) before it if given. */
+  function set(key, text, icons) {
     let row = L.rows[key];
     if (!row) {
       row = U.el("div", { cls: "kq-life-row", style: ROW_CSS, "data-key": key });
       L.rows[key] = row;
       parentFor(key).appendChild(row);
     }
-    if (row.textContent !== text) row.textContent = text;
+    if (row.textContent !== text) {
+      row.textContent = text;
+      row.style.cssText = ROW_CSS;
+      if (icons) pictures(row, icons);
+    }
     row.hidden = false;
   }
 

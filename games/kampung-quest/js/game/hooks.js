@@ -275,8 +275,8 @@
     allMissions: (on) => (started() ? S().sim.missions.setAllDay(on !== false) : undefined),
     moves: () => G.Moves.debug(),
     /** The roosters and geese (PLAY-049); flockNow: their patience is over. */
-    flock: () => G.Flock.debug(),
-    flockNow: () => G.Flock.hurry(),
+    flock: () => G.FlockStart.debug(),
+    flockNow: () => G.FlockStart.hurry(),
     missionOffers: () => G.MissionOffers.debug(),
     /** Say a mission event straight to the tracker (tests drive steps this way). */
     notify: (e) => (started() ? G.MissionFlow.notify(e, true) : null),

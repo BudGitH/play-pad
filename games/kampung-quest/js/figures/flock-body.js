@@ -182,5 +182,5 @@
     kit.bones.needsUpdate = birds.length > 0;
   }
 
-  F.Flock = { create, draw, file: "figures/flock-data", ready: () => Boolean(F.FlockData) };
+  F.Flock = { create, draw, ready: () => Boolean(F.FlockData) };
 })((window.KQ = window.KQ || {}));

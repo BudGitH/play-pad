@@ -27,6 +27,8 @@
 - **LOW, product:** a wing seen along its edge looked like a stick beside the head; the beat is lower and the wing tilted.
 - **LOW:** the chip said "Quick, into the lift!" on the way down; comments, unused exports and a bare number.
 
+- **Found by CI after the panel:** Pudina's soles left the ground when he panicked on the spot; 68 KB of code came before Start (now 15: the animals are fetched when the first prayer falls due; the budget went up by 20 KB, 0.4 %); shadow shaders of the low tier were built in play (older than this change, red on `main` too).
+
 ## Left as it is
 
 - The pose of a bird makes small objects for every bone. At most eight birds are drawn; the frame-time check in CI (AC-14) is the judge.

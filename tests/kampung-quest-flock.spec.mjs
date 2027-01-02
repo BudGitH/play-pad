@@ -15,7 +15,7 @@ const kq = (page, fn, arg) => page.evaluate(fn, arg);
 
 /** Browser-side helpers. */
 function install() {
-  const { Game: G, Files, Figures: F } = window.KQ;
+  const { Game: G } = window.KQ;
   const k = window.__kq;
   /** A prayer falls due now: the call is over, its card small, the models there. */
   window.__due = async (name) => {
@@ -24,7 +24,7 @@ function install() {
     G.Audio.stopAzan();
     G.PrayerFlow.state.azanLive = false;
     G.PrayerFlow.collapse();
-    await Files.load(F.Flock.file);
+    await G.FlockStart.load();
   };
   /** They come now: the player's time is up, the staring is over. */
   window.__chase = async (x, z, ms = 9000) => {
@@ -67,7 +67,7 @@ test.afterAll(() => page.close());
 
 test("AC-F1, F2, F3, F15: no model before a prayer is due, nobody under the azan, then one stares and the gang comes", async () => {
   const before = await kq(page, () => ({
-    file: Boolean(window.KQ.Figures.FlockData),
+    file: Boolean(window.KQ.Figures.FlockData || window.KQ.Game.Flock),
     mode: window.__kq.flock().mode,
   }));
   expect(before).toEqual({ file: false, mode: "off" });

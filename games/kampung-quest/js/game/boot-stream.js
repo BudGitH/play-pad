@@ -121,6 +121,10 @@
       if (lower) lower("low", () => G.Warm.linkOther(s.renderer, s.scene, s.camera, some));
       yield;
     }
+    if (!lower) return;
+    const stands = G.Warm.casters(s.scene);
+    lower("low", () => G.Warm.linkShadows(s.renderer, s.scene, s.camera, stands));
+    yield;
   }
 
   /** Everything that is left to do after Start is enabled, in order. */

@@ -32,13 +32,13 @@ await page.waitForFunction(() => window.__kq.ready, null, { timeout: 60000 });
 /** Zohor due, the azan over, the hero at a place, their patience at an end, and `ms` gone by. */
 const begin = (o) =>
   page.evaluate(async (q) => {
-    const { Game: G, Files, Figures: F } = window.KQ;
+    const { Game: G } = window.KQ;
     const k = window.__kq;
     k.forcePrayer("zohor");
     G.PrayerFlow.state.azanLive = false;
     G.Audio.stopAzan();
     G.PrayerFlow.collapse();
-    await Files.load(F.Flock.file);
+    await G.FlockStart.load();
     k.place(q.x, q.z, q.h, true);
     k.flockNow();
     k.step(q.ms, true);

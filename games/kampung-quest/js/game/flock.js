@@ -5,8 +5,8 @@
  *          player what to do.
  * BUSINESS CONTEXT: features/kampung-quest-flock/requirements.md. A playful nudge: nobody is held, hurt or fined, and a
  *   missed prayer never brings them (docs/DECISIONS.md, 2027-01-02).
- * HOW IT WORKS: Loop.stepActors calls update(dt) after the street's life, also while the hero is at home (they wait
- *   downstairs). The model file is asked for when a prayer falls due. `P.panic` switches the hero to the panic poses.
+ * HOW IT WORKS: fetched by flock-start.js when a prayer falls due, which then calls update(dt) after the street's life,
+ *   also while the hero is at home (they wait downstairs). `P.panic` switches the hero to the panic poses.
  * DEPENDENCIES: KQ.Sim.Flock / FlockMove, KQ.Figures.Flock / FlockPose, prayer-places.js, prayer-flow.js, flock-sound.js,
  *   collide.js, life-chip.js, expressions.js. HOW TO TEST: tests/kampung-quest-flock.spec.mjs
  * ========================================================================== */
@@ -75,12 +75,9 @@
     return s.player.locked || Math.abs(s.player.base - s.world.heightAt(p.x, p.z)) > 1.5;
   }
 
-  /** The prayer that brings them: the one whose time is running, in Singapore. Its models are asked for at once. */
+  /** The prayer that brings them: the one whose time is running, in Singapore. */
   function current(s) {
-    if (KQ.region === "haramain") return null;
-    const due = s.sim.prayer.current();
-    if (due && !KQ.Files.settled(KQ.Figures.Flock.file)) KQ.Files.load(KQ.Figures.Flock.file);
-    return due;
+    return KQ.region === "haramain" ? null : s.sim.prayer.current();
   }
 
   /** The largest gang on this device. */

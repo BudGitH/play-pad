@@ -115,7 +115,7 @@
       occluders: occluderRoot(s, out),
     });
     if (out) streetLife(s, dt, P);
-    G.Flock.update(dt); // also at home: they wait downstairs at the lift
+    G.FlockStart.update(dt); // also at home: they wait downstairs at the lift
     G.Voice.update(dt);
     return move;
   }

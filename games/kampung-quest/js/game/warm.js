@@ -146,6 +146,45 @@
     );
   }
 
+  const plain = new Map(); // what it depends on -> a depth material like the one three draws shadows with
+  /** The material an object's shadow is drawn with: its own, or one like three's (WebGLShadowMap, getDepthMaterial). */
+  function depthOf(o) {
+    const m = [].concat(o.material)[0];
+    const cut = m.alphaTest > 0 && Boolean(m.map || m.alphaMap); // three takes a plain copy for cut-out leaves
+    if (o.customDepthMaterial && !cut) return o.customDepthMaterial;
+    const turned = [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side];
+    const side = m.shadowSide === null ? turned : m.shadowSide;
+    const key = [side, m.alphaTest > 0, Boolean(m.map), Boolean(m.alphaMap)].join();
+    if (!plain.has(key)) {
+      const { map, alphaMap, alphaTest } = m;
+      const like = { depthPacking: THREE.RGBADepthPacking, side, map, alphaMap, alphaTest };
+      plain.set(key, new THREE.MeshDepthMaterial(like));
+    }
+    return plain.get(key);
+  }
+
+  /** One stand-in for every way a shadow is drawn in the scene, to be handed to `linkShadows`. */
+  function casters(scene) {
+    const kinds = new Map();
+    scene.traverse(function (o) {
+      if (!o.isMesh || !o.castShadow) return;
+      const material = depthOf(o);
+      const key = [material.uuid, o.isInstancedMesh, Boolean(o.instanceColor), o.isSkinnedMesh];
+      kinds.set(key.join(), Object.create(o, { material: { value: material } }));
+    });
+    return [...kinds.values()];
+  }
+
+  /** `linkOther` for the shaders that draw the shadows: into a texture and without fog, both part of what three compiles. */
+  function linkShadows(renderer, scene, camera, stands) {
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    linkOther(renderer, Object.create(scene, { fog: { value: null } }), camera, stands);
+    renderer.setRenderTarget(was);
+    target.dispose();
+  }
+
   /** Resolves when the driver has finished (or cannot tell); the page keeps drawing meanwhile. */
   async function linked(renderer, breathe) {
     const gl = renderer.getContext();
@@ -186,6 +225,8 @@
     seen,
     link,
     linkOther,
+    casters,
+    linkShadows,
     linked,
     hold,
     show,

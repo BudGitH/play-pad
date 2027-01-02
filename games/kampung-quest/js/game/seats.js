@@ -66,29 +66,40 @@
     const p = mesh.geometry.attributes.position;
     const ix = mesh.geometry.index;
     const n = ix ? ix.count : p.count;
-    const at = (k) => (ix ? ix.getX(k) : k);
+    const corner = function (k) {
+      const i = ix ? ix.getX(k) : k;
+      return { x: p.getX(i), z: p.getZ(i) };
+    };
     for (let t = 0; t + 2 < n; t += 3) {
-      const v = [0, 1, 2].map((k) => ({ x: p.getX(at(t + k)), z: p.getZ(at(t + k)) }));
-      const xs = v.map((q) => q.x);
-      const zs = v.map((q) => q.z);
-      bin(idx, { tri: v }, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
+      const [a, b, c] = [corner(t), corner(t + 1), corner(t + 2)];
+      const [x0, x1] = [Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x)];
+      bin(idx, { tri: [a, b, c] }, x0, x1, Math.min(a.z, b.z, c.z), Math.max(a.z, b.z, c.z));
     }
+  }
+
+  /** Look through the plants of a world, one mesh a step (a generator); the index is used once all are in it. */
+  function* indexPlants(world) {
+    const idx = new Map();
+    const plants = [];
+    if (world.group) {
+      world.group.updateMatrixWorld(true);
+      world.group.traverse(function (o) {
+        if (!o.isMesh) return;
+        if (ROUND_MESH.test(o.name) && o.isInstancedMesh) plants.push(() => addRound(idx, o));
+        else if (FOLIAGE_MESH.test(o.name)) plants.push(() => addTriangles(idx, o));
+      });
+    }
+    for (const add of plants) {
+      add();
+      yield;
+    }
+    indexes.set(world, idx);
   }
 
   /** The plants' footprint index of a world (empty for a world without a scene group, e.g. a test stub). */
   function foliageIndex(world) {
-    let idx = indexes.get(world);
-    if (idx) return idx;
-    idx = new Map();
-    indexes.set(world, idx);
-    if (!world.group) return idx;
-    world.group.updateMatrixWorld(true);
-    world.group.traverse(function (o) {
-      if (!o.isMesh) return;
-      if (ROUND_MESH.test(o.name) && o.isInstancedMesh) addRound(idx, o);
-      else if (FOLIAGE_MESH.test(o.name)) addTriangles(idx, o);
-    });
-    return idx;
+    if (!indexes.has(world)) for (const step of indexPlants(world)) void step;
+    return indexes.get(world);
   }
 
   /** Is (x, z) inside the triangle (a 15 cm margin each way counts as inside)? */
@@ -260,10 +271,10 @@
 
   /**
    * Try the seats again once the whole town is there (hedges far from the start are made after it, boot-stream.js):
-   * takes those in plants out of the list and returns them.
+   * takes those in plants out of the list and returns them. In steps (a generator).
    */
-  function recheck(world, seats) {
-    indexes.delete(world);
+  function* recheck(world, seats) {
+    yield* indexPlants(world);
     const good = new Set(validated(world, seats));
     const gone = seats.filter((s) => !good.has(s));
     if (gone.length) seats.splice(0, seats.length, ...good);

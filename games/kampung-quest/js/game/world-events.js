@@ -39,6 +39,8 @@
   };
   /** The scripts by event id, filled in by world-events-kampung.js and world-events-holy.js. */
   const SCRIPTS = {};
+  /** What makes the things an event brings along: their shaders are built with those of the town (boot-stream.js). */
+  const THINGS = [];
 
   /** The director, created on first use with a seeded random source. */
   function ensure() {
@@ -299,5 +301,5 @@
     });
   }
 
-  G.WorldEvents = { update, target, press, blip, force, stop, debug, SCRIPTS, spotAhead };
+  G.WorldEvents = { update, target, press, blip, force, stop, debug, SCRIPTS, THINGS, spotAhead };
 })((window.KQ = window.KQ || {}));

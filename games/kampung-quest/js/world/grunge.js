@@ -69,11 +69,15 @@
     return out;
   }
 
-  /** Fill the RGBA bytes. */
-  function fill(data, streaks) {
+  /** Fill the RGBA bytes, in steps. */
+  function* fill(data, streaks) {
+    yield;
     const macro = field(11, 4, 4);
+    yield;
     const fine = field(23, 16, 3);
+    yield;
     const wet = field(37, 3, 3);
+    yield;
     const sp = P.rng(5);
     const byte = (v) => Math.round(Math.min(1, v) * 255);
     for (let k = 0; k < N * N; k++) {
@@ -87,11 +91,11 @@
   }
 
   let cached = null;
-  /** The shared grunge texture (built once). */
-  function texture() {
+  /** The shared grunge texture (built once), in steps: a generator that returns it. */
+  function* texture() {
     if (cached) return cached;
     const data = new Uint8Array(N * N * 4);
-    fill(data, streakField());
+    yield* fill(data, streakField());
     const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter;

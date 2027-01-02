@@ -555,6 +555,14 @@
     return group;
   }
 
+  /** Make the body of a cast member ahead of the figure, the longer half of the work. Returns: was there any to make? */
+  F.prepareLook = function (id) {
+    const spec = F.CAST[id];
+    if (!spec || !spec.villager || made.has(spec.id)) return false;
+    look(spec);
+    return true;
+  };
+
   const plainBuild = F.build;
   F.build = function (spec) {
     const s = typeof spec === "string" ? F.CAST[spec] : spec;

@@ -83,8 +83,8 @@
     }
   }
 
-  /** Rasterise the four channels (Float32, 0..1). */
-  function channels(roofList, colliders) {
+  /** Rasterise the four channels (Float32, 0..1), in steps. */
+  function* channels(roofList, colliders) {
     const n = RES * RES;
     const sky = new Float32Array(n).fill(1);
     const touch = new Float32Array(n).fill(1);
@@ -102,10 +102,14 @@
     const deep = new Float32Array(n);
     roofList.forEach((r) => fillRect(deep, r.x0, r.x1, r.z0, r.z1, 1, "set"));
     const px1024 = (r) => Math.max(1, Math.round((r * RES) / FULL_RES)); // radii were tuned at 1024
+    yield;
     blur(sky, px1024(6), 2);
+    yield;
     blur(deep, px1024(20), 2);
+    yield;
     for (let i = 0; i < n; i++) sky[i] = Math.min(1, sky[i] * (1.25 - 0.5 * deep[i]));
     blur(touch, px1024(2), 2);
+    yield;
     blur(warm, px1024(8), 2);
     return { sky, touch, warm, hgt };
   }
@@ -128,11 +132,13 @@
     return t;
   }
 
-  /** Build the field. Returns { texture, origin: Vector3(ox, oz, size), roofs }. */
-  function build(L, colliders) {
+  /** Build the field in steps (a generator). Returns { texture, origin: Vector3(ox, oz, size), roofs }. */
+  function* build(L, colliders) {
     RES = P.AOField.res || FULL_RES;
     const list = roofs(L);
-    const tex = pack(channels(list, colliders));
+    const made = yield* channels(list, colliders);
+    yield;
+    const tex = pack(made);
     tex.name = "kqAOField";
     return { texture: tex, origin: new THREE.Vector3(ORIGIN, ORIGIN, SIZE), roofs: list };
   }

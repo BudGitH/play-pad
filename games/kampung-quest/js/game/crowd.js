@@ -63,11 +63,19 @@
     const kit = CrowdKit.create(C.scene, MAX_PEOPLE, makeEnv(C.renderer));
     yield;
     G.CrowdStores.init(C.world);
-    const all = G.CrowdZones.build(C.world, C.npcs.seats, C.pathP);
+    const all = yield* G.CrowdZones.build(C.world, C.npcs.seats, C.pathP);
     const slots = all.concat(G.CrowdMosque.slots(C.world, C.npcs.slots));
     G.CrowdZonesMore.addRugs(C.scene, C.world, slots); // a picnic circle sits on a rug, not on bare grass
+    const running = G.BootStream.busy(); // then look for blocked spots now, not in the first picture with people
+    if (running) yield* usableSlots(C, slots);
     C.opening = Boolean(G.S && G.S.started);
-    Object.assign(C, { kit, slots });
+    Object.assign(C, { kit, slots: running ? C.slots : slots });
+  }
+
+  /** Keep only the spots of `slots` where somebody can stand, in steps (a generator). */
+  function* usableSlots(C, slots) {
+    C.slots = G.CrowdSpace.thin(yield* G.CrowdZones.prune(C.world, slots));
+    C.pruned = true;
   }
 
   /** The bookkeeping of a crowd without any people. */
@@ -493,11 +501,11 @@
    */
   function prune(C) {
     if (C.pruned || !C.kit) return;
-    C.slots = G.CrowdSpace.thin(G.CrowdZones.prune(C.world, C.slots));
-    C.pruned = true;
+    for (const step of usableSlots(C, C.slots)) void step;
   }
 
   G.Crowd = {
+    usableSlots,
     inPicture,
     create,
     fill,

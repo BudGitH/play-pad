@@ -146,6 +146,29 @@
     all.forEach((t) => (t.needsUpdate = true));
   }
 
+  /** Pictures that came while the game was played, and whether one is being handed out. */
+  const waiting = [];
+  let handing = false;
+
+  /**
+   * The same in play, one picture every other frame: each is sent to the graphics card whole, in the frame that first
+   * needs it, and five at once held a phone up for over half a second (PLAY-050).
+   */
+  function arriveInTurn(tex, image) {
+    if (!P.Tex.inTurn) return arrive(tex, image);
+    waiting.push([tex, image]);
+    if (!handing) handOut();
+    return undefined;
+  }
+
+  /** Hand out the next picture, and come back for the one after it. */
+  function handOut() {
+    handing = waiting.length > 0;
+    if (!handing) return;
+    arrive(...waiting.shift());
+    requestAnimationFrame(() => requestAnimationFrame(handOut));
+  }
+
   /** A copy of a texture (for another repeat) that also gets the photo when it comes later. */
   function copy(tex) {
     const twin = tex.clone();
@@ -188,6 +211,7 @@
 
   /** Start is there: fetch the relief too, from now on at once. */
   function fetchRelief() {
+    P.Tex.inTurn = true;
     P.Tex.reliefLater = false;
     relief.splice(0).forEach((fetchIt) => fetchIt());
   }
@@ -202,7 +226,7 @@
     img.decoding = "async";
     img.onload = () =>
       decodeOffThread(img).then(() => {
-        arrive(tex, img);
+        arriveInTurn(tex, img);
         mgr.itemEnd(url);
       });
     img.onerror = () => {
@@ -296,6 +320,8 @@
     anisotropy: 4,
     half: false,
     reliefLater: false,
+    /** Pictures join one by one (from the moment the game can be played). */
+    inTurn: false,
     /** The photos are asked for when this is fulfilled: boot.js lets the first models go before them. */
     turn: Promise.resolve(),
     SETS,

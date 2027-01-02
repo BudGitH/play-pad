@@ -82,6 +82,7 @@
       setAmbience: (v) => ((G.Settings.prefs.ambience = v), G.Settings.save(S().storage)),
       getQuality: () => (G.Settings.prefs.autoQuality ? "auto" : S().quality),
       setQuality: setQualityChoice,
+      setCool: (v) => ((G.Settings.prefs.coolPhone = v), G.Settings.save(S().storage)),
       setMotion: (v) => (
         (G.Settings.prefs.lessMotion = v),
         G.Settings.save(S().storage),

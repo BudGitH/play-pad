@@ -1498,3 +1498,12 @@
     opacity: 0;
   }
 }
+
+/* PLAY-050: a glow that never ends makes a phone draw the whole screen anew at every refresh, for as long as a prayer is
+   due or the hero is hungry. On touch devices it calls for some ten seconds; the gold or amber itself stays. */
+#kq.kq-touch-ui
+  :is(.kq-status.is-due, .kq-need.is-low, .kq-dock-btn.is-due, .kq-prayer.is-due .kq-pi-ic),
+#kq.kq-touch-ui :is(.kq-status.is-due .kq-pray-go, .kq-azan-go, .kq-wtile.is-now, .kq-ptile.is-now),
+#kq.kq-touch-ui .kq-pointer.is-near svg {
+  animation-iteration-count: 6;
+}

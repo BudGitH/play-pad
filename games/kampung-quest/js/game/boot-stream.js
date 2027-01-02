@@ -17,7 +17,9 @@
   const BUDGET = { play: 8, title: 24 };
   /** On a slow device a frame is long already: the work may take this share of it. */
   const SHARE = 0.3;
-  const MOST = 120;
+  const MOST = 400;
+  /** Where a picture takes longer than this (ms) anyway, nothing looks smooth: photos and building go into the same one. */
+  const CRAWL = 400;
   /** How long (ms) to leave it when a file is still on its way. */
   const WAIT = 60;
   /** Files fetched at the same time: the nearest first, without crowding out the photos. */
@@ -26,15 +28,22 @@
   const SOON = 5;
   /** Meshes warmed in one go once every material has been drawn (their shaders are there: only buffers to send). */
   const TOGETHER = 6;
+  /** So many of the things that Start left out come into one picture. */
+  const AT_ONCE = 2;
   /** What must stand when a game begins somewhere else than the town was begun (m). */
   const AT_HAND = 45;
   /** A frame longer than this (ms) takes more of them. */
   const SLOW = 100;
+  /** So many of the last frames tell how fast the device is. */
+  const PACES = 5;
   const St = {
     state: "off",
     stage: "",
     work: null,
     last: 0,
+    worked: 0,
+    paces: [],
+    photos: [],
     fresh: [],
     cold: [],
     longest: 0,
@@ -88,16 +97,16 @@
     P().Env.release();
   }
 
-  /** The cars, the bus and the traffic, one job at a time. */
+  /** The animals to ride, the cars, the bus and the traffic, one job at a time. */
   function* vehicles(s) {
     const jobs = [];
+    G.Mounts.prepare((fn) => jobs.push(fn));
     G.Vehicles.prepare({ add: (fn) => jobs.push(fn) });
     for (const job of jobs) {
       while (job() === true) yield;
       yield;
     }
-    s.crowd.pruned = false; // look again: nobody stands where a car is parked now
-    G.Crowd.prune(s.crowd);
+    yield* G.Crowd.usableSlots(s.crowd, s.crowd.slots); // again: nobody stands where a car is parked now
   }
 
   /**
@@ -108,11 +117,14 @@
   function* shaders(s) {
     const lower = s.quality !== "low" && s.world.withLightsOf; // (the holy cities keep their lights)
     const kinds = new Map(); // one object for each material and way of drawing it
-    s.scene.traverse(function (o) {
+    const things = new THREE.Group(); // those of the street events come by chance, in the middle of play
+    G.WorldEvents.THINGS.forEach((make) => things.add(make()));
+    const collect = function (o) {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
       const key = [].concat(o.material).map((m) => m.uuid);
       kinds.set([key, o.isInstancedMesh, Boolean(o.instanceColor), o.isSkinnedMesh].join(), o);
-    });
+    };
+    [s.scene, things].forEach((from) => from.traverse(collect));
     const todo = [...kinds.values()];
     while (todo.length) {
       const some = todo.splice(0, TOGETHER);
@@ -121,8 +133,10 @@
       if (lower) lower("low", () => G.Warm.linkOther(s.renderer, s.scene, s.camera, some));
       yield;
     }
+    const stands = [s.scene, things].flatMap(G.Warm.casters);
+    G.Warm.linkShadows(s.renderer, s.scene, s.camera, stands);
+    yield;
     if (!lower) return;
-    const stands = G.Warm.casters(s.scene);
     lower("low", () => G.Warm.linkShadows(s.renderer, s.scene, s.camera, stands));
     yield;
   }
@@ -131,12 +145,12 @@
   function* work(s) {
     const { Files } = KQ;
     St.stage = "seats";
-    G.Npcs.recheckSeats(s.npcs); // against the plants near the start; the others once they stand
+    yield* G.Npcs.recheckSeats(s.npcs); // against the plants near the start; the others once they stand
     yield;
     yield* town(s);
     G.BootPerf.mark("town-streamed");
     St.stage = "seats";
-    G.Npcs.recheckSeats(s.npcs);
+    yield* G.Npcs.recheckSeats(s.npcs);
     yield;
     St.stage = "crowd";
     while (!Files.settled(Files.crowd)) yield "wait";
@@ -178,16 +192,33 @@
       );
   }
 
+  /** Is this picture still to be sent to the graphics card (and there to be sent)? */
+  const unsent = (t) =>
+    Boolean(t.image && t.version) && G.S.renderer.properties.get(t).__version !== t.version;
+
   /**
-   * Draw the next cold ones, when the last have been drawn; first those that wait for it out of the picture. Where a
-   * frame takes long anyway, more go into one: they add the same share to it, and it is over as soon.
+   * Bring what Start left out of the picture (warm.js) into it, before all other work: the largest first, each as soon
+   * as its pictures are sent. Returns: was there any?
+   */
+  function reveal(ms, frameMs) {
+    const t0 = performance.now();
+    let many = Math.max(AT_ONCE, Math.min(6, Math.ceil(frameMs / SLOW)));
+    const [any] = G.Warm.waiting();
+    while (G.Warm.waiting().length && many > 0 && performance.now() - t0 < ms) {
+      const photo = G.BootPerf.sceneTextures([G.Warm.waiting()[0]]).find(unsent);
+      if (photo) G.S.renderer.initTexture(photo);
+      else many -= G.Warm.show() ? 1 : 0;
+    }
+    return Boolean(any);
+  }
+
+  /**
+   * Draw the next cold ones, when the last have been drawn. Where a frame takes long anyway, more go into one: they add
+   * the same share to it, and it is over as soon.
    */
   function warm(frameMs) {
-    if (St.fresh.length) return;
+    if (St.fresh.length || !St.cold.length) return;
     const many = Math.min(6, Math.ceil(frameMs / SLOW));
-    let shown = 0;
-    while (shown < many && G.Warm.show()) shown += 1;
-    if (shown || !St.cold.length) return;
     St.cold.splice(0, many).flat().forEach(drawOnce);
     const [soon] = St.cold; // the driver builds the next shader while this one is drawn
     const { S } = G;
@@ -203,6 +234,43 @@
       f.mesh.frustumCulled = true;
       return false;
     });
+  }
+
+  /** The pictures of the scene, those of what stands nearest to the start first: that is what Start will show. */
+  function photosOf(s) {
+    const ball = new THREE.Sphere();
+    const far = new Map();
+    s.scene.traverse(function (o) {
+      if (!o.material || !o.geometry) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+      far.set(o, Math.max(0, ball.center.distanceTo(s.bootSpot) - ball.radius));
+    });
+    return G.BootPerf.sceneTextures([...far.keys()].sort((a, b) => far.get(a) - far.get(b)));
+  }
+
+  /**
+   * Send the next pictures that wait in the scene to the graphics card: one in play, and as many as fit into `ms` on
+   * the title screen or where pictures are slow anyway. A new material would take all of its four along in the frame
+   * that first shows it. Returns: was there one?
+   */
+  function sendPhotos(ms) {
+    const { renderer } = G.S;
+    const t0 = performance.now();
+    let sent = 0;
+    while (St.photos.length && (!sent || (ms > BUDGET.play && performance.now() - t0 < ms))) {
+      const t = St.photos.shift();
+      if (!unsent(t)) continue;
+      renderer.initTexture(t);
+      sent += 1;
+    }
+    return sent > 0;
+  }
+
+  /** How long (ms) a frame of this device takes: the shortest of the last few, for one hiccup says nothing. */
+  function usual(ms) {
+    St.paces = St.paces.concat(ms).slice(-PACES);
+    return Math.min(...St.paces);
   }
 
   /** The time (ms) this frame may give to the work. */
@@ -229,13 +297,18 @@
   function pump() {
     const s = G.S;
     const now = performance.now();
-    const frameMs = now - St.last;
+    // without the time of the last turn itself, or one long piece of work would earn the next turn even more
+    const frameMs = usual(Math.max(0, now - St.last - St.worked));
     const ms = budget(s, frameMs);
     St.last = now;
     settleFresh();
-    warm(frameMs);
     let r = "more";
-    if (!s.contextLost) r = spend(ms);
+    const sent = !s.contextLost && (reveal(ms, frameMs) || sendPhotos(ms));
+    if (!s.contextLost && (!sent || frameMs > CRAWL)) {
+      warm(frameMs);
+      r = spend(ms);
+    }
+    St.worked = performance.now() - now;
     if (r === "done") return finish(s);
     if (r === "wait") setTimeout(next, WAIT);
     else next();
@@ -282,6 +355,7 @@
       work: work(s),
       last: performance.now(),
       cold: coldMeshes(s),
+      photos: photosOf(s),
     });
     P().Tex.fetchRelief();
     fetchRest();

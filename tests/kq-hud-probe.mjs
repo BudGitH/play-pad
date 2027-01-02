@@ -79,7 +79,7 @@ async function settled(page) {
     () =>
       document
         .getAnimations()
-        .filter((a) => a.effect.getComputedTiming().endTime !== Infinity)
+        .filter((a) => a.effect.getComputedTiming().iterations === 1) // not the glows, which call more than once
         .every((a) => a.playState !== "running"),
     null,
     { timeout: 10_000 },

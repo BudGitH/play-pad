@@ -446,4 +446,5 @@
   G.WorldEvents.SCRIPTS.football = football;
   G.WorldEvents.SCRIPTS.icecream = icecream;
   G.WorldEvents.SCRIPTS.catchase = catchase;
+  G.WorldEvents.THINGS.push(ballMesh, cartMesh, butterflyMesh, () => G.Collectibles.catMesh());
 })((window.KQ = window.KQ || {}));

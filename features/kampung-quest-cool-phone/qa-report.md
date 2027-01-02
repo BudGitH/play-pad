@@ -33,6 +33,7 @@ A phone-like page on the build machine, old against new. Pictures were counted, 
 - **HIGH, own look:** the ninth setting broke the two columns on a phone on its side. Five rows on touch devices, and the two wide choices stand side by side. The spec checks that all of it fits on the screen.
 - **MED, spec:** the glows end now, so `tests/kq-hud-probe.mjs`, which waited for every animation that ends, waited for them too. It waits for those that run once.
 - **MED, accuracy:** the new spec had no lower bound for pictures in play, did not try a full menu while the game goes on, and did not notice if a long build became one piece again. All three are tested now.
+- **HIGH, CI:** the "slow device" test found a shader built during play. A street event that comes by chance brought it (a butterfly); the old version has the same gap, later in the game. The things of the events, and the shadow shaders of the tier in play, are prepared after Start now; the new spec calls every event.
 - **LOW:** the arrow over a near target bobbed without end; near and whole leaves of a tree were drawn together for some pictures; a comment line too long.
 
 ## Changed expectations of older tests

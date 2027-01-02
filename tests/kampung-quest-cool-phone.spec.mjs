@@ -4,7 +4,8 @@
 // - a phone that keeps its steady 30 is not taken for a slow one;
 // - the switch is there on touch devices only, and is remembered;
 // - the glows of the HUD come to rest on touch devices;
-// - while the town grows, no piece of work is long and pictures are sent before they are needed.
+// - while the town grows, no piece of work is long and pictures are sent before they are needed;
+// - a street event needs no shader that is not there yet.
 // Pictures are counted, not painted: software GL could not draw 30 a second. Counts are checked from above only.
 // Run: npx playwright test tests/kampung-quest-cool-phone.spec.mjs
 import { test, expect } from "@playwright/test";
@@ -194,6 +195,33 @@ test("the town grows in small pieces", async ({ page }) => {
   expect(await breaths(page)).toBeGreaterThan(3);
   expect(seen.people).toBeGreaterThan(100);
   expect(seen.left).toBe(0);
+});
+
+test("a street event comes without a new shader: they are built with those of the town", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await play(page, "&autoq=0");
+  await page.waitForFunction(() => window.__kq.stream().state === "done", null, {
+    timeout: 110_000,
+  });
+  const seen = await page.evaluate(async function () {
+    const { S, WorldEvents } = window.KQ.Game;
+    const known = new Set(S.renderer.info.programs.map((p) => p.cacheKey));
+    const out = { came: [], fresh: [] };
+    for (const id of ["football", "icecream", "catchase", "rain", "balloon"]) {
+      if (window.__kq.forceEvent(id)) out.came.push(id);
+      const from = S.renderer.info.render.frame;
+      while (S.renderer.info.render.frame < from + 20) await new Promise(requestAnimationFrame);
+      S.renderer.info.programs
+        .filter((p) => !known.has(p.cacheKey))
+        .forEach((p) => out.fresh.push(`${id}: ${p.name} ${p.cacheKey.slice(0, 20)}`));
+      WorldEvents.stop();
+    }
+    return out;
+  });
+  expect(seen.came).toEqual(["football", "icecream", "catchase", "rain", "balloon"]);
+  expect(seen.fresh).toEqual([]);
 });
 
 test.describe("a computer", () => {

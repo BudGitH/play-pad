@@ -167,7 +167,7 @@
   function casters(scene) {
     const kinds = new Map();
     scene.traverse(function (o) {
-      if (!o.isMesh || !o.castShadow) return;
+      if (!o.isMesh || !(o.castShadow || o.isSkinnedMesh)) return; // (a person far away casts none for now)
       const material = depthOf(o);
       const key = [material.uuid, o.isInstancedMesh, Boolean(o.instanceColor), o.isSkinnedMesh];
       kinds.set(key.join(), Object.create(o, { material: { value: material } }));

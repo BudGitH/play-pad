@@ -267,4 +267,5 @@
   G.WorldEvents.SCRIPTS.pigeons = pigeons;
   G.WorldEvents.SCRIPTS.dates = dates;
   G.WorldEvents.SCRIPTS.photo = photo;
+  G.WorldEvents.THINGS.push(tableMesh);
 })((window.KQ = window.KQ || {}));

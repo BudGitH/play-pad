@@ -246,10 +246,8 @@
     st.rain.material.opacity = 0.8 * Math.min(1, st.env.now() / 1.5) * fade;
   }
 
-  /** A rainbow arc (a half ring with a colour per band) a long way ahead, fading in as the rain stops. */
-  function rainbow(st) {
-    const hero = st.env.hero();
-    const yaw = G.Camera.state.yaw;
+  /** A rainbow: a half ring with a colour per band, not to be seen yet. */
+  function bowMesh() {
     const cols = [0xe8453c, 0xf08a24, 0xf6d53a, 0x4bb36a, 0x3f74e8, 0x5b3fa8];
     const geo = new THREE.RingGeometry(14, 16.4, 48, cols.length, 0, Math.PI);
     const colour = new Float32Array(geo.attributes.position.count * 3);
@@ -273,7 +271,14 @@
       depthWrite: false,
       fog: false,
     });
-    st.bow = st.env.mesh(new THREE.Mesh(geo, mat));
+    return new THREE.Mesh(geo, mat);
+  }
+
+  /** The rainbow a long way ahead, fading in as the rain stops. */
+  function rainbow(st) {
+    const hero = st.env.hero();
+    const yaw = G.Camera.state.yaw;
+    st.bow = st.env.mesh(bowMesh());
     st.bow.position.set(hero.x + Math.sin(yaw) * 55, 0, hero.z + Math.cos(yaw) * 55);
     st.bow.rotation.y = yaw + Math.PI;
     st.env.say("ev_umbrella2", "Look! A rainbow!", 0, 3.4);
@@ -429,4 +434,9 @@
   G.WorldEvents.SCRIPTS.kompang = kompang;
   G.WorldEvents.SCRIPTS.rain = rain;
   G.WorldEvents.SCRIPTS.balloon = balloon;
+  G.WorldEvents.THINGS.push(drumMesh, balloonMesh, bowMesh);
+  G.WorldEvents.THINGS.push(
+    () => umbrellaMesh(0xffffff),
+    () => rainMesh(1),
+  );
 })((window.KQ = window.KQ || {}));

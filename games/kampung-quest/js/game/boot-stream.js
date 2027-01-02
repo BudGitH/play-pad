@@ -115,11 +115,14 @@
   function* shaders(s) {
     const lower = s.quality !== "low" && s.world.withLightsOf; // (the holy cities keep their lights)
     const kinds = new Map(); // one object for each material and way of drawing it
-    s.scene.traverse(function (o) {
+    const things = new THREE.Group(); // those of the street events come by chance, in the middle of play
+    G.WorldEvents.THINGS.forEach((make) => things.add(make()));
+    const collect = function (o) {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
       const key = [].concat(o.material).map((m) => m.uuid);
       kinds.set([key, o.isInstancedMesh, Boolean(o.instanceColor), o.isSkinnedMesh].join(), o);
-    });
+    };
+    [s.scene, things].forEach((from) => from.traverse(collect));
     const todo = [...kinds.values()];
     while (todo.length) {
       const some = todo.splice(0, TOGETHER);
@@ -128,8 +131,10 @@
       if (lower) lower("low", () => G.Warm.linkOther(s.renderer, s.scene, s.camera, some));
       yield;
     }
+    const stands = [s.scene, things].flatMap(G.Warm.casters);
+    G.Warm.linkShadows(s.renderer, s.scene, s.camera, stands);
+    yield;
     if (!lower) return;
-    const stands = G.Warm.casters(s.scene);
     lower("low", () => G.Warm.linkShadows(s.renderer, s.scene, s.camera, stands));
     yield;
   }

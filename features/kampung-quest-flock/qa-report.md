@@ -29,9 +29,13 @@
 
 - **Found by CI after the panel:** Pudina's soles left the ground when he panicked on the spot; 68 KB of code came before Start (now 15: the animals are fetched when the first prayer falls due; the budget went up by 20 KB, 0.4 %); shadow shaders of the low tier were built in play (older than this change, red on `main` too).
 
+## Second round: hysterical, and up to 12 + 12 (one independent reviewer, all four lenses)
+
+PASS, nothing HIGH. Fixed: **MED** a mad bird got into the lane ahead of a hero who cycles or drives (only 5.8 m/s was tested; now 5.8, 7, 9 and 11); **LOW** a bird set down anew ran back to its old dash; a gang of 24 stayed when "less motion" was chosen in the middle; the test hook's number outlived a reset; the gang before a gate was set down up to 13 m off.
+
 ## Left as it is
 
-- The pose of a bird makes small objects for every bone. At most eight birds are drawn; the frame-time check in CI (AC-14) is the judge.
+- The pose of a bird makes small objects for every bone. At most 24 birds are drawn, 0.5 ms a frame measured on the build machine; the frame-time check in CI (AC-14) is the judge.
 - A bird that is blocked looks along the hero's trail for a way, at most three times a second.
 - If the file of the model cannot be fetched after four tries, no animals come until the next start. Nothing else is affected.
 - OWNER / CHANGELOG lines: missing in all files of the game, a decision for the owner (as in PLAY-048).

@@ -71,7 +71,14 @@
     const burst = b.kind === "rooster" ? clamp(Math.sin(a.t * 1.7 + b.seed * 30) * 2, 0.15, 1) : 1;
     const brake = b.acc < -7 ? 0.9 : 0;
     const start = b.acc > 7 ? 0.5 : 0;
-    return Math.max(run * W.open * burst, brake, start, 0.3 * a.x.call);
+    const wild = b.up > 0 ? 1.05 : (b.mad || 0) * (0.3 + 0.35 * Math.sin(a.t * 2.3 + b.seed * 20));
+    return Math.max(
+      run * W.open * burst,
+      brake,
+      start,
+      (0.3 + 0.7 * (b.mad || 0)) * a.x.call,
+      wild,
+    );
   }
 
   /** One frame of a bird's body: the step goes on with the ground it covers, and every spring is pulled to its new place. */
@@ -103,7 +110,7 @@
     pull(a, "call", b.call > 0 ? 1 : 0, dt);
     pull(a, "peck", b.peck > 0 && b.v < 0.1 ? 1 : 0, dt);
     pull(a, "open", wings(b, a, W, run), dt);
-    a.beat = (a.beat + dt * W.beat * (0.85 + 0.3 * b.seed)) % 1000;
+    a.beat = (a.beat + dt * W.beat * (0.85 + 0.3 * b.seed) * (b.up > 0 ? 1.5 : 1)) % 1000;
     b.call = Math.max(0, (b.call || 0) - dt);
     b.peck = Math.max(0, (b.peck || 0) - dt);
   }
@@ -217,10 +224,11 @@
     const n2 = lerp(W.neck2[0], W.neck2[1], a.x.neck) + walk * 0.5 - 0.1 * c + 0.8 * k;
     const y = a.x.yaw;
     const level = -(T.turn[0] + n1 + n2) * (1 - 0.85 * k) * 0.92;
+    const mad = (b.mad || 0) * Math.sin(a.t * 11 + b.seed * 40); // it throws the head about
     const idle = (1 - T.g) * 0.08 * Math.sin(a.t * 1.3 + b.seed * 7);
-    hang(J, "neck", "body", [n1, 0.3 * y - T.turn[1], -0.55 * T.turn[2]]);
+    hang(J, "neck", "body", [n1 + 0.12 * mad, 0.3 * y - T.turn[1], 0.2 * mad - 0.55 * T.turn[2]]);
     hang(J, "neck2", "neck", [n2, 0.3 * y, -0.25 * T.turn[2]]);
-    hang(J, "head", "neck2", [level - 0.32 * c, 0.42 * y, -0.15 * T.turn[2] + idle]);
+    hang(J, "head", "neck2", [level - 0.32 * c, 0.42 * y, -0.15 * T.turn[2] + idle - 0.25 * mad]);
     hang(J, "jaw", "head", [0.5 * c * (0.75 + 0.25 * Math.sin(a.t * 38)), 0, 0]);
   }
 

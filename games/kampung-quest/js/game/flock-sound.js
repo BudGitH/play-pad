@@ -148,6 +148,9 @@
   /** How long until the next call. */
   const pause = ([a, b]) => a + (b - a) * Math.random();
 
+  /** The more there are, the more calls: up to 2.4 times as many. */
+  const din = (n) => 1 + 1.4 * Math.min(1, Math.max(0, n - 2) / 22);
+
   /** One bird of the gang calls: a goose honks, a rooster mostly clucks and sometimes crows. */
   function birdCalls(now) {
     const b = now.birds[Math.floor(Math.random() * now.birds.length)];
@@ -170,7 +173,7 @@
     Y.next -= dt;
     Y.yelp -= dt;
     if (Y.next <= 0) {
-      Y.next = pause(PAUSE[now.mode]) * (now.upstairs ? 1.6 : 1);
+      Y.next = (pause(PAUSE[now.mode]) * (now.upstairs ? 1.6 : 1)) / din(now.birds.length);
       birdCalls(now);
     }
     if (now.panic && Y.yelp <= 0) {

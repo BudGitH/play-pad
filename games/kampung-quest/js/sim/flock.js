@@ -18,8 +18,8 @@
   const WARN = 7;
   const STARTLE = 1;
   const LEAVE = 24;
-  /** One more joins after so many seconds; how many there are at first. */
-  const JOIN = 3.5;
+  /** One more joins after so many seconds: slowly at first, ever faster toward a full gang; how many there are at first. */
+  const JOIN = [4, 1.4];
   const FIRST = 2;
 
   /** A new watch. */
@@ -43,10 +43,14 @@
     return go(st, "leave");
   }
 
+  /** Seconds until the next one joins a gang of `count` that may grow to `most`. */
+  const joinAfter = (count, most) =>
+    JOIN[0] + (JOIN[1] - JOIN[0]) * Math.min(1, (count - FIRST) / Math.max(1, most - FIRST));
+
   /** The gang grows while it runs. */
   function grow(st, dt, most) {
     st.join += dt;
-    if (st.join < JOIN || st.count >= most) return;
+    if (st.join < joinAfter(st.count, most) || st.count >= most) return;
     st.join = 0;
     st.count += 1;
   }

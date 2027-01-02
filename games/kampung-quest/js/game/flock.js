@@ -15,18 +15,17 @@
   const G = (KQ.Game = KQ.Game || {});
   const S = () => G.S;
   const Move = () => KQ.Sim.FlockMove;
-  /** The gang in the order they come, each with its size (m, to the top of the comb or head). */
-  const GANG = [
-    ["rooster", 0.78],
-    ["goose", 0.86],
-    ["rooster", 0.66],
-    ["goose", 0.74],
-    ["rooster", 0.86],
-    ["goose", 0.64],
-    ["rooster", 0.72],
-    ["goose", 0.8],
-  ];
-  /** How many on the low tier or with less motion. */
+  /** How big they are (m, to the top of the comb or head), one after the other; up to twelve of each kind come. */
+  const SIZES = {
+    rooster: [0.78, 0.66, 0.86, 0.72, 0.6, 0.82, 0.7, 0.9, 0.64, 0.76, 0.68, 0.84],
+    goose: [0.86, 0.74, 0.64, 0.8, 0.9, 0.7, 0.84, 0.6, 0.78, 0.94, 0.68, 0.82],
+  };
+  /** The gang in the order they come: by turns a rooster and a goose, each with its size. */
+  const GANG = SIZES.rooster.flatMap((size, i) => [
+    ["rooster", size],
+    ["goose", SIZES.goose[i]],
+  ]);
+  /** How many with less motion. */
   const FEW = 5;
   /** The hero panics with one nearer than this (m) and calms down when all are further off. */
   const SCARED = 6.5;
@@ -51,6 +50,7 @@
     panic: false,
     sheltered: null,
     told: "",
+    more: 0,
   };
 
   /** Start from nothing. */
@@ -62,6 +62,7 @@
       v: 0,
       panic: false,
       told: "",
+      more: 0,
     });
   }
 
@@ -80,8 +81,8 @@
     return KQ.region === "haramain" ? null : s.sim.prayer.current();
   }
 
-  /** The largest gang on this device. */
-  const most = (s) => (s.quality === "low" || G.Settings.reduced() ? FEW : GANG.length);
+  /** The largest gang. */
+  const most = () => (G.Settings.reduced() ? FEW : GANG.length);
 
   /** What the watch must know (sim/flock.js). */
   function moment(s, due, home) {
@@ -92,7 +93,7 @@
       ready: KQ.Figures.Flock.ready(),
       safe: home && home.id,
       held: G.UI.modalOpen() || G.PrayerFlow.screenOpen(),
-      most: most(s),
+      most: most(),
     };
   }
 
@@ -157,6 +158,7 @@
       hero: pace(s, dt),
       hold: heldByScene(s),
       hidden: G.Home.state.inside,
+      calm: G.Settings.reduced(),
       gate: home && home.gate,
       zones: G.PrayerPlaces.mosques().map((m) => m.box),
       people: K.people,
@@ -184,31 +186,30 @@
   function comesFrom(i, now) {
     if (now.mode === "wait" && now.gate) {
       const { x, z, h } = now.gate;
-      return {
-        x: x + Math.sin(h) * (2 + i * 0.5),
-        z: z + Math.cos(h) * (2 + i * 0.5),
-        h: h + Math.PI,
-      };
+      const [s, c] = [Math.sin(h), Math.cos(h)];
+      const [out, along] = [2 + (i % 8) * 0.5, (Math.floor(i / 8) - 1) * 0.9]; // three files before it
+      return { x: x + s * out + c * along, z: z + c * out - s * along, h: h + Math.PI };
     }
     if (now.mode === "warn") return lookout(now);
-    return Move().entrance(K.W, i, most(S()), now, free);
+    return Move().entrance(K.W, i, most(), now, free);
   }
 
   /** Bring the gang up to its number; whoever lost the hero is set down near him again, one at a time. */
   function gangUp(now, dt) {
     const { birds } = K.W;
     K.againT -= dt;
+    if (birds.length > most()) birds.length = most(); // "less motion" was chosen in the middle of it
     if (now.hold && now.mode === "chase") return;
     if (now.mode !== "leave" && birds.length < K.st.count && K.againT <= 0) {
       const i = GANG.findIndex((g, k) => !birds.some((b) => b.id === k));
       const at = comesFrom(i, now);
-      if (at) birds.push(Move().bird(i, GANG[i][0], GANG[i][1], at, ((i * 7 + 3) % 10) / 10));
+      if (at) birds.push(Move().bird(i, GANG[i][0], GANG[i][1], at, (0.3 + i * 0.618) % 1));
       K.againT = at ? 0.15 : AGAIN;
     }
     const lost = K.againT <= 0 && birds.find((b) => b.lost);
     if (!lost) return;
     const at = comesFrom(lost.id, now);
-    if (at) Object.assign(lost, at, { v: 0, turn: 0, blind: 0, y: undefined });
+    if (at) Object.assign(lost, at, { fit: null, v: 0, turn: 0, blind: 0, y: undefined });
     K.againT = AGAIN;
   }
 
@@ -277,7 +278,7 @@
     if (!K.kit && !birds.length) return;
     if (!K.kit) K.kit = F.Flock.create(s.scene, GANG.length, F.humanEnv);
     K.kit.mat.envMapIntensity = 0.25 * (1 - 0.6 * s.world.night());
-    F.Flock.draw(K.kit, birds, s.quality !== "low");
+    F.Flock.draw(K.kit, birds, { shadows: s.quality !== "low", fine: s.quality === "high" });
   }
 
   /** One step of the game for the flock. */
@@ -288,6 +289,7 @@
     if (!due && K.st.mode === "off" && !K.W.birds.length) return;
     const home = G.PrayerPlaces.shelter();
     K.sheltered = home && home.id;
+    if (K.st.mode === "chase") K.st.count = Math.min(most(), Math.max(K.st.count, K.more));
     const went = KQ.Sim.Flock.step(K.st, dt, moment(s, due, home));
     if (K.st.mode === "off" && !K.W.birds.length) {
       K.last = null; // nobody is here: no more work
@@ -341,6 +343,8 @@
             v: round(b.v),
             h: round(b.h),
             lost: b.lost,
+            up: round(b.up || 0),
+            fit: b.fit ? b.fit.name : "",
           }))
         : [],
       drawn: K.kit
@@ -350,9 +354,10 @@
     };
   }
 
-  /** For tests and pictures: the time they give the player is up. */
-  function hurry() {
+  /** For tests and pictures: the time they give the player is up; with `many`, that many come at once. */
+  function hurry(many) {
     if (!K.st) reset();
+    K.more = many || 0;
     K.st.had = KQ.Sim.Flock.AFTER;
   }
 

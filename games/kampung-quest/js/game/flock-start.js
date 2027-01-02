@@ -11,6 +11,7 @@
   const G = (KQ.Game = KQ.Game || {});
   const CODE = [
     "sim/flock",
+    "sim/flock-fits",
     "sim/flock-move",
     "figures/flock-pose",
     "figures/flock-body",
@@ -36,5 +37,5 @@
       ? G.Flock.debug()
       : { mode: "off", had: 0, count: 0, panic: false, near: null, birds: [], drawn: 0 };
 
-  G.FlockStart = { update, load, debug, hurry: () => there() && G.Flock.hurry() };
+  G.FlockStart = { update, load, debug, hurry: (many) => there() && G.Flock.hurry(many) };
 })((window.KQ = window.KQ || {}));

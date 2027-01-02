@@ -29,3 +29,7 @@
 - **Round 3, open:** Priya & kid judged by eye that the pictures had not grown (the code says 28 → 40 px; 48 px is the next step) and asked for a tablet picture. Maya finds the chase fun, but the way out is a walk and a prayer, which is the owner's rule.
 
 **For the owner:** accept as it is, or ask for bigger pictures or a shorter chase first.
+
+## Owner's decision (2027-01-02)
+
+The owner accepted the "partial" value rating, on the condition that the animals become more hysterical and build up to twelve of each before the merge (AC-F4, AC-F16).

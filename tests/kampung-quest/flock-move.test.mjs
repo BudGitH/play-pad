@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadSim } from "./load-sim.mjs";
 
-const M = loadSim(["flock-move"]).Sim.FlockMove;
+const M = loadSim(["flock-fits", "flock-move"]).Sim.FlockMove;
 const DT = 1 / 30;
 
 /** An open field with a hero who stands in the middle. */
@@ -58,7 +58,7 @@ test("a hero who stands is circled from all sides, and never touched", () => {
   live(W, 8, now);
   live(W, 10, now, () => W.birds.forEach((b) => assert.ok(dist(b, now.hero) >= M.ROOM - 0.02)));
   W.birds.forEach((b) =>
-    assert.ok(dist(b, now.hero) < 3.6, `bird ${b.id} at ${dist(b, now.hero)}`),
+    assert.ok(dist(b, now.hero) < 6.5, `bird ${b.id} at ${dist(b, now.hero)}`),
   );
   const quarters = new Set(
     W.birds.map((b) => Math.floor((Math.atan2(b.x, b.z) + Math.PI) / (Math.PI / 2))),
@@ -83,6 +83,36 @@ test("a hero who runs is followed, and the way ahead stays open", () => {
   W.birds.forEach((b) =>
     assert.ok(dist(b, now.hero) < 6, `bird ${b.id} kept up (${dist(b, now.hero)})`),
   );
+});
+
+for (const v of [5.8, 7, 9, 11])
+  test(`a full gang of 24 leaves the way ahead open at ${v} m/s and never touches the hero`, () => {
+    const now = field();
+    const W = flock(24, now);
+    live(W, 10, now, () => W.birds.forEach((b) => assert.ok(dist(b, now.hero) >= M.ROOM - 0.02)));
+    now.hero.v = v;
+    let ahead = 0;
+    live(W, 20, now, (t) => {
+      now.hero.h = 0.5 * Math.sin(t * 0.4);
+      const [s, c] = [Math.sin(now.hero.h), Math.cos(now.hero.h)];
+      now.hero.x += s * v * DT;
+      now.hero.z += c * v * DT;
+      const inWay = (b) => {
+        const [dx, dz] = [b.x - now.hero.x, b.z - now.hero.z];
+        return dx * s + dz * c > 0.5 && Math.abs(dx * c - dz * s) < 0.5;
+      };
+      if (t > 3) ahead += W.birds.some(inWay) ? 1 : 0;
+    });
+    assert.equal(ahead, 0);
+    const far = W.birds.map((b) => dist(b, now.hero)).sort((a, b) => a - b);
+    if (v < 10) assert.ok(far[11] < 7, `half of them are at his heels (${far[11]})`);
+    assert.ok(far[23] < M.LOST_M * 0.8, `who stopped to scream catches up (${far[23]})`);
+  });
+
+test("with less motion they have no mad moments", () => {
+  const now = field({ calm: true });
+  const W = flock(5, now);
+  live(W, 20, now, () => W.birds.forEach((b) => assert.ok(!b.fit && !b.up && !b.mad)));
 });
 
 test("they move in curves: no jumps, no turns on the spot at speed", () => {
@@ -112,7 +142,7 @@ test("a zone that is not theirs is never entered; at its gate they pace", () => 
   Object.assign(now, { mode: "wait", gate: { x: 0, z: 0, h: Math.PI / 2, w: 6 } });
   now.hero.x = -5;
   live(W, 20, now, () => W.birds.forEach((b) => assert.ok(b.x > 0 || Math.abs(b.z) > 10)));
-  W.birds.forEach((b) => assert.ok(b.x < 4.5 && Math.abs(b.z) < 5, `bird ${b.id} at the gate`));
+  W.birds.forEach((b) => assert.ok(b.x < 5 && Math.abs(b.z) < 5, `bird ${b.id} at the gate`));
 });
 
 test("while a scene has the hero they keep off", () => {

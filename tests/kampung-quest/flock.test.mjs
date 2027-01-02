@@ -12,7 +12,7 @@ const BASE = {
   ready: true,
   safe: null,
   held: false,
-  most: 8,
+  most: 24,
 };
 
 /** Run the watch for `secs`; the modes it went over to, each with the second. */
@@ -70,6 +70,21 @@ test("two at first, then one by one up to the most", () => {
   assert.equal(st.count, F.FIRST);
   run(st, 60, { most: 5 });
   assert.equal(st.count, 5);
+});
+
+test("the gang builds up to 24, each new one sooner than the one before, full within 90 seconds", () => {
+  const st = F.create();
+  run(st, F.AFTER + F.WARN + 0.2);
+  const joined = [];
+  for (let t = 0; t < 90; t += DT) {
+    const was = st.count;
+    F.step(st, DT, BASE);
+    if (st.count > was) joined.push(t);
+  }
+  assert.equal(st.count, 24);
+  assert.ok(joined.at(-1) > 40, "not all at once");
+  const gaps = joined.slice(1).map((t, i) => t - joined[i]);
+  assert.ok(gaps[0] > 2 * gaps.at(-1), `first ${gaps[0]}, last ${gaps.at(-1)}`);
 });
 
 test("a safe place makes them wait as long as it takes; leaving it starts the chase again after a surprise", () => {

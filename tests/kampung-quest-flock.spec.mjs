@@ -84,7 +84,7 @@ test("AC-F1, F2, F3, F15: no model before a prayer is due, nobody under the azan
     const warn = { ...k.flock(), chip: document.body.innerText.includes("staring") };
     k.step(9000, true);
     const first = k.flock();
-    k.step(18000, true);
+    k.step(85_000, true);
     return { azan, warn, first, all: k.flock() };
   });
   expect(seen.azan.mode).toBe("off");
@@ -94,8 +94,32 @@ test("AC-F1, F2, F3, F15: no model before a prayer is due, nobody under the azan
   expect(seen.warn.panic).toBe(false);
   expect(seen.warn.chip).toBe(true);
   expect(seen.first.mode).toBe("chase");
-  expect(seen.all.birds.length, "five on the low tier").toBe(5);
-  expect(new Set(seen.all.birds.map((b) => b.kind)).size).toBe(2);
+  const of = (kind) => seen.all.birds.filter((b) => b.kind === kind).length;
+  expect([of("rooster"), of("goose")], "twelve of each in the end").toEqual([12, 12]);
+  expect(seen.all.drawn).toBeGreaterThanOrEqual(24);
+});
+
+test("AC-F16: they go mad: dashes, spins, jumps, screams, and never on top of the hero", async () => {
+  const r = await kq(page, () => {
+    const k = window.__kq;
+    k.place(4, -31, 0, true);
+    k.step(3000, true);
+    const fits = new Set();
+    let [top, fast, least] = [0, 0, Infinity];
+    for (let i = 0; i < 150; i += 1) {
+      k.step(100, true);
+      const { birds, near } = k.flock();
+      birds.forEach((b) => fits.add(b.fit));
+      top = Math.max(top, ...birds.map((b) => b.up));
+      fast = Math.max(fast, ...birds.map((b) => b.v));
+      least = Math.min(least, near);
+    }
+    return { fits: [...fits].filter(Boolean).sort(), top, fast, least };
+  });
+  expect(r.fits).toEqual(expect.arrayContaining(["dash", "hop", "pester", "scream", "spin"]));
+  expect(r.top, "off the ground").toBeGreaterThan(0.3);
+  expect(r.fast, "faster than they need to be").toBeGreaterThan(5);
+  expect(r.least, "nobody runs into the hero").toBeGreaterThan(0.55);
 });
 
 /** Browser-side: the hero stands among them, then runs: the ring, the poses, how near they come, how far the hero gets. */
@@ -229,7 +253,8 @@ test("AC-F8, F9: they crowd at the lift, wait downstairs, and are there when the
     k.step(4000, true);
     const boards = k.flock();
     k.step(40_000, true);
-    const up = { ...k.flock(), inside: G.Home.state.inside, text: document.body.innerText };
+    const before = boards.birds.length;
+    const up = { ...k.flock(), before, inside: G.Home.state.inside, text: document.body.innerText };
     G.HomeTrip.down();
     k.step(45_000, true);
     return { chased, boards, up, down: { ...k.flock(), inside: G.Home.state.inside } };
@@ -238,7 +263,7 @@ test("AC-F8, F9: they crowd at the lift, wait downstairs, and are there when the
   expect(r.boards).toMatchObject({ mode: "wait", sheltered: "home" });
   expect(r.boards.near).toBeLessThan(4);
   expect(r.up).toMatchObject({ mode: "wait", panic: false, inside: true, drawn: 0 });
-  expect(r.up.birds.length, "nobody is lost downstairs").toBe(5);
+  expect(r.up.birds.length, "nobody is lost downstairs").toBeGreaterThanOrEqual(r.up.before);
   expect(r.up.text).toContain("They wait at the lift!");
   expect(r.down).toMatchObject({ mode: "chase", inside: false });
 });
@@ -399,7 +424,9 @@ test("AC-F14: a foot on the ground stays where it is, and the head stays level",
 test("AC-F15: the whole gang costs at most three draw calls on the low tier", async () => {
   const r = await kq(page, async () => {
     const k = window.__kq;
-    await window.__chase(4, -31, 55_000); // an earlier gang goes home first
+    await window.__chase(4, -31, 30_000); // an earlier gang goes home first
+    k.flockNow(24);
+    k.step(14_000, true);
     const flock = window.KQ.Game.S.scene.children.filter((o) => /^flock-/.test(o.name));
     /** The fewest draw calls of a dozen frames (people come and go, and the shadows are drawn only now and then). */
     const calls = (layer) => {
@@ -409,7 +436,7 @@ test("AC-F15: the whole gang costs at most three draw calls on the low tier", as
     };
     return { with: calls(0), without: calls(31), again: calls(0), birds: k.flock().birds.length };
   });
-  expect(r.birds).toBe(5);
+  expect(r.birds).toBe(24);
   const more = Math.min(r.with, r.again) - r.without;
   expect(more, JSON.stringify(r)).toBeGreaterThan(0);
   expect(more, JSON.stringify(r)).toBeLessThanOrEqual(3);

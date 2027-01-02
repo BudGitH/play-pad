@@ -12,6 +12,8 @@
   const F = (KQ.Figures = KQ.Figures || {});
   const KINDS = ["rooster", "goose"];
   const WIDTH = 48; // texels a row: three per bone
+  /** The cell in which the corners become one for the low and middle tiers (of a bird 1 high). */
+  const CELL = 0.034;
 
   const HEAD = `
     attribute vec3 aBone; attribute vec3 aShare; attribute float iRow;
@@ -55,6 +57,26 @@
     return mat;
   }
 
+  /**
+   * The same surface with fewer triangles, for the low and middle tiers: corners in one small cell, of one bone, become one corner.
+   * @param {Float32Array} p places, @param {Uint8Array} bone three bones a corner, @param {Uint16Array} tris
+   */
+  function lighter(p, bone, tris) {
+    const seen = new Map();
+    const stand = Uint16Array.from({ length: p.length / 3 }, function (_, i) {
+      const cell = [0, 1, 2].map((k) => Math.round(p[i * 3 + k] / CELL));
+      const key = cell.concat(bone[i * 3]).join();
+      if (!seen.has(key)) seen.set(key, i);
+      return seen.get(key);
+    });
+    const out = [];
+    for (let i = 0; i < tris.length; i += 3) {
+      const [a, b, c] = [stand[tris[i]], stand[tris[i + 1]], stand[tris[i + 2]]];
+      if (a !== b && b !== c && c !== a) out.push(a, b, c);
+    }
+    return new THREE.BufferAttribute(Uint16Array.from(out), 1);
+  }
+
   /** The mesh of a kind out of its packed data. */
   function geometry(kind, most) {
     const d = F.FlockData[kind];
@@ -75,7 +97,9 @@
     g.setAttribute("aCol", new THREE.BufferAttribute(un(d.c, Uint8Array), 3, true));
     g.setAttribute("aBone", new THREE.BufferAttribute(un(d.b, Uint8Array), 3));
     g.setAttribute("aShare", new THREE.BufferAttribute(un(d.w, Uint8Array), 3, true));
-    g.setIndex(new THREE.BufferAttribute(un(d.t, Uint16Array), 1));
+    const full = new THREE.BufferAttribute(un(d.t, Uint16Array), 1);
+    g.userData = { full, light: lighter(p, g.attributes.aBone.array, full.array) };
+    g.setIndex(full);
     ["iRow", "iTone"].forEach((k) =>
       g.setAttribute(
         k,
@@ -157,7 +181,11 @@
   function add(kit, b, row) {
     const mesh = kit.meshes[b.kind];
     F.FlockPose.pose(b, kit.bones.image.data, row * WIDTH * 4);
-    place.compose(spot.set(b.x, b.y, b.z), quat.setFromAxisAngle(UP, b.h), size.setScalar(b.size));
+    place.compose(
+      spot.set(b.x, b.y + (b.up || 0), b.z),
+      quat.setFromAxisAngle(UP, b.h),
+      size.setScalar(b.size),
+    );
     mesh.setMatrixAt(mesh.count, place);
     mesh.geometry.attributes.iRow.array[mesh.count] = row;
     mesh.geometry.attributes.iTone.array[mesh.count] = 0.93 + 0.1 * b.seed;
@@ -167,8 +195,9 @@
     kit.rounds.count += 1;
   }
 
-  /** Draw these birds (each with x, y, z, h, size, kind, seed); `shadows`: real ones, else the round kind. */
-  function draw(kit, birds, shadows) {
+  /** Draw these birds (each with x, y, z, h, size, kind, seed); `shadows`: real ones, else the round kind;
+   *  `fine`: every triangle (the high tier), else the lighter surface. */
+  function draw(kit, birds, { shadows, fine }) {
     const all = [...KINDS.map((k) => kit.meshes[k]), kit.rounds];
     all.forEach((m) => (m.count = 0));
     birds.slice(0, kit.most).forEach((b, i) => add(kit, b, i));
@@ -176,6 +205,8 @@
       m.visible = m.count > 0 && (m !== kit.rounds || !shadows);
       m.castShadow = shadows && m !== kit.rounds;
       m.instanceMatrix.needsUpdate = true;
+      const { full, light } = m.geometry.userData;
+      if (full) m.geometry.setIndex(fine ? full : light);
       const { iRow, iTone } = m.geometry.attributes;
       if (iRow) iRow.needsUpdate = iTone.needsUpdate = true;
     });

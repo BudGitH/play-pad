@@ -40,7 +40,7 @@ const begin = (o) =>
     G.PrayerFlow.collapse();
     await G.FlockStart.load();
     k.place(q.x, q.z, q.h, true);
-    k.flockNow();
+    k.flockNow(24);
     k.step(q.ms, true);
     return k.flock();
   }, o);
@@ -55,20 +55,20 @@ const START = {
 
 const SCENES = {
   async ring() {
-    console.log(JSON.stringify(await begin({ ...START, ms: 36000 })));
+    console.log(JSON.stringify(await begin({ ...START, ms: 14000 })));
     await cam({ dist: 5.2, pitch: 0.42 });
     await step(400);
     await snap(`ring-${hero}-${size}`);
     console.log(JSON.stringify(await page.evaluate(() => window.__kq.stats())));
   },
   async close() {
-    await begin({ ...START, ms: 34000 });
+    await begin({ ...START, ms: 14000 });
     await cam({ dist: 2.6, pitch: 0.16 });
     await step(300);
     await snap(`close-${hero}`);
   },
   async strip() {
-    await begin({ ...START, ms: 34000 });
+    await begin({ ...START, ms: 14000 });
     await cam({ yaw: START.h });
     await page.evaluate(() => (window.__kq.input("run", true), window.__kq.input("up", true)));
     await step(1500);

@@ -6,7 +6,7 @@
  * HOW IT WORKS: each bird has a place it wants to be (behind a running hero, on a ring round one who stands, in a row at a
  *   gate), turns toward it no faster than a bird can and runs where it looks, so its path is always a curve. One that cannot
  *   see its place follows the hero's own trail; one that is lost says so (`lost`) and the game sets it down anew.
- * DEPENDENCIES: none; the walls come in as functions. HOW TO TEST: npm run test:kq (flock-move.test.mjs).
+ * DEPENDENCIES: flock-fits.js (their mad moments); the walls come in as functions. HOW TO TEST: npm run test:kq (flock-move.test.mjs).
  * ========================================================================== */
 (function (KQ) {
   "use strict";
@@ -22,6 +22,10 @@
   const ROOM = 0.72;
   /** A hero faster than this (m/s) is running away: they follow; one slower is circled. */
   const FLEES = 1;
+  /** A hero faster than this (m/s) rides or drives: nobody overtakes. */
+  const FAST = 6.5;
+  /** The lane (m) that stays open ahead of a hero who runs: to each side, and how far. */
+  const LANE = { half: 0.85, long: 4.5 };
   /** Metres between the crumbs of the hero's trail, and how many are kept. */
   const CRUMB = 1.1;
   const TRAIL = 60;
@@ -30,6 +34,7 @@
   const LOST_S = 4;
   const LOST_M = 42;
 
+  const Fits = () => KQ.Sim.FlockFits;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   /** An angle brought to -PI..PI. */
   const wrap = (a) => a - TAU * Math.round(a / TAU);
@@ -63,8 +68,9 @@
   function chasing(b, i, n, hero) {
     const side = i % 2 ? 1 : -1;
     const k = n > 1 ? Math.floor(i / 2) / Math.max(1, Math.ceil(n / 2) - 1 || 1) : 0;
+    const rows = Math.max(3, Math.ceil(n / 5)); // a big gang is a deep one
     const a = hero.h + Math.PI + side * (0.28 + 1.0 * k);
-    const r = 1.35 + 0.55 * (i % 3) + 0.35 * b.seed;
+    const r = 1.35 + 0.55 * (i % rows) + 0.35 * b.seed;
     const lead = 0.22 * hero.v;
     return {
       x: hero.x + Math.sin(a) * r + Math.sin(hero.h) * lead,
@@ -76,7 +82,11 @@
   /** The place on the ring round a hero who stands; now and then one darts in. `hold`: they keep off and wait. */
   function circling(W, b, i, n, hero, hold) {
     const way = b.kind === "goose" ? -1 : 1;
-    const ring = (b.kind === "goose" ? 2.05 : 1.5) + 0.3 * b.seed + (hold ? 2.4 : 0);
+    const ring =
+      (b.kind === "goose" ? 2.05 : 1.5) +
+      0.3 * b.seed +
+      (hold ? 2.4 : 0) +
+      0.55 * Math.floor(i / 8);
     const spin = hold ? 0 : 0.42;
     const a = (i / n) * TAU + way * W.t * spin + 0.5 * Math.sin(W.t * 0.7 + b.seed * 9);
     const dart = hold ? 0 : Math.max(0, Math.sin(W.t * 1.3 + b.seed * 40) - 0.8) * 2.4;
@@ -139,8 +149,16 @@
     if (now.mode === "warn") return 0;
     if (now.mode === "leave") return to.v === 0 ? 0 : K.walk * (0.8 + 0.5 * b.seed);
     const most =
-      now.hero.v > 6.5 ? Math.min(now.hero.v * 1.04, 9.5) : K.run * (0.95 + 0.1 * b.seed);
+      now.hero.v > FAST ? Math.min(now.hero.v * 1.18, 11.5) : K.run * (0.95 + 0.1 * b.seed);
     return clamp(to.v + (d - 0.22) * 2.4, 0, most);
+  }
+
+  /** What a bird may do in its mad moments now (flock-fits.js); null: it behaves. */
+  function madness(now) {
+    if (now.calm || now.hold) return null;
+    if (now.mode === "wait") return now.gate ? "gate" : null;
+    if (now.mode !== "chase") return null;
+    return now.hero.v < FLEES ? "stand" : "flee";
   }
 
   /** Turn and run: a fast bird turns in a wide curve, one that has arrived turns on the spot to the hero. */
@@ -152,11 +170,12 @@
       : Math.atan2(to.x - b.x, to.z - b.z);
     const off = wrap(goal - b.h);
     const most = b.v > 3 ? 5.2 : 7.5;
-    const turn = clamp(off * 7, -most, most);
+    const quick = Fits().haste(b);
+    const turn = clamp(off * 7 * quick, -most * quick, most * quick);
     b.turn += (turn - b.turn) * Math.min(1, dt * 12);
     b.h = wrap(b.h + b.turn * dt);
     const ahead = clamp(Math.cos(off) * 1.25, 0.12, 1); // slows down to come round
-    const want = still ? 0 : paceFor(b, d, to, now) * ahead;
+    const want = still ? 0 : paceFor(b, d, to, now) * (now.hero.v > FAST ? 1 : quick) * ahead;
     const K = KIND[b.kind];
     const was = b.v;
     b.v = clamp(want, b.v - K.rush * 1.5 * dt, b.v + K.rush * dt);
@@ -175,6 +194,18 @@
     b.z += (dz / d) * (r - d) * k;
   }
 
+  /** Aside from the way of a hero who runs: a lane ahead of him stays open. */
+  function giveWay(b, hero) {
+    const [s, c] = [Math.sin(hero.h), Math.cos(hero.h)];
+    const [dx, dz] = [b.x - hero.x, b.z - hero.z];
+    const ahead = dx * s + dz * c;
+    const aside = dx * c - dz * s;
+    if (ahead < 0 || ahead > LANE.long || Math.abs(aside) > LANE.half) return;
+    const k = (aside < 0 ? -LANE.half : LANE.half) - aside;
+    b.x += c * k * 0.5;
+    b.z -= s * k * 0.5;
+  }
+
   /** Room between them, round the hero and round people; out of walls and of the places that are not theirs. */
   function makeRoom(W, b, now) {
     const mine = KIND[b.kind].wide * b.size;
@@ -183,6 +214,7 @@
     );
     now.people.forEach((p) => keepOff(b, p.x, p.z, mine + 0.3, 0.5));
     if (!now.hidden) keepOff(b, now.hero.x, now.hero.z, ROOM, 1);
+    if (!now.hidden && now.hero.v >= FLEES) giveWay(b, now.hero);
     now.solid(b, mine);
     now.zones.forEach((q) => outOf(b, q, mine + 0.12));
   }
@@ -212,17 +244,19 @@
    * @param {object} W from create()
    * @param {number} dt seconds
    * @param {object} now { mode, hero: {x, z, h, v}, hold (a scene has the hero: keep off), hidden (the hero is not in the
-   *   street), gate | null, zones: [box], people: [{x, z}], clear(a, b), solid(pos, r) }
+   *   street), calm (less motion: no mad moments), gate | null, zones: [box], people: [{x, z}], clear(a, b), solid(pos, r) }
    */
   function step(W, dt, now) {
     W.t += dt;
     W.left = now.mode === "leave" ? W.left + dt : 0;
     if (!now.hidden) lay(W, now.hero);
+    const menu = madness(now);
     W.birds.forEach(function (b, i) {
       if (now.mode === "leave") wander(W, b, i, now, dt);
       else b.off = undefined;
       const place = wanted(W, b, i, now);
-      const to = findWay(W, b, place, now, dt);
+      const way = findWay(W, b, place, now, dt);
+      const to = Fits().step(b, way, { birds: W.birds, hero: now.hero, menu }, dt);
       run(b, to, now, dt);
       makeRoom(W, b, now);
       b.look = lookOf(W, b, i, now);

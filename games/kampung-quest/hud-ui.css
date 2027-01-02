@@ -1454,6 +1454,10 @@
 .kq-ride-bar.beside-skip {
   right: 144px; /* beside the Skip button */
 }
+/* chased by the roosters (flock.js): one thing to read, so no arrow over whoever could be greeted */
+#kq.kq-chased #kqPointer {
+  visibility: hidden;
+}
 /* the scenic view: of the instruments only the clock, the map, sound and Pause stay */
 #kq.kq-scenic :is(#kqMission, #kqNeeds, #kqAction, #kqPointer, .kq-dock, .kq-life-chip) {
   visibility: hidden;

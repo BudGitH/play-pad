@@ -128,6 +128,7 @@ test("AC-F4, F5, F6, F12: they come near but never touch, the hero throws the ar
   expect(r.ring.panic).toBe(true);
   const told = await kq(page, () => ({
     icons: document.querySelectorAll('.kq-life-row[data-key="flock"] svg').length,
+    arrow: getComputedStyle(document.getElementById("kqPointer")).visibility,
     text: document.body.innerText,
     guide: window.KQ.Game.PrayerFlow.state.guideDest,
   }));
@@ -140,6 +141,7 @@ test("AC-F4, F5, F6, F12: they come near but never touch, the hero throws the ar
   );
   expect(told.text).toContain("You haven't prayed Zohor yet! Go to the mosque or go home to pray.");
   expect(told.icons, "a mosque and a home, for who does not read yet").toBe(2);
+  expect(told.arrow, "nothing lies over the words").toBe("hidden");
   expect(["mosque_wudu", "home_kampung", "home"]).toContain(told.guide);
   const s = r.after.sound;
   expect(s.honk + s.cluck + s.crow).toBeGreaterThan(3);

@@ -19,7 +19,7 @@
     "padding:6px 14px;border-radius:16px;background:rgba(255,253,247,0.92);color:#15151c;" +
     "font:700 14px/1.25 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.25);" +
     "text-align:center;";
-  const ICON_CSS = "flex:none;width:28px;height:28px;fill:#0b6b4f;";
+  const ICON_CSS = "flex:none;width:40px;height:40px;fill:#0b6b4f;";
   const L = { box: null, live: null, rows: {} };
 
   /**

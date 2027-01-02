@@ -24,6 +24,7 @@
 - **MED, quality, accuracy:** nothing tested the silence. New test: azan, prayer, sound off.
 - **MED, compliance:** with "less motion" the hero no longer throws the arms about; the face still shows the fright and fewer animals come.
 - **MED, quality:** with a prayer due and no animal there, their rules still ran in every picture. They stop early now.
+- **LOW, product:** a wing seen along its edge looked like a stick beside the head; the beat is lower and the wing tilted.
 - **LOW:** the chip said "Quick, into the lift!" on the way down; comments, unused exports and a bare number.
 
 ## Left as it is

@@ -234,6 +234,7 @@
     K.near = near;
     K.panic = now.mode === "chase" && !now.hold && !mounted() && near < (K.panic ? CALM : SCARED);
     s.player.panic = K.panic && !G.Settings.reduced(); // with less motion only the face shows it
+    s.root.classList.toggle("kq-chased", now.mode === "chase");
     if (K.panic) G.Expr.flash("surprised", 0.25);
   }
 
@@ -293,6 +294,7 @@
     const went = KQ.Sim.Flock.step(K.st, dt, moment(s, due, home));
     if (K.st.mode === "off" && !K.W.birds.length) {
       K.last = null; // nobody is here: no more work
+      s.root.classList.remove("kq-chased");
       return tell(due, home, went);
     }
     const now = scene(s, dt, home);
